@@ -1,0 +1,36 @@
+{
+  "version": "1.0.0",
+  "project": "ebike-3d-studio",
+  "profiles": {
+    "phone-edge": {
+      "arch": "arm64-mobile",
+      "totalMemoryGb": 6,
+      "agentMemoryBudgetGb": 2.2,
+      "maxConcurrentAgents": 2,
+      "quantization": "Q4_K_M",
+      "thermalCapWatts": 4.5,
+      "webglPixelRatioCap": 1.5,
+      "maxTrianglesBudget": 85000
+    },
+    "macbook-pro": {
+      "arch": "darwin-arm64",
+      "totalMemoryGb": 16,
+      "agentMemoryBudgetGb": 9.5,
+      "maxConcurrentAgents": 4,
+      "quantization": "Q8_0",
+      "thermalCapWatts": 22,
+      "webglPixelRatioCap": 2.0,
+      "maxTrianglesBudget": 250000
+    },
+    "hybrid-cluster": {
+      "arch": "mesh-arm64",
+      "totalMemoryGb": 28,
+      "agentMemoryBudgetGb": 14.0,
+      "maxConcurrentAgents": 5,
+      "quantization": "FP16",
+      "thermalCapWatts": 31,
+      "webglPixelRatioCap": 2.0,
+      "maxTrianglesBudget": 400000
+    }
+  }
+}

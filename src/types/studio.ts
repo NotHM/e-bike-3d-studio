@@ -1,0 +1,190 @@
+import type * as THREE from 'three';
+
+export type BikeModelId =
+  | 't73'
+  | 'bigniu'
+  | 's7'
+  | 'mt1'
+  | 'aww'
+  | 'av_trike'
+  | 'stealth_trike'
+  | 'gekko'
+  | 'verge_ts';
+export type CameraPreset = 'hero' | 'side' | 'seat' | 'front' | 'rear' | 'top';
+export type WorkspaceMode = 'studio' | 'swarm';
+export type DragAxisMode = 'free' | 'x' | 'y' | 'z';
+
+export type PartCategory =
+  | 'Chassis'
+  | 'Bodywork'
+  | 'Custom 2-Seater'
+  | 'Powertrain'
+  | 'Suspension'
+  | 'Wheels'
+  | 'Cockpit'
+  | 'Lighting'
+  | 'Drivetrain'
+  | 'Accessories';
+
+export interface LocalBoxBounds {
+  min: [number, number, number];
+  max: [number, number, number];
+}
+
+export interface MechanicalFitRule {
+  /** Allowed overlap depth when parts are aligned in their mechanical socket (meters) */
+  maxSocketOverlap: number;
+  /** Maximum radial/positional tolerance from nominal relative position where mechanical fit applies (meters) */
+  alignmentTolerance: number;
+  /** Optional directional assembly axis along which the part slides into the socket */
+  slideAxis?: [number, number, number];
+}
+
+export interface BikeSubcomponentMeta {
+  id: string;
+  name: string;
+  /** Concise description of what this subcomponent does */
+  role: string;
+  /** Estimated OEM / replacement unit cost in USD */
+  priceUsd: number;
+}
+
+export interface BikePartMeta {
+  id: string;
+  name: string;
+  category: PartCategory;
+  desc: string;
+  /** Estimated assembly / replacement cost in USD */
+  priceUsd: number;
+  /** Itemized subcomponents inside this assembly with descriptions and costs */
+  subcomponents: BikeSubcomponentMeta[];
+  visible: boolean;
+  isMoved?: boolean;
+  collidingWith?: string[];
+  seatedWith?: string[];
+}
+
+export interface RegisteredPart extends BikePartMeta {
+  group: THREE.Group;
+  basePos: THREE.Vector3;
+  explodeVec: THREE.Vector3;
+  /** Additional user-dragged offset in world space applied on top of exploded position */
+  manualOffset: THREE.Vector3;
+  /** Tight local-space bounding boxes of solid sub-meshes (excludes beams/lights/virtual helpers) */
+  localColliders: LocalBoxBounds[];
+  /** Nominal local union AABB for fast broadphase */
+  localUnionBox: LocalBoxBounds;
+  /** Mechanical fit tolerances keyed by partner partId */
+  mechanicalFits: Record<string, MechanicalFitRule>;
+  meshes: THREE.Mesh[];
+}
+
+export interface CollisionFeedback {
+  movingPartId: string | null;
+  blockedByIds: string[];
+  blockedByNames: string[];
+  seatedWithIds: string[];
+  hitFloor: boolean;
+}
+
+export interface BikeModelMeta {
+  id: BikeModelId;
+  shortName: string;
+  tabLabel: string;
+  mobileLabel: string;
+  accentHex: string;
+  subtitle: string;
+  hudLabel: string;
+  batPct: number;
+  mode: string;
+  maxSpeed: number;
+  fullTitle: string;
+  specs: {
+    motorWatts: number;
+    batteryWh: number;
+    tireSpec: string;
+    frameType: string;
+  };
+}
+
+export interface SceneMetrics {
+  modelId: BikeModelId;
+  partCount: number;
+  meshCount: number;
+  triangleCount: number;
+  drawCalls: number;
+  isSoftwareGl: boolean;
+}
+
+export type HardwareProfileId = 'phone-edge' | 'macbook-pro' | 'hybrid-cluster';
+
+export type QuantizationTier = 'Q4_K_M' | 'Q8_0' | 'FP16';
+
+export interface HardwareProfile {
+  id: HardwareProfileId;
+  name: string;
+  deviceClass: string;
+  arch: string;
+  totalMemoryGb: number;
+  agentMemoryBudgetGb: number;
+  cpuCores: number;
+  maxConcurrentAgents: number;
+  gpuBackend: string;
+  quantization: QuantizationTier;
+  thermalCapWatts: number;
+  webglPixelRatioCap: number;
+  maxTrianglesBudget: number;
+}
+
+export interface SwarmAgentSpec {
+  id: string;
+  name: string;
+  role: string;
+  memoryFootprintGb: number;
+  estimatedMs: Record<HardwareProfileId, number>;
+  dependsOn: string[];
+  modelTier: string;
+  critical: boolean;
+}
+
+export interface ScheduledAgentRun {
+  agent: SwarmAgentSpec;
+  status: 'queued' | 'running' | 'completed' | 'throttled';
+  assignedWorker: number;
+  allocatedMemoryGb: number;
+  quantization: QuantizationTier;
+  estimatedMs: number;
+  wave: number;
+}
+
+export interface SwarmAllocationPlan {
+  profile: HardwareProfile;
+  effectiveConcurrency: number;
+  totalPeakMemoryGb: number;
+  memoryUtilizationPct: number;
+  waves: ScheduledAgentRun[][];
+  totalEstimatedMs: number;
+  thermalWarning: boolean;
+}
+
+export type PipelineStageStatus = 'pending' | 'running' | 'passed' | 'failed';
+
+export interface PipelineStage {
+  id: string;
+  name: string;
+  command: string;
+  dependsOn: string[];
+  agentId: string;
+  durationMs: Record<HardwareProfileId, number>;
+  artifactLabel: string;
+  status: PipelineStageStatus;
+  outputSummary: string;
+}
+
+export interface BudgetEvaluation {
+  withinTriangleBudget: boolean;
+  triangleUsagePct: number;
+  withinMemoryBudget: boolean;
+  recommendedPixelRatio: number;
+  notes: string[];
+}

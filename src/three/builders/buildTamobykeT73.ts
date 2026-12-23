@@ -1,0 +1,612 @@
+import * as THREE from 'three';
+import {
+  attachHeadlightBeam,
+  buildBosozokuTwoSeater,
+  buildDrivetrainAssembly,
+  createCoilShock,
+  createCurvedTube,
+  createFatWheel,
+  createFenderArc,
+  createHydraulicCaliper,
+  createTubeBetween,
+  registerSteerableSubgroup,
+  wrapPartSteerPivot,
+  type BuildContext,
+  type Vec3Tuple,
+} from '../geometryHelpers';
+
+export function buildTamobykeT73(ctx: BuildContext): void {
+  const { mat: m } = ctx;
+  const frontAxle: Vec3Tuple = [0.62, 0.33, 0];
+  const rearAxle: Vec3Tuple = [-0.62, 0.33, 0];
+  const headPivot: Vec3Tuple = [0.43, 0.74, 0];
+  const headAxis: Vec3Tuple = [-0.07, 0.22, 0];
+
+  // 1. Main Tubular Double-Cradle Frame
+  const frameG = new THREE.Group();
+  // Headtube + bearing cups
+  frameG.add(createTubeBetween([0.36, 0.96, 0], [0.43, 0.74, 0], 0.027, m.frameBlack, 16));
+  // Side cradle rails widened slightly (z = +-0.096) so center battery & controller sit cleanly inside
+  [-0.096, 0.096].forEach((z) => {
+    frameG.add(createTubeBetween([0.39, 0.83, z * 0.32], [0.24, 0.82, z], 0.016, m.frameBlack));
+    frameG.add(createTubeBetween([0.24, 0.82, z], [-0.74, 0.81, z], 0.016, m.frameBlack));
+    frameG.add(createTubeBetween([0.41, 0.77, z * 0.36], [0.22, 0.34, z], 0.016, m.frameBlack));
+    frameG.add(createTubeBetween([0.22, 0.34, z], [-0.26, 0.33, z], 0.016, m.frameBlack));
+    frameG.add(createTubeBetween([-0.26, 0.33, z], [-0.26, 0.81, z], 0.016, m.frameBlack));
+    frameG.add(createTubeBetween([0.29, 0.56, z], [-0.26, 0.56, z], 0.014, m.frameBlack));
+    // Shock upper clevis tab
+    const shockTab = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.04, 0.014), m.matteBlack);
+    shockTab.position.set(-0.55, 0.785, z * 1.04);
+    frameG.add(shockTab);
+    // T73 side badge
+    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.075, 0.008), m.t73Plate);
+    badge.position.set(-0.56, 0.75, z * 1.12);
+    frameG.add(badge);
+  });
+  // Rear cross-brace & tank saddle crossbars
+  frameG.add(createTubeBetween([-0.74, 0.81, -0.096], [-0.74, 0.81, 0.096], 0.016, m.frameBlack));
+  frameG.add(createTubeBetween([0.24, 0.82, -0.096], [0.24, 0.82, 0.096], 0.014, m.frameBlack));
+  frameG.add(createTubeBetween([-0.02, 0.82, -0.096], [-0.02, 0.82, 0.096], 0.014, m.frameBlack));
+
+  // Front steering gusset tucked cleanly inside neck triangle (clear of battery bay)
+  const gusset = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.075, 0.058), m.matteBlack);
+  gusset.position.set(0.365, 0.79, 0);
+  frameG.add(gusset);
+
+  // Lower controller skid cage (nested neatly inside lower rails)
+  const cage = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.145), m.matteBlack);
+  cage.position.set(0.02, 0.415, 0);
+  frameG.add(cage);
+
+  // Battery tray rail
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.014, 0.155), m.frameBlack);
+  tray.position.set(0.02, 0.562, 0);
+  frameG.add(tray);
+
+  // Watertight Bottom Bracket shell (width 0.136m so chainring at z=0.08 & cranks at z=+-0.118 clear cleanly)
+  const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.136, 18), m.frameBlack);
+  bb.rotation.x = Math.PI / 2;
+  bb.position.set(-0.18, 0.33, 0);
+  frameG.add(bb);
+
+  ctx.registerPart(
+    't73_frame',
+    'Tubular Double-Cradle Frame',
+    'Chassis',
+    'High-carbon steel scrambler double-cradle chassis with slotted front gussets, battery tray rail, lower controller guard, and T73 side plates.',
+    frameG,
+    [0, 0.12, 0],
+    {
+      t73_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      t73_tank: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      t73_seat: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      t73_fork: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [0.35, -0.94, 0] },
+      t73_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      t73_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      t73_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      t73_fenders: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06 },
+    }
+  );
+
+  // 2. Rear Pivoting Swingarm (z = +-0.114 outside cassette cogs & chainline at z=0.08)
+  const swingG = new THREE.Group();
+  const pivotBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.21, 14), m.frameBlack);
+  pivotBar.rotation.x = Math.PI / 2;
+  pivotBar.position.set(-0.26, 0.34, 0);
+  swingG.add(pivotBar);
+
+  [-0.114, 0.114].forEach((z) => {
+    swingG.add(
+      createTubeBetween([-0.26, 0.34, z * 0.88], [rearAxle[0], rearAxle[1], z], 0.015, m.frameBlack)
+    );
+    swingG.add(
+      createTubeBetween([-0.26, 0.42, z * 0.88], [-0.52, 0.4, z], 0.012, m.frameBlack)
+    );
+    const dropout = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.056, 0.014), m.frameBlack);
+    dropout.position.set(rearAxle[0], rearAxle[1], z);
+    swingG.add(dropout);
+  });
+  const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.085, -0.072);
+  swingG.add(rCal);
+
+  ctx.registerPart(
+    't73_swingarm',
+    'Rear Pivoting Swingarm',
+    'Chassis',
+    'Reinforced dual-arm rear swingarm with forged axle dropouts and left-side hydraulic disc brake caliper mount.',
+    swingG,
+    [-0.28, -0.1, 0],
+    {
+      t73_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      t73_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      t73_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+    }
+  );
+
+  // 3. Scrambler Faux Tank (seated cleanly ON TOP of top frame rails at y=0.836 with zero tube clipping)
+  const tankG = new THREE.Group();
+  const tankShape = new THREE.Shape();
+  tankShape.moveTo(-0.22, 0);
+  tankShape.lineTo(0.21, 0);
+  tankShape.quadraticCurveTo(0.25, 0.075, 0.14, 0.155);
+  tankShape.quadraticCurveTo(0.0, 0.185, -0.18, 0.115);
+  tankShape.quadraticCurveTo(-0.25, 0.055, -0.22, 0);
+  const tankGeo = new THREE.ExtrudeGeometry(tankShape, {
+    depth: 0.19,
+    bevelEnabled: true,
+    bevelThickness: 0.026,
+    bevelSize: 0.024,
+    bevelSegments: 4,
+    curveSegments: 24,
+  });
+  tankGeo.translate(0, 0, -0.095);
+  const tMesh = new THREE.Mesh(tankGeo, m.tankBlack);
+  tMesh.position.set(0.11, 0.84, 0);
+  tMesh.castShadow = true;
+  tMesh.receiveShadow = true;
+  tankG.add(tMesh);
+
+  // Tank base rubber mount grommets seated on cross-rails
+  [-0.08, 0.08].forEach((z) => {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.016, 0.028), m.matteBlack);
+    pad.position.set(0.11, 0.836, z);
+    tankG.add(pad);
+  });
+
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 0.018, 18), m.matteBlack);
+  cap.position.set(0.15, 1.032, 0);
+  tankG.add(cap);
+  const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.004, 8, 18), m.silverAluminum);
+  capRing.rotation.x = Math.PI / 2;
+  capRing.position.set(0.15, 1.04, 0);
+  tankG.add(capRing);
+
+  ctx.registerPart(
+    't73_tank',
+    'Scrambler Top Tank',
+    'Bodywork',
+    'Matte-black motorcycle-inspired sculpted faux fuel tank seated on rubber vibration mounts atop the top rails.',
+    tankG,
+    [0.12, 0.36, 0]
+  );
+
+  // 4. Removable TAMOBYKE Battery Pack (seated flush on tray y=0.569, centered in Z, clamped to tray rails z=+-0.084)
+  const batG = new THREE.Group();
+  const batBody = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.166, 0.14), m.matteBlack);
+  batBody.position.set(0.02, 0.651, 0);
+  batBody.castShadow = true;
+  batG.add(batBody);
+
+  // Symmetric right keylock cylinder & left waterproof charge port cap
+  const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.01, 12), m.chrome);
+  keyLock.rotation.x = Math.PI / 2;
+  keyLock.position.set(0.18, 0.706, 0.073);
+  batG.add(keyLock);
+
+  const chargeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.01, 12), m.matteBlack);
+  chargeCap.rotation.x = Math.PI / 2;
+  chargeCap.position.set(0.18, 0.706, -0.073);
+  batG.add(chargeCap);
+
+  // Crisp bolted steel retention straps clamping pack flush down onto tray rails (z = +-0.084)
+  [-0.1, 0.14].forEach((sx) => {
+    const topStrap = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.008, 0.148), m.frameBlack);
+    topStrap.position.set(sx, 0.737, 0);
+    topStrap.castShadow = true;
+    batG.add(topStrap);
+
+    [-1, 1].forEach((side) => {
+      const sideStrap = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.168, 0.006), m.frameBlack);
+      sideStrap.position.set(sx, 0.653, side * 0.073);
+      batG.add(sideStrap);
+
+      const clampFoot = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.01, 0.02), m.frameBlack);
+      clampFoot.position.set(sx, 0.569, side * 0.076);
+      batG.add(clampFoot);
+
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.008, 6), m.steel);
+      bolt.position.set(sx, 0.576, side * 0.081);
+      batG.add(bolt);
+    });
+  });
+
+  [-0.0715, 0.0715].forEach((z) => {
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.11), m.batteryLogo);
+    label.position.set(0.02, 0.651, z);
+    if (z < 0) label.rotation.y = Math.PI;
+    batG.add(label);
+  });
+
+  ctx.registerPart(
+    't73_battery',
+    '48V 15.6Ah TAMOBYKE Battery',
+    'Powertrain',
+    'Removable lockable lithium-ion battery pack mounted in the center triangle cradle with branded TAMOBYKE side graphics.',
+    batG,
+    [0.0, 0.02, 0.42]
+  );
+
+  // 5. Seat
+  if (ctx.twoSeaterMode) {
+    buildBosozokuTwoSeater(ctx, {
+      id: 't73_seat',
+      ox: -0.45,
+      oy: 0.832,
+      riderLen: 0.26,
+      passLen: 0.44,
+      stepY: 0.045,
+      backHeight: 0.28,
+      backLean: -0.17,
+      frontLift: 0.0,
+      pipingMat: m.orangeAccent,
+      cowlMat: m.tankBlack,
+      supportMounts: [
+        [
+          [-0.74, 0.81, -0.096],
+          [-0.86, 0.868, -0.092],
+        ],
+        [
+          [-0.74, 0.81, 0.096],
+          [-0.86, 0.868, 0.092],
+        ],
+        [
+          [-0.56, 0.785, -0.098],
+          [-0.83, 0.868, -0.092],
+        ],
+        [
+          [-0.56, 0.785, 0.098],
+          [-0.83, 0.868, 0.092],
+        ],
+      ],
+      pegPos: [-0.54, 0.34, 0.132],
+      mechanicalFits: {
+        t73_frame: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      },
+    });
+  } else {
+    const seatG = new THREE.Group();
+    const sShape = new THREE.Shape();
+    sShape.moveTo(-0.3, 0);
+    sShape.lineTo(0.28, 0);
+    sShape.lineTo(0.26, 0.095);
+    sShape.lineTo(-0.25, 0.105);
+    sShape.quadraticCurveTo(-0.31, 0.08, -0.3, 0);
+    const sGeo = new THREE.ExtrudeGeometry(sShape, {
+      depth: 0.18,
+      bevelEnabled: true,
+      bevelThickness: 0.015,
+      bevelSize: 0.012,
+      bevelSegments: 3,
+    });
+    sGeo.translate(0, 0, -0.09);
+    const sMesh = new THREE.Mesh(sGeo, m.seatLeather);
+    sMesh.position.set(-0.44, 0.834, 0);
+    sMesh.castShadow = true;
+    seatG.add(sMesh);
+
+    const pan = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.012, 0.175), m.matteBlack);
+    pan.position.set(-0.44, 0.824, 0);
+    seatG.add(pan);
+
+    for (let i = -3; i <= 3; i++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.006, 0.165), m.matteBlack);
+      rib.position.set(-0.44 + i * 0.072, 0.934, 0);
+      seatG.add(rib);
+    }
+
+    ctx.registerPart(
+      't73_seat',
+      'Extended Scrambler Bench Seat',
+      'Bodywork',
+      'Plush ribbed high-density foam moto-style bench seat on a molded seat pan upholstered in weather-resistant matte black vinyl.',
+      seatG,
+      [-0.18, 0.36, 0]
+    );
+  }
+
+  // 6. Dual-Crown Front Suspension Fork (legs at z = +-0.092 to clear hub nuts cleanly)
+  const forkG = new THREE.Group();
+  const forkAngle = Math.atan2(frontAxle[0] - 0.38, 0.98 - frontAxle[1]);
+  // Steerer tube inside headtube
+  forkG.add(createTubeBetween([0.36, 1.0, 0], [0.43, 0.74, 0], 0.015, m.steel, 12));
+  [-0.092, 0.092].forEach((z) => {
+    forkG.add(createTubeBetween([0.38, 1.0, z], [0.51, 0.64, z], 0.016, m.chrome, 14));
+    const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.022, 0.022, 14), m.matteBlack);
+    wiper.position.set(0.505, 0.655, z);
+    wiper.rotation.z = forkAngle;
+    forkG.add(wiper);
+    forkG.add(
+      createTubeBetween([0.5, 0.67, z], [frontAxle[0], frontAxle[1], z], 0.022, m.frameBlack, 14)
+    );
+    const forkEnd = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.046, 0.014), m.matteBlack);
+    forkEnd.position.set(frontAxle[0], frontAxle[1], z);
+    forkG.add(forkEnd);
+  });
+  [0.97, 0.77].forEach((y, idx) => {
+    const x = idx === 0 ? 0.39 : 0.46;
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.022, 0.22), m.matteBlack);
+    clamp.position.set(x, y, 0);
+    clamp.rotation.z = forkAngle;
+    forkG.add(clamp);
+  });
+  forkG.add(createTubeBetween([0.52, 0.62, -0.092], [0.52, 0.62, 0.092], 0.014, m.frameBlack));
+  const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  fCal.position.set(frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072);
+  forkG.add(fCal);
+
+  wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  ctx.registerPart(
+    't73_fork',
+    'Dual-Crown Suspension Fork',
+    'Suspension',
+    'Heavy-duty hydraulic dual-crown front suspension fork with chrome stanchions, steerer column, and aluminum triple clamps.',
+    forkG,
+    [0.36, 0.12, 0],
+    {
+      t73_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      t73_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      t73_lights: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      t73_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+    }
+  );
+
+  // 7. Dual Rear Coil Shocks
+  const shockG = new THREE.Group();
+  [-0.108, 0.108].forEach((z) => {
+    shockG.add(createCoilShock([-0.55, 0.775, z], [-0.59, 0.4, z], m.redAnodized, m, false));
+  });
+  ctx.registerPart(
+    't73_shocks',
+    'Dual Rear Coil-Over Shocks',
+    'Suspension',
+    'Twin hydraulic coil-over rear shock absorbers with red anodized preload adjustment collars.',
+    shockG,
+    [-0.28, 0.16, 0.18]
+  );
+
+  // 8. Front 20"x4" Fat Wheel
+  const fwG = new THREE.Group();
+  fwG.position.set(frontAxle[0], frontAxle[1], 0);
+  const fwSpin = createFatWheel(
+    {
+      outerR: 0.33,
+      tubeR: 0.068,
+      rimColorMat: m.rimBlack,
+      spokeStyle: 'split5',
+      treadStyle: 'knobby',
+      hasMotor: false,
+      discSide: -1,
+    },
+    m
+  );
+  fwG.add(fwSpin);
+  ctx.setFrontWheelSpin(fwSpin);
+  wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis);
+  ctx.registerPart(
+    't73_front_wheel',
+    'Front 20"×4" Knobby Fat Wheel',
+    'Wheels',
+    'All-terrain 20×4.0" puncture-resistant knobby fat tire mounted on a watertight 5-spoke split alloy mag rim with 180mm disc rotor.',
+    fwG,
+    [0.48, -0.04, 0]
+  );
+
+  // 9. Rear 20"x4" Fat Wheel & Hub Motor
+  const rwG = new THREE.Group();
+  rwG.position.set(rearAxle[0], rearAxle[1], 0);
+  const rwSpin = createFatWheel(
+    {
+      outerR: 0.33,
+      tubeR: 0.068,
+      rimColorMat: m.rimBlack,
+      spokeStyle: 'split5',
+      treadStyle: 'knobby',
+      hasMotor: true,
+      discSide: -1,
+    },
+    m
+  );
+  rwG.add(rwSpin);
+  ctx.setRearWheelSpin(rwSpin);
+  ctx.registerPart(
+    't73_rear_wheel',
+    'Rear Wheel & Brushless Hub Motor',
+    'Powertrain',
+    'High-torque brushless geared rear hub motor integrated into a 20×4.0" fat wheel with 7-speed cassette and disc rotor.',
+    rwG,
+    [-0.48, -0.04, 0],
+    {
+      t73_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+    }
+  );
+
+  // 10. BMX Riser Handlebars & Cockpit
+  const barG = new THREE.Group();
+  // Direct-mount CNC stem seated on upper triple clamp
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.036, 0.11), m.matteBlack);
+  stem.position.set(0.37, 1.0, 0);
+  barG.add(stem);
+
+  barG.add(
+    createCurvedTube(
+      [
+        [0.37, 1.01, -0.05],
+        [0.32, 1.18, -0.14],
+        [0.27, 1.24, -0.34],
+      ],
+      0.013,
+      m.frameBlack,
+      20,
+      10
+    )
+  );
+  barG.add(
+    createCurvedTube(
+      [
+        [0.37, 1.01, 0.05],
+        [0.32, 1.18, 0.14],
+        [0.27, 1.24, 0.34],
+      ],
+      0.013,
+      m.frameBlack,
+      20,
+      10
+    )
+  );
+  barG.add(createTubeBetween([0.37, 1.01, -0.05], [0.37, 1.01, 0.05], 0.013, m.frameBlack));
+  barG.add(createTubeBetween([0.31, 1.18, -0.14], [0.31, 1.18, 0.14], 0.01, m.frameBlack));
+  [-1, 1].forEach((side) => {
+    const grip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.017, 0.017, 0.13, 14),
+      m.tireRubber
+    );
+    grip.rotation.x = Math.PI / 2;
+    grip.position.set(0.27, 1.24, side * 0.29);
+    barG.add(grip);
+
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.09), m.matteBlack);
+    lever.position.set(0.31, 1.225, side * 0.21);
+    lever.rotation.y = side * 0.25;
+    barG.add(lever);
+  });
+
+  const lcdBox = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.075, 0.095), m.matteBlack);
+  lcdBox.position.set(0.35, 1.22, 0);
+  lcdBox.rotation.z = -0.35;
+  barG.add(lcdBox);
+
+  const lcdFace = new THREE.Mesh(new THREE.PlaneGeometry(0.062, 0.082), m.lcdScreen);
+  lcdFace.position.set(0.324, 1.229, 0);
+  lcdFace.rotation.y = -Math.PI / 2;
+  lcdFace.rotation.x = 0.35;
+  barG.add(lcdFace);
+
+  wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  ctx.registerPart(
+    't73_bars',
+    'BMX Riser Handlebars & LCD',
+    'Cockpit',
+    'High-rise BMX-style handlebars with CNC stem, crossbar brace, twist throttle, hydraulic brake levers, and center LCD display.',
+    barG,
+    [0.16, 0.42, 0]
+  );
+
+  // 11. Retro Caged LED Headlight & Tail Light
+  const lightG = new THREE.Group();
+  const hlSteerG = new THREE.Group();
+  lightG.add(hlSteerG);
+  registerSteerableSubgroup(ctx, hlSteerG, headPivot, headAxis);
+
+  const hlHousing = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.082, 0.065, 0.1, 24),
+    m.frameBlack
+  );
+  hlHousing.rotation.z = Math.PI / 2;
+  hlHousing.position.set(0.56, 0.85, 0);
+  hlHousing.castShadow = true;
+  hlSteerG.add(hlHousing);
+
+  const hlLensMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.15,
+    roughness: 0.1,
+  });
+  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.012, 24), hlLensMat);
+  hlLens.rotation.z = Math.PI / 2;
+  hlLens.position.set(0.612, 0.85, 0);
+  hlSteerG.add(hlLens);
+  ctx.addHeadlightLens(hlLens);
+
+  for (let i = -2; i <= 2; i++) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.006, 0.15), m.matteBlack);
+    bar.position.set(0.625, 0.85 + i * 0.026, 0);
+    hlSteerG.add(bar);
+  }
+  [-0.09, 0.09].forEach((z) => {
+    hlSteerG.add(createTubeBetween([0.44, 0.85, z], [0.54, 0.85, z * 0.82], 0.008, m.frameBlack));
+  });
+
+  const tlMat = new THREE.MeshStandardMaterial({
+    color: 0xef4444,
+    emissive: 0xdc2626,
+    emissiveIntensity: 0.25,
+    roughness: 0.2,
+  });
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.028, 0.11), tlMat);
+  tl.position.set(-0.76, 0.78, 0);
+  lightG.add(tl);
+  ctx.addTaillightLens(tl);
+
+  attachHeadlightBeam(ctx, hlSteerG, 0.62, 0.85, 0);
+
+  ctx.registerPart(
+    't73_lights',
+    'Caged LED Headlight & Tail Light',
+    'Lighting',
+    'High-lumen round retro LED headlamp with protective steel grill cage and rear integrated LED brake/tail light.',
+    lightG,
+    [0.46, 0.24, 0]
+  );
+
+  // 12. Drivetrain
+  const dtG = buildDrivetrainAssembly(ctx, [-0.18, 0.33, 0], [rearAxle[0], rearAxle[1], 0], 0.115);
+  ctx.registerPart(
+    't73_drivetrain',
+    '7-Speed Crankset & Chain',
+    'Drivetrain',
+    '48T alloy chainring with protective bash guard, closed-loop roller chain, BB spindle, rear 7-speed derailleur, and platform pedals.',
+    dtG,
+    [0, -0.22, 0.32]
+  );
+
+  // 13. Watertight Extruded Fenders & Grounded Kickstand
+  const accG = new THREE.Group();
+  const frontFenderSteer = new THREE.Group();
+  accG.add(frontFenderSteer);
+  registerSteerableSubgroup(ctx, frontFenderSteer, headPivot, headAxis);
+  frontFenderSteer.add(
+    createFenderArc(
+      frontAxle[0],
+      frontAxle[1],
+      0.354,
+      0.125,
+      Math.PI * 0.42,
+      Math.PI * 0.88,
+      m.matteBlack
+    )
+  );
+  // Fender stay connecting to fork brace
+  frontFenderSteer.add(createTubeBetween([0.52, 0.62, 0], [0.49, 0.66, 0], 0.009, m.frameBlack));
+
+  accG.add(
+    createFenderArc(
+      rearAxle[0],
+      rearAxle[1],
+      0.354,
+      0.125,
+      Math.PI * 0.28,
+      Math.PI * 0.94,
+      m.matteBlack
+    )
+  );
+  // Rear fender stays anchoring mudguard cleanly to swingarm dropouts
+  [-0.064, 0.064].forEach((z) => {
+    accG.add(createTubeBetween([rearAxle[0], rearAxle[1], z > 0 ? 0.114 : -0.114], [-0.88, 0.56, z], 0.006, m.frameBlack));
+  });
+  // Kickstand seated cleanly on ground plane y = 0.004
+  accG.add(createTubeBetween([-0.24, 0.31, -0.096], [-0.42, 0.012, -0.22], 0.011, m.frameBlack));
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.01, 0.036), m.matteBlack);
+  foot.position.set(-0.42, 0.005, -0.22);
+  accG.add(foot);
+
+  ctx.registerPart(
+    't73_fenders',
+    'Full-Coverage Fenders & Kickstand',
+    'Accessories',
+    'Watertight beveled steel front and rear fat-tire mudguards paired with a grounded heavy-duty side kickstand.',
+    accG,
+    [0, -0.28, -0.28]
+  );
+}

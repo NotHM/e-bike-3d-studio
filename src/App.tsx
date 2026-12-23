@@ -1,0 +1,320 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ControlDock } from './components/ControlDock';
+import { PartsExplorerDrawer } from './components/PartsExplorerDrawer';
+import { TelemetryHud } from './components/TelemetryHud';
+import { TopBar } from './components/TopBar';
+import { MODEL_ORDER } from './data/models';
+import { EBikeSceneEngine } from './three/EBikeSceneEngine';
+import type {
+  BikeModelId,
+  BikePartMeta,
+  CameraPreset,
+  CollisionFeedback,
+  DragAxisMode,
+  SceneMetrics,
+} from './types/studio';
+
+function resolveInitialModel(): BikeModelId {
+  if (typeof window === 'undefined') return 'verge_ts';
+  const param = new URLSearchParams(window.location.search).get('model');
+  if (param && (MODEL_ORDER as string[]).includes(param)) {
+    return param as BikeModelId;
+  }
+  return 'verge_ts';
+}
+
+export default function App() {
+  const canvasMountRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<EBikeSceneEngine | null>(null);
+  const initialModelRef = useRef<BikeModelId>(resolveInitialModel());
+
+  const [activeModel, setActiveModel] = useState<BikeModelId>(initialModelRef.current);
+  const [parts, setParts] = useState<BikePartMeta[]>([]);
+  const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
+  const [explodePercent, setExplodePercent] = useState<number>(0);
+  const [dragAxisMode, setDragAxisMode] = useState<DragAxisMode>('free');
+  const [collisionEnabled, setCollisionEnabled] = useState<boolean>(true);
+  const [hasAnyMovedPart, setHasAnyMovedPart] = useState<boolean>(false);
+  const [collisionFeedback, setCollisionFeedback] = useState<CollisionFeedback | null>(null);
+  const [activeView, setActiveView] = useState<CameraPreset>('hero');
+  const [twoSeaterMode, setTwoSeaterMode] = useState<boolean>(false);
+  const [steerDeg, setSteerDeg] = useState<number>(0);
+  const [lightsOn, setLightsOn] = useState<boolean>(false);
+  const [driveActive, setDriveActive] = useState<boolean>(false);
+  const [autoRotate, setAutoRotate] = useState<boolean>(false);
+  const [wireframeMode, setWireframeMode] = useState<boolean>(false);
+  const [studioBright, setStudioBright] = useState<boolean>(false);
+  const [speedMph, setSpeedMph] = useState<number>(0);
+  const [metrics, setMetrics] = useState<SceneMetrics | null>(null);
+  const [contextLost, setContextLost] = useState<boolean>(false);
+
+  // Collapsible HUD state (collapse parts drawer on narrow mobile by default)
+  const [partsDrawerOpen, setPartsDrawerOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
+  const [hudMinimized, setHudMinimized] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+  const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 768) {
+        setPartsDrawerOpen(false);
+        setHudMinimized(true);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const mount = canvasMountRef.current;
+    if (!mount) return;
+
+    const engine = new EBikeSceneEngine(
+      mount,
+      {
+        onPartsChanged: (nextParts) => setParts(nextParts),
+        onPartSelected: (nextId) => setSelectedPartId(nextId),
+        onSpeedChanged: (nextSpeed) => setSpeedMph(nextSpeed),
+        onMetricsChanged: (nextMetrics) => setMetrics(nextMetrics),
+        onCollisionChanged: (feedback) => setCollisionFeedback(feedback),
+        onAnyPartMovedChanged: (moved) => setHasAnyMovedPart(moved),
+        onContextLost: (lost) => setContextLost(lost),
+      },
+      initialModelRef.current
+    );
+    engineRef.current = engine;
+
+    return () => {
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  // Sync Tailwind dark class with studio theme
+  useEffect(() => {
+    const root = document.documentElement;
+    if (studioBright) {
+      root.classList.remove('dark');
+    } else {
+      root.classList.add('dark');
+    }
+  }, [studioBright]);
+
+  // Keyboard shortcut 'H' to toggle UI panels in 3D Studio
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      if (e.key.toLowerCase() === 'h') {
+        setDockCollapsed((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleSelectModel = useCallback((modelId: BikeModelId) => {
+    setActiveModel(modelId);
+    setSelectedPartId(null);
+    engineRef.current?.loadModel(modelId);
+  }, []);
+
+  const handleSelectPart = useCallback((partId: string | null) => {
+    engineRef.current?.selectPart(partId);
+  }, []);
+
+  const handleToggleVisibility = useCallback((partId: string) => {
+    engineRef.current?.togglePartVisibility(partId);
+  }, []);
+
+  const handleExplodeChange = useCallback((percent: number) => {
+    setExplodePercent(percent);
+    engineRef.current?.setExplodeAmount(percent);
+  }, []);
+
+  const handleDragAxisChange = useCallback((mode: DragAxisMode) => {
+    setDragAxisMode(mode);
+    engineRef.current?.setDragAxisMode(mode);
+  }, []);
+
+  const handleToggleCollision = useCallback(() => {
+    setCollisionEnabled((prev) => {
+      const next = !prev;
+      engineRef.current?.setCollisionEnabled(next);
+      return next;
+    });
+  }, []);
+
+  const handleResetAllMoved = useCallback(() => {
+    engineRef.current?.resetAllMovedParts();
+  }, []);
+
+  const handleResetPartMove = useCallback((partId: string) => {
+    engineRef.current?.resetMovedPart(partId);
+  }, []);
+
+  const handleNudgePart = useCallback((partId: string, dx: number, dy: number, dz: number) => {
+    engineRef.current?.nudgePart(partId, dx, dy, dz);
+  }, []);
+
+  const handleSelectView = useCallback((view: CameraPreset) => {
+    setActiveView(view);
+    engineRef.current?.setCameraPreset(view);
+  }, []);
+
+  const handleSetTwoSeater = useCallback((next: boolean) => {
+    setTwoSeaterMode(next);
+    engineRef.current?.setTwoSeater(next);
+    if (next) {
+      setActiveView('seat');
+      engineRef.current?.setCameraPreset('seat');
+    }
+  }, []);
+
+  const handleSteerChange = useCallback((deg: number) => {
+    setSteerDeg(deg);
+    engineRef.current?.setSteeringAngle(deg);
+  }, []);
+
+  const handleToggleLights = useCallback(() => {
+    setLightsOn((prev) => {
+      const next = !prev;
+      engineRef.current?.setLights(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleDrive = useCallback(() => {
+    setDriveActive((prev) => {
+      const next = !prev;
+      engineRef.current?.setDrive(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleAutoRotate = useCallback(() => {
+    setAutoRotate((prev) => {
+      const next = !prev;
+      engineRef.current?.setAutoRotate(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleWireframe = useCallback(() => {
+    setWireframeMode((prev) => {
+      const next = !prev;
+      engineRef.current?.setWireframe(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleStudioTheme = useCallback(() => {
+    setStudioBright((prev) => {
+      const next = !prev;
+      engineRef.current?.setStudioBright(next);
+      return next;
+    });
+  }, []);
+
+  return (
+    <div
+      data-testid="app-shell"
+      data-model={activeModel}
+      className="relative w-full h-full overflow-hidden bg-[#0e1015] dark:bg-[#0e1015]"
+    >
+      <TopBar activeModel={activeModel} onSelectModel={handleSelectModel} />
+
+      <div className="fixed inset-0 pt-14">
+        <div
+          ref={canvasMountRef}
+          data-testid="ebike-3d-canvas-mount"
+          className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
+        />
+
+        {contextLost && (
+          <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/90 text-white p-6">
+            <div className="max-w-sm text-center space-y-2">
+              <h2 className="font-display text-lg font-bold">WebGL Context Paused</h2>
+              <p className="text-xs text-slate-300">
+                Graphics context was suspended by the browser. Restoring 3D viewport automatically.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <TelemetryHud
+        modelId={activeModel}
+        onSelectModel={handleSelectModel}
+        speedMph={speedMph}
+        driveActive={driveActive}
+        onToggleDrive={handleToggleDrive}
+        lightsOn={lightsOn}
+        onToggleLights={handleToggleLights}
+        minimized={hudMinimized}
+        onToggleMinimized={() => setHudMinimized((v) => !v)}
+        metrics={metrics}
+        totalPriceUsd={parts.reduce((sum, p) => sum + p.priceUsd, 0)}
+      />
+
+      <PartsExplorerDrawer
+        modelId={activeModel}
+        parts={parts}
+        selectedPartId={selectedPartId}
+        onSelectPart={handleSelectPart}
+        onToggleVisibility={handleToggleVisibility}
+        explodePercent={explodePercent}
+        onExplodeChange={handleExplodeChange}
+        dragAxisMode={dragAxisMode}
+        onDragAxisChange={handleDragAxisChange}
+        collisionEnabled={collisionEnabled}
+        onToggleCollision={handleToggleCollision}
+        hasAnyMovedPart={hasAnyMovedPart}
+        onResetAllMoved={handleResetAllMoved}
+        onResetPartMove={handleResetPartMove}
+        onNudgePart={handleNudgePart}
+        collisionFeedback={collisionFeedback}
+        twoSeaterMode={twoSeaterMode}
+        steerDeg={steerDeg}
+        isOpen={partsDrawerOpen}
+        onToggleOpen={() =>
+          setPartsDrawerOpen((v) => {
+            const next = !v;
+            if (next && window.innerWidth < 640) {
+              setHudMinimized(true);
+            }
+            return next;
+          })
+        }
+      />
+
+      <ControlDock
+        activeView={activeView}
+        onSelectView={handleSelectView}
+        twoSeaterMode={twoSeaterMode}
+        onSetTwoSeater={handleSetTwoSeater}
+        steerDeg={steerDeg}
+        onSteerChange={handleSteerChange}
+        lightsOn={lightsOn}
+        onToggleLights={handleToggleLights}
+        driveActive={driveActive}
+        onToggleDrive={handleToggleDrive}
+        autoRotate={autoRotate}
+        onToggleAutoRotate={handleToggleAutoRotate}
+        wireframeMode={wireframeMode}
+        onToggleWireframe={handleToggleWireframe}
+        studioBright={studioBright}
+        onToggleStudioTheme={handleToggleStudioTheme}
+        collapsed={dockCollapsed}
+        onToggleCollapsed={() => setDockCollapsed((v) => !v)}
+      />
+    </div>
+  );
+}

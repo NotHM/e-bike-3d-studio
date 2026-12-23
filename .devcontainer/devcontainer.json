@@ -1,0 +1,15 @@
+{
+  "name": "E-Bike 3D Studio & Local Swarm DevEnv",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "forwardPorts": [3000],
+  "postCreateCommand": "npm ci && npm run test:unit",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "ms-playwright.playwright"
+      ]
+    }
+  }
+}

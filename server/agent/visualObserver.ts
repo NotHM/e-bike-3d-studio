@@ -1,0 +1,185 @@
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { ThinkingLevel, Type, type GenerateContentResponse } from '@google/genai';
+import { MODEL_META } from '../../src/data/models';
+import type { BikeModelId } from '../../src/types/studio';
+import { GEMINI_AGENT_MODEL, createServerGeminiClient } from './geminiClient';
+import { auditBikeModelGeometry } from './geometryAudit';
+import type { VisualObservationReport } from './types';
+
+const execFileAsync = promisify(execFile);
+
+const PROJECT_ROOT = path.resolve(process.cwd());
+const ALLOWED_IMAGE_ROOTS = [
+  path.resolve(PROJECT_ROOT, 'public', 'assets'),
+  path.resolve(PROJECT_ROOT, '.playwright-cli'),
+];
+
+const MODEL_BUTTON_LABELS: Record<BikeModelId, string> = {
+  t73: 'T73 Scrambler',
+  bigniu: 'BIGNIU Chopper',
+  s7: 'S7 Moped',
+  mt1: 'MT1 Pit Bike',
+  aww: 'AWW Cargo',
+  av_trike: 'AV Trike',
+  stealth_trike: 'Stealth Trike',
+  gekko: 'Gekko Trike',
+  verge_ts: 'Verge TS',
+};
+
+export function resolveSafeImagePath(inputPath: string): string {
+  const cleaned = inputPath.replace(/^\/+/, '');
+  const resolved = path.resolve(PROJECT_ROOT, cleaned);
+  const allowed = ALLOWED_IMAGE_ROOTS.some(
+    (root) => resolved.startsWith(root + path.sep) || resolved === root
+  );
+  if (!allowed) {
+    throw new Error(`Image path must reside inside public/assets or .playwright-cli: ${inputPath}`);
+  }
+  if (!resolved.toLowerCase().endsWith('.png') && !resolved.toLowerCase().endsWith('.jpg')) {
+    throw new Error(`Unsupported image extension for inspection: ${inputPath}`);
+  }
+  return resolved;
+}
+
+export async function captureLiveModelViews(
+  modelId: BikeModelId,
+  baseUrl = 'http://localhost:3000'
+): Promise<string[]> {
+  const captureDir = path.resolve(PROJECT_ROOT, '.playwright-cli');
+  await fs.mkdir(captureDir, { recursive: true });
+
+  const stamp = Date.now();
+  const sideRel = `.playwright-cli/agent-${modelId}-side-${stamp}.png`;
+  const heroRel = `.playwright-cli/agent-${modelId}-hero-${stamp}.png`;
+  const buttonLabel = MODEL_BUTTON_LABELS[modelId];
+
+  const script = `async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: ${JSON.stringify(buttonLabel)}, exact: true }).click();
+    await page.waitForTimeout(450);
+    await page.getByRole('button', { name: 'Side', exact: true }).click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: ${JSON.stringify(sideRel)}, timeout: 20000 });
+    await page.getByRole('button', { name: '3/4 View', exact: true }).click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: ${JSON.stringify(heroRel)}, timeout: 20000 });
+  }`;
+
+  const sessionFlag = `-s=agent-${modelId}-${stamp}`;
+  try {
+    await execFileAsync(
+      'playwright-cli',
+      [sessionFlag, 'open', '--browser=chromium', baseUrl],
+      { cwd: PROJECT_ROOT, timeout: 30000 }
+    );
+    await execFileAsync('playwright-cli', [sessionFlag, 'run-code', script], {
+      cwd: PROJECT_ROOT,
+      timeout: 45000,
+    });
+  } finally {
+    await execFileAsync('playwright-cli', [sessionFlag, 'close'], {
+      cwd: PROJECT_ROOT,
+      timeout: 10000,
+    }).catch(() => undefined);
+  }
+
+  return [sideRel, heroRel];
+}
+
+export async function observeModelVisually(opts: {
+  modelId: BikeModelId;
+  imagePaths?: string[];
+  captureLive?: boolean;
+  baseUrl?: string;
+}): Promise<VisualObservationReport> {
+  const { modelId } = opts;
+  const ai = createServerGeminiClient();
+  const audit = auditBikeModelGeometry(modelId);
+
+  let targetPaths: string[] = [];
+  if (opts.imagePaths && opts.imagePaths.length > 0) {
+    targetPaths = opts.imagePaths.map((p) => path.relative(PROJECT_ROOT, resolveSafeImagePath(p)));
+  } else if (opts.captureLive !== false) {
+    targetPaths = await captureLiveModelViews(modelId, opts.baseUrl);
+  }
+
+  if (targetPaths.length === 0) {
+    throw new Error('At least one image path or captureLive=true is required for visual observation.');
+  }
+
+  const parts: Array<{ inlineData: { mimeType: string; data: string } } | { text: string }> = [];
+  for (const relPath of targetPaths) {
+    const absPath = resolveSafeImagePath(relPath);
+    const bytes = await fs.readFile(absPath);
+    parts.push({
+      inlineData: {
+        mimeType: relPath.toLowerCase().endsWith('.jpg') ? 'image/jpeg' : 'image/png',
+        data: bytes.toString('base64'),
+      },
+    });
+  }
+
+  const meta = MODEL_META[modelId];
+  parts.push({
+    text:
+      `Inspect the rendered 3D e-bike model "${meta.shortName}" (${modelId}) in these images.\n` +
+      `Also consider the deterministic 3D geometry audit telemetry below:\n` +
+      `${JSON.stringify(audit, null, 2)}\n\n` +
+      `Identify every visual or mechanical defect: floating components, missing brackets/stays, ` +
+      `incorrect windscreen/flyscreen orientation, jagged or self-intersecting extruded profiles, ` +
+      `grounding errors (tires or kickstand not resting on floor y=0), z-fighting decals, or intersecting meshes. ` +
+      `Map each finding to its partId and builder file under src/three/.`,
+  });
+
+  const response: GenerateContentResponse = await ai.models.generateContent({
+    model: GEMINI_AGENT_MODEL,
+    contents: [{ role: 'user', parts }],
+    config: {
+      systemInstruction:
+        'You are a senior 3D CAD & Three.js visual inspection engineer. Be brutally accurate and concise. Never ignore floating parts or geometry spikes.',
+      thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          overallAssessment: { type: Type.STRING },
+          visualPass: { type: Type.BOOLEAN },
+          findings: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                severity: { type: Type.STRING },
+                partId: { type: Type.STRING },
+                issue: { type: Type.STRING },
+                recommendedFix: { type: Type.STRING },
+                affectedFile: { type: Type.STRING },
+              },
+              required: ['severity', 'partId', 'issue', 'recommendedFix', 'affectedFile'],
+            },
+          },
+        },
+        required: ['overallAssessment', 'visualPass', 'findings'],
+      },
+    },
+  });
+
+  const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+    overallAssessment?: string;
+    visualPass?: boolean;
+    findings?: VisualObservationReport['findings'];
+  };
+
+  return {
+    modelId,
+    timestamp: new Date().toISOString(),
+    modelUsed: GEMINI_AGENT_MODEL,
+    imagesAnalyzed: targetPaths,
+    overallAssessment: parsed.overallAssessment ?? 'Inspection completed.',
+    visualPass: Boolean(parsed.visualPass),
+    findings: Array.isArray(parsed.findings) ? parsed.findings : [],
+  };
+}

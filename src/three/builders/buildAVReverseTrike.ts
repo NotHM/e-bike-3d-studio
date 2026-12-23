@@ -1,0 +1,814 @@
+import * as THREE from 'three';
+import {
+  attachHeadlightBeam,
+  buildBosozokuTwoSeater,
+  createCoilShock,
+  createCurvedTube,
+  createFatWheel,
+  createHydraulicCaliper,
+  createTubeBetween,
+  registerSteerableSubgroup,
+  wrapPartSteerPivot,
+  type BuildContext,
+  type Vec3Tuple,
+} from '../geometryHelpers';
+
+export function buildAVReverseTrike(ctx: BuildContext): void {
+  const { mat: m } = ctx;
+  const frontX = 0.84;
+  const frontY = 0.27;
+  const trackHalf = 0.44;
+  const rearAxle: Vec3Tuple = [-0.8, 0.34, 0];
+  const headPivot: Vec3Tuple = [0.3, 0.77, 0];
+  const headAxis: Vec3Tuple = [-0.03, 0.17, 0];
+
+  // 1. Stretched Double-Curve Cruiser Trike Frame
+  const frameG = new THREE.Group();
+  // Headtube / steering column tower
+  frameG.add(createTubeBetween([0.3, 0.77, 0], [0.33, 0.6, 0], 0.025, m.frameBlack, 14));
+
+  // Forward twin boom tubes extending to CNC front suspension bulkhead
+  [-0.032, 0.032].forEach((z) => {
+    const zBulk = z > 0 ? 0.055 : -0.055;
+    frameG.add(createTubeBetween([0.3, 0.73, z], [frontX - 0.02, 0.33, zBulk], 0.016, m.frameBlack));
+    frameG.add(createTubeBetween([0.32, 0.62, z], [frontX - 0.02, 0.24, zBulk], 0.015, m.frameBlack));
+  });
+  frameG.add(createTubeBetween([0.58, 0.49, -0.044], [0.58, 0.49, 0.044], 0.013, m.frameBlack));
+
+  // Twin sweeping cruiser top arch tubes & curved cradle rails
+  [-1, 1].forEach((side) => {
+    frameG.add(
+      createCurvedTube(
+        [
+          [0.3, 0.74, side * 0.032],
+          [0.06, 0.75, side * 0.055],
+          [-0.24, 0.68, side * 0.075],
+          [-0.52, 0.56, side * 0.088],
+          [rearAxle[0], rearAxle[1], side * 0.095],
+        ],
+        0.016,
+        m.frameBlack,
+        28,
+        10
+      )
+    );
+    // Curved mid-cradle arc supporting mid-drive motor & suspension
+    frameG.add(
+      createCurvedTube(
+        [
+          [0.31, 0.65, side * 0.032],
+          [0.14, 0.45, side * 0.055],
+          [-0.14, 0.34, side * 0.07],
+          [-0.44, 0.41, side * 0.085],
+          [-0.58, 0.52, side * 0.09],
+        ],
+        0.015,
+        m.frameBlack,
+        24,
+        10
+      )
+    );
+    // Lower BB cradle tube
+    frameG.add(
+      createCurvedTube(
+        [
+          [0.32, 0.62, side * 0.032],
+          [0.18, 0.27, side * 0.055],
+          [0.08, 0.23, side * 0.06],
+          [-0.24, 0.27, side * 0.075],
+          [rearAxle[0], rearAxle[1], side * 0.095],
+        ],
+        0.016,
+        m.frameBlack,
+        24,
+        10
+      )
+    );
+
+    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.05, 0.014), m.frameBlack);
+    drop.position.set(rearAxle[0], rearAxle[1], side * 0.095);
+    frameG.add(drop);
+  });
+
+  // Cross-braces & seatpost mast
+  frameG.add(createTubeBetween([-0.46, 0.57, -0.088], [-0.46, 0.57, 0.088], 0.015, m.frameBlack));
+  frameG.add(createTubeBetween([-0.46, 0.57, 0], [-0.46, 0.67, 0], 0.018, m.frameBlack));
+  frameG.add(createTubeBetween([-0.24, 0.27, -0.075], [-0.24, 0.27, 0.075], 0.015, m.frameBlack));
+
+  // Welded upper shock bridge & lower clevis mounting center coil-over shock solidly to frame
+  frameG.add(createTubeBetween([-0.12, 0.345, -0.07], [-0.12, 0.44, 0], 0.012, m.frameBlack));
+  frameG.add(createTubeBetween([-0.12, 0.345, 0.07], [-0.12, 0.44, 0], 0.012, m.frameBlack));
+  frameG.add(createTubeBetween([-0.24, 0.27, 0], [-0.24, 0.31, 0], 0.013, m.frameBlack));
+
+  // Center frame coil-over shock visible behind crank bay
+  frameG.add(createCoilShock([-0.12, 0.44, 0], [-0.24, 0.31, 0], m.silverAluminum, m, false));
+
+  // Bottom bracket shell at [0.08, 0.23, 0]
+  const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.132, 18), m.frameBlack);
+  bb.rotation.x = Math.PI / 2;
+  bb.position.set(0.08, 0.23, 0);
+  frameG.add(bb);
+
+  const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  rCal.position.set(rearAxle[0] + 0.058, rearAxle[1] + 0.076, -0.072);
+  frameG.add(rCal);
+
+  ctx.registerPart(
+    'av_frame',
+    'Stretched Double-Curve Cruiser Frame',
+    'Chassis',
+    'Hand-bent low-slung stretched tadpole cruiser frame with twin arched top rails, center shock truss, and rear dropouts.',
+    frameG,
+    [0, 0.12, 0],
+    {
+      av_front_suspension: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      av_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      av_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      av_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      av_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      av_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+    }
+  );
+
+  // 2. Pushrod Double-Wishbone Front Suspension & CNC Aluminum Bulkhead
+  const suspG = new THREE.Group();
+  // CNC milled aluminum front bulkhead plate + shock tower bridge
+  const bulkhead = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.165, 0.145), m.silverAluminum);
+  bulkhead.position.set(frontX, 0.285, 0);
+  bulkhead.castShadow = true;
+  suspG.add(bulkhead);
+
+  const upperBridge = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.028, 0.16), m.silverAluminum);
+  upperBridge.position.set(frontX - 0.01, 0.375, 0);
+  suspG.add(upperBridge);
+
+  const lowerSkid = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.018, 0.13), m.frameBlack);
+  lowerSkid.position.set(frontX - 0.03, 0.21, 0);
+  suspG.add(lowerSkid);
+
+  [-1, 1].forEach((side) => {
+    const zIn = side * 0.062;
+    const zOut = side * 0.355;
+
+    // Upper & lower wishbone A-arms
+    suspG.add(createTubeBetween([frontX + 0.03, 0.22, zIn], [frontX, 0.23, zOut], 0.01, m.frameBlack));
+    suspG.add(createTubeBetween([frontX - 0.07, 0.22, zIn], [frontX, 0.23, zOut], 0.01, m.frameBlack));
+    suspG.add(createTubeBetween([frontX + 0.025, 0.325, zIn], [frontX, 0.33, zOut], 0.01, m.frameBlack));
+    suspG.add(createTubeBetween([frontX - 0.065, 0.325, zIn], [frontX, 0.33, zOut], 0.01, m.frameBlack));
+
+    // Steering tie-rod behind lower wishbone
+    suspG.add(createTubeBetween([frontX - 0.09, 0.27, side * 0.03], [frontX - 0.04, 0.27, zOut], 0.007, m.steel));
+
+    // Steerable CNC billet upright, stub axle & inward caliper around outer A-arm kingpin
+    const uprightSteerG = new THREE.Group();
+    suspG.add(uprightSteerG);
+    registerSteerableSubgroup(ctx, uprightSteerG, [frontX, frontY, zOut], [0, 1, 0], 0.85);
+
+    const upright = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.125, 0.032), m.silverAluminum);
+    upright.position.set(frontX, frontY, zOut);
+    upright.castShadow = true;
+    uprightSteerG.add(upright);
+
+    uprightSteerG.add(
+      createTubeBetween(
+        [frontX, frontY, zOut],
+        [frontX, frontY, side * trackHalf],
+        0.012,
+        m.steel
+      )
+    );
+
+    // Billet CNC pushrod bellcrank rocker link bridging coil shock to pushrod strut
+    const rocker = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.026, 0.042), m.silverAluminum);
+    rocker.position.set(frontX, 0.34, side * 0.21);
+    suspG.add(rocker);
+
+    // Pushrod strut & horizontal/angled upper coil-over shock across bulkhead
+    suspG.add(
+      createCoilShock(
+        [frontX, 0.38, side * 0.035],
+        [frontX, 0.34, side * 0.21],
+        m.silverAluminum,
+        m,
+        false
+      )
+    );
+    suspG.add(createTubeBetween([frontX, 0.34, side * 0.21], [frontX, 0.24, side * 0.34], 0.008, m.steel));
+
+    // Front hydraulic caliper facing inward
+    const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
+    fCal.position.set(frontX - 0.052, frontY + 0.068, side * 0.372);
+    uprightSteerG.add(fCal);
+  });
+
+  ctx.registerPart(
+    'av_front_suspension',
+    'Pushrod Double-Wishbone Front End',
+    'Suspension',
+    'Billet CNC aluminum front bulkhead with twin fabricated double-A-arms, pushrod rockers, dual horizontal coil shocks, and tie-rods.',
+    suspG,
+    [0.42, 0.08, 0],
+    {
+      av_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      av_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
+    }
+  );
+
+  // 3. Left & Right 20" Wire-Spoked Front Wheels with Oversized Alloy Hubs
+  [-1, 1].forEach((side) => {
+    const isLeft = side > 0;
+    const fwG = new THREE.Group();
+    fwG.position.set(frontX, frontY, side * trackHalf);
+    const fwSpin = createFatWheel(
+      {
+        outerR: 0.27,
+        tubeR: 0.052,
+        rimColorMat: m.rimBlack,
+        spokeStyle: 'wire',
+        treadStyle: 'street',
+        hasMotor: true,
+        showCassette: false,
+        discSide: isLeft ? -1 : 1,
+        discR: 0.095,
+        showReflector: false,
+      },
+      m
+    );
+    // Tapered machined billet cone hub cap with recessed axle cap matching photo
+    const hubCap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.034, 0.064, 0.022, 20),
+      m.silverAluminum
+    );
+    hubCap.rotation.x = Math.PI / 2;
+    hubCap.position.z = side * 0.058;
+    fwSpin.add(hubCap);
+
+    const hubCapRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.056, 0.004, 8, 24),
+      m.matteBlack
+    );
+    hubCapRing.position.z = side * 0.054;
+    fwSpin.add(hubCapRing);
+
+    fwG.add(fwSpin);
+    ctx.setFrontWheelSpin(fwSpin);
+    wrapPartSteerPivot(
+      ctx,
+      fwG,
+      [frontX, frontY, side * trackHalf],
+      [frontX, frontY, side * 0.355],
+      [0, 1, 0],
+      0.85
+    );
+    ctx.registerPart(
+      isLeft ? 'av_front_wheel_left' : 'av_front_wheel_right',
+      isLeft ? 'Front Left 20" Cruiser Wheel' : 'Front Right 20" Cruiser Wheel',
+      'Wheels',
+      '20-inch wire-laced cruiser front wheel with wide street tire, CNC machined outer hub drum, and inward-mounted hydraulic disc rotor.',
+      fwG,
+      [0.35, -0.02, side * 0.36]
+    );
+  });
+
+  // 4. Rear 26" BOA-G Hub-Motor Cruiser Wheel
+  const rwG = new THREE.Group();
+  rwG.position.set(rearAxle[0], rearAxle[1], 0);
+  const rwSpin = createFatWheel(
+    {
+      outerR: 0.34,
+      tubeR: 0.06,
+      rimColorMat: m.rimBlack,
+      spokeStyle: 'wire',
+      treadStyle: 'street',
+      hasMotor: true,
+      discSide: -1,
+      discR: 0.11,
+      showReflector: false,
+    },
+    m
+  );
+  // Upgraded 1500W direct-drive rear hub motor stator cooling collar & gold phase trim
+  const hubCoolingRing = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.112, 0.112, 0.068, 28),
+    m.silverAluminum
+  );
+  hubCoolingRing.rotation.x = Math.PI / 2;
+  hubCoolingRing.castShadow = true;
+  rwSpin.add(hubCoolingRing);
+  [-0.056, 0.056].forEach((z) => {
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.005, 8, 28), m.yellowMotor);
+    trim.position.z = z;
+    rwSpin.add(trim);
+  });
+  rwG.add(rwSpin);
+
+  // Heavy-duty billet steel torque arms & axle phase harness anchored to rear dropouts
+  [-1, 1].forEach((side) => {
+    const torqueArm = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.018, 0.008), m.steel);
+    torqueArm.position.set(0.022, 0.006, side * 0.098);
+    torqueArm.rotation.z = 0.16;
+    rwG.add(torqueArm);
+    const pinchBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.014, 10), m.chrome);
+    pinchBolt.rotation.x = Math.PI / 2;
+    pinchBolt.position.set(0.042, 0.01, side * 0.098);
+    rwG.add(pinchBolt);
+  });
+  rwG.add(
+    createCurvedTube(
+      [
+        [0, 0, 0.102],
+        [0.038, 0.025, 0.098],
+        [0.085, 0.055, 0.094],
+      ],
+      0.0042,
+      m.matteBlack,
+      10,
+      6
+    )
+  );
+
+  ctx.setRearWheelSpin(rwSpin);
+  ctx.registerPart(
+    'av_rear_wheel',
+    'Rear 26" 1500W Hub-Motor Wheel',
+    'Wheels',
+    'Oversized 26-inch wide BOA-G street cruiser rear drive wheel powered by a 1500W direct-drive brushless rear hub motor, slotted billet torque arms, and 6-speed drive cassette.',
+    rwG,
+    [-0.48, -0.02, 0],
+    {
+      av_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+    }
+  );
+
+  // 5. Mid-Frame Chain Differential Jackshaft & Dual-Stage Pedal Drivetrain
+  const dtG = new THREE.Group();
+  const diffX = -0.36;
+  const diffY = 0.405;
+  const chainZ = 0.078;
+  const diffOutZ = chainZ + 0.014;
+
+  // CNC-machined cylindrical differential jackshaft housing & billet end plates
+  const diffBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.032, 0.032, 0.148, 24),
+    m.silverAluminum
+  );
+  diffBody.rotation.x = Math.PI / 2;
+  diffBody.position.set(diffX, diffY, 0);
+  diffBody.castShadow = true;
+  dtG.add(diffBody);
+
+  const diffAxle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.011, 0.011, 0.194, 14),
+    m.steel
+  );
+  diffAxle.rotation.x = Math.PI / 2;
+  diffAxle.position.set(diffX, diffY, 0);
+  dtG.add(diffAxle);
+
+  [-0.076, 0.076].forEach((z) => {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.012, 22), m.matteBlack);
+    cap.rotation.x = Math.PI / 2;
+    cap.position.set(diffX, diffY, z);
+    dtG.add(cap);
+    // Twin billet hanger struts clamping the chain differential solidly onto the curved frame rails
+    dtG.add(createTubeBetween([diffX, diffY, z], [diffX, diffY - 0.035, z], 0.01, m.frameBlack));
+    dtG.add(createTubeBetween([diffX, diffY, z], [diffX + 0.045, diffY + 0.048, z], 0.009, m.frameBlack));
+  });
+  dtG.add(createTubeBetween([diffX, diffY + 0.04, -0.076], [diffX, diffY + 0.04, 0.076], 0.009, m.frameBlack));
+
+  // Coaxial dual-freewheel differential sprockets + planetary carrier & tensioner cage
+  const inSprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.006, 24), m.steel);
+  inSprocket.rotation.x = Math.PI / 2;
+  inSprocket.position.set(diffX, diffY, chainZ);
+  dtG.add(inSprocket);
+
+  const spiderRing = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 8, 20), m.silverAluminum);
+  spiderRing.position.set(diffX, diffY, chainZ + 0.007);
+  dtG.add(spiderRing);
+  const diffLockring = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.017, 0.017, 0.008, 16),
+    m.orangeAccent
+  );
+  diffLockring.rotation.x = Math.PI / 2;
+  diffLockring.position.set(diffX, diffY, chainZ + 0.007);
+  dtG.add(diffLockring);
+
+  const outSprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.006, 26), m.matteBlack);
+  outSprocket.rotation.x = Math.PI / 2;
+  outSprocket.position.set(diffX, diffY, diffOutZ);
+  dtG.add(outSprocket);
+
+  // Spring-loaded dual-pulley chain tensioner arm tracking slack on both stages
+  dtG.add(
+    createTubeBetween(
+      [diffX, diffY, chainZ + 0.007],
+      [diffX - 0.048, diffY - 0.062, chainZ + 0.007],
+      0.008,
+      m.silverAluminum
+    )
+  );
+  [
+    [diffX - 0.012, diffY - 0.058, chainZ],
+    [diffX - 0.048, diffY - 0.062, diffOutZ],
+  ].forEach(([ix, iy, iz]) => {
+    const idler = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.007, 16), m.matteBlack);
+    idler.rotation.x = Math.PI / 2;
+    idler.position.set(ix, iy, iz);
+    dtG.add(idler);
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.012, 10), m.chrome);
+    pin.rotation.x = Math.PI / 2;
+    pin.position.set(ix, iy, iz);
+    dtG.add(pin);
+  });
+
+  // Pedal crankset at BB [0.08, 0.23, 0]
+  const armZ = 0.115;
+  const pedalZ = 0.165;
+  const crankSpin = new THREE.Group();
+  crankSpin.position.set(0.08, 0.23, 0);
+  dtG.add(crankSpin);
+  ctx.setCrankSpin(crankSpin);
+
+  const spindle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, armZ * 2 + 0.012, 12),
+    m.steel
+  );
+  spindle.rotation.x = Math.PI / 2;
+  crankSpin.add(spindle);
+
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.006, 26), m.matteBlack);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.z = chainZ;
+  crankSpin.add(ring);
+
+  [1, -1].forEach((side) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.145, 0.014), m.frameBlack);
+    arm.position.set(0, side * 0.065, side * armZ);
+    crankSpin.add(arm);
+
+    const pSpindle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.006, 0.006, Math.abs(pedalZ - armZ) + 0.02, 10),
+      m.steel
+    );
+    pSpindle.rotation.x = Math.PI / 2;
+    pSpindle.position.set(0, side * 0.13, side * ((armZ + pedalZ) * 0.5));
+    crankSpin.add(pSpindle);
+
+    const pPivot = new THREE.Group();
+    pPivot.position.set(0, side * 0.13, side * pedalZ);
+    const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.016, 0.08), m.matteBlack);
+    pBody.castShadow = true;
+    pPivot.add(pBody);
+    crankSpin.add(pPivot);
+    ctx.addPedalCounter(pPivot);
+  });
+
+  // Closed primary chain (crank -> mid-frame chain differential) + secondary chain (differential -> rear hub cassette)
+  dtG.add(
+    createCurvedTube(
+      [
+        [0.08, 0.23 + 0.09, chainZ],
+        [diffX, diffY + 0.044, chainZ],
+        [diffX - 0.042, diffY, chainZ],
+        [diffX - 0.012, diffY - 0.058, chainZ],
+        [0.08, 0.23 - 0.09, chainZ],
+        [0.16, 0.23, chainZ],
+      ],
+      0.0036,
+      m.matteBlack,
+      44,
+      6,
+      true
+    )
+  );
+  dtG.add(
+    createCurvedTube(
+      [
+        [diffX, diffY + 0.049, diffOutZ],
+        [rearAxle[0], rearAxle[1] + 0.045, diffOutZ],
+        [rearAxle[0] - 0.045, rearAxle[1], diffOutZ],
+        [rearAxle[0], rearAxle[1] - 0.045, diffOutZ],
+        [diffX - 0.048, diffY - 0.062, diffOutZ],
+        [diffX + 0.044, diffY, diffOutZ],
+      ],
+      0.0036,
+      m.matteBlack,
+      44,
+      6,
+      true
+    )
+  );
+
+  ctx.registerPart(
+    'av_drivetrain',
+    'Chain Differential & Dual Drive',
+    'Powertrain',
+    'CNC-machined mid-frame jackshaft chain differential with coaxial freewheel overdrive sprockets, dual tensioner idlers, and closed twin roller chains driving the rear cassette.',
+    dtG,
+    [0, -0.22, 0.34]
+  );
+
+  // 5b. 52V 20Ah Cradle Cruiser Battery Pack nested in mid-front frame bay
+  const batG = new THREE.Group();
+  const batShape = new THREE.Shape();
+  batShape.moveTo(-0.028, 0.482);
+  batShape.lineTo(0.135, 0.478);
+  batShape.lineTo(0.178, 0.506);
+  batShape.lineTo(0.214, 0.548);
+  batShape.lineTo(0.244, 0.594);
+  batShape.lineTo(0.246, 0.712);
+  batShape.lineTo(0.165, 0.724);
+  batShape.lineTo(0.06, 0.722);
+  batShape.lineTo(-0.036, 0.704);
+  batShape.closePath();
+
+  const batGeo = new THREE.ExtrudeGeometry(batShape, {
+    depth: 0.072,
+    bevelEnabled: true,
+    bevelThickness: 0.008,
+    bevelSize: 0.007,
+    bevelSegments: 3,
+  });
+  batGeo.translate(0, 0, -0.036);
+  const batBody = new THREE.Mesh(batGeo, m.matteBlack);
+  batBody.castShadow = true;
+  batBody.receiveShadow = true;
+  batG.add(batBody);
+
+  // Brushed aluminum cruiser side trim plates & gold phase accent stripes
+  const sidePlateShape = new THREE.Shape();
+  sidePlateShape.moveTo(0.0, 0.515);
+  sidePlateShape.lineTo(0.125, 0.512);
+  sidePlateShape.lineTo(0.205, 0.598);
+  sidePlateShape.lineTo(0.208, 0.692);
+  sidePlateShape.lineTo(-0.008, 0.678);
+  sidePlateShape.closePath();
+
+  const sidePlateGeo = new THREE.ExtrudeGeometry(sidePlateShape, {
+    depth: 0.088,
+    bevelEnabled: true,
+    bevelThickness: 0.002,
+    bevelSize: 0.002,
+    bevelSegments: 2,
+  });
+  sidePlateGeo.translate(0, 0, -0.044);
+  const sidePlateMesh = new THREE.Mesh(sidePlateGeo, m.silverAluminum);
+  sidePlateMesh.castShadow = true;
+  batG.add(sidePlateMesh);
+
+  [-0.0465, 0.0465].forEach((z) => {
+    const accent = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.01, 0.004), m.yellowMotor);
+    accent.position.set(0.095, 0.618, z);
+    accent.rotation.z = 0.08;
+    batG.add(accent);
+  });
+
+  // Upper billet spine saddles & side clamp ears gripping twin top arch undersides (y <= 0.746 clears av_bars)
+  [
+    { x: 0.186, yTube: 0.749, zTube: 0.043 },
+    { x: 0.002, yTube: 0.742, zTube: 0.06 },
+  ].forEach(({ x, yTube, zTube }) => {
+    const bridge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.028, 0.018, zTube * 2 + 0.03),
+      m.silverAluminum
+    );
+    bridge.position.set(x, yTube - 0.019, 0);
+    bridge.castShadow = true;
+    batG.add(bridge);
+
+    [-zTube, zTube].forEach((z) => {
+      const sideSign = z > 0 ? 1 : -1;
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.02, 0.01), m.frameBlack);
+      ear.position.set(x, yTube - 0.013, z + sideSign * 0.016);
+      batG.add(ear);
+    });
+  });
+
+  // Lower billet cradle saddles & side clamp ears gripping twin mid-cradle top surfaces (minY >= 0.465 clears drivetrain)
+  [
+    { x: 0.193, yTube: 0.499, zTube: 0.049 },
+    { x: 0.239, yTube: 0.556, zTube: 0.043 },
+  ].forEach(({ x, yTube, zTube }) => {
+    const saddle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.026, 0.018, zTube * 2 + 0.028),
+      m.silverAluminum
+    );
+    saddle.position.set(x, yTube + 0.017, 0);
+    saddle.castShadow = true;
+    batG.add(saddle);
+
+    [-zTube, zTube].forEach((z) => {
+      const sideSign = z > 0 ? 1 : -1;
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.02, 0.01), m.frameBlack);
+      ear.position.set(x, yTube + 0.004, z + sideSign * 0.015);
+      batG.add(ear);
+    });
+  });
+
+  // Chrome keylock cylinder & weatherproof charge port
+  const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 12), m.chrome);
+  keyLock.rotation.x = Math.PI / 2;
+  keyLock.position.set(0.195, 0.675, 0.047);
+  batG.add(keyLock);
+
+  const chargePort = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.008, 12), m.matteBlack);
+  chargePort.rotation.x = Math.PI / 2;
+  chargePort.position.set(0.025, 0.545, 0.047);
+  batG.add(chargePort);
+
+  ctx.registerPart(
+    'av_battery',
+    '52V 20Ah Cradle Cruiser Pack',
+    'Powertrain',
+    'Contoured 52V 20Ah cruiser lithium battery pack with brushed aluminum trim plates, billet cradle bridges, and keylock nestled snugly inside the curved mid-front frame bay.',
+    batG,
+    [0, 0.04, 0.36],
+    undefined,
+    {
+      priceUsd: 545,
+      subcomponents: [
+        {
+          id: 'av_battery_cells',
+          name: '52V 20Ah (1040Wh) Lithium Cruiser Pack',
+          role: 'Supplies long-range 52V high-discharge power to the 1500W rear direct-drive hub motor.',
+          priceUsd: 435,
+        },
+        {
+          id: 'av_battery_cradle',
+          name: 'Contoured Billet Cradle & Tube Clamp Straps',
+          role: 'Secures the contoured cruiser pack dead flush inside the twin curved frame tubes with zero rattle.',
+          priceUsd: 78,
+        },
+        {
+          id: 'av_battery_bms_lock',
+          name: 'Smart BMS, Keylock & Weatherproof Charge Port',
+          role: 'Protects cell balance under 1500W loads with keyed chassis lock and sealed charging port.',
+          priceUsd: 32,
+        },
+      ],
+    }
+  );
+
+  // 6. Brushed Aluminum Bobber Saddle (or Bosozoku 2-Seater)
+  if (ctx.twoSeaterMode) {
+    buildBosozokuTwoSeater(ctx, {
+      id: 'av_seat',
+      ox: -0.46,
+      oy: 0.67,
+      riderLen: 0.25,
+      passLen: 0.48,
+      stepY: 0.095,
+      backHeight: 0.28,
+      backLean: -0.17,
+      frontLift: 0.02,
+      pipingMat: m.yellowMotor,
+      cowlMat: m.frameBlack,
+      supportMounts: [
+        [
+          [-0.8, 0.34, -0.095],
+          [-0.9, 0.755, -0.092],
+        ],
+        [
+          [-0.8, 0.34, 0.095],
+          [-0.9, 0.755, 0.092],
+        ],
+        [
+          [-0.52, 0.56, -0.088],
+          [-0.78, 0.755, -0.092],
+        ],
+        [
+          [-0.52, 0.56, 0.088],
+          [-0.78, 0.755, 0.092],
+        ],
+      ],
+      pegPos: [-0.56, 0.34, 0.13],
+      mechanicalFits: {
+        av_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      },
+    });
+  } else {
+    const seatG = new THREE.Group();
+    const sShape = new THREE.Shape();
+    sShape.moveTo(-0.14, 0.014);
+    sShape.lineTo(0.11, 0.0);
+    sShape.quadraticCurveTo(0.13, 0.008, 0.09, 0.016);
+    sShape.lineTo(-0.08, 0.018);
+    sShape.quadraticCurveTo(-0.14, 0.036, -0.175, 0.054);
+    sShape.quadraticCurveTo(-0.185, 0.04, -0.14, 0.014);
+    sShape.closePath();
+    const sGeo = new THREE.ExtrudeGeometry(sShape, {
+      depth: 0.21,
+      bevelEnabled: true,
+      bevelThickness: 0.004,
+      bevelSize: 0.004,
+      bevelSegments: 2,
+      curveSegments: 14,
+    });
+    sGeo.translate(0, 0, -0.105);
+    const pan = new THREE.Mesh(sGeo, m.silverAluminum);
+    pan.position.set(-0.46, 0.668, 0);
+    pan.castShadow = true;
+    seatG.add(pan);
+
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.016, 0.055), m.frameBlack);
+    clamp.position.set(-0.46, 0.665, 0);
+    seatG.add(clamp);
+
+    ctx.registerPart(
+      'av_seat',
+      'Brushed Aluminum Cruiser Saddle',
+      'Bodywork',
+      'Slim sculpted brushed-aluminum tractor-pan bobber saddle mounted on a CNC rail clamp ahead of the 26-inch rear wheel.',
+      seatG,
+      [-0.14, 0.32, 0]
+    );
+  }
+
+  // 7. Swept Cruiser Bullhorn Handlebars with Brake Levers
+  const barG = new THREE.Group();
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.032, 0.09), m.matteBlack);
+  stem.position.set(0.3, 0.78, 0);
+  barG.add(stem);
+
+  [-1, 1].forEach((side) => {
+    barG.add(
+      createCurvedTube(
+        [
+          [0.3, 0.78, side * 0.038],
+          [0.14, 0.81, side * 0.14],
+          [-0.14, 0.76, side * 0.22],
+        ],
+        0.013,
+        m.frameBlack,
+        22,
+        10
+      )
+    );
+    const grip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.016, 0.016, 0.12, 12),
+      m.tireRubber
+    );
+    grip.rotation.z = Math.PI / 2 - 0.18;
+    grip.position.set(-0.12, 0.765, side * 0.215);
+    barG.add(grip);
+
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.012, 0.022), m.silverAluminum);
+    lever.position.set(-0.07, 0.758, side * 0.232);
+    lever.rotation.z = 0.12;
+    lever.rotation.y = side * 0.22;
+    barG.add(lever);
+  });
+
+  wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  ctx.registerPart(
+    'av_bars',
+    'Low-Slung Swept Cruiser Bars',
+    'Cockpit',
+    'Long-reach rearward-swept custom cruiser handlebars mounted cleanly to the forward frame neck.',
+    barG,
+    [0.08, 0.36, 0]
+  );
+
+  // 8. Minimalist Bullet Headlamp & Tail Light
+  const lightG = new THREE.Group();
+  lightG.add(createTubeBetween([0.31, 0.69, 0], [0.38, 0.69, 0], 0.009, m.frameBlack));
+  const hlBody = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.055, 18), m.frameBlack);
+  hlBody.rotation.z = Math.PI / 2;
+  hlBody.position.set(0.4, 0.69, 0);
+  lightG.add(hlBody);
+
+  const hlLensMat = new THREE.MeshStandardMaterial({
+    color: 0xe0f2fe,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.2,
+    roughness: 0.1,
+  });
+  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.01, 18), hlLensMat);
+  hlLens.rotation.z = Math.PI / 2;
+  hlLens.position.set(0.43, 0.69, 0);
+  lightG.add(hlLens);
+  ctx.addHeadlightLens(hlLens);
+
+  const tlMat = new THREE.MeshStandardMaterial({
+    color: 0xef4444,
+    emissive: 0xdc2626,
+    emissiveIntensity: 0.25,
+    roughness: 0.2,
+  });
+  lightG.add(createTubeBetween([-0.55, 0.54, 0], [-0.6, 0.54, 0], 0.008, m.frameBlack));
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.02, 0.085), tlMat);
+  tl.position.set(-0.61, 0.54, 0);
+  lightG.add(tl);
+  ctx.addTaillightLens(tl);
+
+  attachHeadlightBeam(ctx, lightG, 0.44, 0.69, 0);
+
+  ctx.registerPart(
+    'av_lights',
+    'Bullet LED Headlight & Tail Strip',
+    'Lighting',
+    'Minimalist matte-black bullet LED headlight tucked under the neck and compact rear frame-mounted tail lamp.',
+    lightG,
+    [0.28, 0.22, 0]
+  );
+}

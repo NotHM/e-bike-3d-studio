@@ -1,0 +1,637 @@
+import * as THREE from 'three';
+import {
+  attachHeadlightBeam,
+  buildBosozokuTwoSeater,
+  createCurvedTube,
+  createFatWheel,
+  createHydraulicCaliper,
+  createTubeBetween,
+  registerSteerableSubgroup,
+  wrapPartSteerPivot,
+  type BuildContext,
+  type Vec3Tuple,
+} from '../geometryHelpers';
+
+export function buildGekkoTrike(ctx: BuildContext): void {
+  const { mat: m } = ctx;
+  const frontX = 0.36;
+  const frontY = 0.26;
+  const trackHalf = 0.4;
+  const rearAxle: Vec3Tuple = [-0.78, 0.33, 0];
+
+  // 1. Acid-Lime Hydroformed Aluminum Cross-Frame
+  const frameG = new THREE.Group();
+  // Main hydroformed spine boom sloping forward toward crank boom & back to seat pivot
+  frameG.add(
+    createCurvedTube(
+      [
+        [0.64, 0.38, 0],
+        [0.34, 0.3, 0],
+        [-0.14, 0.27, 0],
+        [-0.34, 0.34, 0],
+      ],
+      0.03,
+      m.gekkoLime,
+      26,
+      14
+    )
+  );
+
+  // Transverse hydroformed front crossbeam out to steering kingpins
+  frameG.add(
+    createCurvedTube(
+      [
+        [frontX, 0.265, -0.34],
+        [0.32, 0.3, 0],
+        [frontX, 0.265, 0.34],
+      ],
+      0.022,
+      m.gekkoLime,
+      22,
+      12
+    )
+  );
+
+  // Steerable kingpin knuckles, stub axles & inward disc calipers
+  [-1, 1].forEach((side) => {
+    const zKing = side * 0.34;
+    const knuckleSteerG = new THREE.Group();
+    frameG.add(knuckleSteerG);
+    registerSteerableSubgroup(
+      ctx,
+      knuckleSteerG,
+      [frontX, frontY, zKing],
+      [-0.015, 0.1, 0],
+      0.85
+    );
+    knuckleSteerG.add(
+      createTubeBetween(
+        [frontX, 0.22, zKing],
+        [frontX - 0.015, 0.32, zKing],
+        0.014,
+        m.matteBlack
+      )
+    );
+    knuckleSteerG.add(
+      createTubeBetween(
+        [frontX, frontY, zKing],
+        [frontX, frontY, side * trackHalf],
+        0.012,
+        m.matteBlack
+      )
+    );
+    const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
+    fCal.position.set(frontX - 0.052, frontY + 0.058, side * 0.352);
+    knuckleSteerG.add(fCal);
+  });
+
+  // Acid-lime rear triangle stays + folding hinge bridge
+  [-1, 1].forEach((side) => {
+    const zDrop = side * 0.075;
+    frameG.add(
+      createTubeBetween([-0.32, 0.34, side * 0.03], [rearAxle[0], rearAxle[1], zDrop], 0.016, m.gekkoLime)
+    );
+    frameG.add(
+      createTubeBetween([-0.42, 0.56, side * 0.055], [rearAxle[0], rearAxle[1], zDrop], 0.013, m.gekkoLime)
+    );
+    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.044, 0.012), m.gekkoLime);
+    drop.position.set(rearAxle[0], rearAxle[1], zDrop);
+    frameG.add(drop);
+  });
+  frameG.add(createTubeBetween([-0.42, 0.56, -0.055], [-0.42, 0.56, 0.055], 0.014, m.gekkoLime));
+  frameG.add(createTubeBetween([-0.34, 0.34, 0], [-0.42, 0.56, -0.055], 0.014, m.gekkoLime));
+  frameG.add(createTubeBetween([-0.34, 0.34, 0], [-0.42, 0.56, 0.055], 0.014, m.gekkoLime));
+
+  // Signature Gekko graphics along main front boom & rear stays
+  [-0.031, 0.031].forEach((z) => {
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.038), m.gekkoDecal);
+    decal.position.set(0.49, 0.338, z);
+    decal.rotation.z = 0.25;
+    if (z < 0) decal.rotation.y = Math.PI;
+    frameG.add(decal);
+  });
+
+  const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.072, -0.068);
+  frameG.add(rCal);
+
+  ctx.registerPart(
+    'gekko_frame',
+    'Hydroformed Lime Cross-Frame',
+    'Chassis',
+    'Iconic acid-lime folding hydroformed aluminum cross-frame with transverse steering beam and triangulated rear stays.',
+    frameG,
+    [0, 0.12, 0],
+    {
+      gekko_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      gekko_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
+      gekko_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      gekko_seat: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      gekko_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      gekko_drivetrain: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      gekko_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, -1, 0] },
+    }
+  );
+
+  // 2. Left & Right 20" Spoked Street Front Wheels
+  [-1, 1].forEach((side) => {
+    const isLeft = side > 0;
+    const fwG = new THREE.Group();
+    fwG.position.set(frontX, frontY, side * trackHalf);
+    const fwSpin = createFatWheel(
+      {
+        outerR: 0.26,
+        tubeR: 0.03,
+        rimColorMat: m.rimBlack,
+        spokeStyle: 'wire',
+        treadStyle: 'street',
+        hasMotor: false,
+        discSide: isLeft ? -1 : 1,
+        discR: 0.09,
+        showReflector: false,
+        showSidewallStripe: true,
+      },
+      m
+    );
+    fwG.add(fwSpin);
+    ctx.setFrontWheelSpin(fwSpin);
+    wrapPartSteerPivot(
+      ctx,
+      fwG,
+      [frontX, frontY, side * trackHalf],
+      [frontX, frontY, side * 0.34],
+      [-0.015, 0.1, 0],
+      0.85
+    );
+    ctx.registerPart(
+      isLeft ? 'gekko_front_wheel_left' : 'gekko_front_wheel_right',
+      isLeft ? 'Front Left 20" Street Wheel' : 'Front Right 20" Street Wheel',
+      'Wheels',
+      '20-inch lightweight wire-spoked recumbent wheel with Schwalbe-style reflective sidewall tire and disc rotor.',
+      fwG,
+      [0.24, -0.02, side * 0.34]
+    );
+  });
+
+  // 3. Rear 26" Spoked Hub Motor Drive Wheel
+  const rwG = new THREE.Group();
+  rwG.position.set(rearAxle[0], rearAxle[1], 0);
+  const rwSpin = createFatWheel(
+    {
+      outerR: 0.33,
+      tubeR: 0.032,
+      rimColorMat: m.rimBlack,
+      spokeStyle: 'wire',
+      treadStyle: 'street',
+      hasMotor: true,
+      discSide: -1,
+      discR: 0.095,
+      showReflector: false,
+      showSidewallStripe: true,
+    },
+    m
+  );
+  rwG.add(rwSpin);
+  ctx.setRearWheelSpin(rwSpin);
+  ctx.registerPart(
+    'gekko_rear_wheel',
+    'Rear 26" Hub Motor Drive Wheel',
+    'Powertrain',
+    '26-inch wire-laced rear drive wheel with brushless hub motor, reflective street sidewall, and 10-speed cassette.',
+    rwG,
+    [-0.48, -0.02, 0],
+    {
+      gekko_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+    }
+  );
+
+  // 4. Reclined Breathable Mesh Recumbent Bucket Seat (or Bosozoku 2-Seater)
+  if (ctx.twoSeaterMode) {
+    buildBosozokuTwoSeater(ctx, {
+      id: 'gekko_seat',
+      ox: -0.24,
+      oy: 0.42,
+      riderLen: 0.24,
+      passLen: 0.56,
+      stepY: 0.3,
+      backHeight: 0.26,
+      backLean: -0.22,
+      frontLift: 0.04,
+      pipingMat: m.gekkoLime,
+      cowlMat: m.matteBlack,
+      supportMounts: [
+        [
+          [-0.24, 0.3, -0.08],
+          [-0.24, 0.42, -0.08],
+        ],
+        [
+          [-0.24, 0.3, 0.08],
+          [-0.24, 0.42, 0.08],
+        ],
+        [
+          [-0.78, 0.33, -0.075],
+          [-0.76, 0.71, -0.085],
+        ],
+        [
+          [-0.78, 0.33, 0.075],
+          [-0.76, 0.71, 0.085],
+        ],
+        [
+          [-0.42, 0.56, -0.055],
+          [-0.68, 0.71, -0.085],
+        ],
+        [
+          [-0.42, 0.56, 0.055],
+          [-0.68, 0.71, 0.085],
+        ],
+      ],
+      pegPos: [-0.5, 0.34, 0.135],
+      mechanicalFits: {
+        gekko_frame: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      },
+    });
+  } else {
+    const seatG = new THREE.Group();
+    // Tubular aluminum side seat frame rails anchored to main spine & rear seatstay bridge
+    [-0.135, 0.135].forEach((z) => {
+      seatG.add(
+        createCurvedTube(
+          [
+            [0.06, 0.31, z],
+            [-0.14, 0.29, z],
+            [-0.26, 0.36, z],
+            [-0.48, 0.78, z * 0.88],
+          ],
+          0.011,
+          m.frameBlack,
+          20,
+          10
+        )
+      );
+      seatG.add(createTubeBetween([-0.14, 0.28, 0], [-0.14, 0.29, z], 0.01, m.frameBlack));
+      seatG.add(createTubeBetween([-0.42, 0.56, z * 0.4], [-0.39, 0.6, z * 0.92], 0.01, m.frameBlack));
+    });
+    seatG.add(createTubeBetween([-0.48, 0.78, -0.118], [-0.48, 0.78, 0.118], 0.011, m.frameBlack));
+    seatG.add(createTubeBetween([0.06, 0.31, -0.135], [0.06, 0.31, 0.135], 0.01, m.frameBlack));
+
+    // Contoured beveled recumbent mesh seat pan & ergonomic curved backrest with side bolsters
+    const panShape = new THREE.Shape();
+    panShape.moveTo(-0.13, 0.0);
+    panShape.lineTo(0.12, 0.0);
+    panShape.quadraticCurveTo(0.14, 0.024, 0.07, 0.026);
+    panShape.lineTo(-0.1, 0.024);
+    panShape.quadraticCurveTo(-0.15, 0.02, -0.13, 0.0);
+    panShape.closePath();
+    const panGeo = new THREE.ExtrudeGeometry(panShape, {
+      depth: 0.24,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.008,
+      bevelSegments: 2,
+    });
+    panGeo.translate(0, 0, -0.12);
+    const panMesh = new THREE.Mesh(panGeo, m.seatLeather);
+    panMesh.position.set(-0.06, 0.305, 0);
+    panMesh.rotation.z = -0.1;
+    panMesh.castShadow = true;
+    seatG.add(panMesh);
+
+    const backMesh = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.49, 0.245), m.gekkoMeshSeat);
+    backMesh.position.set(-0.36, 0.56, 0);
+    backMesh.rotation.z = 0.52;
+    backMesh.castShadow = true;
+    seatG.add(backMesh);
+
+    // Side lumbar bolsters wrapping breathable backrest
+    [-0.122, 0.122].forEach((z) => {
+      const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.44, 0.022), m.seatLeather);
+      bolster.position.set(-0.352, 0.555, z);
+      bolster.rotation.z = 0.52;
+      seatG.add(bolster);
+    });
+
+    ctx.registerPart(
+      'gekko_seat',
+      'Ergonomic Mesh Recumbent Seat',
+      'Bodywork',
+      'Reclined breathable mesh recumbent bucket seat with lightweight tubular rails and integrated lumbar support.',
+      seatG,
+      [-0.16, 0.36, 0]
+    );
+  }
+
+  // 5. Direct Side-Stick Steering Joysticks & Tie-Rod Linkage
+  const barG = new THREE.Group();
+  // Cross steering bridge under seat pan + dual tie-rods out to kingpins
+  barG.add(createTubeBetween([-0.02, 0.275, -0.25], [-0.02, 0.275, 0.25], 0.011, m.frameBlack));
+  barG.add(createTubeBetween([-0.02, 0.275, 0], [-0.02, 0.295, 0], 0.012, m.frameBlack));
+
+  [-1, 1].forEach((side) => {
+    // Steering tie-rod forward from cockpit pivot to front kingpin arm
+    barG.add(
+      createTubeBetween(
+        [0.0, 0.275, side * 0.22],
+        [frontX - 0.04, 0.25, side * 0.34],
+        0.007,
+        m.matteBlack
+      )
+    );
+    // Upright joystick handlebar rising beside rider hips (pivots cleanly on side-stick bearing)
+    const joySteerG = new THREE.Group();
+    barG.add(joySteerG);
+    registerSteerableSubgroup(ctx, joySteerG, [-0.02, 0.275, side * 0.25], [0, 1, 0], 0.85);
+    joySteerG.add(
+      createCurvedTube(
+        [
+          [-0.02, 0.275, side * 0.25],
+          [-0.01, 0.44, side * 0.275],
+          [0.02, 0.59, side * 0.265],
+        ],
+        0.012,
+        m.frameBlack,
+        16,
+        10
+      )
+    );
+    const foamGrip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.016, 0.016, 0.13, 12),
+      m.tireRubber
+    );
+    foamGrip.rotation.z = -0.18;
+    foamGrip.position.set(0.015, 0.55, side * 0.268);
+    joySteerG.add(foamGrip);
+
+    const brakeLever = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 0.016), m.matteBlack);
+    brakeLever.position.set(0.055, 0.54, side * 0.268);
+    brakeLever.rotation.z = -0.45;
+    joySteerG.add(brakeLever);
+  });
+
+  ctx.registerPart(
+    'gekko_bars',
+    'Direct Side-Stick Steering Grips',
+    'Cockpit',
+    'Ergonomic dual side-stick recumbent steering joysticks with foam grips, vertical brake levers, and direct tie-rod linkage.',
+    barG,
+    [0.08, 0.32, 0]
+  );
+
+  // 6. Telescoping Front Boom, Forward SRAM Crankset & Full-Length Chain Tubes
+  const dtG = new THREE.Group();
+  // Black telescoping front boom sliding cleanly out of the acid-lime main spine
+  dtG.add(createTubeBetween([0.58, 0.365, 0], [0.92, 0.44, 0], 0.024, m.matteBlack, 14));
+
+  const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.095, 16), m.matteBlack);
+  bb.rotation.x = Math.PI / 2;
+  bb.position.set(0.92, 0.44, 0);
+  dtG.add(bb);
+
+  const chainZ = 0.068;
+  const armZ = 0.098;
+  const pedalZ = 0.145;
+  const crankSpin = new THREE.Group();
+  crankSpin.position.set(0.92, 0.44, 0);
+  dtG.add(crankSpin);
+  ctx.setCrankSpin(crankSpin);
+
+  const spindle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.011, 0.011, armZ * 2 + 0.01, 12),
+    m.steel
+  );
+  spindle.rotation.x = Math.PI / 2;
+  crankSpin.add(spindle);
+
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.005, 26), m.matteBlack);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.z = chainZ;
+  crankSpin.add(ring);
+
+  const ringBash = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.005, 8, 26), m.silverAluminum);
+  ringBash.position.z = chainZ + 0.005;
+  crankSpin.add(ringBash);
+
+  [1, -1].forEach((side) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.145, 0.012), m.frameBlack);
+    arm.position.set(0, side * 0.065, side * armZ);
+    crankSpin.add(arm);
+
+    const pSpindle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.006, 0.006, Math.abs(pedalZ - armZ) + 0.02, 10),
+      m.steel
+    );
+    pSpindle.rotation.x = Math.PI / 2;
+    pSpindle.position.set(0, side * 0.13, side * ((armZ + pedalZ) * 0.5));
+    crankSpin.add(pSpindle);
+
+    const pPivot = new THREE.Group();
+    pPivot.position.set(0, side * 0.13, side * pedalZ);
+    const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.016, 0.078), m.matteBlack);
+    pBody.castShadow = true;
+    pPivot.add(pBody);
+    crankSpin.add(pPivot);
+    ctx.addPedalCounter(pPivot);
+  });
+
+  // Full-length enclosed upper & lower recumbent chain-guide tubes back to rear cassette
+  dtG.add(
+    createCurvedTube(
+      [
+        [0.92, 0.44 + 0.088, chainZ],
+        [0.24, 0.295, chainZ],
+        [-0.28, 0.255, chainZ],
+        [rearAxle[0], rearAxle[1] + 0.048, chainZ],
+        [rearAxle[0] - 0.045, rearAxle[1], chainZ],
+        [rearAxle[0], rearAxle[1] - 0.055, chainZ],
+        [-0.28, 0.22, chainZ],
+        [0.24, 0.245, chainZ],
+        [0.92, 0.44 - 0.088, chainZ],
+        [1.0, 0.44, chainZ],
+      ],
+      0.0045,
+      m.matteBlack,
+      48,
+      6,
+      true
+    )
+  );
+  // Chain idler pulley & rear derailleur
+  const idler = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 14), m.matteBlack);
+  idler.rotation.x = Math.PI / 2;
+  idler.position.set(0.24, 0.275, chainZ);
+  dtG.add(idler);
+  dtG.add(createTubeBetween([0.24, 0.29, 0.01], [0.24, 0.275, chainZ], 0.007, m.frameBlack));
+
+  const der = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.085, 0.02), m.matteBlack);
+  der.position.set(rearAxle[0] + 0.014, rearAxle[1] - 0.055, chainZ + 0.006);
+  der.rotation.z = 0.22;
+  dtG.add(der);
+
+  ctx.registerPart(
+    'gekko_drivetrain',
+    'Telescoping Boom & Long-Chain Drive',
+    'Drivetrain',
+    'Forward-mounted alloy crankset on telescoping derailleur boom with full-length enclosed chain guide tubes and 10-speed derailleur.',
+    dtG,
+    [0.32, 0.02, 0.26]
+  );
+
+  // 7. Non-Chain Left-Side Rear-Stay Cradle Battery Pack & LED Lights
+  const batG = new THREE.Group();
+
+  // CNC billet outer-face frame clamps & standoffs gripping left (-Z) acid-lime rear stays (zero wheel/rotor/2P-seat overlap)
+  // Lower stay [-0.32, 0.34, -0.030] -> [-0.78, 0.33, -0.075] (r=0.016); upper stay [-0.42, 0.56, -0.055] -> [-0.78, 0.33, -0.075] (r=0.013)
+  const lowerClampXs = [
+    { x: -0.555, yLow: 0.335, zLow: -0.053 },
+    { x: -0.635, yLow: 0.333, zLow: -0.061 },
+  ];
+  lowerClampXs.forEach(({ x, yLow, zLow }) => {
+    // Half-saddle clamp hugging outer (-Z) side of lower stay (~5mm seat overlap, <15mm socket limit)
+    const clampPad = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.026, 0.016), m.frameBlack);
+    clampPad.position.set(x, yLow, zLow - 0.018);
+    batG.add(clampPad);
+
+    const upperLip = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.008, 0.02), m.frameBlack);
+    upperLip.position.set(x, yLow + 0.015, zLow - 0.012);
+    batG.add(upperLip);
+
+    const lowerLip = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.008, 0.02), m.frameBlack);
+    lowerLip.position.set(x, yLow - 0.015, zLow - 0.012);
+    batG.add(lowerLip);
+
+    // Outboard standoff arm + vertical gusset up to side-rail carrier at z = -0.132 (y <= 0.398 clears 2P seat)
+    batG.add(createTubeBetween([x, yLow, zLow - 0.022], [x, yLow, -0.132], 0.01, m.silverAluminum, 10));
+    batG.add(createTubeBetween([x, yLow, -0.132], [x, 0.395, -0.132], 0.01, m.silverAluminum, 10));
+  });
+
+  // Diagonal X-brace stabilizing struts between the two lower-stay clamps & outer carrier rail (y <= 0.398)
+  batG.add(createTubeBetween([-0.555, 0.335, -0.075], [-0.635, 0.388, -0.132], 0.009, m.silverAluminum, 10));
+  batG.add(createTubeBetween([-0.635, 0.333, -0.083], [-0.555, 0.388, -0.132], 0.009, m.silverAluminum, 10));
+
+  // Machined aluminum side-rail carrier plate & lower support tray outside 2P seat (-0.124) and axle nut (-0.102)
+  const railPlate = new THREE.Mesh(new THREE.BoxGeometry(0.282, 0.086, 0.01), m.silverAluminum);
+  railPlate.position.set(-0.682, 0.386, -0.131);
+  railPlate.castShadow = true;
+  batG.add(railPlate);
+
+  const bottomShelf = new THREE.Mesh(new THREE.BoxGeometry(0.282, 0.012, 0.076), m.frameBlack);
+  bottomShelf.position.set(-0.682, 0.338, -0.165);
+  bottomShelf.castShadow = true;
+  batG.add(bottomShelf);
+
+  [-0.82, -0.544].forEach((ex) => {
+    const endStop = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.08, 0.074), m.frameBlack);
+    endStop.position.set(ex, 0.38, -0.165);
+    batG.add(endStop);
+  });
+
+  // Contoured 48V 15Ah side-rail lithium enclosure (y in [0.344, 0.448], z in [-0.203, -0.133])
+  const batShape = new THREE.Shape();
+  batShape.moveTo(-0.81, 0.348);
+  batShape.lineTo(-0.554, 0.348);
+  batShape.lineTo(-0.554, 0.422);
+  batShape.lineTo(-0.578, 0.442);
+  batShape.lineTo(-0.786, 0.438);
+  batShape.lineTo(-0.81, 0.416);
+  batShape.closePath();
+
+  const batGeo = new THREE.ExtrudeGeometry(batShape, {
+    depth: 0.058,
+    bevelEnabled: true,
+    bevelThickness: 0.006,
+    bevelSize: 0.006,
+    bevelSegments: 3,
+  });
+  batGeo.translate(0, 0, -0.197);
+  const batBody = new THREE.Mesh(batGeo, m.matteBlack);
+  batBody.castShadow = true;
+  batBody.receiveShadow = true;
+  batG.add(batBody);
+
+  // Acid-lime Gekko accent side badge, status strip, keylock cylinder & charge port on outer -Z face
+  const limeStripe = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.032, 0.006), m.gekkoLime);
+  limeStripe.position.set(-0.682, 0.394, -0.205);
+  batG.add(limeStripe);
+
+  const statusCap = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.011, 0.006), m.darkGrayPod);
+  statusCap.position.set(-0.682, 0.422, -0.205);
+  batG.add(statusCap);
+
+  const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 12), m.chrome);
+  keyLock.rotation.x = Math.PI / 2;
+  keyLock.position.set(-0.576, 0.428, -0.205);
+  batG.add(keyLock);
+
+  const chargePort = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.008, 12), m.frameBlack);
+  chargePort.rotation.x = Math.PI / 2;
+  chargePort.position.set(-0.78, 0.368, -0.205);
+  batG.add(chargePort);
+
+  ctx.registerPart(
+    'gekko_battery',
+    'Side-Rail 48V 15Ah Lithium Pack',
+    'Powertrain',
+    'Low-CG 48V 15Ah lithium battery pack locked onto a CNC left rear-stay side rail completely clear of the chainline and steering linkage.',
+    batG,
+    [0, 0.06, -0.36],
+    undefined,
+    {
+      priceUsd: 438,
+      subcomponents: [
+        {
+          id: 'cells',
+          name: '48V 15Ah (720Wh) Side-Rail Lithium Pack',
+          role: 'Keeps center of gravity low along the left rear triangle for stable high-speed cornering.',
+          priceUsd: 380,
+        },
+        {
+          id: 'mount',
+          name: 'Quick-Release Rear-Stay Side Rail & Lock',
+          role: 'Clamps cleanly to the non-chain left rear stays with billet standoffs and keyed release lock.',
+          priceUsd: 58,
+        },
+      ],
+    }
+  );
+
+  const lightG = new THREE.Group();
+  lightG.add(createTubeBetween([0.84, 0.42, 0], [0.84, 0.485, 0], 0.007, m.frameBlack));
+  const hlBody = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.048, 16), m.frameBlack);
+  hlBody.rotation.z = Math.PI / 2;
+  hlBody.position.set(0.86, 0.495, 0);
+  lightG.add(hlBody);
+
+  const hlLensMat = new THREE.MeshStandardMaterial({
+    color: 0xe0f2fe,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.2,
+    roughness: 0.1,
+  });
+  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.01, 16), hlLensMat);
+  hlLens.rotation.z = Math.PI / 2;
+  hlLens.position.set(0.885, 0.495, 0);
+  lightG.add(hlLens);
+  ctx.addHeadlightLens(hlLens);
+
+  const tlMat = new THREE.MeshStandardMaterial({
+    color: 0xef4444,
+    emissive: 0xdc2626,
+    emissiveIntensity: 0.25,
+    roughness: 0.2,
+  });
+  lightG.add(createTubeBetween([-0.48, 0.77, 0], [-0.52, 0.77, 0], 0.007, m.frameBlack));
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.075), tlMat);
+  tl.position.set(-0.53, 0.77, 0);
+  lightG.add(tl);
+  ctx.addTaillightLens(tl);
+
+  attachHeadlightBeam(ctx, lightG, 0.89, 0.495, 0);
+
+  ctx.registerPart(
+    'gekko_lights',
+    'Boom LED Headlamp & Headrest Tail Lamp',
+    'Lighting',
+    'Forward crank-boom LED headlamp and high-visibility headrest-mounted rear brake light.',
+    lightG,
+    [0.24, 0.22, 0]
+  );
+}
