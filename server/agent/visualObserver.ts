@@ -29,6 +29,14 @@ const MODEL_BUTTON_LABELS: Record<BikeModelId, string> = {
   verge_ts: 'Verge TS',
 };
 
+export const MODEL_REFERENCE_PHOTOS: Partial<Record<BikeModelId, string>> = {
+  aww: 'public/assets/aistudio/Screenshot_2026-11-28_at_1.27.14_PM_397acc98.png',
+  mt1: 'public/assets/aistudio/image_7e76c84f.png',
+  gekko: 'public/assets/aistudio/image_04276429.png',
+  av_trike: 'public/assets/aistudio/image_c5b1b6bc.png',
+  stealth_trike: 'public/assets/aistudio/image_d4b299b6.png',
+};
+
 export function resolveSafeImagePath(inputPath: string): string {
   const cleaned = inputPath.replace(/^\/+/, '');
   const resolved = path.resolve(PROJECT_ROOT, cleaned);
@@ -54,6 +62,8 @@ export async function captureLiveModelViews(
   const stamp = Date.now();
   const sideRel = `.playwright-cli/agent-${modelId}-side-${stamp}.png`;
   const heroRel = `.playwright-cli/agent-${modelId}-hero-${stamp}.png`;
+  const frontRel = `.playwright-cli/agent-${modelId}-front-${stamp}.png`;
+  const rearRel = `.playwright-cli/agent-${modelId}-rear-${stamp}.png`;
   const buttonLabel = MODEL_BUTTON_LABELS[modelId];
 
   const script = `async (page) => {
@@ -61,11 +71,17 @@ export async function captureLiveModelViews(
     await page.getByRole('button', { name: ${JSON.stringify(buttonLabel)}, exact: true }).click();
     await page.waitForTimeout(450);
     await page.getByRole('button', { name: 'Side', exact: true }).click();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(650);
     await page.screenshot({ path: ${JSON.stringify(sideRel)}, timeout: 20000 });
     await page.getByRole('button', { name: '3/4 View', exact: true }).click();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(650);
     await page.screenshot({ path: ${JSON.stringify(heroRel)}, timeout: 20000 });
+    await page.getByRole('button', { name: 'Front', exact: true }).click();
+    await page.waitForTimeout(650);
+    await page.screenshot({ path: ${JSON.stringify(frontRel)}, timeout: 20000 });
+    await page.getByRole('button', { name: 'Rear', exact: true }).click();
+    await page.waitForTimeout(650);
+    await page.screenshot({ path: ${JSON.stringify(rearRel)}, timeout: 20000 });
   }`;
 
   const sessionFlag = `-s=agent-${modelId}-${stamp}`;
@@ -77,7 +93,7 @@ export async function captureLiveModelViews(
     );
     await execFileAsync('playwright-cli', [sessionFlag, 'run-code', script], {
       cwd: PROJECT_ROOT,
-      timeout: 45000,
+      timeout: 65000,
     });
   } finally {
     await execFileAsync('playwright-cli', [sessionFlag, 'close'], {
@@ -86,7 +102,7 @@ export async function captureLiveModelViews(
     }).catch(() => undefined);
   }
 
-  return [sideRel, heroRel];
+  return [sideRel, heroRel, frontRel, rearRel];
 }
 
 export async function observeModelVisually(opts: {
@@ -123,9 +139,27 @@ export async function observeModelVisually(opts: {
   }
 
   const meta = MODEL_META[modelId];
+  const refPhotoRel = MODEL_REFERENCE_PHOTOS[modelId];
+  let refNote = '';
+  if (refPhotoRel) {
+    try {
+      const refAbs = resolveSafeImagePath(refPhotoRel);
+      const refBytes = await fs.readFile(refAbs);
+      parts.push({
+        inlineData: {
+          mimeType: refPhotoRel.toLowerCase().endsWith('.jpg') ? 'image/jpeg' : 'image/png',
+          data: refBytes.toString('base64'),
+        },
+      });
+      refNote = `The final image attached is the reference photo (${refPhotoRel}) for silhouette/proportion comparison.\n`;
+    } catch {
+      // Reference photo optional
+    }
+  }
   parts.push({
     text:
-      `Inspect the rendered 3D e-bike model "${meta.shortName}" (${modelId}) in these images.\n` +
+      `Inspect the rendered 3D e-bike model "${meta.shortName}" (${modelId}) in these images (Side, 3/4 View, Front, Rear).\n` +
+      refNote +
       `Also consider the deterministic 3D geometry audit telemetry below:\n` +
       `${JSON.stringify(audit, null, 2)}\n\n` +
       `Identify every visual or mechanical defect: floating components, missing brackets/stays, ` +

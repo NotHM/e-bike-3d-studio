@@ -2,6 +2,7 @@ import {
   Activity,
   ChevronDown,
   ChevronUp,
+  Download,
   Eye,
   EyeOff,
   Move,
@@ -55,6 +56,7 @@ interface PartsExplorerDrawerProps {
   collisionFeedback: CollisionFeedback | null;
   twoSeaterMode?: boolean;
   steerDeg?: number;
+  onExportSTL?: (partId: string) => void;
   isOpen: boolean;
   onToggleOpen: () => void;
 }
@@ -85,6 +87,7 @@ export function PartsExplorerDrawer({
   collisionFeedback,
   twoSeaterMode = false,
   steerDeg = 0,
+  onExportSTL,
   isOpen,
   onToggleOpen,
 }: PartsExplorerDrawerProps) {
@@ -292,6 +295,17 @@ export function PartsExplorerDrawer({
                 </span>
                 {selectedPart && (
                   <>
+                    {onExportSTL && (
+                      <button
+                        type="button"
+                        onClick={() => onExportSTL(selectedPart.id)}
+                        title="Export selected part assembly as STL"
+                        className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-white hover:bg-slate-300 dark:hover:bg-white/20 flex items-center gap-1 shrink-0"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>STL</span>
+                      </button>
+                    )}
                     {debugEnabled && (
                       <button
                         type="button"
@@ -617,6 +631,8 @@ export function PartsExplorerDrawer({
                         setWatchStatus((await res.json()) as OllamaWatchSummary);
                         setWatchOpen(true);
                       }
+                    } catch {
+                      // Ignore when running on static hosting without /api/*
                     } finally {
                       setWatchBusy(false);
                     }
@@ -647,6 +663,8 @@ export function PartsExplorerDrawer({
                             const j = (await res.json()) as { status?: OllamaWatchSummary };
                             if (j.status) setWatchStatus(j.status);
                           }
+                        } catch {
+                          // Ignore when running on static hosting without /api/*
                         } finally {
                           setWatchBusy(false);
                         }

@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { auditAllBikeModels } from '../server/agent/geometryAudit';
 import {
   HARDWARE_PROFILES,
   SWARM_AGENTS,
@@ -7,7 +8,7 @@ import {
   planSwarmAllocation,
   validatePipelineDag,
 } from '../src/logic/swarmOrchestrator';
-import type { HardwareProfileId } from '../src/types/studio';
+import type { BikeModelId, HardwareProfileId } from '../src/types/studio';
 
 function parseProfileArg(): HardwareProfileId {
   const idx = process.argv.indexOf('--profile');
@@ -28,17 +29,32 @@ if (!dag.valid) {
   process.exit(1);
 }
 
+const audits = auditAllBikeModels();
+const reports = Object.values(audits);
+let heaviest = reports[0];
+let totalTris = 0;
+for (const r of reports) {
+  totalTris += r.triangleCount;
+  if (r.triangleCount > heaviest.triangleCount) {
+    heaviest = r;
+  }
+}
+const avgTriangles = Math.round(totalTris / Math.max(1, reports.length));
+
 const plan = planSwarmAllocation(profile, SWARM_AGENTS, 0);
 const budget = evaluateHardwareBudget(profile, {
-  modelId: 't73',
-  partCount: 13,
-  meshCount: 112,
-  triangleCount: 44_200,
-  drawCalls: 112,
+  modelId: heaviest.modelId as BikeModelId,
+  partCount: heaviest.partCount,
+  meshCount: heaviest.totalMeshes,
+  triangleCount: heaviest.triangleCount,
+  drawCalls: heaviest.drawCalls,
   isSoftwareGl: false,
 });
 
 console.log(`[Swarm Orchestrator] Profile: ${profile.name} (${profile.arch})`);
+console.log(
+  `[Swarm Orchestrator] Measured Geometry: avg=${avgTriangles.toLocaleString()} tris | max=${heaviest.triangleCount.toLocaleString()} tris (${heaviest.modelId}, ${heaviest.drawCalls} draw calls)`
+);
 console.log(
   `[Swarm Orchestrator] Concurrency: ${plan.effectiveConcurrency} workers | Peak RAM: ${plan.totalPeakMemoryGb}GB / ${profile.agentMemoryBudgetGb}GB | Quant: ${profile.quantization}`
 );
@@ -47,7 +63,9 @@ console.log(
 );
 
 if (!budget.withinTriangleBudget || !budget.withinMemoryBudget) {
-  console.error('Hardware budget verification failed.');
+  console.error(
+    `Hardware budget verification failed (max=${heaviest.triangleCount} vs cap=${profile.maxTrianglesBudget}).`
+  );
   process.exit(1);
 }
 

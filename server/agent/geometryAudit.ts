@@ -9,10 +9,21 @@ import { buildS7Moped } from '../../src/three/builders/buildS7Moped';
 import { buildStealthTrike } from '../../src/three/builders/buildStealthTrike';
 import { buildTamobykeT73 } from '../../src/three/builders/buildTamobykeT73';
 import { buildVergeTS } from '../../src/three/builders/buildVergeTS';
-import type { BuildContext, Vec3Tuple } from '../../src/three/geometryHelpers';
+import type { BuildContext, SteeringTargetSpec, Vec3Tuple } from '../../src/three/geometryHelpers';
 import { createStudioMaterials, disposeStudioMaterials } from '../../src/three/materials';
 import type { BikeModelId, MechanicalFitRule, PartCategory } from '../../src/types/studio';
 import type { GeometryFinding, ModelAuditReport, PartAuditSummary } from './types';
+
+export interface AuditOptions {
+  twoSeaterMode?: boolean;
+  checkSteeringSweep?: boolean;
+}
+
+export interface ExtendedModelAuditReport extends ModelAuditReport {
+  triangleCount: number;
+  drawCalls: number;
+  twoSeaterMode: boolean;
+}
 
 function installHeadlessCanvasShim(): void {
   const g = globalThis as unknown as { document?: unknown };
@@ -249,11 +260,51 @@ function check2DPolygonSelfIntersections(shapePts: THREE.Vector2[]): boolean {
   return false;
 }
 
-export function auditBikeModelGeometry(modelId: BikeModelId): ModelAuditReport {
+function computeMeshTriangles(mesh: THREE.Mesh): number {
+  const geo = mesh.geometry;
+  if (!geo) return 0;
+  const idx = geo.getIndex();
+  const pos = geo.getAttribute('position');
+  const baseTris = idx
+    ? Math.floor(idx.count / 3)
+    : pos
+      ? Math.floor(pos.count / 3)
+      : 0;
+  const mult = (mesh as THREE.InstancedMesh).isInstancedMesh
+    ? Math.max(0, (mesh as THREE.InstancedMesh).count)
+    : 1;
+  return baseTris * mult;
+}
+
+function boxOverlapDepth(a: THREE.Box3, b: THREE.Box3): number {
+  const ox = Math.min(a.max.x, b.max.x) - Math.max(a.min.x, b.min.x);
+  const oy = Math.min(a.max.y, b.max.y) - Math.max(a.min.y, b.min.y);
+  const oz = Math.min(a.max.z, b.max.z) - Math.max(a.min.z, b.min.z);
+  if (ox <= 0 || oy <= 0 || oz <= 0) return 0;
+  return Math.min(ox, oy, oz);
+}
+
+function isCurvedGeometry(geo: THREE.BufferGeometry): boolean {
+  return (
+    geo instanceof THREE.SphereGeometry ||
+    geo instanceof THREE.TorusGeometry ||
+    geo instanceof THREE.LatheGeometry ||
+    geo instanceof THREE.CylinderGeometry ||
+    geo instanceof THREE.TubeGeometry
+  );
+}
+
+export function auditBikeModelGeometry(
+  modelId: BikeModelId,
+  opts?: AuditOptions
+): ExtendedModelAuditReport {
   installHeadlessCanvasShim();
 
+  const twoSeaterMode = Boolean(opts?.twoSeaterMode);
+  const checkSteeringSweep = Boolean(opts?.checkSteeringSweep);
   const materials = createStudioMaterials(1);
   const parts: AuditRegisteredPart[] = [];
+  const steeringTargets: SteeringTargetSpec[] = [];
   const root = new THREE.Group();
 
   const ctx: BuildContext = {
@@ -262,6 +313,7 @@ export function auditBikeModelGeometry(modelId: BikeModelId): ModelAuditReport {
       root.add(group);
       parts.push({ id, name, category, group, explodeVec, mechanicalFits });
     },
+    addSteeringTarget: (spec) => steeringTargets.push(spec),
     setFrontWheelSpin: () => undefined,
     setRearWheelSpin: () => undefined,
     setCrankSpin: () => undefined,
@@ -270,7 +322,7 @@ export function auditBikeModelGeometry(modelId: BikeModelId): ModelAuditReport {
     addTaillightLens: () => undefined,
     setHeadlightBeam: () => undefined,
     lightsOn: false,
-    twoSeaterMode: false,
+    twoSeaterMode,
   };
 
   try {
@@ -290,6 +342,8 @@ export function auditBikeModelGeometry(modelId: BikeModelId): ModelAuditReport {
     const partSummaries: PartAuditSummary[] = [];
     const findings: GeometryFinding[] = [];
     let totalMeshes = 0;
+    let triangleCount = 0;
+    let drawCalls = 0;
     let findingCounter = 0;
     const nextFindingId = () => `${modelId}-geo-${++findingCounter}`;
 
@@ -300,7 +354,12 @@ export function auditBikeModelGeometry(modelId: BikeModelId): ModelAuditReport {
 
       part.group.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
-        if (!mesh.isMesh || mesh.userData?.isNonSolidHelper) return;
+        if (!mesh.isMesh) return;
+        // Count every rendered mesh & instanced triangle faithfully
+        triangleCount += computeMeshTriangles(mesh);
+        drawCalls += 1;
+
+        if (mesh.userData?.isNonSolidHelper) return;
         const box = new THREE.Box3().setFromObject(mesh);
         if (box.isEmpty()) return;
         const center = new THREE.Vector3();
@@ -581,6 +640,108 @@ export function auditBikeModelGeometry(modelId: BikeModelId): ModelAuditReport {
       }
     }
 
+    // 5. Raw flat PlaneGeometry decals near curved meshes (Z-fighting risk check)
+    for (const part of parts) {
+      const entries = allMeshesByPart.get(part.id) ?? [];
+      for (const e of entries) {
+        if (!(e.mesh.geometry instanceof THREE.PlaneGeometry)) continue;
+        if (e.mesh.userData?.isDecal) continue;
+        const mat = Array.isArray(e.mesh.material) ? e.mesh.material[0] : e.mesh.material;
+        if (mat && 'polygonOffset' in mat && mat.polygonOffset) continue;
+        // Skip flat screens/mirrors on cockpit/bars
+        if (part.id.endsWith('_bars') || part.id.endsWith('_cockpit')) continue;
+
+        const nearCurved = entries.find(
+          (other) =>
+            other !== e &&
+            isCurvedGeometry(other.mesh.geometry) &&
+            boxGapDistance(e.box, other.box) <= 0.008
+        );
+        if (nearCurved) {
+          findings.push({
+            id: nextFindingId(),
+            modelId,
+            partId: part.id,
+            partName: part.name,
+            severity: 'warning',
+            category: 'geometry_topology',
+            message: `Flat PlaneGeometry decal in ${part.name} sits within 8mm of a curved surface without polygonOffset (Z-fighting risk).`,
+            boundsCenter: [round3(e.center.x), round3(e.center.y), round3(e.center.z)],
+            suggestedFix: `Use createConformalDecal() or enable polygonOffset on the decal material.`,
+          });
+        }
+      }
+    }
+
+    // 6. Optional steering-sweep interference check (-28°, +28°)
+    if (checkSteeringSweep && steeringTargets.length > 0) {
+      const savedPos = steeringTargets.map((t) => t.group.position.clone());
+      const savedQuat = steeringTargets.map((t) => t.group.quaternion.clone());
+      const steerAxis = new THREE.Vector3();
+      const steerPivot = new THREE.Vector3();
+      const steerQuat = new THREE.Quaternion();
+
+      const staticBoxes = parts
+        .filter((p) => p.id.endsWith('_battery') || p.id.endsWith('_tank'))
+        .flatMap((p) =>
+          (allMeshesByPart.get(p.id) ?? []).map((e) => ({
+            partId: p.id,
+            partName: p.name,
+            box: e.box.clone(),
+          }))
+        );
+
+      const wheelSteerParts = parts.filter((p) => p.id.includes('front_wheel'));
+      const flaggedPairs = new Set<string>();
+
+      for (const deg of [-28, 28]) {
+        const rad = (deg * Math.PI) / 180;
+        for (const t of steeringTargets) {
+          const angle = rad * (t.gain ?? 1);
+          steerAxis.set(t.axisLocal[0], t.axisLocal[1], t.axisLocal[2]).normalize();
+          steerQuat.setFromAxisAngle(steerAxis, angle);
+          t.group.quaternion.copy(steerQuat);
+          steerPivot.set(t.pivotLocal[0], t.pivotLocal[1], t.pivotLocal[2]);
+          t.group.position.copy(steerPivot).applyQuaternion(steerQuat).negate().add(steerPivot);
+        }
+        root.updateMatrixWorld(true);
+
+        for (const wp of wheelSteerParts) {
+          const wEntries = allMeshesByPart.get(wp.id) ?? [];
+          for (const we of wEntries) {
+            const sweptBox = new THREE.Box3().setFromObject(we.mesh);
+            for (const sb of staticBoxes) {
+              const pairKey = `${wp.id}:${sb.partId}:${deg}`;
+              if (flaggedPairs.has(pairKey)) continue;
+              const overlap = boxOverlapDepth(sweptBox, sb.box);
+              if (overlap > 0.045) {
+                flaggedPairs.add(pairKey);
+                findings.push({
+                  id: nextFindingId(),
+                  modelId,
+                  partId: wp.id,
+                  partName: wp.name,
+                  severity: 'warning',
+                  category: 'clearance',
+                  message: `At ${deg}° steering lock, ${wp.name} clips ${Math.round(overlap * 1000)}mm into ${sb.partName}.`,
+                  nearestNeighborPartId: sb.partId,
+                  gapMeters: round3(-overlap),
+                  suggestedFix: `Reduce steering lock range or increase fork/wheel clearance ahead of ${sb.partName}.`,
+                });
+              }
+            }
+          }
+        }
+      }
+
+      // Restore rest transforms
+      steeringTargets.forEach((t, i) => {
+        t.group.position.copy(savedPos[i]);
+        t.group.quaternion.copy(savedQuat[i]);
+      });
+      root.updateMatrixWorld(true);
+    }
+
     const criticalCount = findings.filter((f) => f.severity === 'critical').length;
     const warningCount = findings.filter((f) => f.severity === 'warning').length;
 
@@ -589,6 +750,9 @@ export function auditBikeModelGeometry(modelId: BikeModelId): ModelAuditReport {
       timestamp: new Date().toISOString(),
       partCount: parts.length,
       totalMeshes,
+      triangleCount,
+      drawCalls,
+      twoSeaterMode,
       criticalCount,
       warningCount,
       passed: criticalCount === 0 && warningCount === 0,
@@ -600,10 +764,12 @@ export function auditBikeModelGeometry(modelId: BikeModelId): ModelAuditReport {
   }
 }
 
-export function auditAllBikeModels(): Record<BikeModelId, ModelAuditReport> {
-  const out = {} as Record<BikeModelId, ModelAuditReport>;
+export function auditAllBikeModels(
+  opts?: AuditOptions
+): Record<BikeModelId, ExtendedModelAuditReport> {
+  const out = {} as Record<BikeModelId, ExtendedModelAuditReport>;
   for (const id of MODEL_ORDER) {
-    out[id] = auditBikeModelGeometry(id);
+    out[id] = auditBikeModelGeometry(id, opts);
   }
   return out;
 }

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import {
   computeSeparationMTV,
   computeUnionBox,
@@ -8,6 +9,17 @@ import {
   resolvePartMovement,
   type PhysicsPartSnapshot,
 } from './partPhysics';
+import {
+  createCableHarness,
+  createChamferedEnclosure,
+  createConformalDecal,
+  createFatWheel,
+  createHardwareFasteners,
+  createLoftedHull,
+  createRollerChainLoop,
+  createTrussPlateWithCutouts,
+} from '../three/geometryHelpers';
+import { createStudioMaterials, disposeStudioMaterials } from '../three/materials';
 
 function makeBoxPart(
   id: string,
@@ -192,5 +204,125 @@ test('mergeClosestColliderBoxes keeps spatially separated regions hollow', () =>
   // Every reduced box should stay strictly on either the left (-X) or right (+X) rail, leaving x=0 open
   for (const b of reduced) {
     assert.ok(!(b.min[0] < -0.1 && b.max[0] > 0.1), 'Hollow center gap must stay unobstructed');
+  }
+});
+
+test('industrial-design geometry helpers build valid meshes and preserve exact wheel outerR', () => {
+  const g = globalThis as unknown as { document?: unknown };
+  if (typeof g.document === 'undefined') {
+    const noopCtx = new Proxy(
+      {
+        fillStyle: '#000',
+        strokeStyle: '#000',
+        lineWidth: 1,
+        font: '12px sans-serif',
+        textAlign: 'left',
+        textBaseline: 'alphabetic',
+        createLinearGradient: () => ({ addColorStop: () => undefined }),
+        createRadialGradient: () => ({ addColorStop: () => undefined }),
+      },
+      { get: (t, p) => (p in t ? (t as Record<string | symbol, unknown>)[p] : () => undefined) }
+    );
+    g.document = {
+      createElement: () => ({ width: 256, height: 256, getContext: () => noopCtx }),
+    };
+  }
+
+  const m = createStudioMaterials(1);
+  try {
+    // 1. Upgraded LatheGeometry fat wheel preserves exact outer radius & marks instanced tread helper
+    for (const style of ['knobby', 'mx_knobby', 'street'] as const) {
+      const wheel = createFatWheel(
+        { outerR: 0.33, tubeR: 0.068, rimColorMat: m.rimBlack, treadStyle: style, spokeStyle: 'wire' },
+        m
+      );
+      const box = new THREE.Box3().setFromObject(wheel);
+      const minY = box.min.y;
+      assert.ok(
+        Math.abs(minY + 0.33) < 0.015,
+        `Expected ${style} wheel minY ~ -0.33, got ${minY}`
+      );
+      let hasInstancedTread = false;
+      wheel.traverse((o) => {
+        if ((o as THREE.InstancedMesh).isInstancedMesh && o.userData.isNonSolidHelper) {
+          hasInstancedTread = true;
+        }
+      });
+      assert.equal(hasInstancedTread, true, `Expected InstancedMesh helper on ${style} wheel`);
+    }
+
+    // 2. createLoftedHull produces indexed mesh with outward normals & UVs
+    const hull = createLoftedHull(
+      [
+        { x: -0.2, points: [[0, 0.05], [0.06, 0], [0, -0.05], [-0.06, 0]] },
+        { x: 0.2, points: [[0, 0.08], [0.09, 0], [0, -0.08], [-0.09, 0]] },
+      ],
+      true,
+      m.carbonTwill
+    );
+    assert.ok(hull.geometry.getIndex()!.count > 0);
+    assert.ok(hull.geometry.getAttribute('normal')!.count > 0);
+    assert.ok(hull.geometry.getAttribute('uv')!.count > 0);
+
+    // 3. createChamferedEnclosure with louvers, seam, and corner bolts
+    const enc = createChamferedEnclosure(0.24, 0.14, 0.12, 0.018, m.anodizedGunmetal, {
+      louvers: 4,
+      boltMat: m.cncBillet,
+      seamMat: m.matteBlack,
+    });
+    assert.ok(enc.children.length >= 4);
+
+    // 4. createConformalDecal conforms to mesh & handles empty fallback safely
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 16), m.candyRed);
+    const decal = createConformalDecal(cyl, [0, 0, 0.1], [0, 0, 0], [0.08, 0.04, 0.06], m.bigniuTankDecal);
+    assert.equal(decal.userData.isDecal, true);
+    assert.ok((decal.material as THREE.Material).polygonOffset);
+    const emptyFallback = createConformalDecal(
+      new THREE.Mesh(new THREE.BufferGeometry(), m.matteBlack),
+      [0, 0, 0],
+      [0, 0, 0],
+      [0.05, 0.05, 0.05],
+      m.matteBlack
+    );
+    assert.ok(emptyFallback.geometry.getAttribute('position')!.count > 0);
+
+    // 5. createCableHarness with P-clamps
+    const harness = createCableHarness(
+      [[0, 0, 0], [0.2, 0.1, 0.02], [0.4, 0.05, 0.04]],
+      0.004,
+      m.matteBlack,
+      [[0.2, 0.1, 0.02]],
+      m.cncBillet
+    );
+    assert.ok(harness.children.length >= 4);
+
+    // 6. createRollerChainLoop with sprockets + instanced links/rollers
+    const chain = createRollerChainLoop([0, 0.3, 0], [-0.55, 0.33, 0], 0.105, 0.045, 0.08, m.matteBlack, m.steel);
+    let instCount = 0;
+    chain.traverse((o) => {
+      if ((o as THREE.InstancedMesh).isInstancedMesh) instCount++;
+    });
+    assert.equal(instCount, 2);
+
+    // 7. createHardwareFasteners
+    const bolts = createHardwareFasteners(
+      [{ pos: [0, 0, 0], dir: [0, 1, 0] }, { pos: [0.05, 0, 0], dir: [1, 0, 0] }],
+      0.004,
+      0.004,
+      m.chrome
+    );
+    assert.equal(bolts.count, 2);
+    assert.equal(bolts.userData.isNonSolidHelper, true);
+
+    // 8. createTrussPlateWithCutouts
+    const truss = createTrussPlateWithCutouts(
+      [[0, 0], [0.2, 0], [0.2, 0.1], [0, 0.1]],
+      [[[0.05, 0.025], [0.15, 0.025], [0.15, 0.075], [0.05, 0.075]]],
+      0.01,
+      m.silverAluminum
+    );
+    assert.ok(truss.geometry.getAttribute('position')!.count > 0);
+  } finally {
+    disposeStudioMaterials(m);
   }
 });

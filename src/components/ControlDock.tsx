@@ -3,6 +3,7 @@ import {
   ChevronUp,
   Cog,
   Compass,
+  Download,
   Grid,
   Lightbulb,
   RotateCw,
@@ -32,6 +33,7 @@ interface ControlDockProps {
   onToggleStudioTheme: () => void;
   collapsed: boolean;
   onToggleCollapsed: () => void;
+  onExportGLB?: () => void;
 }
 
 export function ControlDock({
@@ -53,6 +55,7 @@ export function ControlDock({
   onToggleStudioTheme,
   collapsed,
   onToggleCollapsed,
+  onExportGLB,
 }: ControlDockProps) {
   return (
     <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[96vw] flex flex-col items-center pointer-events-none">
@@ -245,6 +248,18 @@ export function ControlDock({
               {studioBright ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
               <span>{studioBright ? 'Dark Studio' : 'Bright Studio'}</span>
             </button>
+
+            {onExportGLB && (
+              <button
+                type="button"
+                onClick={onExportGLB}
+                title="Export active 3D model as GLB"
+                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>GLB</span>
+              </button>
+            )}
           </div>
         </div>
       )}

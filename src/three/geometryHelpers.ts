@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import type { BikeSubcomponentMeta, MechanicalFitRule, PartCategory } from '../types/studio';
 import type { StudioMaterialLibrary } from './materials';
 
@@ -44,6 +45,7 @@ export interface BuildContext {
   addHeadlightLens: (m: THREE.Mesh) => void;
   addTaillightLens: (m: THREE.Mesh) => void;
   setHeadlightBeam: (beam: THREE.Mesh, light: THREE.PointLight) => void;
+  registerCadGlbOverride?: (partId: string, glbRelPath: string) => void;
   lightsOn: boolean;
   twoSeaterMode: boolean;
 }
@@ -337,40 +339,123 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   const spinG = new THREE.Group();
   const majorR = outerR - tubeR;
 
-  // Main tire carcass
-  const tire = new THREE.Mesh(new THREE.TorusGeometry(majorR, tubeR, 18, 44), m.tireRubber);
+  // Multi-point LatheGeometry tire carcass profile (bead hook, curved sidewall,
+  // shoulder chamfer, flat-ish contact crown) kept strictly within outerR for exact y=0 grounding.
+  const crownInset = treadStyle === 'street' ? 0.0025 : 0.0075;
+  const crownR = outerR - crownInset;
+  const rimOuterR = majorR - tubeR * 0.56;
+  const rimInnerR = rimOuterR - 0.022;
+  const hw = tubeR * 0.72;
+  const beadR = rimOuterR - 0.001;
+  const tireHalfW = tubeR * 0.98;
+  const tireProfile: THREE.Vector2[] = [
+    new THREE.Vector2(beadR, -hw * 0.86),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.14, -hw * 0.92),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.36, -tireHalfW * 0.96),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.58, -tireHalfW),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.78, -tireHalfW * 0.88),
+    new THREE.Vector2(crownR - tubeR * 0.11, -tireHalfW * 0.62),
+    new THREE.Vector2(crownR - tubeR * 0.035, -tireHalfW * 0.36),
+    new THREE.Vector2(crownR - tubeR * 0.008, -tireHalfW * 0.14),
+    new THREE.Vector2(crownR, 0),
+    new THREE.Vector2(crownR - tubeR * 0.008, tireHalfW * 0.14),
+    new THREE.Vector2(crownR - tubeR * 0.035, tireHalfW * 0.36),
+    new THREE.Vector2(crownR - tubeR * 0.11, tireHalfW * 0.62),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.78, tireHalfW * 0.88),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.58, tireHalfW),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.36, tireHalfW * 0.96),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.14, hw * 0.92),
+    new THREE.Vector2(beadR, hw * 0.86),
+    new THREE.Vector2(beadR, -hw * 0.86),
+  ];
+  const tireGeo = new THREE.LatheGeometry(tireProfile, 44);
+  tireGeo.rotateX(Math.PI / 2);
+  tireGeo.computeVertexNormals();
+  const tire = new THREE.Mesh(tireGeo, m.tireRubber);
   tire.castShadow = true;
   tire.receiveShadow = true;
   spinG.add(tire);
 
-  // Tread blocks seated solidly into tire crown (zero floating gaps)
+  // Instanced staggered multi-row tread blocks seated into crown (isNonSolidHelper keeps voxelizer fast)
+  const _treadDummy = new THREE.Object3D();
   if (treadStyle === 'knobby' || treadStyle === 'mx_knobby') {
-    const knobCount = treadStyle === 'mx_knobby' ? 38 : 34;
-    const lugW = treadStyle === 'mx_knobby' ? 0.014 : 0.012;
-    const lugH = treadStyle === 'mx_knobby' ? 0.024 : 0.022;
-    const lugD = treadStyle === 'mx_knobby' ? tubeR * 1.28 : tubeR * 1.32;
-    for (let i = 0; i < knobCount; i++) {
-      const a = (i / knobCount) * Math.PI * 2;
-      const rx = Math.cos(a) * (outerR - 0.011);
-      const ry = Math.sin(a) * (outerR - 0.011);
-      const k = new THREE.Mesh(new THREE.BoxGeometry(lugH, lugW, lugD), m.tireRubber);
-      k.position.set(rx, ry, 0);
-      k.rotation.z = a;
-      spinG.add(k);
+    const isMx = treadStyle === 'mx_knobby';
+    const rowCount = isMx ? 36 : 30;
+    const lugW = isMx ? 0.014 : 0.012;
+    const lugH = isMx ? 0.015 : 0.013;
+    const lugD = isMx ? tubeR * 0.42 : tubeR * 0.44;
+    const shoulderZ = tireHalfW * 0.54;
+    const totalInstances = rowCount * 3;
+    const treadGeo = new THREE.BoxGeometry(lugH, lugW, lugD);
+    const treadInst = new THREE.InstancedMesh(treadGeo, m.tireRubber, totalInstances);
+    treadInst.castShadow = true;
+    treadInst.receiveShadow = true;
+    treadInst.userData.isNonSolidHelper = true;
+
+    let idx = 0;
+    const centerR = outerR - lugH * 0.5;
+    const shoulderR = crownR - tubeR * 0.095 + lugH * 0.32;
+    for (let i = 0; i < rowCount; i++) {
+      const a = (i / rowCount) * Math.PI * 2;
+      const aOff = (0.5 / rowCount) * Math.PI * 2;
+
+      // Center block (alternating slight lateral stagger)
+      const cLat = (i % 2 === 0 ? 1 : -1) * tireHalfW * 0.1;
+      _treadDummy.position.set(Math.cos(a) * centerR, Math.sin(a) * centerR, cLat);
+      _treadDummy.rotation.set(0, 0, a);
+      _treadDummy.scale.set(1, i % 2 === 0 ? 1.15 : 0.9, 1.05);
+      _treadDummy.updateMatrix();
+      treadInst.setMatrixAt(idx++, _treadDummy.matrix);
+
+      // Left & right staggered shoulder lugs angled slightly for cornering bite
+      [-1, 1].forEach((side) => {
+        const as = a + (side > 0 ? aOff * 0.5 : -aOff * 0.5);
+        _treadDummy.position.set(Math.cos(as) * shoulderR, Math.sin(as) * shoulderR, side * shoulderZ);
+        _treadDummy.rotation.set(side * 0.28, side * 0.18, as);
+        _treadDummy.scale.set(0.95, 1.0, isMx ? 0.95 : 0.85);
+        _treadDummy.updateMatrix();
+        treadInst.setMatrixAt(idx++, _treadDummy.matrix);
+      });
     }
+    treadInst.instanceMatrix.needsUpdate = true;
+    treadInst.computeBoundingSphere();
+    spinG.add(treadInst);
   } else {
-    // Street tire center rib + angled grooves
+    // Street tire center slick rib + instanced chevron shoulder ribs
     const centerRib = new THREE.Mesh(
-      new THREE.TorusGeometry(outerR - 0.004, 0.006, 8, 44),
+      new THREE.TorusGeometry(outerR - 0.0025, 0.0025, 8, 44),
       m.tireRubber
     );
+    centerRib.userData.isNonSolidHelper = true;
     spinG.add(centerRib);
+
+    const chevronCount = 32;
+    const ribGeo = new THREE.BoxGeometry(0.004, 0.008, tireHalfW * 0.46);
+    const ribInst = new THREE.InstancedMesh(ribGeo, m.tireRubber, chevronCount * 2);
+    ribInst.userData.isNonSolidHelper = true;
+    let idx = 0;
+    const ribR = crownR - tubeR * 0.02;
+    for (let i = 0; i < chevronCount; i++) {
+      const a = (i / chevronCount) * Math.PI * 2;
+      [-1, 1].forEach((side) => {
+        const as = a + side * 0.015;
+        _treadDummy.position.set(
+          Math.cos(as) * ribR,
+          Math.sin(as) * ribR,
+          side * tireHalfW * 0.34
+        );
+        _treadDummy.rotation.set(side * 0.16, side * 0.42, as);
+        _treadDummy.scale.set(1, 1, 1);
+        _treadDummy.updateMatrix();
+        ribInst.setMatrixAt(idx++, _treadDummy.matrix);
+      });
+    }
+    ribInst.instanceMatrix.needsUpdate = true;
+    ribInst.computeBoundingSphere();
+    spinG.add(ribInst);
   }
 
   // Watertight LatheGeometry double-wall rim profile (replaces open cylinder)
-  const rimOuterR = majorR - tubeR * 0.56;
-  const rimInnerR = rimOuterR - 0.022;
-  const hw = tubeR * 0.72;
   const rimProfile = [
     new THREE.Vector2(rimOuterR + 0.004, -hw),
     new THREE.Vector2(rimInnerR, -hw * 0.78),
@@ -389,10 +474,21 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   rim.receiveShadow = true;
   spinG.add(rim);
 
-  // Brass tire valve stem seated cleanly into rim inner bed
-  const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.018, 8), m.steel);
-  valve.position.set(0, -(rimInnerR - 0.007), 0);
-  spinG.add(valve);
+  // Brass tire valve stem + knurled brass cap seated cleanly into rim inner bed
+  const valveStem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0034, 0.0038, 0.016, 8),
+    m.copperAnodized
+  );
+  valveStem.position.set(0, -(rimInnerR - 0.007), 0);
+  spinG.add(valveStem);
+
+  const valveCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0048, 0.0048, 0.007, 10),
+    m.copperAnodized
+  );
+  valveCap.position.set(0, -(rimInnerR - 0.017), 0);
+  valveCap.userData.isNonSolidHelper = true;
+  spinG.add(valveCap);
 
   if (spokeStyle === 'split5_silver' || showSidewallStripe) {
     const stripeR = showSidewallStripe ? majorR + tubeR * 0.28 : rimOuterR + 0.004;
@@ -431,23 +527,87 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
       spinG.add(lug);
     }
   } else if (spokeStyle === 'wire') {
-    const wireCount = 24;
-    const hubFlangeR = hasMotor ? 0.095 : 0.034;
-    for (let i = 0; i < wireCount; i++) {
-      const a = (i / wireCount) * Math.PI * 2;
-      const side = i % 2 === 0 ? 1 : -1;
-      const aRim = a + side * 0.14;
-      spinG.add(
-        createTubeBetween(
-          [Math.cos(a) * hubFlangeR, Math.sin(a) * hubFlangeR, side * 0.038],
-          [Math.cos(aRim) * rimInnerR, Math.sin(aRim) * rimInnerR, 0],
-          0.0022,
-          m.chrome,
-          6,
-          false
-        )
+    const wireCount = 32;
+    const hubFlangeR = hasMotor ? 0.098 : 0.036;
+    const flangeZ = hasMotor ? 0.052 : 0.038;
+
+    // Flanged hub spoke rings
+    [-flangeZ, flangeZ].forEach((fz) => {
+      const flangeRing = new THREE.Mesh(
+        new THREE.TorusGeometry(hubFlangeR, 0.0045, 8, 28),
+        m.cncBillet
       );
+      flangeRing.position.z = fz;
+      flangeRing.userData.isNonSolidHelper = true;
+      spinG.add(flangeRing);
+    });
+
+    // Instanced 3-cross tangent laced spokes + brass nipples
+    const spokeGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 1, 6);
+    const nippleGeo = new THREE.CylinderGeometry(0.0032, 0.0032, 0.012, 6);
+    const spokeInst = new THREE.InstancedMesh(spokeGeo, m.chrome, wireCount);
+    const nippleInst = new THREE.InstancedMesh(nippleGeo, m.copperAnodized, wireCount);
+    spokeInst.userData.isNonSolidHelper = true;
+    nippleInst.userData.isNonSolidHelper = true;
+
+    const p1 = new THREE.Vector3();
+    const p2 = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    const quat = new THREE.Quaternion();
+    const mat4 = new THREE.Matrix4();
+    const scaleVec = new THREE.Vector3();
+    const mid = new THREE.Vector3();
+
+    // 3-cross angular offset (~67.5° / 1.18 rad for 32-spoke 3-cross)
+    const crossOffsetRad = (3 / (wireCount / 2)) * Math.PI * 1.18;
+    for (let i = 0; i < wireCount; i++) {
+      const side = i % 2 === 0 ? 1 : -1;
+      const leadTrail = Math.floor(i / 2) % 2 === 0 ? 1 : -1;
+      const a = (i / wireCount) * Math.PI * 2;
+      const aRim = a + leadTrail * crossOffsetRad;
+      const rimZ = side * 0.008;
+
+      p1.set(Math.cos(a) * hubFlangeR, Math.sin(a) * hubFlangeR, side * flangeZ);
+      p2.set(Math.cos(aRim) * (rimInnerR + 0.002), Math.sin(aRim) * (rimInnerR + 0.002), rimZ);
+      dir.subVectors(p2, p1);
+      const len = dir.length();
+      dir.normalize();
+      quat.setFromUnitVectors(up, dir);
+      mid.copy(p1).add(p2).multiplyScalar(0.5);
+      scaleVec.set(1, len, 1);
+      mat4.compose(mid, quat, scaleVec);
+      spokeInst.setMatrixAt(i, mat4);
+
+      // Brass nipple seated against inner rim bed
+      mid.copy(p2).addScaledVector(dir, -0.007);
+      scaleVec.set(1, 1, 1);
+      mat4.compose(mid, quat, scaleVec);
+      nippleInst.setMatrixAt(i, mat4);
     }
+    spokeInst.instanceMatrix.needsUpdate = true;
+    nippleInst.instanceMatrix.needsUpdate = true;
+    spokeInst.computeBoundingSphere();
+    nippleInst.computeBoundingSphere();
+    spinG.add(spokeInst, nippleInst);
+
+    // One thin structural spoke reference mesh ensures rim stays in the same connectivity cluster
+    // if spokeInst is marked isNonSolidHelper for fast collider voxelization.
+    [-1, 1].forEach((side) => {
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2 + (side > 0 ? 0.2 : -0.2);
+        spinG.add(
+          createTubeBetween(
+            [Math.cos(a) * hubFlangeR, Math.sin(a) * hubFlangeR, side * flangeZ],
+            [Math.cos(a) * (rimInnerR + 0.004), Math.sin(a) * (rimInnerR + 0.004), 0],
+            0.0018,
+            m.chrome,
+            5,
+            false
+          )
+        );
+      }
+    });
   } else {
     for (let i = 0; i < 5; i++) {
       const baseA = (i / 5) * Math.PI * 2;
@@ -733,17 +893,18 @@ export function buildDrivetrainAssembly(
     ctx.addPedalCounter(pedalPivot);
   });
 
-  // Closed continuous roller chain loop wrapping chainring -> rear cassette -> derailleur cage
+  // Toothed chainring/cog sprockets + instanced roller chain loop
   const cogR = 0.045;
-  const chainLoopPts: Vec3Tuple[] = [
-    [bx, by + ringR * 0.92, chainZ],
-    [rx, ry + cogR, chainZ],
-    [rx - cogR, ry, chainZ],
-    [rx + 0.01, ry - 0.068, chainZ],
-    [bx, by - ringR * 0.92, chainZ],
-    [bx + ringR * 0.92, by, chainZ],
-  ];
-  dtG.add(createCurvedTube(chainLoopPts, 0.0038, m.matteBlack, 44, 6, true));
+  const chainLoop = createRollerChainLoop(
+    [bx, by, 0],
+    [rx, ry, 0],
+    ringR,
+    cogR,
+    chainZ,
+    m.matteBlack,
+    m.steel
+  );
+  dtG.add(chainLoop);
 
   const der = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.09, 0.022), m.matteBlack);
   der.position.set(rx + 0.015, ry - 0.06, chainZ + 0.006);
@@ -1054,4 +1215,689 @@ export function buildBosozokuTwoSeater(ctx: BuildContext, cfg: TwoSeaterConfig):
       ],
     }
   );
+}
+
+// ---------------------------------------------------------------------------
+// Industrial-Design Procedural CAD Primitives
+// ---------------------------------------------------------------------------
+
+function resampleClosedLoop(
+  pts: Array<[number, number]>,
+  targetCount: number
+): Array<[number, number]> {
+  if (pts.length === targetCount) return pts;
+  if (pts.length === 0) return Array.from({ length: targetCount }, () => [0, 0]);
+  if (pts.length === 1) return Array.from({ length: targetCount }, () => pts[0]);
+
+  const out: Array<[number, number]> = [];
+  const n = pts.length;
+  for (let i = 0; i < targetCount; i++) {
+    const f = (i / targetCount) * n;
+    const i0 = Math.floor(f) % n;
+    const i1 = (i0 + 1) % n;
+    const t = f - Math.floor(f);
+    out.push([
+      pts[i0][0] + (pts[i1][0] - pts[i0][0]) * t,
+      pts[i0][1] + (pts[i1][1] - pts[i0][1]) * t,
+    ]);
+  }
+  return out;
+}
+
+/**
+ * Indexed smooth lofted skin between longitudinal X stations whose `points` are
+ * `[y, z]` closed cross-section coordinates in the YZ plane. Automatically
+ * enforces consistent outward triangle winding and computes UVs + vertex normals.
+ */
+export function createLoftedHull(
+  stations: Array<{ x: number; points: Array<[number, number]> }>,
+  closedEnds: boolean,
+  mat: THREE.Material
+): THREE.Mesh {
+  if (stations.length < 2) {
+    const empty = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    return empty;
+  }
+
+  const ringCount = Math.max(
+    3,
+    ...stations.map((s) => s.points.length)
+  );
+  const resampled = stations.map((s) => ({
+    x: s.x,
+    points: resampleClosedLoop(s.points, ringCount),
+  }));
+
+  // Compute centroid of each station for outward winding verification
+  const centroids = resampled.map((s) => {
+    let sy = 0;
+    let sz = 0;
+    for (const [py, pz] of s.points) {
+      sy += py;
+      sz += pz;
+    }
+    return new THREE.Vector3(s.x, sy / ringCount, sz / ringCount);
+  });
+
+  // Determine whether natural (a, b, c) winding points outward or inward
+  let outwardVotes = 0;
+  const _p0 = new THREE.Vector3();
+  const _p1 = new THREE.Vector3();
+  const _p2 = new THREE.Vector3();
+  const _e1 = new THREE.Vector3();
+  const _e2 = new THREE.Vector3();
+  const _n = new THREE.Vector3();
+  const _rad = new THREE.Vector3();
+
+  for (let si = 0; si < resampled.length - 1; si++) {
+    const s0 = resampled[si];
+    const s1 = resampled[si + 1];
+    const cMid = centroids[si].clone().add(centroids[si + 1]).multiplyScalar(0.5);
+    for (let pi = 0; pi < ringCount; pi++) {
+      const pn = (pi + 1) % ringCount;
+      _p0.set(s0.x, s0.points[pi][0], s0.points[pi][1]);
+      _p1.set(s1.x, s1.points[pi][0], s1.points[pi][1]);
+      _p2.set(s0.x, s0.points[pn][0], s0.points[pn][1]);
+      _e1.subVectors(_p1, _p0);
+      _e2.subVectors(_p2, _p0);
+      _n.crossVectors(_e1, _e2);
+      _rad.subVectors(_p0, cMid);
+      outwardVotes += _n.dot(_rad) >= 0 ? 1 : -1;
+    }
+  }
+  const flipWinding = outwardVotes < 0;
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  const minX = resampled[0].x;
+  const spanX = Math.max(1e-5, resampled[resampled.length - 1].x - minX);
+  const stride = ringCount + 1;
+
+  for (let si = 0; si < resampled.length; si++) {
+    const st = resampled[si];
+    const u = Math.max(0, Math.min(1, (st.x - minX) / spanX));
+    for (let pi = 0; pi <= ringCount; pi++) {
+      const [py, pz] = st.points[pi % ringCount];
+      positions.push(st.x, py, pz);
+      uvs.push(u, pi / ringCount);
+    }
+  }
+
+  for (let si = 0; si < resampled.length - 1; si++) {
+    const row0 = si * stride;
+    const row1 = (si + 1) * stride;
+    for (let pi = 0; pi < ringCount; pi++) {
+      const a = row0 + pi;
+      const b = row1 + pi;
+      const c = row1 + pi + 1;
+      const d = row0 + pi + 1;
+      if (flipWinding) {
+        indices.push(a, d, b, b, d, c);
+      } else {
+        indices.push(a, b, d, b, c, d);
+      }
+    }
+  }
+
+  if (closedEnds) {
+    // Start cap (faces toward first station outward direction, opposite next station)
+    const startCenterIdx = positions.length / 3;
+    const cStart = centroids[0];
+    positions.push(cStart.x, cStart.y, cStart.z);
+    uvs.push(0.5, 0.5);
+
+    const startCapIndices: number[] = [];
+    const endDir = new THREE.Vector3().subVectors(centroids[0], centroids[1]).normalize();
+    if (endDir.lengthSq() < 1e-6) endDir.set(-1, 0, 0);
+
+    for (let pi = 0; pi < ringCount; pi++) {
+      const pn = (pi + 1) % ringCount;
+      const pA = resampled[0].points[pi];
+      const pB = resampled[0].points[pn];
+      _p0.set(cStart.x, cStart.y, cStart.z);
+      _p1.set(resampled[0].x, pA[0], pA[1]);
+      _p2.set(resampled[0].x, pB[0], pB[1]);
+      _e1.subVectors(_p1, _p0);
+      _e2.subVectors(_p2, _p0);
+      _n.crossVectors(_e1, _e2);
+      if (_n.dot(endDir) >= 0) {
+        startCapIndices.push(startCenterIdx, pi, pn);
+      } else {
+        startCapIndices.push(startCenterIdx, pn, pi);
+      }
+    }
+    indices.push(...startCapIndices);
+
+    // End cap
+    const lastIdx = resampled.length - 1;
+    const lastRow = lastIdx * stride;
+    const endCenterIdx = positions.length / 3;
+    const cEnd = centroids[lastIdx];
+    positions.push(cEnd.x, cEnd.y, cEnd.z);
+    uvs.push(0.5, 0.5);
+
+    const endOutDir = new THREE.Vector3()
+      .subVectors(centroids[lastIdx], centroids[lastIdx - 1])
+      .normalize();
+    if (endOutDir.lengthSq() < 1e-6) endOutDir.set(1, 0, 0);
+
+    for (let pi = 0; pi < ringCount; pi++) {
+      const pn = (pi + 1) % ringCount;
+      const pA = resampled[lastIdx].points[pi];
+      const pB = resampled[lastIdx].points[pn];
+      _p0.set(cEnd.x, cEnd.y, cEnd.z);
+      _p1.set(resampled[lastIdx].x, pA[0], pA[1]);
+      _p2.set(resampled[lastIdx].x, pB[0], pB[1]);
+      _e1.subVectors(_p1, _p0);
+      _e2.subVectors(_p2, _p0);
+      _n.crossVectors(_e1, _e2);
+      if (_n.dot(endOutDir) >= 0) {
+        indices.push(endCenterIdx, lastRow + pi, lastRow + pn);
+      } else {
+        indices.push(endCenterIdx, lastRow + pn, lastRow + pi);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/**
+ * Instanced ISO socket-head cap screws oriented from +Y along each transform `dir`.
+ * Marked `userData.isNonSolidHelper = true` to keep collider voxelization fast.
+ */
+export function createHardwareFasteners(
+  transforms: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }>,
+  radius: number,
+  headHeight: number,
+  mat: THREE.Material
+): THREE.InstancedMesh {
+  const geo = new THREE.CylinderGeometry(radius * 0.92, radius, headHeight, 10);
+  const inst = new THREE.InstancedMesh(geo, mat, Math.max(1, transforms.length));
+  inst.count = transforms.length;
+  inst.userData.isNonSolidHelper = true;
+  inst.castShadow = false;
+  inst.receiveShadow = true;
+
+  const up = new THREE.Vector3(0, 1, 0);
+  const pos = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scale = new THREE.Vector3(1, 1, 1);
+  const mat4 = new THREE.Matrix4();
+
+  for (let i = 0; i < transforms.length; i++) {
+    const t = transforms[i];
+    dir.set(t.dir[0], t.dir[1], t.dir[2]);
+    if (dir.lengthSq() < 1e-8) dir.set(0, 1, 0);
+    dir.normalize();
+    quat.setFromUnitVectors(up, dir);
+    pos.set(t.pos[0], t.pos[1], t.pos[2]).addScaledVector(dir, headHeight * 0.35);
+    mat4.compose(pos, quat, scale);
+    inst.setMatrixAt(i, mat4);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  inst.computeBoundingSphere();
+  return inst;
+}
+
+/**
+ * True rounded/beveled enclosure built via ExtrudeGeometry with optional
+ * side cooling louvers, recessed panel seam band, and corner socket-head bolts.
+ */
+export function createChamferedEnclosure(
+  w: number,
+  h: number,
+  d: number,
+  radius: number,
+  mat: THREE.Material,
+  opts?: {
+    louvers?: number;
+    boltMat?: THREE.Material;
+    seamMat?: THREE.Material;
+    bevel?: number;
+  }
+): THREE.Group {
+  const group = new THREE.Group();
+  const bevel = Math.min(opts?.bevel ?? Math.min(w, h, d) * 0.06, Math.min(w, h, d) * 0.2);
+  const hw = Math.max(0.005, w * 0.5 - bevel);
+  const hh = Math.max(0.005, h * 0.5 - bevel);
+  const r = Math.max(0.002, Math.min(radius, hw * 0.9, hh * 0.9));
+  const innerDepth = Math.max(0.004, d - bevel * 2);
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hh);
+  shape.lineTo(hw - r, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  shape.lineTo(hw, hh - r);
+  shape.quadraticCurveTo(hw, hh, hw - r, hh);
+  shape.lineTo(-hw + r, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  shape.lineTo(-hw, -hh + r);
+  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: innerDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  geo.translate(0, 0, -innerDepth * 0.5);
+
+  const body = new THREE.Mesh(geo, mat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  group.add(body);
+
+  if (opts?.seamMat) {
+    const seamGeo = new THREE.BoxGeometry(w + 0.001, h + 0.001, Math.max(0.003, d * 0.04));
+    const seam = new THREE.Mesh(seamGeo, opts.seamMat);
+    seam.userData.isNonSolidHelper = true;
+    group.add(seam);
+  }
+
+  if (opts?.louvers && opts.louvers > 0) {
+    const count = Math.floor(opts.louvers);
+    const louverMat = opts.seamMat ?? mat;
+    const louverSpan = w * 0.56;
+    const louverH = Math.min(0.006, (h * 0.52) / Math.max(1, count * 2));
+    const louverD = 0.004;
+    const lGeo = new THREE.BoxGeometry(louverSpan, louverH, louverD);
+    const lInst = new THREE.InstancedMesh(lGeo, louverMat, count * 2);
+    lInst.userData.isNonSolidHelper = true;
+    const dummy = new THREE.Object3D();
+    let idx = 0;
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0.5 : i / (count - 1);
+      const ly = -h * 0.24 + t * h * 0.48;
+      [-1, 1].forEach((side) => {
+        dummy.position.set(0, ly, side * (d * 0.5 + 0.0005));
+        dummy.rotation.set(side * 0.22, 0, 0);
+        dummy.updateMatrix();
+        lInst.setMatrixAt(idx++, dummy.matrix);
+      });
+    }
+    lInst.instanceMatrix.needsUpdate = true;
+    lInst.computeBoundingSphere();
+    group.add(lInst);
+  }
+
+  if (opts?.boltMat) {
+    const bx = Math.max(0.008, w * 0.5 - Math.max(r, bevel) - 0.01);
+    const by = Math.max(0.008, h * 0.5 - Math.max(r, bevel) - 0.01);
+    const bz = d * 0.5;
+    const boltRadius = Math.max(0.0025, Math.min(0.0055, Math.min(w, h) * 0.032));
+    const boltTransforms: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
+    for (const side of [-1, 1] as const) {
+      for (const sx of [-1, 1] as const) {
+        for (const sy of [-1, 1] as const) {
+          boltTransforms.push({
+            pos: [sx * bx, sy * by, side * bz],
+            dir: [0, 0, side],
+          });
+        }
+      }
+    }
+    group.add(createHardwareFasteners(boltTransforms, boltRadius, boltRadius * 0.9, opts.boltMat));
+  }
+
+  return group;
+}
+
+/**
+ * Conformal decal mesh wrapped onto `targetMesh` via `DecalGeometry` with
+ * polygonOffset to prevent Z-fighting on curved tanks/fairings.
+ * Falls back safely if `targetMesh` geometry is empty.
+ */
+export function createConformalDecal(
+  targetMesh: THREE.Mesh,
+  pos: Vec3Tuple,
+  euler: Vec3Tuple,
+  size: Vec3Tuple,
+  mat: THREE.Material
+): THREE.Mesh {
+  const decalMat = mat.clone();
+  if ('polygonOffset' in decalMat) {
+    decalMat.polygonOffset = true;
+    decalMat.polygonOffsetFactor = -3;
+    decalMat.polygonOffsetUnits = -3;
+  }
+
+  let geo: THREE.BufferGeometry;
+  const srcPos = targetMesh.geometry?.getAttribute('position');
+  if (!srcPos || srcPos.count === 0) {
+    geo = new THREE.PlaneGeometry(Math.max(0.001, size[0]), Math.max(0.001, size[1]));
+  } else {
+    try {
+      targetMesh.updateMatrixWorld(true);
+      const orientation = new THREE.Euler(euler[0], euler[1], euler[2]);
+      const decalPos = new THREE.Vector3(pos[0], pos[1], pos[2]);
+      const decalSize = new THREE.Vector3(size[0], size[1], size[2]);
+      const projected = new DecalGeometry(targetMesh, decalPos, orientation, decalSize);
+      const outPos = projected.getAttribute('position');
+      if (outPos && outPos.count > 0) {
+        geo = projected;
+      } else {
+        projected.dispose();
+        geo = new THREE.PlaneGeometry(Math.max(0.001, size[0]), Math.max(0.001, size[1]));
+      }
+    } catch {
+      geo = new THREE.PlaneGeometry(Math.max(0.001, size[0]), Math.max(0.001, size[1]));
+    }
+  }
+
+  const mesh = new THREE.Mesh(geo, decalMat);
+  if (geo instanceof THREE.PlaneGeometry) {
+    mesh.position.set(pos[0], pos[1], pos[2]);
+    mesh.rotation.set(euler[0], euler[1], euler[2]);
+  }
+  mesh.userData.isDecal = true;
+  mesh.userData.isNonSolidHelper = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/**
+ * Hydraulic brake hose, throttle cable, or wiring loom with rounded end-caps
+ * and optional P-clamp brackets positioned at `clampAnchors`.
+ */
+export function createCableHarness(
+  points: Vec3Tuple[],
+  radius: number,
+  mat: THREE.Material,
+  clampAnchors?: Vec3Tuple[],
+  clampMat?: THREE.Material
+): THREE.Group {
+  const group = new THREE.Group();
+  if (points.length < 2) return group;
+
+  const vecs = points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+  const curve = new THREE.CatmullRomCurve3(vecs);
+  const tubularSegs = Math.max(12, Math.min(48, points.length * 8));
+  const tubeGeo = new THREE.TubeGeometry(curve, tubularSegs, radius, 8, false);
+  const tube = new THREE.Mesh(tubeGeo, mat);
+  tube.castShadow = true;
+  tube.userData.isNonSolidHelper = true;
+  group.add(tube);
+
+  const capGeo = new THREE.SphereGeometry(radius, 8, 6);
+  const startCap = new THREE.Mesh(capGeo, mat);
+  startCap.position.copy(vecs[0]);
+  startCap.userData.isNonSolidHelper = true;
+  const endCap = new THREE.Mesh(capGeo, mat);
+  endCap.position.copy(vecs[vecs.length - 1]);
+  endCap.userData.isNonSolidHelper = true;
+  group.add(startCap, endCap);
+
+  if (clampAnchors && clampAnchors.length > 0) {
+    const cMat = clampMat ?? mat;
+    const bandGeo = new THREE.TorusGeometry(radius * 1.45, Math.max(0.0016, radius * 0.42), 6, 12);
+    const tabGeo = new THREE.BoxGeometry(radius * 1.5, radius * 3.2, Math.max(0.003, radius * 1.1));
+    const samples = 24;
+    const samplePts = curve.getPoints(samples);
+    const zAxis = new THREE.Vector3(0, 0, 1);
+
+    for (const anchor of clampAnchors) {
+      const aVec = new THREE.Vector3(anchor[0], anchor[1], anchor[2]);
+      let bestIdx = 0;
+      let bestDistSq = Infinity;
+      for (let i = 0; i < samplePts.length; i++) {
+        const dSq = samplePts[i].distanceToSquared(aVec);
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestIdx = i;
+        }
+      }
+      const tangent = curve.getTangent(bestIdx / samples).normalize();
+      const clampGroup = new THREE.Group();
+      clampGroup.position.copy(aVec);
+      clampGroup.quaternion.setFromUnitVectors(zAxis, tangent);
+
+      const band = new THREE.Mesh(bandGeo, cMat);
+      band.userData.isNonSolidHelper = true;
+      const tab = new THREE.Mesh(tabGeo, cMat);
+      tab.position.set(0, radius * 1.6, 0);
+      tab.userData.isNonSolidHelper = true;
+      clampGroup.add(band, tab);
+      group.add(clampGroup);
+    }
+  }
+
+  return group;
+}
+
+function buildSprocketGeometry(radius: number, teeth: number, thickness: number): THREE.ExtrudeGeometry {
+  const outerR = radius + 0.0035;
+  const rootR = Math.max(0.012, radius - 0.004);
+  const shape = new THREE.Shape();
+  const steps = teeth * 4;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const phase = i % 4;
+    const r = phase === 1 || phase === 2 ? outerR : rootR;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+
+  // Center bore + 5 weight-relief holes on larger sprockets
+  const boreR = Math.max(0.008, radius * 0.24);
+  const bore = new THREE.Path();
+  bore.absarc(0, 0, boreR, 0, Math.PI * 2, true);
+  shape.holes.push(bore);
+
+  if (radius >= 0.075) {
+    const holeCount = 5;
+    const ringDist = radius * 0.58;
+    const holeR = radius * 0.17;
+    for (let i = 0; i < holeCount; i++) {
+      const a = (i / holeCount) * Math.PI * 2;
+      const hole = new THREE.Path();
+      hole.absarc(Math.cos(a) * ringDist, Math.sin(a) * ringDist, holeR, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+    }
+  }
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: false,
+    curveSegments: 8,
+  });
+  geo.translate(0, 0, -thickness * 0.5);
+  return geo;
+}
+
+/**
+ * Toothed front chainring & rear cog sprockets connected by a continuous inner
+ * structural chain loop plus instanced roller chain link plates and pins.
+ */
+export function createRollerChainLoop(
+  bbPos: Vec3Tuple,
+  rearAxlePos: Vec3Tuple,
+  ringR: number,
+  cogR: number,
+  z: number,
+  mat: THREE.Material,
+  linkMat: THREE.Material
+): THREE.Group {
+  const g = new THREE.Group();
+  const [bx, by] = bbPos;
+  const [rx, ry] = rearAxlePos;
+
+  // Toothed front chainring & rear cog
+  const frontTeeth = Math.max(18, Math.min(54, Math.round(ringR * 360)));
+  const rearTeeth = Math.max(11, Math.min(28, Math.round(cogR * 340)));
+
+  const frontSprocket = new THREE.Mesh(buildSprocketGeometry(ringR, frontTeeth, 0.0042), mat);
+  frontSprocket.position.set(bx, by, z);
+  frontSprocket.castShadow = true;
+  frontSprocket.userData.isNonSolidHelper = true;
+  g.add(frontSprocket);
+
+  const rearSprocket = new THREE.Mesh(buildSprocketGeometry(cogR, rearTeeth, 0.0042), mat);
+  rearSprocket.position.set(rx, ry, z);
+  rearSprocket.castShadow = true;
+  rearSprocket.userData.isNonSolidHelper = true;
+  g.add(rearSprocket);
+
+  // Tangent-wrapped closed chain path around front & rear sprockets
+  const dx = bx - rx;
+  const dy = by - ry;
+  const dist = Math.hypot(dx, dy);
+  const pathPts: THREE.Vector3[] = [];
+
+  if (dist > Math.abs(ringR - cogR) + 0.01) {
+    const baseAngle = Math.atan2(dy, dx);
+    const alpha = Math.asin(Math.max(-0.98, Math.min(0.98, (ringR - cogR) / dist)));
+    const topStart = baseAngle + Math.PI * 0.5 - alpha;
+    const botStart = baseAngle - Math.PI * 0.5 + alpha;
+
+    // Wrap front chainring from bottom -> front -> top
+    const frontArcSegs = 12;
+    let a0 = botStart;
+    let a1 = topStart;
+    while (a1 < a0) a1 += Math.PI * 2;
+    for (let i = 0; i <= frontArcSegs; i++) {
+      const a = a0 + (a1 - a0) * (i / frontArcSegs);
+      pathPts.push(new THREE.Vector3(bx + Math.cos(a) * ringR, by + Math.sin(a) * ringR, z));
+    }
+
+    // Wrap rear cog from top -> rear -> bottom
+    const rearArcSegs = 10;
+    let r0 = topStart;
+    let r1 = botStart;
+    while (r1 < r0) r1 += Math.PI * 2;
+    for (let i = 0; i <= rearArcSegs; i++) {
+      const a = r0 + (r1 - r0) * (i / rearArcSegs);
+      pathPts.push(new THREE.Vector3(rx + Math.cos(a) * cogR, ry + Math.sin(a) * cogR, z));
+    }
+  } else {
+    pathPts.push(
+      new THREE.Vector3(bx, by + ringR, z),
+      new THREE.Vector3(rx, ry + cogR, z),
+      new THREE.Vector3(rx - cogR, ry, z),
+      new THREE.Vector3(rx, ry - cogR, z),
+      new THREE.Vector3(bx, by - ringR, z),
+      new THREE.Vector3(bx + ringR, by, z)
+    );
+  }
+
+  const curve = new THREE.CatmullRomCurve3(pathPts, true, 'centripetal', 0.25);
+
+  // Continuous inner structural chain loop guarantees clean silhouette & audit connectivity
+  const coreTube = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 40, 0.0032, 6, true),
+    mat
+  );
+  coreTube.castShadow = true;
+  g.add(coreTube);
+
+  // Instanced roller chain link plates (left/right pairs) + rollers
+  const chainLen = curve.getLength();
+  const pitch = 0.019;
+  const linkCount = Math.max(24, Math.min(84, Math.round(chainLen / pitch)));
+
+  const plateGeo = new THREE.BoxGeometry(pitch * 0.88, 0.0095, 0.0022);
+  const plateInst = new THREE.InstancedMesh(plateGeo, linkMat, linkCount * 2);
+  plateInst.userData.isNonSolidHelper = true;
+
+  const rollerGeo = new THREE.CylinderGeometry(0.0038, 0.0038, 0.0072, 6);
+  rollerGeo.rotateX(Math.PI / 2);
+  const rollerInst = new THREE.InstancedMesh(rollerGeo, mat, linkCount);
+  rollerInst.userData.isNonSolidHelper = true;
+
+  const dummy = new THREE.Object3D();
+  const pt = new THREE.Vector3();
+  const tan = new THREE.Vector3();
+  let pIdx = 0;
+
+  for (let i = 0; i < linkCount; i++) {
+    const u = i / linkCount;
+    curve.getPointAt(u, pt);
+    curve.getTangentAt(u, tan);
+    const angleZ = Math.atan2(tan.y, tan.x);
+    const zOffset = i % 2 === 0 ? 0.0052 : 0.0036;
+
+    dummy.position.set(pt.x, pt.y, z);
+    dummy.rotation.set(0, 0, angleZ);
+    dummy.updateMatrix();
+    rollerInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(pt.x, pt.y, z + zOffset);
+    dummy.updateMatrix();
+    plateInst.setMatrixAt(pIdx++, dummy.matrix);
+
+    dummy.position.set(pt.x, pt.y, z - zOffset);
+    dummy.updateMatrix();
+    plateInst.setMatrixAt(pIdx++, dummy.matrix);
+  }
+  plateInst.instanceMatrix.needsUpdate = true;
+  rollerInst.instanceMatrix.needsUpdate = true;
+  plateInst.computeBoundingSphere();
+  rollerInst.computeBoundingSphere();
+  g.add(plateInst, rollerInst);
+
+  return g;
+}
+
+/**
+ * Laser-cut gusset / truss plate with beveled lightening hole cutouts, centered at z=0.
+ */
+export function createTrussPlateWithCutouts(
+  outerPts: Array<[number, number]>,
+  holes: Array<Array<[number, number]>>,
+  depth: number,
+  mat: THREE.Material
+): THREE.Mesh {
+  const shape = new THREE.Shape();
+  outerPts.forEach(([x, y], idx) => {
+    if (idx === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  });
+  shape.closePath();
+
+  for (const holePts of holes) {
+    if (holePts.length < 3) continue;
+    const hole = new THREE.Path();
+    holePts.forEach(([x, y], idx) => {
+      if (idx === 0) hole.moveTo(x, y);
+      else hole.lineTo(x, y);
+    });
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+
+  const bevelSize = Math.min(0.0025, depth * 0.22);
+  const innerDepth = Math.max(0.002, depth - bevelSize * 2);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: innerDepth,
+    bevelEnabled: bevelSize > 0.0004,
+    bevelThickness: bevelSize,
+    bevelSize,
+    bevelSegments: 2,
+    curveSegments: 12,
+  });
+  geo.translate(0, 0, -innerDepth * 0.5);
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }

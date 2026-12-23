@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CAMERA_PRESETS, MODEL_META } from '../data/models';
 import { getPartCatalogEntry } from '../data/partCatalog';
 import {
@@ -101,10 +104,13 @@ export class EBikeSceneEngine {
   private materials: StudioMaterialLibrary;
   private contactShadowMat: THREE.MeshBasicMaterial;
   private contactShadowTex: THREE.Texture;
+  private contactDisc: THREE.Mesh;
   private floorMesh: THREE.Mesh;
   private gridHelper: THREE.GridHelper;
   private guideLines: THREE.LineSegments;
   private guideLinesMat: THREE.LineBasicMaterial;
+  private gltfLoader = new GLTFLoader();
+  private loadGeneration = 0;
 
   private bikeRoot: THREE.Group | null = null;
   private partRegistry: RegisteredPart[] = [];
@@ -218,7 +224,8 @@ export class EBikeSceneEngine {
     const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.35);
     keyLight.position.set(3.5, 5.2, 4.0);
     keyLight.castShadow = !this.isSoftwareGl;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    const shadowSize = this.isSoftwareGl ? 1024 : 2048;
+    keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     keyLight.shadow.camera.near = 0.5;
     keyLight.shadow.camera.far = 14;
     const d = 2.4;
@@ -229,6 +236,10 @@ export class EBikeSceneEngine {
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.02;
     this.scene.add(keyLight);
+
+    const overheadSoftbox = new THREE.DirectionalLight(0xe2e8f0, 0.58);
+    overheadSoftbox.position.set(-0.6, 6.4, -1.8);
+    this.scene.add(overheadSoftbox);
 
     const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
     rimLight.position.set(-4.0, 2.8, -3.2);
@@ -254,10 +265,10 @@ export class EBikeSceneEngine {
       opacity: 0.55,
       depthWrite: false,
     });
-    const contactDisc = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), this.contactShadowMat);
-    contactDisc.rotation.x = -Math.PI / 2;
-    contactDisc.position.y = 0.008;
-    this.scene.add(contactDisc);
+    this.contactDisc = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), this.contactShadowMat);
+    this.contactDisc.rotation.x = -Math.PI / 2;
+    this.contactDisc.position.y = 0.008;
+    this.scene.add(this.contactDisc);
 
     this.gridHelper = new THREE.GridHelper(8, 24, 0x334155, 0x1e293b);
     this.gridHelper.position.y = 0.02;
@@ -720,6 +731,9 @@ export class EBikeSceneEngine {
 
     const geom = mesh.geometry;
     const pos = geom?.getAttribute('position');
+    if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
+      return [{ min: [meshMinX, meshMinY, meshMinZ], max: [meshMaxX, meshMaxY, meshMaxZ] }];
+    }
     // Keep solid rectangular blocks and small brackets as 1 exact solid AABB
     if (!pos || pos.count === 0 || geom.type === 'BoxGeometry' || maxDim <= 0.15) {
       return [{ min: [meshMinX, meshMinY, meshMinZ], max: [meshMaxX, meshMaxY, meshMaxZ] }];
@@ -806,7 +820,13 @@ export class EBikeSceneEngine {
 
     const boxes: LocalBoxBounds[] = [];
     for (const mesh of meshes) {
-      if (mesh.userData.isNonSolidHelper) continue;
+      if (mesh.userData.isNonSolidHelper || mesh.userData.isDecal) continue;
+      if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
+        const inst = mesh as THREE.InstancedMesh;
+        if (inst.count <= 0) continue;
+        boxes.push(...this.extractMeshVoxelColliders(inst, ox, oy, oz));
+        continue;
+      }
       boxes.push(...this.extractMeshVoxelColliders(mesh, ox, oy, oz));
     }
 
@@ -819,10 +839,17 @@ export class EBikeSceneEngine {
 
   public loadModel(modelId: BikeModelId): void {
     this.modelId = modelId;
+    this.loadGeneration += 1;
+    const currentGen = this.loadGeneration;
     if (this.bikeRoot) {
       this.scene.remove(this.bikeRoot);
       this.disposeBikeGroup(this.bikeRoot);
     }
+
+    // Scale contact shadow disc dynamically wider for reverse trikes
+    const isTrike =
+      modelId === 'av_trike' || modelId === 'stealth_trike' || modelId === 'gekko';
+    this.contactDisc.scale.set(isTrike ? 1.12 : 1.0, isTrike ? 1.48 : 1.0, 1.0);
 
     this.bikeRoot = new THREE.Group();
     this.scene.add(this.bikeRoot);
@@ -842,6 +869,7 @@ export class EBikeSceneEngine {
     this.headlightLensMeshes = [];
     this.taillightLensMeshes = [];
     this.steeringTargets = [];
+    const cadOverrides: Array<{ partId: string; glbRelPath: string }> = [];
 
     const ctx: BuildContext = {
       mat: this.materials,
@@ -927,6 +955,9 @@ export class EBikeSceneEngine {
         this.headlightBeam = beam;
         this.headlightPointLight = light;
       },
+      registerCadGlbOverride: (partId, glbRelPath) => {
+        cadOverrides.push({ partId, glbRelPath });
+      },
     };
 
     if (modelId === 't73') buildTamobykeT73(ctx);
@@ -954,6 +985,127 @@ export class EBikeSceneEngine {
     this.checkAnyMovedChanged();
     this.emitMetrics();
     this.requestRender();
+
+    // Non-blocking hybrid CAD GLB override loading (falls back cleanly to procedural meshes if absent)
+    if (cadOverrides.length > 0 && !this.disposed) {
+      for (const override of cadOverrides) {
+        void this.tryLoadCadGlbOverride(override.partId, override.glbRelPath, currentGen);
+      }
+    }
+  }
+
+  private async tryLoadCadGlbOverride(
+    partId: string,
+    glbRelPath: string,
+    expectedGen: number
+  ): Promise<void> {
+    const cleanRel = glbRelPath.replace(/^\/+/, '');
+    const baseUrl = import.meta.env.BASE_URL || '/';
+    const url = `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}${cleanRel}`;
+
+    try {
+      const head = await fetch(url, { method: 'HEAD' });
+      if (!head.ok) return;
+      const gltf = await this.gltfLoader.loadAsync(url);
+      if (this.disposed || this.loadGeneration !== expectedGen) {
+        this.disposeBikeGroup(gltf.scene);
+        return;
+      }
+
+      const part = this.partRegistry.find((p) => p.id === partId);
+      if (!part) {
+        this.disposeBikeGroup(gltf.scene);
+        return;
+      }
+
+      const steerCarrier = this.steeringTargets.find((t) => t.group.parent === part.group)?.group;
+      const hostGroup = steerCarrier ?? part.group;
+
+      // Remove procedural visual meshes while preserving group/steering carrier transform
+      const oldMeshes = [...part.meshes];
+      for (const old of oldMeshes) {
+        old.removeFromParent();
+        old.geometry?.dispose();
+        if (old.userData.ghostMat) (old.userData.ghostMat as THREE.Material).dispose();
+        if (old.userData.collideMat) (old.userData.collideMat as THREE.Material).dispose();
+      }
+
+      const nextMeshes: THREE.Mesh[] = [];
+      gltf.scene.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const mesh = obj as THREE.Mesh;
+          mesh.userData.partId = partId;
+          mesh.userData.origMat = mesh.material;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          nextMeshes.push(mesh);
+        }
+      });
+
+      hostGroup.add(gltf.scene);
+      part.meshes = nextMeshes;
+      const { localColliders, localUnionBox } = this.extractPartColliders(part.group, nextMeshes);
+      part.localColliders = localColliders;
+      part.localUnionBox = localUnionBox;
+
+      this.selectPart(this.selectedPartId, true);
+      this.applyWireframeState();
+      this.emitMetrics();
+      this.requestRender();
+    } catch {
+      // Static asset absent or offline — keep procedural mesh intact with zero disruption
+    }
+  }
+
+  private triggerBlobDownload(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /**
+   * Exports the active assembled e-bike/trike 3D model as a binary `.glb` file.
+   */
+  public async exportActiveModelGLB(): Promise<boolean> {
+    if (!this.bikeRoot) return false;
+    const exporter = new GLTFExporter();
+    try {
+      const result = await exporter.parseAsync(this.bikeRoot, { binary: true });
+      if (result instanceof ArrayBuffer) {
+        const blob = new Blob([result], { type: 'model/gltf-binary' });
+        this.triggerBlobDownload(blob, `${this.modelId}.glb`);
+        return true;
+      }
+      const jsonBlob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+      this.triggerBlobDownload(jsonBlob, `${this.modelId}.gltf`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Exports the currently selected (or explicitly specified) part assembly as a binary `.stl` mesh.
+   */
+  public exportSelectedPartSTL(partId?: string | null): boolean {
+    const targetId = partId ?? this.selectedPartId;
+    if (!targetId) return false;
+    const part = this.partRegistry.find((p) => p.id === targetId);
+    if (!part) return false;
+    try {
+      const exporter = new STLExporter();
+      const buffer = exporter.parse(part.group, { binary: true });
+      const blob = new Blob([buffer as unknown as BlobPart], { type: 'application/sla' });
+      this.triggerBlobDownload(blob, `${part.id}.stl`);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private updateGuideLines(): void {
@@ -1011,11 +1163,15 @@ export class EBikeSceneEngine {
       p.meshes.forEach((m) => {
         meshCount += 1;
         const idx = m.geometry.index;
-        if (idx) {
-          triangleCount += Math.floor(idx.count / 3);
-        } else if (m.geometry.attributes.position) {
-          triangleCount += Math.floor(m.geometry.attributes.position.count / 3);
-        }
+        const baseTris = idx
+          ? Math.floor(idx.count / 3)
+          : m.geometry.attributes.position
+            ? Math.floor(m.geometry.attributes.position.count / 3)
+            : 0;
+        const mult = (m as THREE.InstancedMesh).isInstancedMesh
+          ? Math.max(0, (m as THREE.InstancedMesh).count)
+          : 1;
+        triangleCount += baseTris * mult;
       });
     });
 
@@ -1433,6 +1589,7 @@ export class EBikeSceneEngine {
     this.guideLines.geometry.dispose();
     this.guideLinesMat.dispose();
     disposeStudioMaterials(this.materials);
+    this.contactDisc.geometry.dispose();
     this.contactShadowTex.dispose();
     this.contactShadowMat.dispose();
     this.floorMesh.geometry.dispose();

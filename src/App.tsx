@@ -283,6 +283,7 @@ export default function App() {
         collisionFeedback={collisionFeedback}
         twoSeaterMode={twoSeaterMode}
         steerDeg={steerDeg}
+        onExportSTL={(partId) => engineRef.current?.exportSelectedPartSTL(partId)}
         isOpen={partsDrawerOpen}
         onToggleOpen={() =>
           setPartsDrawerOpen((v) => {
@@ -314,6 +315,7 @@ export default function App() {
         onToggleStudioTheme={handleToggleStudioTheme}
         collapsed={dockCollapsed}
         onToggleCollapsed={() => setDockCollapsed((v) => !v)}
+        onExportGLB={() => void engineRef.current?.exportActiveModelGLB()}
       />
     </div>
   );
