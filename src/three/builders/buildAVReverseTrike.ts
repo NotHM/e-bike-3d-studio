@@ -2,10 +2,14 @@ import * as THREE from 'three';
 import {
   attachHeadlightBeam,
   buildBosozokuTwoSeater,
+  createCableHarness,
+  createChamferedEnclosure,
   createCoilShock,
   createCurvedTube,
   createFatWheel,
+  createHardwareFasteners,
   createHydraulicCaliper,
+  createTrussPlateWithCutouts,
   createTubeBetween,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
@@ -48,8 +52,8 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
         ],
         0.016,
         m.frameBlack,
-        28,
-        10
+        20,
+        8
       )
     );
     // Curved mid-cradle arc supporting mid-drive motor & suspension
@@ -64,8 +68,8 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
         ],
         0.015,
         m.frameBlack,
-        24,
-        10
+        18,
+        8
       )
     );
     // Lower BB cradle tube
@@ -80,8 +84,8 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
         ],
         0.016,
         m.frameBlack,
-        24,
-        10
+        18,
+        8
       )
     );
 
@@ -132,13 +136,36 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
 
   // 2. Pushrod Double-Wishbone Front Suspension & CNC Aluminum Bulkhead
   const suspG = new THREE.Group();
-  // CNC milled aluminum front bulkhead plate + shock tower bridge
-  const bulkhead = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.165, 0.145), m.silverAluminum);
+  // CNC milled lightening-hole billet bulkhead plate (matching photo's iconic front plate)
+  const bulkhead = createTrussPlateWithCutouts(
+    [
+      [-0.072, -0.082],
+      [0.072, -0.082],
+      [0.068, 0.082],
+      [-0.068, 0.082],
+    ],
+    [
+      [
+        [-0.032, -0.05],
+        [0.032, -0.05],
+        [0.03, -0.016],
+        [-0.03, -0.016],
+      ],
+      [
+        [-0.026, 0.01],
+        [0.026, 0.01],
+        [0.024, 0.048],
+        [-0.024, 0.048],
+      ],
+    ],
+    0.022,
+    m.cncBillet
+  );
+  bulkhead.rotation.y = Math.PI / 2;
   bulkhead.position.set(frontX, 0.285, 0);
-  bulkhead.castShadow = true;
   suspG.add(bulkhead);
 
-  const upperBridge = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.028, 0.16), m.silverAluminum);
+  const upperBridge = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.028, 0.16), m.cncBillet);
   upperBridge.position.set(frontX - 0.01, 0.375, 0);
   suspG.add(upperBridge);
 
@@ -146,60 +173,117 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   lowerSkid.position.set(frontX - 0.03, 0.21, 0);
   suspG.add(lowerSkid);
 
+  // Collect machined heim-joint/rod-end & knuckle bolts into one instanced call
+  const suspBoltTransforms: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [
+    { pos: [frontX + 0.011, 0.34, -0.056], dir: [1, 0, 0] },
+    { pos: [frontX + 0.011, 0.34, 0.056], dir: [1, 0, 0] },
+    { pos: [frontX + 0.011, 0.23, -0.056], dir: [1, 0, 0] },
+    { pos: [frontX + 0.011, 0.23, 0.056], dir: [1, 0, 0] },
+  ];
+  const heimGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.014, 8);
+  heimGeo.rotateX(Math.PI / 2);
+
   [-1, 1].forEach((side) => {
     const zIn = side * 0.062;
     const zOut = side * 0.355;
 
     // Upper & lower wishbone A-arms
-    suspG.add(createTubeBetween([frontX + 0.03, 0.22, zIn], [frontX, 0.23, zOut], 0.01, m.frameBlack));
-    suspG.add(createTubeBetween([frontX - 0.07, 0.22, zIn], [frontX, 0.23, zOut], 0.01, m.frameBlack));
-    suspG.add(createTubeBetween([frontX + 0.025, 0.325, zIn], [frontX, 0.33, zOut], 0.01, m.frameBlack));
-    suspG.add(createTubeBetween([frontX - 0.065, 0.325, zIn], [frontX, 0.33, zOut], 0.01, m.frameBlack));
+    suspG.add(createTubeBetween([frontX + 0.03, 0.22, zIn], [frontX, 0.23, zOut], 0.01, m.frameBlack, 8));
+    suspG.add(createTubeBetween([frontX - 0.07, 0.22, zIn], [frontX, 0.23, zOut], 0.01, m.frameBlack, 8));
+    suspG.add(createTubeBetween([frontX + 0.025, 0.325, zIn], [frontX, 0.33, zOut], 0.01, m.frameBlack, 8));
+    suspG.add(createTubeBetween([frontX - 0.065, 0.325, zIn], [frontX, 0.33, zOut], 0.01, m.frameBlack, 8));
 
-    // Steering tie-rod behind lower wishbone
-    suspG.add(createTubeBetween([frontX - 0.09, 0.27, side * 0.03], [frontX - 0.04, 0.27, zOut], 0.007, m.steel));
+    // Steering tie-rod behind lower wishbone + machined heim-joint rod ends
+    suspG.add(createTubeBetween([frontX - 0.09, 0.27, side * 0.03], [frontX - 0.04, 0.27, zOut], 0.007, m.steel, 8));
+    [
+      [frontX - 0.085, 0.27, side * 0.042],
+      [frontX - 0.045, 0.27, zOut - side * 0.014],
+      [frontX, 0.335, side * 0.22],
+      [frontX, 0.248, side * 0.33],
+    ].forEach(([hx, hy, hz]) => {
+      const heim = new THREE.Mesh(heimGeo, m.cncBillet);
+      heim.position.set(hx, hy, hz);
+      suspG.add(heim);
+    });
+
+    // Twin routed front hydraulic brake hoses from bulkhead along upper A-arms to inward calipers
+    suspG.add(
+      createCableHarness(
+        [
+          [frontX - 0.015, 0.34, side * 0.065],
+          [frontX - 0.02, 0.345, side * 0.19],
+          [frontX - 0.04, 0.34, side * 0.31],
+          [frontX - 0.052, frontY + 0.068, side * 0.368],
+        ],
+        0.0034,
+        m.matteBlack,
+        [
+          [frontX - 0.02, 0.345, side * 0.19],
+          [frontX - 0.04, 0.34, side * 0.31],
+        ],
+        m.cncBillet
+      )
+    );
 
     // Steerable CNC billet upright, stub axle & inward caliper around outer A-arm kingpin
     const uprightSteerG = new THREE.Group();
     suspG.add(uprightSteerG);
     registerSteerableSubgroup(ctx, uprightSteerG, [frontX, frontY, zOut], [0, 1, 0], 0.85);
 
-    const upright = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.125, 0.032), m.silverAluminum);
+    const upright = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.125, 0.032), m.cncBillet);
     upright.position.set(frontX, frontY, zOut);
     upright.castShadow = true;
     uprightSteerG.add(upright);
+
+    // Billet steering knuckle kingpin & pinch bolts
+    uprightSteerG.add(
+      createHardwareFasteners(
+        [
+          { pos: [frontX, frontY + 0.062, zOut], dir: [0, 1, 0] },
+          { pos: [frontX, frontY - 0.062, zOut], dir: [0, -1, 0] },
+          { pos: [frontX + 0.022, frontY + 0.035, zOut], dir: [1, 0, 0] },
+          { pos: [frontX + 0.022, frontY - 0.035, zOut], dir: [1, 0, 0] },
+        ],
+        0.0052,
+        0.005,
+        m.anodizedGunmetal
+      )
+    );
 
     uprightSteerG.add(
       createTubeBetween(
         [frontX, frontY, zOut],
         [frontX, frontY, side * trackHalf],
         0.012,
-        m.steel
+        m.steel,
+        10
       )
     );
 
     // Billet CNC pushrod bellcrank rocker link bridging coil shock to pushrod strut
-    const rocker = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.026, 0.042), m.silverAluminum);
+    const rocker = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.026, 0.042), m.cncBillet);
     rocker.position.set(frontX, 0.34, side * 0.21);
     suspG.add(rocker);
+    suspBoltTransforms.push({ pos: [frontX + 0.012, 0.34, side * 0.21], dir: [1, 0, 0] });
 
     // Pushrod strut & horizontal/angled upper coil-over shock across bulkhead
     suspG.add(
       createCoilShock(
         [frontX, 0.38, side * 0.035],
         [frontX, 0.34, side * 0.21],
-        m.silverAluminum,
+        m.cncBillet,
         m,
         false
       )
     );
-    suspG.add(createTubeBetween([frontX, 0.34, side * 0.21], [frontX, 0.24, side * 0.34], 0.008, m.steel));
+    suspG.add(createTubeBetween([frontX, 0.34, side * 0.21], [frontX, 0.24, side * 0.34], 0.008, m.steel, 8));
 
     // Front hydraulic caliper facing inward
     const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
     fCal.position.set(frontX - 0.052, frontY + 0.068, side * 0.372);
     uprightSteerG.add(fCal);
   });
+  suspG.add(createHardwareFasteners(suspBoltTransforms, 0.005, 0.0045, m.anodizedGunmetal));
 
   ctx.registerPart(
     'av_front_suspension',
@@ -236,15 +320,15 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     );
     // Tapered machined billet cone hub cap with recessed axle cap matching photo
     const hubCap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.034, 0.064, 0.022, 20),
-      m.silverAluminum
+      new THREE.CylinderGeometry(0.034, 0.064, 0.022, 14),
+      m.cncBillet
     );
     hubCap.rotation.x = Math.PI / 2;
     hubCap.position.z = side * 0.058;
     fwSpin.add(hubCap);
 
     const hubCapRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.056, 0.004, 8, 24),
+      new THREE.TorusGeometry(0.056, 0.004, 6, 16),
       m.matteBlack
     );
     hubCapRing.position.z = side * 0.054;
@@ -289,14 +373,14 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   );
   // Upgraded 1500W direct-drive rear hub motor stator cooling collar & gold phase trim
   const hubCoolingRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.112, 0.112, 0.068, 28),
-    m.silverAluminum
+    new THREE.CylinderGeometry(0.112, 0.112, 0.068, 18),
+    m.cncBillet
   );
   hubCoolingRing.rotation.x = Math.PI / 2;
   hubCoolingRing.castShadow = true;
   rwSpin.add(hubCoolingRing);
   [-0.056, 0.056].forEach((z) => {
-    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.005, 8, 28), m.yellowMotor);
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.005, 6, 18), m.yellowMotor);
     trim.position.z = z;
     rwSpin.add(trim);
   });
@@ -347,10 +431,10 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   const chainZ = 0.078;
   const diffOutZ = chainZ + 0.014;
 
-  // CNC-machined cylindrical differential jackshaft housing & billet end plates
+  // Signature yellow anodized mid-drive jackshaft housing & billet end plates (matching photo)
   const diffBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.032, 0.032, 0.148, 24),
-    m.silverAluminum
+    new THREE.CylinderGeometry(0.032, 0.032, 0.148, 18),
+    m.yellowMotor
   );
   diffBody.rotation.x = Math.PI / 2;
   diffBody.position.set(diffX, diffY, 0);
@@ -358,7 +442,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   dtG.add(diffBody);
 
   const diffAxle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.011, 0.011, 0.194, 14),
+    new THREE.CylinderGeometry(0.011, 0.011, 0.194, 12),
     m.steel
   );
   diffAxle.rotation.x = Math.PI / 2;
@@ -366,34 +450,34 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   dtG.add(diffAxle);
 
   [-0.076, 0.076].forEach((z) => {
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.012, 22), m.matteBlack);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.012, 16), m.anodizedGunmetal);
     cap.rotation.x = Math.PI / 2;
     cap.position.set(diffX, diffY, z);
     dtG.add(cap);
     // Twin billet hanger struts clamping the chain differential solidly onto the curved frame rails
-    dtG.add(createTubeBetween([diffX, diffY, z], [diffX, diffY - 0.035, z], 0.01, m.frameBlack));
-    dtG.add(createTubeBetween([diffX, diffY, z], [diffX + 0.045, diffY + 0.048, z], 0.009, m.frameBlack));
+    dtG.add(createTubeBetween([diffX, diffY, z], [diffX, diffY - 0.035, z], 0.01, m.frameBlack, 8));
+    dtG.add(createTubeBetween([diffX, diffY, z], [diffX + 0.045, diffY + 0.048, z], 0.009, m.frameBlack, 8));
   });
-  dtG.add(createTubeBetween([diffX, diffY + 0.04, -0.076], [diffX, diffY + 0.04, 0.076], 0.009, m.frameBlack));
+  dtG.add(createTubeBetween([diffX, diffY + 0.04, -0.076], [diffX, diffY + 0.04, 0.076], 0.009, m.frameBlack, 8));
 
   // Coaxial dual-freewheel differential sprockets + planetary carrier & tensioner cage
-  const inSprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.006, 24), m.steel);
+  const inSprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.006, 18), m.steel);
   inSprocket.rotation.x = Math.PI / 2;
   inSprocket.position.set(diffX, diffY, chainZ);
   dtG.add(inSprocket);
 
-  const spiderRing = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 8, 20), m.silverAluminum);
+  const spiderRing = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 16), m.cncBillet);
   spiderRing.position.set(diffX, diffY, chainZ + 0.007);
   dtG.add(spiderRing);
   const diffLockring = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.017, 0.017, 0.008, 16),
+    new THREE.CylinderGeometry(0.017, 0.017, 0.008, 12),
     m.orangeAccent
   );
   diffLockring.rotation.x = Math.PI / 2;
   diffLockring.position.set(diffX, diffY, chainZ + 0.007);
   dtG.add(diffLockring);
 
-  const outSprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.006, 26), m.matteBlack);
+  const outSprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.006, 18), m.matteBlack);
   outSprocket.rotation.x = Math.PI / 2;
   outSprocket.position.set(diffX, diffY, diffOutZ);
   dtG.add(outSprocket);
@@ -476,7 +560,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       ],
       0.0036,
       m.matteBlack,
-      44,
+      30,
       6,
       true
     )
@@ -493,7 +577,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       ],
       0.0036,
       m.matteBlack,
-      44,
+      30,
       6,
       true
     )
@@ -527,7 +611,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     bevelEnabled: true,
     bevelThickness: 0.008,
     bevelSize: 0.007,
-    bevelSegments: 3,
+    bevelSegments: 2,
   });
   batGeo.translate(0, 0, -0.036);
   const batBody = new THREE.Mesh(batGeo, m.matteBlack);
@@ -535,27 +619,17 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   batBody.receiveShadow = true;
   batG.add(batBody);
 
-  // Brushed aluminum cruiser side trim plates & gold phase accent stripes
-  const sidePlateShape = new THREE.Shape();
-  sidePlateShape.moveTo(0.0, 0.515);
-  sidePlateShape.lineTo(0.125, 0.512);
-  sidePlateShape.lineTo(0.205, 0.598);
-  sidePlateShape.lineTo(0.208, 0.692);
-  sidePlateShape.lineTo(-0.008, 0.678);
-  sidePlateShape.closePath();
-
-  const sidePlateGeo = new THREE.ExtrudeGeometry(sidePlateShape, {
-    depth: 0.088,
-    bevelEnabled: true,
-    bevelThickness: 0.002,
-    bevelSize: 0.002,
-    bevelSegments: 2,
+  // Chamfered gunmetal controller/BMS side pod tucked flush against the main battery pack
+  const sidePod = createChamferedEnclosure(0.18, 0.11, 0.094, 0.014, m.anodizedGunmetal, {
+    louvers: 3,
+    boltMat: m.cncBillet,
+    seamMat: m.yellowMotor,
+    bevel: 0.006,
   });
-  sidePlateGeo.translate(0, 0, -0.044);
-  const sidePlateMesh = new THREE.Mesh(sidePlateGeo, m.silverAluminum);
-  sidePlateMesh.castShadow = true;
-  batG.add(sidePlateMesh);
+  sidePod.position.set(0.1, 0.605, 0);
+  batG.add(sidePod);
 
+  // Gold phase accent stripes & perimeter fasteners
   [-0.0465, 0.0465].forEach((z) => {
     const accent = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.01, 0.004), m.yellowMotor);
     accent.position.set(0.095, 0.618, z);
@@ -680,8 +754,16 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
           [-0.52, 0.56, 0.088],
           [-0.78, 0.755, 0.092],
         ],
+        [
+          [-0.569, 0.311, -0.092],
+          [-0.569, 0.311, -0.13],
+        ],
+        [
+          [-0.569, 0.311, 0.092],
+          [-0.569, 0.311, 0.13],
+        ],
       ],
-      pegPos: [-0.56, 0.34, 0.13],
+      pegPos: [-0.569, 0.311, 0.13],
       mechanicalFits: {
         av_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
@@ -745,14 +827,14 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       )
     );
     const grip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.016, 0.016, 0.12, 12),
-      m.tireRubber
+      new THREE.CylinderGeometry(0.016, 0.016, 0.12, 10),
+      m.knurledGrip
     );
     grip.rotation.z = Math.PI / 2 - 0.18;
     grip.position.set(-0.12, 0.765, side * 0.215);
     barG.add(grip);
 
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.012, 0.022), m.silverAluminum);
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.012, 0.022), m.cncBillet);
     lever.position.set(-0.07, 0.758, side * 0.232);
     lever.rotation.z = 0.12;
     lever.rotation.y = side * 0.22;

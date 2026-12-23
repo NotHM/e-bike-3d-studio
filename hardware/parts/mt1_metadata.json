@@ -1,0 +1,106 @@
+{
+  "parts": {
+    "mt1_battery_case": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 7046550.6,
+      "bbox_min_mm": [
+        156.0,
+        -64.0,
+        294.0
+      ],
+      "bbox_max_mm": [
+        278.0,
+        64.0,
+        782.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_battery_case.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_battery_case.stl"
+    },
+    "mt1_battery_cradle": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 260304.0,
+      "bbox_min_mm": [
+        148.0,
+        -78.0,
+        282.0
+      ],
+      "bbox_max_mm": [
+        272.0,
+        78.0,
+        412.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_battery_cradle.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_battery_cradle.stl"
+    },
+    "mt1_rgb_pipe_L": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 17109.9,
+      "bbox_min_mm": [
+        271.5,
+        -56.8,
+        464.0
+      ],
+      "bbox_max_mm": [
+        279.5,
+        -49.2,
+        752.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_rgb_pipe_L.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_rgb_pipe_L.stl"
+    },
+    "mt1_rgb_pipe_R": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 17109.9,
+      "bbox_min_mm": [
+        271.5,
+        49.2,
+        464.0
+      ],
+      "bbox_max_mm": [
+        279.5,
+        56.8,
+        752.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_rgb_pipe_R.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_rgb_pipe_R.stl"
+    },
+    "mt1_rear_truss_plate": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 71609.8,
+      "bbox_min_mm": [
+        -90.0,
+        -39.0,
+        0.0
+      ],
+      "bbox_max_mm": [
+        90.0,
+        39.0,
+        8.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_rear_truss_plate.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_rear_truss_plate.stl"
+    },
+    "mt1_battery_asm": {
+      "solids": 4,
+      "is_valid": true,
+      "volume_mm3": 7341074.4,
+      "bbox_min_mm": [
+        148.0,
+        -78.0,
+        282.0
+      ],
+      "bbox_max_mm": [
+        279.5,
+        78.0,
+        782.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_battery_asm.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/mt1_battery_asm.stl"
+    }
+  }
+}

@@ -2,10 +2,13 @@ import * as THREE from 'three';
 import {
   attachHeadlightBeam,
   buildBosozokuTwoSeater,
+  createCableHarness,
   createCoilShock,
   createCurvedTube,
   createDiscBrake,
   createFenderArc,
+  createHardwareFasteners,
+  createTrussPlateWithCutouts,
   createTubeBetween,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
@@ -37,16 +40,8 @@ export function buildVergeTS(ctx: BuildContext): void {
     metalness: 0.85,
     roughness: 0.22,
   });
-  const darkAlumMat = new THREE.MeshStandardMaterial({
-    color: 0x1e242d,
-    metalness: 0.75,
-    roughness: 0.32,
-  });
-  const machinedAlumMat = new THREE.MeshStandardMaterial({
-    color: 0xb0bac5,
-    metalness: 0.88,
-    roughness: 0.22,
-  });
+  const darkAlumMat = m.anodizedGunmetal;
+  const machinedAlumMat = m.cncBillet;
   const bearingGoldMat = new THREE.MeshStandardMaterial({
     color: 0xd4a024,
     metalness: 0.82,
@@ -109,6 +104,16 @@ export function buildVergeTS(ctx: BuildContext): void {
   mainBody.receiveShadow = true;
   frameG.add(mainBody);
 
+  // Helper to scale ExtrudeGeometry meter-space UVs into realistic fine carbon twill density
+  const scaleGeometryUvs = (geo: THREE.BufferGeometry, sx: number, sy: number) => {
+    const uv = geo.getAttribute('uv') as THREE.BufferAttribute | undefined;
+    if (!uv) return;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy);
+    }
+    uv.needsUpdate = true;
+  };
+
   // Sculpted hexagonal side armor plates + cooling intake vents
   const panelShape = new THREE.Shape();
   panelShape.moveTo(-0.24, 0.34);
@@ -124,12 +129,29 @@ export function buildVergeTS(ctx: BuildContext): void {
     bevelThickness: 0.012,
     bevelSize: 0.012,
   });
+  scaleGeometryUvs(panelGeo, 5.5, 5.5);
+
+  const fairingBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
+  const panelPerim: Array<[number, number]> = [
+    [-0.22, 0.37],
+    [0.02, 0.36],
+    [0.26, 0.37],
+    [0.34, 0.54],
+    [0.19, 0.69],
+    [-0.14, 0.65],
+    [-0.25, 0.48],
+  ];
 
   [-1, 1].forEach((side) => {
-    const sidePanel = new THREE.Mesh(panelGeo, glossBodyMat);
+    const sidePanel = new THREE.Mesh(panelGeo, m.carbonTwill);
     sidePanel.position.z = side > 0 ? 0.145 : -0.173;
     sidePanel.castShadow = true;
     frameG.add(sidePanel);
+
+    const boltZ = side > 0 ? 0.184 : -0.184;
+    panelPerim.forEach(([bx, by]) => {
+      fairingBolts.push({ pos: [bx, by, boltZ], dir: [0, 0, side] });
+    });
 
     // Forward air-intake louver scoop along angled monocoque cheek
     const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.016), darkAlumMat);
@@ -138,15 +160,16 @@ export function buildVergeTS(ctx: BuildContext): void {
     frameG.add(scoop);
 
     // Rider billet aluminum footpeg rearset brackets & knurled pegs
-    const rearset = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.052, 0.014), darkAlumMat);
+    const rearset = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.052, 0.014), machinedAlumMat);
     rearset.position.set(-0.21, 0.285, side * 0.168);
     frameG.add(rearset);
 
-    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.075, 10), machinedAlumMat);
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.075, 10), m.knurledGrip);
     peg.rotation.x = Math.PI / 2;
     peg.position.set(-0.21, 0.275, side * 0.205);
     frameG.add(peg);
   });
+  frameG.add(createHardwareFasteners(fairingBolts, 0.0048, 0.0038, machinedAlumMat));
 
   // Trellis / Lattice under-belly skid plate
   const bellyFrame = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.24), darkAlumMat);
@@ -339,11 +362,24 @@ export function buildVergeTS(ctx: BuildContext): void {
   tankMesh.castShadow = true;
   tankG.add(tankMesh);
 
-  // Brushed center spine trim & flush CCS charge port cap
-  const spineStrip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.055), darkAlumMat);
+  // Brushed center spine trim, carbon accent & flush CCS charge port cap with perimeter fasteners
+  const spineStrip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.055), m.carbonTwill);
   spineStrip.position.set(0.16, 0.942, 0);
   spineStrip.rotation.z = -0.17;
   tankG.add(spineStrip);
+  tankG.add(
+    createHardwareFasteners(
+      [
+        { pos: [0.03, 0.97, -0.02], dir: [0.17, 0.985, 0] },
+        { pos: [0.03, 0.97, 0.02], dir: [0.17, 0.985, 0] },
+        { pos: [0.29, 0.925, -0.02], dir: [0.17, 0.985, 0] },
+        { pos: [0.29, 0.925, 0.02], dir: [0.17, 0.985, 0] },
+      ],
+      0.0038,
+      0.0032,
+      machinedAlumMat
+    )
+  );
 
   const chargeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.014, 18), darkAlumMat);
   chargeCap.position.set(0.22, 0.935, 0);
@@ -469,16 +505,46 @@ export function buildVergeTS(ctx: BuildContext): void {
     bevelSegments: 2,
   });
 
+  const swingBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.138, 0.138].forEach((z) => {
     const beam = new THREE.Mesh(armBeamGeo, darkAlumMat);
-    beam.position.z = z > 0 ? z - 0.013 : z - 0.013;
+    beam.position.z = z - 0.013;
     beam.castShadow = true;
     swingG.add(beam);
 
-    // CNC recessed lightening inlay on outer beam face
-    const inlay = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.024, 0.006), m.matteBlack);
+    // Laser-cut CNC truss lightening inlay & perimeter SHCS bolts on outer beam face
+    const inlay = createTrussPlateWithCutouts(
+      [
+        [-0.125, -0.016],
+        [0.125, -0.016],
+        [0.12, 0.016],
+        [-0.12, 0.016],
+      ],
+      [
+        [
+          [-0.085, -0.007],
+          [-0.015, -0.007],
+          [-0.015, 0.007],
+          [-0.085, 0.007],
+        ],
+        [
+          [0.015, -0.007],
+          [0.085, -0.007],
+          [0.085, 0.007],
+          [0.015, 0.007],
+        ],
+      ],
+      0.006,
+      m.carbonTwill
+    );
+    scaleGeometryUvs(inlay.geometry, 5.5, 5.5);
     inlay.position.set(-0.43, 0.342, z > 0 ? z + 0.015 : z - 0.015);
     swingG.add(inlay);
+
+    const outDir = z > 0 ? 1 : -1;
+    [-0.535, -0.325].forEach((bx) => {
+      swingBolts.push({ pos: [bx, 0.342, z + outDir * 0.018], dir: [0, 0, outDir] });
+    });
 
     const zIn = z > 0 ? 0.062 : -0.062;
     swingG.add(
@@ -487,7 +553,10 @@ export function buildVergeTS(ctx: BuildContext): void {
     const clampPlate = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.056, 0.014), machinedAlumMat);
     clampPlate.position.set(-0.572, 0.34, zIn);
     swingG.add(clampPlate);
+    swingBolts.push({ pos: [-0.572, 0.358, zIn + outDir * 0.007], dir: [0, 0, outDir] });
+    swingBolts.push({ pos: [-0.572, 0.322, zIn + outDir * 0.007], dir: [0, 0, outDir] });
   });
+  swingG.add(createHardwareFasteners(swingBolts, 0.0046, 0.0042, machinedAlumMat));
 
   // Swingarm shock cross-bridge & clevis ears
   swingG.add(createTubeBetween([-0.32, 0.34, -0.138], [-0.32, 0.34, 0.138], 0.016, m.matteBlack, 10));
@@ -623,16 +692,27 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   const yOffsets = [0.022, 0.0, -0.022];
   yOffsets.forEach((yo, idx) => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.24, yo, 0.055),
-      new THREE.Vector3(0.36, yo - 0.015, 0.095),
-      new THREE.Vector3(0.49, yo + 0.055, 0.11),
-      new THREE.Vector3(0.6, yo + 0.14, 0.075),
-    ]);
-    const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.0115, 10, false);
-    const tube = new THREE.Mesh(tubeGeo, orangeCableMat);
-    tube.castShadow = true;
-    cablesG.add(tube);
+    const pts: Vec3Tuple[] = [
+      [0.24, yo, 0.055],
+      [0.36, yo - 0.015, 0.095],
+      [0.49, yo + 0.055, 0.11],
+      [0.6, yo + 0.14, 0.075],
+    ];
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+    cablesG.add(
+      createCableHarness(
+        pts,
+        0.0115,
+        orangeCableMat,
+        idx === 1
+          ? [
+              [0.36, yo - 0.015, 0.095],
+              [0.49, yo + 0.055, 0.11],
+            ]
+          : undefined,
+        machinedAlumMat
+      )
+    );
 
     const pulseGeo = new THREE.SphereGeometry(0.014, 8, 8);
     const pulseMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
@@ -1009,13 +1089,28 @@ export function buildVergeTS(ctx: BuildContext): void {
     )
   );
 
-  const upperClamp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.25), m.matteBlack);
+  const upperClamp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.25), darkAlumMat);
   upperClamp.position.set(0, 0.06, 0);
   forkPivot.add(upperClamp);
 
-  const lowerClamp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.25), m.matteBlack);
+  const lowerClamp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.25), darkAlumMat);
   lowerClamp.position.set(0, -0.14, 0);
   forkPivot.add(lowerClamp);
+
+  forkPivot.add(
+    createHardwareFasteners(
+      [
+        { pos: [0.028, 0.06, -0.125], dir: [0, 0, -1] },
+        { pos: [0.028, 0.06, 0.125], dir: [0, 0, 1] },
+        { pos: [0.028, -0.14, -0.125], dir: [0, 0, -1] },
+        { pos: [0.028, -0.14, 0.125], dir: [0, 0, 1] },
+        { pos: [0, 0.072, 0], dir: [0, 1, 0] },
+      ],
+      0.005,
+      0.0045,
+      machinedAlumMat
+    )
+  );
 
   wrapPartSteerPivot(
     ctx,
@@ -1146,7 +1241,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   mirrorShellGeo.rotateY(Math.PI / 2);
 
   [-0.32, 0.32].forEach((zPos) => {
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 12), darkAlumMat);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 12), m.knurledGrip);
     grip.rotation.x = Math.PI / 2;
     grip.position.set(-0.02, 0.12, zPos);
     barPivot.add(grip);
@@ -1228,23 +1323,37 @@ export function buildVergeTS(ctx: BuildContext): void {
     bevelSegments: 2,
   });
   cowlGeo.translate(0, 0, -0.0725);
-  const headlightHousing = new THREE.Mesh(cowlGeo, glossBodyMat);
+  scaleGeometryUvs(cowlGeo, 5.5, 5.5);
+  const headlightHousing = new THREE.Mesh(cowlGeo, m.carbonTwill);
   headlightHousing.position.set(0.075, -0.05, 0);
   headlightHousing.rotation.z = -forkRake;
   headlightHousing.castShadow = true;
   hlMount.add(headlightHousing);
 
-  const hlLensMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0x93c5fd,
-    emissiveIntensity: 0.25,
-    roughness: 0.1,
-  });
-  const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.072, 0.12), hlLensMat);
-  ledStrip.position.set(0.142, -0.042, 0);
+  // Refined streetfighter LED diffuser blade, twin projector optics & smoked polycarbonate visor
+  const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.068, 0.116), m.ledDiffuser);
+  ledStrip.position.set(0.14, -0.042, 0);
   ledStrip.rotation.z = -forkRake - 0.18;
   hlMount.add(ledStrip);
   ctx.addHeadlightLens(ledStrip);
+
+  [-0.034, 0.034].forEach((pz) => {
+    const optic = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.016, 0.018, 0.018, 14),
+      machinedAlumMat
+    );
+    optic.rotation.z = Math.PI / 2 - forkRake - 0.18;
+    optic.position.set(0.144, -0.042, pz);
+    hlMount.add(optic);
+  });
+
+  const cowlVisor = new THREE.Mesh(
+    new THREE.BoxGeometry(0.008, 0.088, 0.138),
+    m.smokedPolycarbonate
+  );
+  cowlVisor.position.set(0.15, -0.04, 0);
+  cowlVisor.rotation.z = -forkRake - 0.18;
+  hlMount.add(cowlVisor);
 
   // Recessed black bezel + full 360° Red Circular Ring Taillight mounted cleanly at tail tip
   const tailBezel = new THREE.Mesh(

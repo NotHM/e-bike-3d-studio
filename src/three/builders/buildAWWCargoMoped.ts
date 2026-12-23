@@ -2,17 +2,156 @@ import * as THREE from 'three';
 import {
   attachHeadlightBeam,
   buildBosozokuTwoSeater,
+  createCableHarness,
+  createChamferedEnclosure,
   createCoilShock,
+  createConformalDecal,
   createCurvedTube,
   createFatWheel,
   createFenderArc,
+  createHardwareFasteners,
   createHydraulicCaliper,
+  createLoftedHull,
+  createTrussPlateWithCutouts,
   createTubeBetween,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+
+/**
+ * Generates a rounded-rectangle closed cross-section in the YZ plane centered at (cy, cz).
+ */
+function roundedLoopYZ(
+  cy: number,
+  cz: number,
+  halfY: number,
+  halfZ: number,
+  cornerR: number,
+  segPerCorner = 3
+): Array<[number, number]> {
+  const r = Math.min(cornerR, halfY * 0.92, halfZ * 0.92);
+  const corners: Array<[number, number, number]> = [
+    [halfY - r, halfZ - r, 0],
+    [-halfY + r, halfZ - r, Math.PI * 0.5],
+    [-halfY + r, -halfZ + r, Math.PI],
+    [halfY - r, -halfZ + r, Math.PI * 1.5],
+  ];
+  const pts: Array<[number, number]> = [];
+  for (const [oy, oz, startA] of corners) {
+    for (let i = 0; i <= segPerCorner; i++) {
+      const a = startA + (i / segPerCorner) * (Math.PI * 0.5);
+      pts.push([cy + oy + Math.cos(a) * r, cz + oz + Math.sin(a) * r]);
+    }
+  }
+  return pts;
+}
+
+/**
+ * Sweeps a superellipse cross-section along an XY-plane spine curve for a seamless
+ * organic monocoque arch without hard vertical-to-horizontal corner seams.
+ */
+function createOrganicArchSweep(
+  spine: Array<{ p: [number, number]; halfThick: number; halfWidth: number; roundness?: number }>,
+  mat: THREE.Material,
+  ringSegs = 20
+): THREE.Mesh {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const stride = ringSegs + 1;
+
+  const sampleCount = 26;
+  const posCurve = new THREE.CatmullRomCurve3(spine.map((s) => new THREE.Vector3(s.p[0], s.p[1], 0)));
+  const thickCurve = new THREE.SplineCurve(spine.map((s, i) => new THREE.Vector2(i / (spine.length - 1), s.halfThick)));
+  const widthCurve = new THREE.SplineCurve(spine.map((s, i) => new THREE.Vector2(i / (spine.length - 1), s.halfWidth)));
+
+  const upZ = new THREE.Vector3(0, 0, 1);
+  const pt = new THREE.Vector3();
+  const tan = new THREE.Vector3();
+  const norm = new THREE.Vector3();
+
+  for (let si = 0; si <= sampleCount; si++) {
+    const t = si / sampleCount;
+    posCurve.getPointAt(t, pt);
+    posCurve.getTangentAt(t, tan).normalize();
+    norm.crossVectors(tan, upZ).normalize();
+
+    const ht = Math.max(0.01, thickCurve.getPointAt(t).y);
+    const hw = Math.max(0.02, widthCurve.getPointAt(t).y);
+    const exp = 0.55; // smooth organic squircle (softer than a brick, crisper than an ellipse)
+
+    for (let ri = 0; ri <= ringSegs; ri++) {
+      const a = (ri / ringSegs) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const localN = Math.sign(ca) * Math.pow(Math.abs(ca), exp) * ht;
+      const localZ = Math.sign(sa) * Math.pow(Math.abs(sa), exp) * hw;
+      positions.push(pt.x + norm.x * localN, pt.y + norm.y * localN, localZ);
+      uvs.push(t, ri / ringSegs);
+    }
+  }
+
+  for (let si = 0; si < sampleCount; si++) {
+    const r0 = si * stride;
+    const r1 = (si + 1) * stride;
+    for (let ri = 0; ri < ringSegs; ri++) {
+      const a = r0 + ri;
+      const b = r1 + ri;
+      const c = r1 + ri + 1;
+      const d = r0 + ri + 1;
+      indices.push(a, d, b, b, d, c);
+    }
+  }
+
+  // Cap both ends cleanly
+  const startCenter = positions.length / 3;
+  const pStart = posCurve.getPointAt(0);
+  positions.push(pStart.x, pStart.y, 0);
+  uvs.push(0.5, 0.5);
+  for (let ri = 0; ri < ringSegs; ri++) {
+    indices.push(startCenter, ri, ri + 1);
+  }
+
+  const endCenter = positions.length / 3;
+  const lastRow = sampleCount * stride;
+  const pEnd = posCurve.getPointAt(1);
+  positions.push(pEnd.x, pEnd.y, 0);
+  uvs.push(0.5, 0.5);
+  for (let ri = 0; ri < ringSegs; ri++) {
+    indices.push(endCenter, lastRow + ri + 1, lastRow + ri);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/**
+ * Generates an oblong slot hole polygon for `createTrussPlateWithCutouts`.
+ */
+function makeSlotHole(cx: number, cy: number, halfLen: number, halfW: number): Array<[number, number]> {
+  const r = halfW;
+  const dx = Math.max(0.001, halfLen - r);
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i <= 4; i++) {
+    const a = -Math.PI * 0.5 + (i / 4) * Math.PI;
+    pts.push([cx + dx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  for (let i = 0; i <= 4; i++) {
+    const a = Math.PI * 0.5 + (i / 4) * Math.PI;
+    pts.push([cx - dx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  return pts;
+}
 
 export function buildAWWCargoMoped(ctx: BuildContext): void {
   const { mat: m } = ctx;
@@ -25,71 +164,98 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   const frameG = new THREE.Group();
   frameG.add(createTubeBetween([0.36, 0.96, 0], [0.43, 0.72, 0], 0.028, m.frameBlack, 16));
 
-  // Contoured beveled charcoal front steering cowl (sleek swept profile, no sharp brick corners)
+  // Contoured beveled charcoal front steering cowl (swept profile matching reference)
   const cowlShape = new THREE.Shape();
-  cowlShape.moveTo(0.32, 0.45);
-  cowlShape.lineTo(0.41, 0.45);
-  cowlShape.quadraticCurveTo(0.49, 0.68, 0.42, 0.93);
-  cowlShape.lineTo(0.33, 0.93);
+  cowlShape.moveTo(0.32, 0.42);
+  cowlShape.lineTo(0.415, 0.43);
+  cowlShape.quadraticCurveTo(0.495, 0.68, 0.422, 0.935);
+  cowlShape.lineTo(0.328, 0.93);
   cowlShape.closePath();
   const cowlGeo = new THREE.ExtrudeGeometry(cowlShape, {
-    depth: 0.16,
+    depth: 0.162,
     bevelEnabled: true,
-    bevelThickness: 0.022,
-    bevelSize: 0.018,
-    bevelSegments: 3,
-    curveSegments: 16,
+    bevelThickness: 0.024,
+    bevelSize: 0.02,
+    bevelSegments: 4,
+    curveSegments: 18,
   });
-  cowlGeo.translate(0, 0, -0.08);
+  cowlGeo.translate(0, 0, -0.081);
   const frontCowl = new THREE.Mesh(cowlGeo, m.matteBlack);
   frontCowl.castShadow = true;
+  frontCowl.receiveShadow = true;
   frameG.add(frontCowl);
 
-  // Lower step-through structural pan
-  const lowerPan = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.25), m.matteBlack);
-  lowerPan.position.set(0.02, 0.268, 0);
-  lowerPan.castShadow = true;
+  // Lower step-through structural pan using chamfered enclosure
+  const lowerPan = createChamferedEnclosure(0.6, 0.062, 0.258, 0.018, m.matteBlack, {
+    bevel: 0.01,
+    seamMat: m.anodizedGunmetal,
+  });
+  lowerPan.position.set(0.03, 0.268, 0);
   frameG.add(lowerPan);
 
-  // Textured light-gray cargo floorboard inside open bay
-  const cargoFloor = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.016, 0.23), m.cargoFloorMat);
-  cargoFloor.position.set(0.03, 0.305, 0);
-  cargoFloor.receiveShadow = true;
+  // Textured light-gray cargo floorboard inside open bay with perimeter bezel
+  const cargoFloor = createChamferedEnclosure(0.46, 0.018, 0.236, 0.012, m.cargoFloorMat, {
+    bevel: 0.004,
+  });
+  cargoFloor.position.set(0.04, 0.305, 0);
   frameG.add(cargoFloor);
 
   // Charcoal rear structural skirt housing under-seat electronics
   const rearSkirtShape = new THREE.Shape();
-  rearSkirtShape.moveTo(-0.18, 0.26);
-  rearSkirtShape.lineTo(-0.36, 0.26);
-  rearSkirtShape.lineTo(-0.56, 0.61);
-  rearSkirtShape.lineTo(-0.29, 0.72);
+  rearSkirtShape.moveTo(-0.18, 0.258);
+  rearSkirtShape.lineTo(-0.36, 0.258);
+  rearSkirtShape.quadraticCurveTo(-0.46, 0.41, -0.56, 0.61);
+  rearSkirtShape.lineTo(-0.29, 0.725);
   rearSkirtShape.lineTo(-0.18, 0.48);
   rearSkirtShape.closePath();
   const rearSkirtGeo = new THREE.ExtrudeGeometry(rearSkirtShape, {
-    depth: 0.21,
+    depth: 0.212,
     bevelEnabled: true,
-    bevelThickness: 0.014,
-    bevelSize: 0.012,
-    bevelSegments: 2,
+    bevelThickness: 0.016,
+    bevelSize: 0.014,
+    bevelSegments: 3,
+    curveSegments: 14,
   });
-  rearSkirtGeo.translate(0, 0, -0.105);
+  rearSkirtGeo.translate(0, 0, -0.106);
   const rearSkirt = new THREE.Mesh(rearSkirtGeo, m.matteBlack);
   rearSkirt.castShadow = true;
+  rearSkirt.receiveShadow = true;
   frameG.add(rearSkirt);
 
-  // Rider & passenger folding footpegs with chassis mounting clevises
+  // Anodized perimeter side trim rails & floor fasteners
+  const frameBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-1, 1].forEach((side) => {
+    frameG.add(
+      createTubeBetween([-0.19, 0.292, side * 0.129], [0.29, 0.292, side * 0.129], 0.007, m.anodizedGunmetal, 8)
+    );
     [0.02, -0.22].forEach((px) => {
-      const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.026, 0.024), m.frameBlack);
-      clevis.position.set(px, 0.285, side * 0.13);
+      const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.028, 0.026), m.cncBillet);
+      clevis.position.set(px, 0.285, side * 0.132);
       frameG.add(clevis);
 
-      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.075, 12), m.matteBlack);
+      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 0.078, 12), m.knurledGrip);
       peg.rotation.x = Math.PI / 2;
-      peg.position.set(px, 0.285, side * 0.17);
+      peg.position.set(px, 0.285, side * 0.172);
+      peg.castShadow = true;
       frameG.add(peg);
+
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 10), m.cncBillet);
+      cap.rotation.x = Math.PI / 2;
+      cap.position.set(px, 0.285, side * 0.212);
+      frameG.add(cap);
     });
+
+    [-0.12, 0.04, 0.2].forEach((bx) => {
+      frameBolts.push({ pos: [bx, 0.292, side * 0.132], dir: [0, 0, side] });
+    });
+    // Rear skirt hex rivets
+    frameBolts.push(
+      { pos: [-0.26, 0.45, side * 0.122], dir: [0, 0, side] },
+      { pos: [-0.36, 0.56, side * 0.122], dir: [0, 0, side] },
+      { pos: [-0.28, 0.34, side * 0.122], dir: [0, 0, side] }
+    );
   });
+  frameG.add(createHardwareFasteners(frameBolts, 0.0042, 0.0035, m.cncBillet));
 
   // Heavy-duty dual-leg center stand resting cleanly on ground plane y = 0.005
   [-0.1, 0.1].forEach((z) => {
@@ -101,7 +267,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     'aww_frame',
     'Monocoque Chassis & Cargo Floor',
     'Chassis',
-    'Sculpted charcoal structural underbody with textured modular tie-down cargo floorboard, dual-leg center stand, and folding pegs.',
+    'Sculpted charcoal structural underbody with textured modular tie-down cargo floorboard, dual-leg center stand, billet footpeg clevises, and stainless fasteners.',
     frameG,
     [0, 0.08, 0],
     {
@@ -116,77 +282,70 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     }
   );
 
-  // 1b. Dual-Cell 48V 24Ah Removable Under-Floor Cargo Battery (seated squarely on cargo floorbay)
+  // 1b. Dual-Cell 48V 24Ah Removable Under-Floor Cargo Battery (chamfered enclosures + cooling louvers)
   const batG = new THREE.Group();
-
-  // Latching cargo floorboard slide-rail cradle resting flush onto cargoFloor (y = 0.313, frameGap = 0)
-  const baseRail = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.016, 0.168), m.frameBlack);
+  const baseRail = createChamferedEnclosure(0.365, 0.018, 0.172, 0.008, m.frameBlack, {
+    bevel: 0.003,
+  });
   baseRail.position.set(0.045, 0.317, 0);
-  baseRail.castShadow = true;
   batG.add(baseRail);
 
   [-1, 1].forEach((side) => {
-    const guideFlange = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.014, 0.006), m.silverAluminum);
-    guideFlange.position.set(0.045, 0.322, side * 0.084);
+    const guideFlange = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.014, 0.006), m.cncBillet);
+    guideFlange.position.set(0.045, 0.322, side * 0.086);
     batG.add(guideFlange);
   });
 
-  // Tandem Dual 48V 12Ah Lithium Cell Modules (total 48V 24Ah / 1152Wh)
-  const cellShape = new THREE.Shape();
-  cellShape.moveTo(-0.072, 0.0);
-  cellShape.lineTo(0.072, 0.0);
-  cellShape.lineTo(0.072, 0.088);
-  cellShape.lineTo(0.056, 0.102);
-  cellShape.lineTo(-0.056, 0.102);
-  cellShape.lineTo(-0.072, 0.088);
-  cellShape.closePath();
-
-  const cellGeo = new THREE.ExtrudeGeometry(cellShape, {
-    depth: 0.148,
-    bevelEnabled: true,
-    bevelThickness: 0.008,
-    bevelSize: 0.006,
-    bevelSegments: 2,
-  });
-  cellGeo.translate(0, 0, -0.074);
-
   [-0.045, 0.135].forEach((cx) => {
-    const cellPack = new THREE.Mesh(cellGeo, m.darkGrayPod);
-    cellPack.position.set(cx, 0.325, 0);
-    cellPack.castShadow = true;
+    const cellPack = createChamferedEnclosure(0.144, 0.104, 0.156, 0.018, m.anodizedGunmetal, {
+      louvers: 4,
+      seamMat: m.matteBlack,
+      boltMat: m.cncBillet,
+      bevel: 0.008,
+    });
+    cellPack.position.set(cx, 0.376, 0);
     batG.add(cellPack);
 
-    const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.118, 0.01, 0.144), m.matteBlack);
-    topCap.position.set(cx, 0.431, 0);
-    batG.add(topCap);
-
-    [-1, 1].forEach((side) => {
-      const sideRib = new THREE.Mesh(new THREE.BoxGeometry(0.108, 0.056, 0.005), m.silverAluminum);
-      sideRib.position.set(cx, 0.378, side * 0.082);
-      batG.add(sideRib);
+    const topCap = createChamferedEnclosure(0.122, 0.012, 0.142, 0.008, m.matteBlack, {
+      bevel: 0.003,
     });
+    topCap.position.set(cx, 0.432, 0);
+    batG.add(topCap);
   });
 
-  // Inter-module high-current busbar bridge & locking latch block
-  const busBridge = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.078, 0.132), m.frameBlack);
+  // Inter-module high-current busbar bridge & routed orange HV harness
+  const busBridge = createChamferedEnclosure(0.044, 0.082, 0.132, 0.008, m.frameBlack, {
+    bevel: 0.003,
+  });
   busBridge.position.set(0.045, 0.376, 0);
   batG.add(busBridge);
 
-  const busAccent = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.016, 0.138), m.orangeAccent);
+  const busAccent = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.014, 0.14), m.orangeAccent);
   busAccent.position.set(0.045, 0.402, 0);
   batG.add(busAccent);
 
-  // Sculpted anodized aluminum carry handle spanning across both modules
-  [-0.025, 0.115].forEach((hx) => {
-    batG.add(createTubeBetween([hx, 0.431, 0], [hx, 0.466, 0], 0.008, m.silverAluminum, 10));
-  });
-  batG.add(createTubeBetween([-0.032, 0.466, 0], [0.122, 0.466, 0], 0.0095, m.matteBlack, 12));
-
-  // Weather-sealed charge port & LED SOC telemetry gauge
-  const chargeCollar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.013, 0.013, 0.008, 14),
-    m.orangeAccent
+  batG.add(
+    createCableHarness(
+      [
+        [-0.115, 0.37, 0.02],
+        [-0.155, 0.36, 0.025],
+        [-0.2, 0.34, 0.02],
+      ],
+      0.0055,
+      m.orangeAccent,
+      [[-0.155, 0.36, 0.025]],
+      m.cncBillet
+    )
   );
+
+  // Anodized billet carry handle spanning across both modules
+  [-0.025, 0.115].forEach((hx) => {
+    batG.add(createTubeBetween([hx, 0.432, 0], [hx, 0.468, 0], 0.008, m.cncBillet, 10));
+  });
+  batG.add(createTubeBetween([-0.032, 0.468, 0], [0.122, 0.468, 0], 0.0095, m.knurledGrip, 12));
+
+  // Weather-sealed charge port & frosted LED SOC telemetry gauge
+  const chargeCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.008, 14), m.orangeAccent);
   chargeCollar.rotation.x = Math.PI / 2;
   chargeCollar.position.set(0.175, 0.398, 0.08);
   batG.add(chargeCollar);
@@ -197,18 +356,22 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   batG.add(chargeCap);
 
   const socBezel = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.014, 0.032), m.frameBlack);
-  socBezel.position.set(0.135, 0.438, 0.042);
+  socBezel.position.set(0.135, 0.44, 0.042);
   batG.add(socBezel);
 
-  const socGauge = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.006, 0.022), m.rgbLightStrip);
-  socGauge.position.set(0.135, 0.443, 0.042);
+  const socGauge = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.005, 0.02), m.rgbLightStrip);
+  socGauge.position.set(0.135, 0.444, 0.042);
   batG.add(socGauge);
+
+  const socLens = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.003, 0.022), m.ledDiffuser);
+  socLens.position.set(0.135, 0.447, 0.042);
+  batG.add(socLens);
 
   ctx.registerPart(
     'aww_battery',
     'Dual-Cell 48V 24Ah Under-Floor Cargo Battery',
     'Powertrain',
-    'Removable dual-module 48V 24Ah (1152Wh) lithium cargo battery locked onto a floorboard slide rail with carry handle, charge port, and LED SOC gauge.',
+    'Removable dual-module 48V 24Ah (1152Wh) anodized gunmetal cargo battery pack with cooling louvers, billet slide rail, HV harness, and frosted LED SOC gauge.',
     batG,
     [0, -0.02, 0.44],
     {
@@ -239,101 +402,243 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     }
   );
 
-  // 2. Sculpted Pearl-White Monocoque Arch & Coral Top Organizer Tray (clean non-overlapping C-arch)
+  // 2. Smooth Organic Satin-White Monocoque Arch & Coral Top Organizer Tray
   const bodyG = new THREE.Group();
-  const archShape = new THREE.Shape();
-  archShape.moveTo(0.28, 0.31);
-  archShape.lineTo(0.355, 0.31);
-  archShape.lineTo(0.355, 0.72);
-  archShape.quadraticCurveTo(0.335, 0.855, 0.21, 0.892);
-  archShape.lineTo(0.02, 0.885);
-  archShape.quadraticCurveTo(-0.07, 0.86, -0.17, 0.74);
-  archShape.lineTo(-0.22, 0.69);
-  archShape.lineTo(-0.18, 0.65);
-  archShape.quadraticCurveTo(-0.05, 0.79, 0.04, 0.81);
-  archShape.lineTo(0.2, 0.815);
-  archShape.quadraticCurveTo(0.275, 0.79, 0.28, 0.7);
-  archShape.closePath();
+  const organicArch = createOrganicArchSweep(
+    [
+      { p: [0.315, 0.305], halfThick: 0.042, halfWidth: 0.112 },
+      { p: [0.322, 0.56], halfThick: 0.044, halfWidth: 0.12 },
+      { p: [0.31, 0.785], halfThick: 0.045, halfWidth: 0.124 },
+      { p: [0.21, 0.858], halfThick: 0.043, halfWidth: 0.124 },
+      { p: [0.06, 0.852], halfThick: 0.042, halfWidth: 0.122 },
+      { p: [-0.07, 0.815], halfThick: 0.042, halfWidth: 0.118 },
+      { p: [-0.19, 0.675], halfThick: 0.04, halfWidth: 0.112 },
+    ],
+    m.satinFairingWhite,
+    20
+  );
+  bodyG.add(organicArch);
 
-  const archGeo = new THREE.ExtrudeGeometry(archShape, {
-    depth: 0.205,
-    bevelEnabled: true,
-    bevelThickness: 0.015,
-    bevelSize: 0.014,
-    bevelSegments: 3,
-    curveSegments: 24,
+  // Continuous inner perimeter anodized seal molding tucked cleanly inside cargo bay lip (flush behind doors)
+  bodyG.add(
+    createCurvedTube(
+      [
+        [0.275, 0.305, 0],
+        [0.278, 0.7, 0],
+        [0.195, 0.8, 0],
+        [0.035, 0.794, 0],
+        [-0.085, 0.748, 0],
+        [-0.17, 0.635, 0],
+      ],
+      0.011,
+      m.anodizedGunmetal,
+      24,
+      8
+    )
+  );
+  [-1, 1].forEach((side) => {
+    bodyG.add(
+      createCurvedTube(
+        [
+          [0.268, 0.32, side * 0.108],
+          [0.268, 0.68, side * 0.112],
+          [0.18, 0.775, side * 0.112],
+          [0.03, 0.772, side * 0.11],
+          [-0.075, 0.728, side * 0.106],
+          [-0.16, 0.63, side * 0.102],
+        ],
+        0.006,
+        m.matteBlack,
+        24,
+        8
+      )
+    );
   });
-  archGeo.translate(0, 0, -0.1025);
-  const archMesh = new THREE.Mesh(archGeo, m.pearlShellWhite);
-  archMesh.castShadow = true;
-  archMesh.receiveShadow = true;
-  bodyG.add(archMesh);
 
-  // Coral modular organizer tray nested inside top hatch recess
-  const trayRim = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.028, 0.16), m.coralTray);
-  trayRim.position.set(0.115, 0.892, 0);
-  trayRim.rotation.z = -0.04;
-  bodyG.add(trayRim);
+  // Recessed Coral-Red Top Organizer Tray with deeper saturated coral tone for Bright Studio lighting
+  const coralTrayMat = m.coralTray.clone();
+  if ('color' in coralTrayMat) {
+    (coralTrayMat as THREE.MeshStandardMaterial).color.setHex(0xe04f46);
+  }
+  if ('roughness' in coralTrayMat) {
+    (coralTrayMat as THREE.MeshStandardMaterial).roughness = 0.56;
+  }
 
-  // Top hinged hatch lid seated cleanly over tray
-  const hatchLid = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.015, 0.178), m.pearlShellWhite);
-  hatchLid.position.set(0.115, 0.908, 0);
-  hatchLid.rotation.z = -0.04;
-  hatchLid.castShadow = true;
-  bodyG.add(hatchLid);
+  const trayG = new THREE.Group();
+  trayG.position.set(0.125, 0.896, 0);
+  trayG.rotation.z = -0.04;
+  bodyG.add(trayG);
+
+  const trayOuter = new THREE.Shape();
+  trayOuter.moveTo(-0.095, -0.072);
+  trayOuter.lineTo(0.095, -0.072);
+  trayOuter.quadraticCurveTo(0.112, -0.072, 0.112, -0.055);
+  trayOuter.lineTo(0.112, 0.055);
+  trayOuter.quadraticCurveTo(0.112, 0.072, 0.095, 0.072);
+  trayOuter.lineTo(-0.095, 0.072);
+  trayOuter.quadraticCurveTo(-0.112, 0.072, -0.112, 0.055);
+  trayOuter.lineTo(-0.112, -0.055);
+  trayOuter.quadraticCurveTo(-0.112, -0.072, -0.095, -0.072);
+
+  const trayInner = new THREE.Path();
+  trayInner.moveTo(-0.084, -0.056);
+  trayInner.lineTo(0.084, -0.056);
+  trayInner.lineTo(0.084, 0.056);
+  trayInner.lineTo(-0.084, 0.056);
+  trayInner.closePath();
+  trayOuter.holes.push(trayInner);
+
+  const trayRimGeo = new THREE.ExtrudeGeometry(trayOuter, {
+    depth: 0.028,
+    bevelEnabled: true,
+    bevelThickness: 0.004,
+    bevelSize: 0.004,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  trayRimGeo.rotateX(Math.PI / 2);
+  trayRimGeo.translate(0, 0.016, 0);
+  const trayRim = new THREE.Mesh(trayRimGeo, coralTrayMat);
+  trayRim.castShadow = true;
+  trayG.add(trayRim);
+
+  const trayFloor = new THREE.Mesh(new THREE.BoxGeometry(0.188, 0.008, 0.13), coralTrayMat);
+  trayFloor.position.set(0, -0.008, 0);
+  trayG.add(trayFloor);
+
+  // Coral organizer internal divider ribs
+  [-0.028, 0.032].forEach((dx) => {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.024, 0.112), coralTrayMat);
+    rib.position.set(dx, 0.004, 0);
+    trayG.add(rib);
+  });
+
+  // Top hinged hatch lid propped open on CNC billet rear knuckles so coral tray shines
+  const hatchPivot = new THREE.Group();
+  hatchPivot.position.set(0.106, 0.018, 0);
+  hatchPivot.rotation.z = -0.68; // open ~39 deg toward the nose like reference photo 2
+  trayG.add(hatchPivot);
+
+  const hatchLid = createChamferedEnclosure(0.228, 0.014, 0.168, 0.026, m.satinFairingWhite, {
+    bevel: 0.005,
+  });
+  hatchLid.position.set(-0.108, 0.006, 0);
+  hatchPivot.add(hatchLid);
+
+  const hatchLiner = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.004, 0.115), m.anodizedGunmetal);
+  hatchLiner.position.set(-0.108, -0.001, 0);
+  hatchPivot.add(hatchLiner);
+
+  [-0.048, 0.048].forEach((hz) => {
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.028, 10), m.cncBillet);
+    hinge.rotation.x = Math.PI / 2;
+    hinge.position.set(0.106, 0.018, hz);
+    trayG.add(hinge);
+  });
+
+  const lidLatch = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.012, 0.036), m.cncBillet);
+  lidLatch.position.set(-0.214, 0.004, 0);
+  hatchPivot.add(lidLatch);
 
   ctx.registerPart(
     'aww_body_shell',
-    'Pearl-White Monocoque & Top Organizer',
+    'Satin-White Monocoque & Coral Organizer',
     'Bodywork',
-    'Sculpted pearl-white composite upper body arch housing the coral-red modular top storage organizer and hinged lid.',
+    'Smooth organic lofted satin-white composite upper arch with recessed coral-red compartmentalized top organizer tray and hinged hatch lid.',
     bodyG,
     [0.06, 0.36, 0]
   );
 
-  // 3. Modular Side Cargo Doors (clean offset flush panels with perimeter seal trim, zero Z-fighting)
+  // 3. Gull-Wing Modular Side Cargo Doors with Gasket Trim & Recessed Handles
   const doorsG = new THREE.Group();
   const doorShape = new THREE.Shape();
-  doorShape.moveTo(-0.17, 0.32);
-  doorShape.lineTo(0.265, 0.32);
-  doorShape.lineTo(0.265, 0.70);
-  doorShape.quadraticCurveTo(0.16, 0.79, 0.02, 0.775);
-  doorShape.quadraticCurveTo(-0.08, 0.72, -0.17, 0.48);
+  doorShape.moveTo(-0.165, 0.322);
+  doorShape.lineTo(0.245, 0.322);
+  doorShape.quadraticCurveTo(0.275, 0.322, 0.275, 0.355);
+  doorShape.lineTo(0.272, 0.695);
+  doorShape.quadraticCurveTo(0.18, 0.805, 0.02, 0.785);
+  doorShape.quadraticCurveTo(-0.088, 0.72, -0.172, 0.47);
   doorShape.closePath();
 
+  const doorBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-1, 1].forEach((side) => {
     const dGeo = new THREE.ExtrudeGeometry(doorShape, {
       depth: 0.014,
       bevelEnabled: true,
-      bevelThickness: 0.008,
-      bevelSize: 0.008,
-      bevelSegments: 2,
+      bevelThickness: 0.012,
+      bevelSize: 0.01,
+      bevelSegments: 3,
+      curveSegments: 16,
     });
-    const dMesh = new THREE.Mesh(dGeo, m.pearlShellWhite);
-    dMesh.position.z = side > 0 ? 0.12 : -0.134;
+    dGeo.translate(0, 0, -0.007);
+    const dMesh = new THREE.Mesh(dGeo, m.satinFairingWhite);
+    dMesh.position.z = side * 0.127;
     dMesh.castShadow = true;
+    dMesh.receiveShadow = true;
+    dMesh.updateMatrixWorld(true);
     doorsG.add(dMesh);
 
-    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.016, 0.008), m.matteBlack);
-    latch.position.set(0.22, 0.66, side * 0.142);
-    doorsG.add(latch);
+    const zOuter = side * 0.146;
 
-    const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.044), m.awwSideBadge);
-    badge.position.set(0.17, 0.39, side * 0.144);
-    if (side < 0) badge.rotation.y = Math.PI;
-    doorsG.add(badge);
+    // Perimeter dark rubber weather-seal gasket tracing door edge cleanly
+    doorsG.add(
+      createCurvedTube(
+        [
+          [-0.162, 0.328, side * 0.127],
+          [0.258, 0.328, side * 0.127],
+          [0.264, 0.682, side * 0.127],
+          [0.14, 0.768, side * 0.127],
+          [0.015, 0.754, side * 0.127],
+          [-0.16, 0.47, side * 0.127],
+          [-0.162, 0.328, side * 0.127],
+        ],
+        0.0045,
+        m.matteBlack,
+        32,
+        6
+      )
+    );
+
+    // Sculpted recessed cargo handle pull pocket anchored solidly through door panel + billet latch trigger
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.024, 0.036), m.anodizedGunmetal);
+    pocket.position.set(0.205, 0.655, side * 0.13);
+    doorsG.add(pocket);
+
+    const pull = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.011, 0.012), m.cncBillet);
+    pull.position.set(0.205, 0.655, side * 0.147);
+    doorsG.add(pull);
+
+    // Billet front gull-wing hinge knuckles anchoring door edge squarely into the white arch
+    [0.42, 0.64].forEach((hy) => {
+      const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.028, 10), m.cncBillet);
+      knuckle.position.set(0.274, hy, side * 0.126);
+      doorsG.add(knuckle);
+      doorBolts.push({ pos: [0.256, hy, zOuter], dir: [0, 0, side] });
+    });
+
+    // Conformal AWW badge projected cleanly onto door flank (zero Z-fighting or floating gap)
+    doorsG.add(
+      createConformalDecal(
+        dMesh,
+        [0.168, 0.39, zOuter],
+        [0, side > 0 ? 0 : Math.PI, 0],
+        [0.08, 0.044, 0.032],
+        m.awwSideBadge
+      )
+    );
   });
+  doorsG.add(createHardwareFasteners(doorBolts, 0.0038, 0.003, m.cncBillet));
 
   ctx.registerPart(
     'aww_cargo_doors',
-    'Modular Hinged Cargo Bay Doors',
+    'Modular Gull-Wing Cargo Doors',
     'Bodywork',
-    'Removable twin-hinged side cargo bay enclosures keeping center luggage weather-sealed with latch hardware and AWW branding.',
+    'Contoured twin gull-wing side cargo enclosures with rubber weather gaskets, CNC billet hinge knuckles, recessed handle pulls, and AWW branding.',
     doorsG,
     [0.0, 0.02, 0.42]
   );
 
-  // 4. Stepped Pearl-Gray Bench Seat & Rear Grab Bar (flush seam matching arch & rear skirt)
+  // 4. Stepped Pearl-Gray Bench Seat & Rear Grab Bar
   if (ctx.twoSeaterMode) {
     buildBosozokuTwoSeater(ctx, {
       id: 'aww_seat',
@@ -346,7 +651,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       backLean: -0.17,
       frontLift: 0.04,
       pipingMat: m.coralTray,
-      cowlMat: m.pearlShellWhite,
+      cowlMat: m.satinFairingWhite,
       supportMounts: [
         [
           [-0.74, 0.68, -0.095],
@@ -365,46 +670,41 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
           [-0.7, 0.765, 0.092],
         ],
       ],
-      pegPos: [-0.46, 0.34, 0.165],
+      // Seated squarely flush against rear charcoal skirt side face (z=0.119) at y=0.34 (rear edge x=-0.406)
+      pegPos: [-0.40, 0.34, 0.122],
       mechanicalFits: {
         aww_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
     });
   } else {
     const seatG = new THREE.Group();
-    const sShape = new THREE.Shape();
-    sShape.moveTo(-0.30, 0.012);
-    sShape.lineTo(0.02, 0.012);
-    sShape.lineTo(0.24, 0.13);
-    sShape.lineTo(0.20, 0.185);
-    sShape.lineTo(0.03, 0.095);
-    sShape.lineTo(-0.295, 0.075);
-    sShape.closePath();
-    const sGeo = new THREE.ExtrudeGeometry(sShape, {
-      depth: 0.196,
-      bevelEnabled: true,
-      bevelThickness: 0.014,
-      bevelSize: 0.012,
-      bevelSegments: 3,
-    });
-    sGeo.translate(0, 0, -0.098);
-    const sMesh = new THREE.Mesh(sGeo, m.lightSeatGray);
-    sMesh.position.set(-0.25, 0.668, 0);
-    sMesh.castShadow = true;
+    const sMesh = createLoftedHull(
+      [
+        { x: -0.57, points: roundedLoopYZ(0.718, 0, 0.032, 0.104, 0.018, 3) },
+        { x: -0.46, points: roundedLoopYZ(0.718, 0, 0.038, 0.114, 0.022, 3) },
+        { x: -0.34, points: roundedLoopYZ(0.716, 0, 0.036, 0.114, 0.022, 3) },
+        { x: -0.23, points: roundedLoopYZ(0.742, 0, 0.038, 0.112, 0.022, 3) },
+        { x: -0.1, points: roundedLoopYZ(0.806, 0, 0.036, 0.112, 0.022, 3) },
+        { x: -0.015, points: roundedLoopYZ(0.848, 0, 0.024, 0.112, 0.016, 3) },
+      ],
+      true,
+      m.lightSeatGray
+    );
     seatG.add(sMesh);
 
-    // Charcoal rear passenger grab rail
+    // Charcoal rear passenger grab rail integrated cleanly into tail contour
     seatG.add(
       createCurvedTube(
         [
-          [-0.54, 0.69, -0.105],
-          [-0.65, 0.705, -0.09],
-          [-0.66, 0.705, 0.09],
-          [-0.54, 0.69, 0.105],
+          [-0.535, 0.692, -0.106],
+          [-0.652, 0.708, -0.092],
+          [-0.665, 0.71, 0],
+          [-0.652, 0.708, 0.092],
+          [-0.535, 0.692, 0.106],
         ],
-        0.013,
-        m.matteBlack,
-        20,
+        0.014,
+        m.anodizedGunmetal,
+        22,
         10
       )
     );
@@ -413,7 +713,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       'aww_seat',
       'Contoured Two-Up Urban Saddle',
       'Bodywork',
-      'Sculpted stepped two-up saddle in matte light-gray weather-proof vinyl with integrated charcoal rear grab bar.',
+      'Sculpted lofted stepped two-up saddle in matte light-gray weather-proof vinyl with integrated gunmetal rear grab rail.',
       seatG,
       [-0.18, 0.36, 0]
     );
@@ -422,23 +722,37 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   // 5. Rear Swingarm & Dual Rear Shocks
   const swingG = new THREE.Group();
   [-0.114, 0.114].forEach((z) => {
-    swingG.add(
-      createTubeBetween([-0.26, 0.29, z * 0.9], [rearAxle[0], rearAxle[1], z], 0.022, m.frameBlack)
-    );
-    const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.024, 16), m.matteBlack);
+    swingG.add(createTubeBetween([-0.26, 0.29, z * 0.9], [rearAxle[0], rearAxle[1], z], 0.022, m.frameBlack));
+    const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.024, 16), m.anodizedGunmetal);
     hubCap.rotation.x = Math.PI / 2;
     hubCap.position.set(rearAxle[0], rearAxle[1], z);
     swingG.add(hubCap);
   });
-  const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
   rCal.position.set(rearAxle[0] + 0.055, rearAxle[1] + 0.072, -0.072);
   swingG.add(rCal);
+
+  // Rear hydraulic brake hose routed cleanly along chassis & swingarm
+  swingG.add(
+    createCableHarness(
+      [
+        [-0.22, 0.29, -0.108],
+        [-0.36, 0.285, -0.122],
+        [-0.48, 0.32, -0.108],
+        [rearAxle[0] + 0.05, rearAxle[1] + 0.076, -0.074],
+      ],
+      0.0038,
+      m.matteBlack,
+      [[-0.36, 0.285, -0.122]],
+      m.cncBillet
+    )
+  );
 
   ctx.registerPart(
     'aww_swingarm',
     'Chunky Cast Rear Swingarm',
     'Chassis',
-    'Heavy-duty cast rear swingarm with enclosed axle caps and left-side hydraulic disc brake caliper.',
+    'Heavy-duty cast rear swingarm with enclosed gunmetal axle caps, routed hydraulic brake hose, and disc caliper.',
     swingG,
     [-0.28, -0.1, 0],
     {
@@ -449,11 +763,11 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
 
   const shockG = new THREE.Group();
   [-0.116, 0.116].forEach((z) => {
-    shockG.add(createCoilShock([-0.42, 0.6, z], [-0.52, 0.31, z], m.matteBlack, m, false));
-    const upperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.032), m.matteBlack);
+    shockG.add(createCoilShock([-0.42, 0.6, z], [-0.52, 0.31, z], m.anodizedGunmetal, m, false));
+    const upperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.032), m.cncBillet);
     upperClevis.position.set(-0.42, 0.6, z * 0.92);
     shockG.add(upperClevis);
-    const lowerClevis = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.032), m.matteBlack);
+    const lowerClevis = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.032), m.cncBillet);
     lowerClevis.position.set(-0.52, 0.3, z);
     shockG.add(lowerClevis);
   });
@@ -461,32 +775,70 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     'aww_shocks',
     'Dual Heavy-Load Rear Shocks',
     'Suspension',
-    'Twin progressive-rate rear coil-over shock absorbers tuned for cargo hauling.',
+    'Twin progressive-rate rear coil-over shock absorbers with billet clevises tuned for cargo hauling.',
     shockG,
     [-0.26, 0.14, 0.2]
   );
 
-  // 6. Front Suspension Fork
+  // 6. Front Suspension Fork (billet crown, hydraulic hose, fasteners)
   const forkG = new THREE.Group();
   const forkAngle = Math.atan2(frontAxle[0] - 0.36, 0.96 - frontAxle[1]);
   forkG.add(createTubeBetween([0.36, 0.96, 0], [0.43, 0.72, 0], 0.015, m.steel, 12));
   [-0.092, 0.092].forEach((z) => {
     forkG.add(createTubeBetween([0.38, 0.9, z], [frontAxle[0], frontAxle[1], z], 0.024, m.matteBlack, 14));
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.024, 14), m.cncBillet);
+    collar.position.set(0.455, 0.665, z);
+    collar.rotation.z = forkAngle;
+    forkG.add(collar);
   });
-  const crown = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.026, 0.22), m.matteBlack);
+  const crown = createChamferedEnclosure(0.078, 0.028, 0.224, 0.012, m.cncBillet, {
+    bevel: 0.004,
+  });
   crown.position.set(0.39, 0.88, 0);
   crown.rotation.z = forkAngle;
   forkG.add(crown);
-  const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
+
+  const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
   fCal.position.set(frontAxle[0] - 0.068, frontAxle[1] + 0.068, -0.072);
   forkG.add(fCal);
+
+  // Front hydraulic brake hose routed neatly along left fork leg
+  forkG.add(
+    createCableHarness(
+      [
+        [0.34, 0.94, -0.108],
+        [0.415, 0.75, -0.114],
+        [0.485, 0.54, -0.114],
+        [frontAxle[0] - 0.066, frontAxle[1] + 0.072, -0.074],
+      ],
+      0.0038,
+      m.matteBlack,
+      [
+        [0.415, 0.75, -0.114],
+        [0.485, 0.54, -0.114],
+      ],
+      m.cncBillet
+    )
+  );
+
+  forkG.add(
+    createHardwareFasteners(
+      [
+        { pos: [0.39, 0.892, -0.092], dir: [0, 1, 0] },
+        { pos: [0.39, 0.892, 0.092], dir: [0, 1, 0] },
+      ],
+      0.0045,
+      0.004,
+      m.steel
+    )
+  );
 
   wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
     'aww_fork',
     'Reinforced Front Scooter Fork',
     'Suspension',
-    'Stiffened blacked-out front telescopic scooter fork engineered for front rack cargo stability.',
+    'Stiffened front telescopic scooter fork with CNC billet crown, dust seal collars, routed hydraulic hose, and caliper.',
     forkG,
     [0.36, 0.12, 0],
     {
@@ -550,9 +902,11 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     [-0.48, -0.04, 0]
   );
 
-  // 8. Swept Scooter Handlebars & Tall Clear Touring Windscreen
+  // 8. Swept Scooter Handlebars & Tall Smoked Polycarbonate Touring Windscreen
   const barG = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.036, 0.11), m.matteBlack);
+  const stem = createChamferedEnclosure(0.058, 0.038, 0.114, 0.012, m.cncBillet, {
+    bevel: 0.004,
+  });
   stem.position.set(0.35, 0.98, 0);
   barG.add(stem);
 
@@ -570,65 +924,120 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
         10
       )
     );
-    const grip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14),
-      m.tireRubber
-    );
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14), m.knurledGrip);
     grip.rotation.x = Math.PI / 2;
     grip.position.set(0.22, 1.07, side * 0.31);
     barG.add(grip);
 
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.matteBlack);
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.cncBillet);
     lever.position.set(0.26, 1.06, side * 0.22);
     lever.rotation.y = side * 0.25;
     barG.add(lever);
+
+    // Master cylinder reservoir
+    const res = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.02, 0.032), m.anodizedGunmetal);
+    res.position.set(0.272, 1.072, side * 0.195);
+    barG.add(res);
   });
 
-  // Tall clear acrylic touring windscreen (rotateY in geometry first so rotation.z sweeps cleanly rearward)
+  // Swept smoked polycarbonate touring windscreen with beveled rim & billet brackets
   const screenShape = new THREE.Shape();
-  screenShape.moveTo(-0.14, 0);
-  screenShape.lineTo(0.14, 0);
-  screenShape.quadraticCurveTo(0.13, 0.26, 0.06, 0.34);
+  screenShape.moveTo(-0.145, 0);
+  screenShape.lineTo(0.145, 0);
+  screenShape.quadraticCurveTo(0.132, 0.26, 0.06, 0.34);
   screenShape.quadraticCurveTo(0, 0.37, -0.06, 0.34);
-  screenShape.quadraticCurveTo(-0.13, 0.26, -0.14, 0);
-  const screenGeo = new THREE.ExtrudeGeometry(screenShape, { depth: 0.006, bevelEnabled: false });
-  screenGeo.translate(0, 0, -0.003);
+  screenShape.quadraticCurveTo(-0.132, 0.26, -0.145, 0);
+  const screenGeo = new THREE.ExtrudeGeometry(screenShape, {
+    depth: 0.005,
+    bevelEnabled: true,
+    bevelThickness: 0.002,
+    bevelSize: 0.002,
+    bevelSegments: 2,
+    curveSegments: 16,
+  });
+  screenGeo.translate(0, 0, -0.0025);
   screenGeo.rotateY(Math.PI / 2);
-  const windscreen = new THREE.Mesh(screenGeo, m.clearWindscreen);
-  windscreen.rotation.z = 0.34;
+  const windscreen = new THREE.Mesh(screenGeo, m.smokedPolycarbonate);
+  windscreen.rotation.z = 0.36;
   windscreen.position.set(0.41, 0.945, 0);
   barG.add(windscreen);
 
-  // Twin CNC windscreen mounting brackets tying shield base cleanly to handlebar stem
-  [-0.045, 0.045].forEach((z) => {
-    barG.add(createTubeBetween([0.35, 0.98, z], [0.405, 0.975, z], 0.007, m.matteBlack));
+  // Twin CNC billet windscreen brackets + SHCS mounting bolts
+  [-0.048, 0.048].forEach((z) => {
+    barG.add(createTubeBetween([0.355, 0.98, z], [0.405, 0.975, z], 0.0075, m.cncBillet));
   });
+  barG.add(
+    createHardwareFasteners(
+      [
+        { pos: [0.405, 0.975, -0.048], dir: [1, 0, 0] },
+        { pos: [0.405, 0.975, 0.048], dir: [1, 0, 0] },
+        { pos: [0.35, 1.0, -0.036], dir: [0, 1, 0] },
+        { pos: [0.35, 1.0, 0.036], dir: [0, 1, 0] },
+      ],
+      0.004,
+      0.004,
+      m.steel
+    )
+  );
+
+  // Cockpit brake cables looping neatly down toward headtube
+  barG.add(
+    createCableHarness(
+      [
+        [0.27, 1.06, -0.19],
+        [0.32, 0.99, -0.14],
+        [0.34, 0.94, -0.108],
+      ],
+      0.0038,
+      m.matteBlack
+    )
+  );
+  barG.add(
+    createCableHarness(
+      [
+        [0.27, 1.06, 0.19],
+        [0.32, 0.99, 0.13],
+        [0.35, 0.91, 0.08],
+      ],
+      0.0038,
+      m.matteBlack
+    )
+  );
 
   wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
     'aww_bars',
-    'Scooter Bars & Touring Windscreen',
+    'Scooter Bars & Smoked Windscreen',
     'Cockpit',
-    'Wide swept commuter handlebars paired with a tall contoured transparent acrylic touring windscreen.',
+    'Swept commuter handlebars with knurled grips, billet levers, master cylinders, and a beveled smoked polycarbonate windscreen on CNC brackets.',
     barG,
     [0.14, 0.42, 0]
   );
 
-  // 9. Vertical Front LED Strip, Tail Light & AWW License Plate on Cantilevered Tail-Tidy
+  // 9. Vertical Front LED Strip, Tail Light & AWW License Plate
   const lightG = new THREE.Group();
+  const hlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.156, 0.072), m.anodizedGunmetal);
+  hlBezel.position.set(0.466, 0.74, 0);
+  hlBezel.rotation.z = -0.22;
+  lightG.add(hlBezel);
+
   const hlLensMat = new THREE.MeshStandardMaterial({
     color: 0xf8fafc,
     emissive: 0xffffff,
-    emissiveIntensity: 0.2,
+    emissiveIntensity: 0.25,
     roughness: 0.08,
   });
-  const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.14, 0.06), hlLensMat);
-  hlLens.position.set(0.47, 0.74, 0);
+  const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.14, 0.058), hlLensMat);
+  hlLens.position.set(0.474, 0.74, 0);
   hlLens.rotation.z = -0.22;
   lightG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
 
-  // Structural rear tail-tidy arm anchoring taillight + AWW tag cleanly behind rear fender
+  const hlDiff = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.144, 0.062), m.ledDiffuser);
+  hlDiff.position.set(0.481, 0.74, 0);
+  hlDiff.rotation.z = -0.22;
+  lightG.add(hlDiff);
+
   lightG.add(createTubeBetween([-0.82, 0.45, 0], [-0.88, 0.46, 0], 0.009, m.frameBlack));
   const tagBack = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.022, 0.14), m.matteBlack);
   tagBack.position.set(-0.885, 0.455, 0);
@@ -656,37 +1065,70 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     'aww_lights',
     'Vertical LED Lighting & AWW Plate',
     'Lighting',
-    'Flush vertical front LED headlamp blade, rear brake bar, and signature AWW rear tag bracket.',
+    'Flush vertical front LED headlamp blade with frosted diffuser, rear brake bar, and signature AWW rear tag bracket.',
     lightG,
     [0.42, 0.2, 0]
   );
 
-  // 10. Modular Perforated Rear Cargo Rack, Side Pannier Plates & Fenders
+  // 10. Laser-Cut Perforated Rear Cargo Rack, Side MOLLE Plates & Fenders
   const rackG = new THREE.Group();
-  // Cantilevered rear perforated cargo deck cleanly behind grab rail
-  const rearDeck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.014, 0.23), m.perfRackMetal);
-  rearDeck.position.set(-0.77, 0.68, 0);
-  rearDeck.castShadow = true;
-  rackG.add(rearDeck);
+  const deckHoles: Array<Array<[number, number]>> = [];
+  for (let row = -1; row <= 1; row++) {
+    for (let col = -1; col <= 1; col++) {
+      deckHoles.push(makeSlotHole(col * 0.068, row * 0.056, 0.022, 0.009));
+    }
+  }
+  const deckPlate = createTrussPlateWithCutouts(
+    [
+      [-0.115, -0.095],
+      [0.115, -0.095],
+      [0.128, -0.075],
+      [0.128, 0.075],
+      [0.115, 0.095],
+      [-0.115, 0.095],
+      [-0.128, 0.075],
+      [-0.128, -0.075],
+    ],
+    deckHoles,
+    0.012,
+    m.anodizedGunmetal
+  );
+  deckPlate.rotation.x = Math.PI / 2;
+  deckPlate.position.set(-0.77, 0.682, 0);
+  rackG.add(deckPlate);
 
   // Structural rear rack brackets & diagonal chassis struts under rear deck
+  const rackBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.095, 0.095].forEach((z) => {
     rackG.add(createTubeBetween([-0.54, 0.68, z], [-0.77, 0.68, z], 0.009, m.frameBlack));
     rackG.add(createTubeBetween([-0.46, 0.56, z], [-0.74, 0.675, z], 0.008, m.frameBlack));
+    rackBolts.push(
+      { pos: [-0.67, 0.69, z], dir: [0, 1, 0] },
+      { pos: [-0.85, 0.69, z], dir: [0, 1, 0] }
+    );
   });
 
-  // Side perforated utility pannier wings tucked cleanly along rear skirt
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(-0.1, -0.045);
-  wingShape.lineTo(0.11, -0.025);
-  wingShape.lineTo(0.095, 0.055);
-  wingShape.lineTo(-0.085, 0.045);
-  wingShape.closePath();
-  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.01, bevelEnabled: false });
-
+  // Side laser-cut MOLLE pannier wings with real slot cutouts
+  const wingHoles: Array<Array<[number, number]>> = [
+    makeSlotHole(-0.048, 0.014, 0.022, 0.008),
+    makeSlotHole(0.016, 0.018, 0.022, 0.008),
+    makeSlotHole(0.068, 0.02, 0.015, 0.007),
+    makeSlotHole(-0.044, -0.014, 0.02, 0.007),
+    makeSlotHole(0.022, -0.01, 0.022, 0.007),
+  ];
   [-0.125, 0.125].forEach((z) => {
-    const sidePlate = new THREE.Mesh(wingGeo, m.perfRackMetal);
-    sidePlate.position.set(-0.61, 0.6, z > 0 ? z - 0.005 : z - 0.005);
+    const sidePlate = createTrussPlateWithCutouts(
+      [
+        [-0.1, -0.045],
+        [0.11, -0.025],
+        [0.095, 0.055],
+        [-0.085, 0.045],
+      ],
+      wingHoles,
+      0.008,
+      m.anodizedGunmetal
+    );
+    sidePlate.position.set(-0.61, 0.6, z);
     sidePlate.rotation.z = 0.08;
     rackG.add(sidePlate);
 
@@ -694,32 +1136,17 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     rackG.add(createTubeBetween([-0.68, 0.675, railZ], [-0.67, 0.61, z], 0.007, m.frameBlack));
     rackG.add(createTubeBetween([-0.49, 0.57, railZ], [-0.55, 0.57, z], 0.007, m.frameBlack));
   });
+  rackG.add(createHardwareFasteners(rackBolts, 0.004, 0.0035, m.cncBillet));
 
   // Watertight front & rear mudguards with mounting stays
   const frontFenderSteer = new THREE.Group();
   rackG.add(frontFenderSteer);
   registerSteerableSubgroup(ctx, frontFenderSteer, headPivot, headAxis);
   frontFenderSteer.add(
-    createFenderArc(
-      frontAxle[0],
-      frontAxle[1],
-      0.305,
-      0.135,
-      Math.PI * 0.35,
-      Math.PI * 0.88,
-      m.matteBlack
-    )
+    createFenderArc(frontAxle[0], frontAxle[1], 0.305, 0.135, Math.PI * 0.35, Math.PI * 0.88, m.matteBlack)
   );
   rackG.add(
-    createFenderArc(
-      rearAxle[0],
-      rearAxle[1],
-      0.305,
-      0.135,
-      Math.PI * 0.24,
-      Math.PI * 0.92,
-      m.matteBlack
-    )
+    createFenderArc(rearAxle[0], rearAxle[1], 0.305, 0.135, Math.PI * 0.24, Math.PI * 0.92, m.matteBlack)
   );
   [-1, 1].forEach((side) => {
     frontFenderSteer.add(
@@ -742,9 +1169,9 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
 
   ctx.registerPart(
     'aww_cargo_rack',
-    'Perforated Rear Rack & Fenders',
+    'Laser-Cut Rear Rack & MOLLE Plates',
     'Accessories',
-    'Cantilevered perforated steel modular cargo deck, side pannier brackets, and wrap-around urban mudguards.',
+    'Cantilevered laser-cut slotted rear cargo deck, matching side MOLLE pannier plates with billet hardware, and wrap-around urban mudguards.',
     rackG,
     [-0.36, 0.18, 0]
   );

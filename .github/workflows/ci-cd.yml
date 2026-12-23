@@ -24,8 +24,11 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: TypeScript typecheck
         run: npm run lint
@@ -51,8 +54,11 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Validate swarm allocation & hardware ceiling
         run: npm run orchestrate -- --profile ${{ matrix.profile }}
@@ -71,8 +77,11 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Build production bundle
         run: npm run build

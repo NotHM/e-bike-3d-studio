@@ -2,9 +2,12 @@ import * as THREE from 'three';
 import {
   attachHeadlightBeam,
   buildBosozokuTwoSeater,
+  createCableHarness,
   createCurvedTube,
   createFatWheel,
+  createHardwareFasteners,
   createHydraulicCaliper,
+  createTrussPlateWithCutouts,
   createTubeBetween,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
@@ -101,6 +104,70 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   frameG.add(createTubeBetween([-0.42, 0.56, -0.055], [-0.42, 0.56, 0.055], 0.014, m.gekkoLime));
   frameG.add(createTubeBetween([-0.34, 0.34, 0], [-0.42, 0.56, -0.055], 0.014, m.gekkoLime));
   frameG.add(createTubeBetween([-0.34, 0.34, 0], [-0.42, 0.56, 0.055], 0.014, m.gekkoLime));
+
+  // Laser-cut hydroformed acid-lime gussets at crossbeam T-junction & rear folding hinge
+  const frontGusset = createTrussPlateWithCutouts(
+    [
+      [-0.068, -0.018],
+      [0.068, -0.018],
+      [0.056, 0.024],
+      [-0.056, 0.024],
+    ],
+    [
+      [
+        [-0.032, -0.006],
+        [-0.008, -0.006],
+        [-0.008, 0.01],
+        [-0.028, 0.01],
+      ],
+      [
+        [0.008, -0.006],
+        [0.032, -0.006],
+        [0.028, 0.01],
+        [0.008, 0.01],
+      ],
+    ],
+    0.095,
+    m.gekkoLime
+  );
+  frontGusset.position.set(0.325, 0.295, 0);
+  frameG.add(frontGusset);
+
+  const rearGusset = createTrussPlateWithCutouts(
+    [
+      [-0.05, -0.038],
+      [0.048, -0.038],
+      [0.034, 0.048],
+      [-0.038, 0.044],
+    ],
+    [
+      [
+        [-0.016, -0.012],
+        [0.016, -0.012],
+        [0.01, 0.016],
+        [-0.012, 0.014],
+      ],
+    ],
+    0.064,
+    m.gekkoLime
+  );
+  rearGusset.position.set(-0.37, 0.42, 0);
+  frameG.add(rearGusset);
+
+  // Folding hinge hardware fasteners
+  frameG.add(
+    createHardwareFasteners(
+      [
+        { pos: [-0.37, 0.42, 0.034], dir: [0, 0, 1] },
+        { pos: [-0.37, 0.42, -0.034], dir: [0, 0, -1] },
+        { pos: [0.325, 0.295, 0.05], dir: [0, 0, 1] },
+        { pos: [0.325, 0.295, -0.05], dir: [0, 0, -1] },
+      ],
+      0.0052,
+      0.0048,
+      m.anodizedGunmetal
+    )
+  );
 
   // Signature Gekko graphics along main front boom & rear stays
   [-0.031, 0.031].forEach((z) => {
@@ -244,6 +311,22 @@ export function buildGekkoTrike(ctx: BuildContext): void {
           [-0.42, 0.56, 0.055],
           [-0.68, 0.71, 0.085],
         ],
+        [
+          [-0.52, 0.592, -0.09],
+          [-0.52, 0.706, -0.09],
+        ],
+        [
+          [-0.52, 0.592, 0.09],
+          [-0.52, 0.706, 0.09],
+        ],
+        [
+          [-0.5, 0.336, -0.056],
+          [-0.5, 0.34, -0.135],
+        ],
+        [
+          [-0.5, 0.336, 0.056],
+          [-0.5, 0.34, 0.135],
+        ],
       ],
       pegPos: [-0.5, 0.34, 0.135],
       mechanicalFits: {
@@ -296,18 +379,62 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     panMesh.castShadow = true;
     seatG.add(panMesh);
 
-    const backMesh = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.49, 0.245), m.gekkoMeshSeat);
+    // Contoured S-curved breathable mesh backrest + curved headrest profile (matches HP Gekko photo)
+    const backShape = new THREE.Shape();
+    backShape.moveTo(-0.014, -0.245);
+    backShape.lineTo(0.014, -0.245);
+    backShape.quadraticCurveTo(0.032, -0.1, 0.01, 0.04);
+    backShape.quadraticCurveTo(-0.012, 0.16, 0.022, 0.255);
+    backShape.quadraticCurveTo(0.012, 0.275, -0.012, 0.265);
+    backShape.quadraticCurveTo(-0.034, 0.15, -0.014, 0.035);
+    backShape.quadraticCurveTo(0.008, -0.1, -0.014, -0.245);
+    backShape.closePath();
+
+    const backGeo = new THREE.ExtrudeGeometry(backShape, {
+      depth: 0.24,
+      bevelEnabled: true,
+      bevelThickness: 0.006,
+      bevelSize: 0.005,
+      bevelSegments: 2,
+      curveSegments: 16,
+    });
+    backGeo.translate(0, 0, -0.12);
+    const backMesh = new THREE.Mesh(backGeo, m.gekkoMeshSeat);
     backMesh.position.set(-0.36, 0.56, 0);
     backMesh.rotation.z = 0.52;
     backMesh.castShadow = true;
     seatG.add(backMesh);
 
-    // Side lumbar bolsters wrapping breathable backrest
+    // Curved headrest top cushion & CNC clamp bracket
+    const headrest = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.026, 0.026, 0.21, 14),
+      m.seatLeather
+    );
+    headrest.rotation.x = Math.PI / 2;
+    headrest.position.set(-0.485, 0.785, 0);
+    seatG.add(headrest);
+
+    const headrestClamp = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.022, 0.095), m.cncBillet);
+    headrestClamp.position.set(-0.478, 0.778, 0);
+    seatG.add(headrestClamp);
+
+    // Curved side lumbar bolsters wrapping breathable backrest
     [-0.122, 0.122].forEach((z) => {
-      const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.44, 0.022), m.seatLeather);
-      bolster.position.set(-0.352, 0.555, z);
-      bolster.rotation.z = 0.52;
-      seatG.add(bolster);
+      seatG.add(
+        createCurvedTube(
+          [
+            [-0.23, 0.34, z],
+            [-0.285, 0.46, z],
+            [-0.365, 0.57, z * 0.98],
+            [-0.445, 0.695, z * 0.94],
+            [-0.485, 0.785, z * 0.9],
+          ],
+          0.014,
+          m.seatLeather,
+          16,
+          8
+        )
+      );
     });
 
     ctx.registerPart(
@@ -355,16 +482,32 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     );
     const foamGrip = new THREE.Mesh(
       new THREE.CylinderGeometry(0.016, 0.016, 0.13, 12),
-      m.tireRubber
+      m.knurledGrip
     );
     foamGrip.rotation.z = -0.18;
     foamGrip.position.set(0.015, 0.55, side * 0.268);
     joySteerG.add(foamGrip);
 
-    const brakeLever = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 0.016), m.matteBlack);
+    const gripCap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.017, 0.017, 0.012, 12),
+      m.cncBillet
+    );
+    gripCap.rotation.z = -0.18;
+    gripCap.position.set(0.026, 0.614, side * 0.268);
+    joySteerG.add(gripCap);
+
+    const brakeLever = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 0.016), m.anodizedGunmetal);
     brakeLever.position.set(0.055, 0.54, side * 0.268);
     brakeLever.rotation.z = -0.45;
     joySteerG.add(brakeLever);
+    joySteerG.add(
+      createHardwareFasteners(
+        [{ pos: [0.025, 0.552, side * 0.278], dir: [0, 0, side] }],
+        0.0042,
+        0.004,
+        m.cncBillet
+      )
+    );
   });
 
   ctx.registerPart(
@@ -401,12 +544,41 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   spindle.rotation.x = Math.PI / 2;
   crankSpin.add(spindle);
 
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.005, 26), m.matteBlack);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.005, 24), m.matteBlack);
   ring.rotation.x = Math.PI / 2;
   ring.position.z = chainZ;
   crankSpin.add(ring);
 
-  const ringBash = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.005, 8, 26), m.silverAluminum);
+  // SRAM-style 5-arm cutout crank spider & chainring bolts (matching HP Gekko photo)
+  const spiderArms = 5;
+  const spiderOuter: Array<[number, number]> = [];
+  for (let i = 0; i < spiderArms * 2; i++) {
+    const a = (i / (spiderArms * 2)) * Math.PI * 2;
+    const r = i % 2 === 0 ? 0.078 : 0.036;
+    spiderOuter.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  const spiderHoles: Array<Array<[number, number]>> = [];
+  const centerHole: Array<[number, number]> = [];
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    centerHole.push([Math.cos(a) * 0.018, Math.sin(a) * 0.018]);
+  }
+  spiderHoles.push(centerHole);
+  const spiderMesh = createTrussPlateWithCutouts(spiderOuter, spiderHoles, 0.006, m.anodizedGunmetal);
+  spiderMesh.position.z = chainZ + 0.005;
+  crankSpin.add(spiderMesh);
+
+  const ringBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
+  for (let i = 0; i < spiderArms; i++) {
+    const a = (i / spiderArms) * Math.PI * 2;
+    ringBolts.push({
+      pos: [Math.cos(a) * 0.064, Math.sin(a) * 0.064, chainZ + 0.009],
+      dir: [0, 0, 1],
+    });
+  }
+  crankSpin.add(createHardwareFasteners(ringBolts, 0.0045, 0.004, m.cncBillet));
+
+  const ringBash = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.005, 8, 26), m.cncBillet);
   ringBash.position.z = chainZ + 0.005;
   crankSpin.add(ringBash);
 
@@ -465,6 +637,28 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   der.position.set(rearAxle[0] + 0.014, rearAxle[1] - 0.055, chainZ + 0.006);
   der.rotation.z = 0.22;
   dtG.add(der);
+
+  // Routed boom cable harness (derailleur housing + power loom along boom -> spine -> rear derailleur)
+  dtG.add(
+    createCableHarness(
+      [
+        [0.86, 0.415, 0.024],
+        [0.62, 0.355, 0.028],
+        [0.32, 0.282, 0.032],
+        [-0.14, 0.252, 0.032],
+        [-0.36, 0.312, 0.046],
+        [rearAxle[0] + 0.014, rearAxle[1] - 0.03, chainZ + 0.008],
+      ],
+      0.0036,
+      m.matteBlack,
+      [
+        [0.62, 0.355, 0.028],
+        [0.32, 0.282, 0.032],
+        [-0.14, 0.252, 0.032],
+      ],
+      m.cncBillet
+    )
+  );
 
   ctx.registerPart(
     'gekko_drivetrain',
@@ -552,9 +746,22 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   limeStripe.position.set(-0.682, 0.394, -0.205);
   batG.add(limeStripe);
 
-  const statusCap = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.011, 0.006), m.darkGrayPod);
+  const statusCap = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.011, 0.006), m.anodizedGunmetal);
   statusCap.position.set(-0.682, 0.422, -0.205);
   batG.add(statusCap);
+  batG.add(
+    createHardwareFasteners(
+      [
+        { pos: [-0.79, 0.362, -0.203], dir: [0, 0, -1] },
+        { pos: [-0.574, 0.362, -0.203], dir: [0, 0, -1] },
+        { pos: [-0.79, 0.422, -0.203], dir: [0, 0, -1] },
+        { pos: [-0.574, 0.422, -0.203], dir: [0, 0, -1] },
+      ],
+      0.0038,
+      0.0036,
+      m.cncBillet
+    )
+  );
 
   const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 12), m.chrome);
   keyLock.rotation.x = Math.PI / 2;
@@ -600,17 +807,18 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   hlBody.position.set(0.86, 0.495, 0);
   lightG.add(hlBody);
 
-  const hlLensMat = new THREE.MeshStandardMaterial({
-    color: 0xe0f2fe,
-    emissive: 0xffffff,
-    emissiveIntensity: 0.2,
-    roughness: 0.1,
-  });
-  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.01, 16), hlLensMat);
+  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.01, 16), m.ledDiffuser);
   hlLens.rotation.z = Math.PI / 2;
   hlLens.position.set(0.885, 0.495, 0);
   lightG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
+  const hlVisor = new THREE.Mesh(
+    new THREE.TorusGeometry(0.025, 0.0035, 6, 16),
+    m.smokedPolycarbonate
+  );
+  hlVisor.rotation.y = Math.PI / 2;
+  hlVisor.position.set(0.89, 0.495, 0);
+  lightG.add(hlVisor);
 
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,

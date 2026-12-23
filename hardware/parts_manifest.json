@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0",
+  "project": "e-bike-3d-studio printable upgrade pack (S7 phone pod + T73 battery retention bracket)",
+  "notes": "Rough maker price ranges; verify live stock/pricing on purchase day. Zero live web scraping.",
+  "fastener_simplicity": {
+    "target_screw_sizes": 1,
+    "primary_structural_fastener": "ISO 4762 M3x12 stainless (A2-70) Socket Head Cap Screw",
+    "quantity_needed": 11,
+    "optional_frame_clamp_upgrade": "ISO 4762 M4x12 SHCS (not required for standard printed cradle)",
+    "heat_set_inserts_required": 0,
+    "glue_or_solder_required": 0
+  },
+  "electrical_contract": {
+    "main_pack_voltage_nominal_v": 48.0,
+    "main_pack_range_v": [39.0, 54.6],
+    "aux_12v_rail": {
+      "output_v": 12.0,
+      "continuous_a": 2.0,
+      "peak_surge_a": 3.0,
+      "loads": ["headlight DRL/high-beam (18 W)", "brake/tail LED (4 W)", "MT1 RGB light pipe (6 W)", "horn surge (8 W)"]
+    },
+    "cockpit_5v_rail": {
+      "output_v": 5.0,
+      "continuous_a": 1.0,
+      "peak_surge_a": 1.8,
+      "loads": ["LCD cockpit dash (1.5 W)", "smartphone USB-C charging (7.5 W)"]
+    },
+    "anti_backfeed_rule": "Use Schottky diode ORing / dedicated isolated 48V->12V buck input fuse (5 A blade) before tapping pack discharge bus; never feed USB-C 5V back into the 12V rail."
+  },
+  "cots_parts": [
+    {
+      "id": "aux_dcdc_48_12",
+      "name": "48V to 12V 5A Isolated Waterproof DC-DC Buck Converter",
+      "qty": 1,
+      "have_or_buy": "buy",
+      "rough_price_usd": "$12-$22",
+      "alternatives": [
+        {"part": "MP9486A / LM5007-class 60V-100V non-isolated buck module (5 A)", "tradeoff": "Smaller & cheaper ($6-$12); requires heat-shrink waterproofing & input TVS"},
+        {"part": "Mean Well DDR-60L-12 DIN-rail / potted 18-75V->12V 5A", "tradeoff": "Industrial reliability & isolation ($28-$40); heavier enclosure"},
+        {"part": "Generic IP67 potted e-bike 36V-72V -> 12V 5A aluminum brick", "tradeoff": "Drop-in waterproof ($14-$20); verify real efficiency & no-load draw"}
+      ]
+    },
+    {
+      "id": "usb_buck_12_5",
+      "name": "12V to 5V 3A USB-C Cockpit Buck Module",
+      "qty": 1,
+      "have_or_buy": "buy",
+      "rough_price_usd": "$6-$12",
+      "alternatives": [
+        {"part": "Pololu D24V22F5 (5V 2.5A synchronous buck)", "tradeoff": "Compact & datasheet-verified ($10-$14); add USB-C pigtail"},
+        {"part": "TPS54302 / MP1584EN 12V->5V 3A potted panel-mount USB-C socket", "tradeoff": "Clean weather cap ($8-$14); verify output ripple < 100 mVpp"},
+        {"part": "Handlebar waterproof SAE-to-USB-C PD charger", "tradeoff": "Zero soldering ($12-$20); slightly bulkier clamp"}
+      ]
+    },
+    {
+      "id": "fasteners_m3x12",
+      "name": "ISO 4762 M3x12 Stainless Socket Head Cap Screws (A2-70)",
+      "qty": 10,
+      "have_or_buy": "buy",
+      "rough_price_usd": "$5-$8 (50-pack)",
+      "alternatives": [
+        {"part": "DIN 912 M3x12 black-oxide steel SHCS", "tradeoff": "Higher tensile strength; light oil needed for rain corrosion resistance"},
+        {"part": "ISO 7380 M3x12 button-head stainless screw", "tradeoff": "Lower profile head; smaller 2.0 mm hex key strips more easily"}
+      ]
+    },
+    {
+      "id": "power_connector",
+      "name": "XT60E-M Panel-Mount / XT60H Pair (14 AWG harness)",
+      "qty": 1,
+      "have_or_buy": "buy",
+      "rough_price_usd": "$4-$8",
+      "alternatives": [
+        {"part": "Anderson Powerpole 30A pair", "tradeoff": "Genderless modular crimps; needs retention clip"},
+        {"part": "XT90-S anti-spark pair", "tradeoff": "Best for high-inrush controller bus; bulkier for aux lighting tap"}
+      ]
+    },
+    {
+      "id": "fuse_holder",
+      "name": "Inline 5A Mini Blade Fuse Holder (14-16 AWG, waterproof cap)",
+      "qty": 1,
+      "have_or_buy": "buy",
+      "rough_price_usd": "$3-$6",
+      "alternatives": [
+        {"part": "5x20 mm glass inline screw-cap fuse holder (5A slow-blow)", "tradeoff": "Very common; inspect seal O-ring before wet riding"},
+        {"part": "Auto-reset 5A thermal blade breaker", "tradeoff": "No spare fuse needed; slightly higher series resistance"}
+      ]
+    },
+    {
+      "id": "smartphone_ref",
+      "name": "User Smartphone (max 128 x 76 x 12 mm compact bay)",
+      "qty": 1,
+      "have_or_buy": "have",
+      "rough_price_usd": "$0 (existing)",
+      "alternatives": [
+        {"part": "Compact 4.7-6.1\" smartphone in slim TPU case", "tradeoff": "Fits S7 top-tube pod pocket cleanly"},
+        {"part": "Dedicated waterproof GPS cycle computer", "tradeoff": "Lighter & glove-friendly; swap cradle insert only"}
+      ]
+    }
+  ],
+  "modular_repair_map": [
+    {"part": "s7_keeper_clip.stl", "est_mass_g": 2.4, "print_time_min": 12, "role": "Vibration-safe phone latch clip — reprint in 12 min if cracked or tuned for a thicker case"},
+    {"part": "s7_rail_clamp.stl", "est_mass_g": 7.0, "print_time_min": 20, "role": "Top-tube clamp saddle (2x) — swap if frame tube diameter varies from 32 mm"},
+    {"part": "s7_phone_cradle_visor.stl", "est_mass_g": 55.0, "print_time_min": 95, "role": "High-contrast orange phone bezel + sun visor — swap without reprinting main pod body"},
+    {"part": "t73_battery_retention_bracket.stl", "est_mass_g": 22.0, "print_time_min": 45, "role": "Quick-lock U-bracket keeping T73 battery snug against tray rail vibration"}
+  ]
+}

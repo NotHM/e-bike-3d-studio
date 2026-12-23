@@ -1,0 +1,24 @@
+{
+  "mesher": "Gmsh 5.0.0-git (CLI subprocess -3 -order 2 -optimize -optimize_ho)",
+  "source_step": "hardware/parts/mt1_rear_truss_plate.step",
+  "inp_file": "hardware/fea/mt1_truss_c3d10.inp",
+  "total_nodes": 10169,
+  "c3d10_volume_elements": 5070,
+  "bad_elements": 0,
+  "ccx_solver_installed": false,
+  "analytical_bounds_6061_t6": {
+    "status": "ANALYTICAL_HAND_CALC_ONLY_NOT_FEA",
+    "assumed_load_per_plate_n": 1200.0,
+    "plate_mass_kg": 0.193,
+    "nominal_bending_stress_mpa": 32.2,
+    "notch_adjusted_stress_kt2p8_mpa": 90.2,
+    "yield_strength_mpa": 276.0,
+    "analytical_fos": 3.06,
+    "bolt_bearing_stress_mpa": 12.5,
+    "rib_shear_stress_mpa": 4.7
+  },
+  "element_counts_by_type": {
+    "CPS6": 3274,
+    "C3D10": 5070
+  }
+}

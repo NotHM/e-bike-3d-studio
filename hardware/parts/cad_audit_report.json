@@ -1,0 +1,204 @@
+{
+  "kernel": "OpenCASCADE (OCP 7.9.3.1) + build123d 0.12.0 + trimesh 5.1.1",
+  "assemblies": [
+    {
+      "assembly": "s7_phone_pod_asm",
+      "step_file": "s7_phone_pod_asm.step",
+      "brep_valid": true,
+      "n_solids": 2,
+      "max_overlap_mm3": 0.0,
+      "interference_free": true,
+      "overlapping_pairs": [],
+      "mechanically_connected": true,
+      "visited_solids": 2
+    },
+    {
+      "assembly": "mt1_battery_asm",
+      "step_file": "mt1_battery_asm.step",
+      "brep_valid": true,
+      "n_solids": 4,
+      "max_overlap_mm3": 0.0,
+      "interference_free": true,
+      "overlapping_pairs": [],
+      "mechanically_connected": true,
+      "visited_solids": 4
+    },
+    {
+      "assembly": "aww_body_shell_asm",
+      "step_file": "aww_body_shell_asm.step",
+      "brep_valid": true,
+      "n_solids": 3,
+      "max_overlap_mm3": 0.0,
+      "interference_free": true,
+      "overlapping_pairs": [],
+      "mechanically_connected": true,
+      "visited_solids": 3
+    }
+  ],
+  "fdm_printability": [
+    {
+      "stl_file": "test_coupon.stl",
+      "watertight": true,
+      "triangles": 664,
+      "extents_mm": [
+        56.0,
+        38.0,
+        16.0
+      ],
+      "bed_area_mm2": 2055.0,
+      "bed_area_pass": true,
+      "overhang_area_mm2": 54.2,
+      "overhang_pct": 0.79,
+      "overhang_pass_3_5pct": true,
+      "overhang_pass_5pct": true,
+      "volume_cm3": 15.65,
+      "est_pla_mass_g_35pct_eff": 6.8
+    },
+    {
+      "stl_file": "s7_pod_body.stl",
+      "watertight": true,
+      "triangles": 1064,
+      "extents_mm": [
+        239.4,
+        152.0,
+        82.0
+      ],
+      "bed_area_mm2": 35228.0,
+      "bed_area_pass": true,
+      "overhang_area_mm2": 2673.2,
+      "overhang_pct": 1.65,
+      "overhang_pass_3_5pct": true,
+      "overhang_pass_5pct": true,
+      "volume_cm3": 1993.74,
+      "est_pla_mass_g_35pct_eff": 865.3
+    },
+    {
+      "stl_file": "s7_phone_cradle_visor.stl",
+      "watertight": true,
+      "triangles": 1148,
+      "extents_mm": [
+        200.0,
+        128.0,
+        36.0
+      ],
+      "bed_area_mm2": 9411.8,
+      "bed_area_pass": true,
+      "overhang_area_mm2": 194.0,
+      "overhang_pct": 0.46,
+      "overhang_pass_3_5pct": true,
+      "overhang_pass_5pct": true,
+      "volume_cm3": 145.72,
+      "est_pla_mass_g_35pct_eff": 63.2
+    },
+    {
+      "stl_file": "s7_rail_clamp.stl",
+      "watertight": true,
+      "triangles": 448,
+      "extents_mm": [
+        36.0,
+        40.0,
+        22.0
+      ],
+      "bed_area_mm2": 1399.9,
+      "bed_area_pass": true,
+      "overhang_area_mm2": 0.0,
+      "overhang_pct": 0.0,
+      "overhang_pass_3_5pct": true,
+      "overhang_pass_5pct": true,
+      "volume_cm3": 16.07,
+      "est_pla_mass_g_35pct_eff": 7.0
+    },
+    {
+      "stl_file": "s7_keeper_clip.stl",
+      "watertight": true,
+      "triangles": 144,
+      "extents_mm": [
+        44.0,
+        18.0,
+        16.0
+      ],
+      "bed_area_mm2": 292.0,
+      "bed_area_pass": true,
+      "overhang_area_mm2": 12.2,
+      "overhang_pct": 0.43,
+      "overhang_pass_3_5pct": true,
+      "overhang_pass_5pct": true,
+      "volume_cm3": 4.64,
+      "est_pla_mass_g_35pct_eff": 2.0
+    },
+    {
+      "stl_file": "t73_battery_retention_bracket.stl",
+      "watertight": true,
+      "triangles": 356,
+      "extents_mm": [
+        24.0,
+        202.5,
+        65.0
+      ],
+      "bed_area_mm2": 4842.0,
+      "bed_area_pass": true,
+      "overhang_area_mm2": 140.0,
+      "overhang_pct": 0.65,
+      "overhang_pass_3_5pct": true,
+      "overhang_pass_5pct": true,
+      "volume_cm3": 51.7,
+      "est_pla_mass_g_35pct_eff": 22.4
+    },
+    {
+      "stl_file": "mt1_rear_truss_plate.stl",
+      "watertight": true,
+      "triangles": 864,
+      "extents_mm": [
+        180.0,
+        78.0,
+        8.0
+      ],
+      "bed_area_mm2": 8980.7,
+      "bed_area_pass": true,
+      "overhang_area_mm2": 0.0,
+      "overhang_pct": 0.0,
+      "overhang_pass_3_5pct": true,
+      "overhang_pass_5pct": true,
+      "volume_cm3": 71.69,
+      "est_pla_mass_g_35pct_eff": 31.1
+    }
+  ],
+  "hole_wall_ligaments": [
+    {
+      "step_file": "s7_pod_body.step",
+      "hole_r_mm": 1.7,
+      "min_ligament_checked_mm": 1.95,
+      "samples_passed": 32,
+      "samples_total": 32,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "step_file": "t73_battery_retention_bracket.step",
+      "hole_r_mm": 1.7,
+      "min_ligament_checked_mm": 1.95,
+      "samples_passed": 16,
+      "samples_total": 16,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "step_file": "s7_rail_clamp.step",
+      "hole_r_mm": 1.7,
+      "min_ligament_checked_mm": 1.95,
+      "samples_passed": 16,
+      "samples_total": 16,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "step_file": "test_coupon.step",
+      "hole_r_mm": 1.7,
+      "min_ligament_checked_mm": 1.95,
+      "samples_passed": 24,
+      "samples_total": 24,
+      "pass": true,
+      "failures": []
+    }
+  ]
+}

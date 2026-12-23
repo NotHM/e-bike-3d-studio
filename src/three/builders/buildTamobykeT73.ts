@@ -3,11 +3,15 @@ import {
   attachHeadlightBeam,
   buildBosozokuTwoSeater,
   buildDrivetrainAssembly,
+  createCableHarness,
+  createChamferedEnclosure,
   createCoilShock,
   createCurvedTube,
   createFatWheel,
   createFenderArc,
+  createHardwareFasteners,
   createHydraulicCaliper,
+  createTrussPlateWithCutouts,
   createTubeBetween,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
@@ -34,8 +38,25 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     frameG.add(createTubeBetween([0.22, 0.34, z], [-0.26, 0.33, z], 0.016, m.frameBlack));
     frameG.add(createTubeBetween([-0.26, 0.33, z], [-0.26, 0.81, z], 0.016, m.frameBlack));
     frameG.add(createTubeBetween([0.29, 0.56, z], [-0.26, 0.56, z], 0.014, m.frameBlack));
-    // Shock upper clevis tab
-    const shockTab = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.04, 0.014), m.matteBlack);
+    // Laser-cut shock upper clevis gusset with lightening hole
+    const shockTab = createTrussPlateWithCutouts(
+      [
+        [-0.028, -0.024],
+        [0.028, -0.024],
+        [0.018, 0.022],
+        [-0.018, 0.022],
+      ],
+      [
+        [
+          [-0.008, -0.008],
+          [0.008, -0.008],
+          [0.006, 0.008],
+          [-0.006, 0.008],
+        ],
+      ],
+      0.014,
+      m.anodizedGunmetal
+    );
     shockTab.position.set(-0.55, 0.785, z * 1.04);
     frameG.add(shockTab);
     // T73 side badge
@@ -48,15 +69,78 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   frameG.add(createTubeBetween([0.24, 0.82, -0.096], [0.24, 0.82, 0.096], 0.014, m.frameBlack));
   frameG.add(createTubeBetween([-0.02, 0.82, -0.096], [-0.02, 0.82, 0.096], 0.014, m.frameBlack));
 
-  // Front steering gusset tucked cleanly inside neck triangle (clear of battery bay)
-  const gusset = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.075, 0.058), m.matteBlack);
+  // Laser-cut front steering neck gusset tucked cleanly inside neck triangle (clear of battery bay)
+  const gusset = createTrussPlateWithCutouts(
+    [
+      [-0.052, -0.044],
+      [0.048, -0.036],
+      [0.042, 0.042],
+      [-0.046, 0.034],
+    ],
+    [
+      [
+        [-0.022, -0.016],
+        [0.018, -0.014],
+        [0.014, 0.014],
+        [-0.018, 0.012],
+      ],
+    ],
+    0.052,
+    m.anodizedGunmetal
+  );
   gusset.position.set(0.365, 0.79, 0);
   frameG.add(gusset);
 
-  // Lower controller skid cage (nested neatly inside lower rails)
-  const cage = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.145), m.matteBlack);
+  // Chamfered lower controller skid enclosure with cooling louvers & corner billet bolts
+  const cage = createChamferedEnclosure(0.28, 0.13, 0.145, 0.016, m.anodizedGunmetal, {
+    louvers: 4,
+    boltMat: m.cncBillet,
+    seamMat: m.matteBlack,
+    bevel: 0.008,
+  });
   cage.position.set(0.02, 0.415, 0);
   frameG.add(cage);
+
+  // Rear hydraulic brake hose routed along left cradle rail with billet P-clamps
+  frameG.add(
+    createCableHarness(
+      [
+        [0.37, 0.81, -0.09],
+        [0.24, 0.79, -0.106],
+        [-0.04, 0.56, -0.108],
+        [-0.26, 0.46, -0.108],
+        [-0.44, 0.41, -0.106],
+        [rearAxle[0] + 0.052, rearAxle[1] + 0.085, -0.072],
+      ],
+      0.0038,
+      m.matteBlack,
+      [
+        [0.24, 0.79, -0.106],
+        [-0.04, 0.56, -0.108],
+        [-0.26, 0.46, -0.108],
+      ],
+      m.cncBillet
+    )
+  );
+
+  // Armored HV phase loom routed from lower controller skid along right chainstay to rear hub motor
+  frameG.add(
+    createCableHarness(
+      [
+        [-0.1, 0.41, 0.074],
+        [-0.25, 0.36, 0.108],
+        [-0.42, 0.355, 0.122],
+        [rearAxle[0] + 0.09, rearAxle[1] + 0.03, 0.112],
+      ],
+      0.0046,
+      m.orangeAccent,
+      [
+        [-0.25, 0.36, 0.108],
+        [-0.42, 0.355, 0.122],
+      ],
+      m.cncBillet
+    )
+  );
 
   // Battery tray rail
   const tray = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.014, 0.155), m.frameBlack);
@@ -154,13 +238,34 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     tankG.add(pad);
   });
 
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 0.018, 18), m.matteBlack);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 0.018, 18), m.anodizedGunmetal);
   cap.position.set(0.15, 1.032, 0);
   tankG.add(cap);
-  const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.004, 8, 18), m.silverAluminum);
+  const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.004, 8, 18), m.cncBillet);
   capRing.rotation.x = Math.PI / 2;
   capRing.position.set(0.15, 1.04, 0);
   tankG.add(capRing);
+
+  // Polished CNC billet scrambler tank trim strips, knee bolsters & cap ring fasteners
+  [-1, 1].forEach((side) => {
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.012, 0.006), m.cncBillet);
+    trim.position.set(0.09, 0.945, side * 0.123);
+    trim.rotation.z = 0.09;
+    tankG.add(trim);
+    const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.044, 0.008), m.knurledGrip);
+    kneePad.position.set(0.02, 0.902, side * 0.122);
+    kneePad.rotation.z = -0.04;
+    tankG.add(kneePad);
+  });
+  const capBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    capBolts.push({
+      pos: [0.15 + Math.cos(a) * 0.038, 1.038, Math.sin(a) * 0.038],
+      dir: [0, 1, 0],
+    });
+  }
+  tankG.add(createHardwareFasteners(capBolts, 0.0032, 0.0032, m.cncBillet));
 
   ctx.registerPart(
     't73_tank',
@@ -171,11 +276,14 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     [0.12, 0.36, 0]
   );
 
-  // 4. Removable TAMOBYKE Battery Pack (seated flush on tray y=0.569, centered in Z, clamped to tray rails z=+-0.084)
+  // 4. Removable TAMOBYKE Battery Pack (chamfered gunmetal enclosure, seated flush on tray y=0.569)
   const batG = new THREE.Group();
-  const batBody = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.166, 0.14), m.matteBlack);
+  const batBody = createChamferedEnclosure(0.41, 0.166, 0.14, 0.018, m.anodizedGunmetal, {
+    boltMat: m.cncBillet,
+    seamMat: m.matteBlack,
+    bevel: 0.009,
+  });
   batBody.position.set(0.02, 0.651, 0);
-  batBody.castShadow = true;
   batG.add(batBody);
 
   // Symmetric right keylock cylinder & left waterproof charge port cap
@@ -212,7 +320,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   });
 
   [-0.0715, 0.0715].forEach((z) => {
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.11), m.batteryLogo);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.204, 0.068), m.batteryLogo);
     label.position.set(0.02, 0.651, z);
     if (z < 0) label.rotation.y = Math.PI;
     batG.add(label);
@@ -325,15 +433,48 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   });
   [0.97, 0.77].forEach((y, idx) => {
     const x = idx === 0 ? 0.39 : 0.46;
-    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.022, 0.22), m.matteBlack);
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.022, 0.22), m.anodizedGunmetal);
     clamp.position.set(x, y, 0);
     clamp.rotation.z = forkAngle;
     forkG.add(clamp);
   });
+  // Instanced CNC triple-clamp pinch bolts (upper & lower clamps, front/back + center steerer)
+  const clampBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
+  [
+    { x: 0.39, y: 0.97 },
+    { x: 0.46, y: 0.77 },
+  ].forEach(({ x, y }) => {
+    [-0.11, 0.11].forEach((z) => {
+      clampBolts.push({ pos: [x + 0.028, y, z], dir: [0, 0, z > 0 ? 1 : -1] });
+      clampBolts.push({ pos: [x - 0.024, y, z], dir: [0, 0, z > 0 ? 1 : -1] });
+    });
+    clampBolts.push({ pos: [x, y + 0.011, 0], dir: [0, 1, 0] });
+  });
+  forkG.add(createHardwareFasteners(clampBolts, 0.0046, 0.0045, m.cncBillet));
+
   forkG.add(createTubeBetween([0.52, 0.62, -0.092], [0.52, 0.62, 0.092], 0.014, m.frameBlack));
   const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
   fCal.position.set(frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072);
   forkG.add(fCal);
+
+  // Front hydraulic brake hose routed cleanly down left fork leg (steers with forkG)
+  forkG.add(
+    createCableHarness(
+      [
+        [0.37, 0.99, -0.098],
+        [0.44, 0.82, -0.116],
+        [0.51, 0.62, -0.116],
+        [frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072],
+      ],
+      0.0036,
+      m.matteBlack,
+      [
+        [0.44, 0.82, -0.116],
+        [0.51, 0.62, -0.116],
+      ],
+      m.cncBillet
+    )
+  );
 
   wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
@@ -424,9 +565,22 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   // 10. BMX Riser Handlebars & Cockpit
   const barG = new THREE.Group();
   // Direct-mount CNC stem seated on upper triple clamp
-  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.036, 0.11), m.matteBlack);
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.036, 0.11), m.anodizedGunmetal);
   stem.position.set(0.37, 1.0, 0);
   barG.add(stem);
+  barG.add(
+    createHardwareFasteners(
+      [
+        { pos: [0.355, 1.018, -0.04], dir: [0, 1, 0] },
+        { pos: [0.355, 1.018, 0.04], dir: [0, 1, 0] },
+        { pos: [0.385, 1.018, -0.04], dir: [0, 1, 0] },
+        { pos: [0.385, 1.018, 0.04], dir: [0, 1, 0] },
+      ],
+      0.004,
+      0.004,
+      m.cncBillet
+    )
+  );
 
   barG.add(
     createCurvedTube(
@@ -459,13 +613,21 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   [-1, 1].forEach((side) => {
     const grip = new THREE.Mesh(
       new THREE.CylinderGeometry(0.017, 0.017, 0.13, 14),
-      m.tireRubber
+      m.knurledGrip
     );
     grip.rotation.x = Math.PI / 2;
     grip.position.set(0.27, 1.24, side * 0.29);
     barG.add(grip);
 
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.09), m.matteBlack);
+    const endCap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0175, 0.0175, 0.01, 12),
+      m.cncBillet
+    );
+    endCap.rotation.x = Math.PI / 2;
+    endCap.position.set(0.27, 1.24, side * 0.355);
+    barG.add(endCap);
+
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.09), m.anodizedGunmetal);
     lever.position.set(0.31, 1.225, side * 0.21);
     lever.rotation.y = side * 0.25;
     barG.add(lever);
@@ -507,17 +669,19 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   hlHousing.castShadow = true;
   hlSteerG.add(hlHousing);
 
-  const hlLensMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
-    emissive: 0xffffff,
-    emissiveIntensity: 0.15,
-    roughness: 0.1,
-  });
-  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.012, 24), hlLensMat);
+  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.012, 24), m.ledDiffuser);
   hlLens.rotation.z = Math.PI / 2;
   hlLens.position.set(0.612, 0.85, 0);
   hlSteerG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
+
+  const hlVisor = new THREE.Mesh(
+    new THREE.TorusGeometry(0.078, 0.006, 8, 24),
+    m.smokedPolycarbonate
+  );
+  hlVisor.rotation.y = Math.PI / 2;
+  hlVisor.position.set(0.617, 0.85, 0);
+  hlSteerG.add(hlVisor);
 
   for (let i = -2; i <= 2; i++) {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.006, 0.15), m.matteBlack);

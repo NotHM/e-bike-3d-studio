@@ -1,0 +1,115 @@
+* E-Bike 48V -> 12V Auxiliary DC-DC Buck + Wire-Drop & Surge Comparison
+* Verified with real ngspice-47 batch solver (ngspice -b)
+*
+* Compares Case A (short thick 14 AWG harness, R_wire = 0.15 ohm)
+* vs Case B (thin undersized 22 AWG harness, R_wire = 0.65 ohm)
+* under a 48V 13S pack (54.6V full / 48.0V nom / 39.0V low) feeding:
+*   - Synchronous buck stage: 48V -> 12V @ 200 kHz, L = 47 uH, Cout = 220 uF
+*   - Auxiliary load: 0.8 A steady (headlight DRL + LCD) stepping to 3.0 A
+*     for 15 ms (full beam + horn + brake + RGB strip + 5V USB phone charge)
+*   - 5V secondary stage modeled from 12V bus with ~88% efficiency (R_5v_eq)
+*
+* Note: Idealized behavioral synchronous buck switch (Rds_on = 35 mohm, Vf_diode = 0.45V)
+* with explicit ESR/DCR parasitics (assumed typical datasheet values).
+
+.title E-Bike 48V to 12V/5V Aux DC-DC Buck + Harness Drop Check
+
+* --- Parameters ---
+.param VIN_NOM = 48.0
+.param FSW     = 200k
+.param TPER    = {1/FSW}
+.param DUTY    = 0.258
+.param L_BUCK  = 47u
+.param DCR_L   = 0.08
+.param COUT_V  = 220u
+.param ESR_C   = 0.025
+.param CIN_V   = 100u
+.param ESR_IN  = 0.04
+
+* --- Case A: Short thick harness (14 AWG + XT60, R_wire = 0.15 ohm) ---
+Vbat_a   bat_a  0  DC {VIN_NOM}
+Rwire_a  bat_a  vin_a 0.15
+Cin_a    vin_a  cin_an {CIN_V}
+Rcin_a   cin_an 0      {ESR_IN}
+
+* Synchronous buck switching stage (fixed duty PWM for steady/surge check)
+Vpwm_a   g_a 0 PULSE(0 5 0 20n 20n {DUTY*TPER} {TPER})
+S_hi_a   vin_a sw_a g_a 0 SWMOD
+D_lo_a   0     sw_a SCHOTTKY
+L_a      sw_a  l_na {L_BUCK}
+Rl_a     l_na  v12_a {DCR_L}
+Cout_a   v12_a c_na {COUT_V}
+Rcout_a  c_na  0    {ESR_C}
+
+* Load current pulse: 0.8 A steady, 3.0 A surge (15 ms window from 3ms to 18ms)
+Iload_a  v12_a 0 PULSE(0.8 3.0 3m 20u 20u 15m 40m)
+
+* --- Case B: Thin undersized harness (22 AWG + barrel plug, R_wire = 0.65 ohm) ---
+Vbat_b   bat_b  0  DC {VIN_NOM}
+Rwire_b  bat_b  vin_b 0.65
+Cin_b    vin_b  cin_bn {CIN_V}
+Rcin_b   cin_bn 0      {ESR_IN}
+
+Vpwm_b   g_b 0 PULSE(0 5 0 20n 20n {DUTY*TPER} {TPER})
+S_hi_b   vin_b sw_b g_b 0 SWMOD
+D_lo_b   0     sw_b SCHOTTKY
+L_b      sw_b  l_nb {L_BUCK}
+Rl_b     l_nb  v12_b {DCR_L}
+Cout_b   v12_b c_nb {COUT_V}
+Rcout_b  c_nb  0    {ESR_C}
+
+Iload_b  v12_b 0 PULSE(0.8 3.0 3m 20u 20u 15m 40m)
+
+* --- Secondary 12V -> 5V USB/Display Buck (Case A bus, 5V @ 1.8A = 9W) ---
+Vpwm5    g_5 0 PULSE(0 5 0 15n 15n {0.435*TPER} {TPER})
+S_hi5    v12_a sw_5 g_5 0 SWMOD
+D_lo5    0     sw_5 SCHOTTKY
+L_5      sw_5  l_n5 22u
+Rl_5     l_n5  v5_out 0.05
+Cout_5   v5_out c_n5 100u
+Rcout_5  c_n5  0    0.02
+Iload_5  v5_out 0 PULSE(0.4 1.8 5m 20u 20u 10m 40m)
+
+* --- Device Models ---
+.model SWMOD SW(Ron=0.035 Roff=1e6 Vt=2.5 Vh=0.2)
+.model SCHOTTKY D(IS=2e-6 N=1.08 RS=0.03 BV=80 IBV=1e-4)
+
+* --- Initial conditions near steady state for clean fast convergence ---
+.ic v(vin_a)=47.8 v(v12_a)=12.0 v(vin_b)=47.5 v(v12_b)=12.0 v(v5_out)=5.0
+
+.tran 1u 20m 0 1u
+
+.control
+run
+* Steady-state window before surge (1.5 ms to 2.9 ms)
+meas tran v12_a_steady avg v(v12_a) from=1.5m to=2.9m
+meas tran v12_a_pp_steady pp v(v12_a) from=2.0m to=2.5m
+meas tran vin_a_steady avg v(vin_a) from=1.5m to=2.9m
+
+* Surge window (5 ms to 17 ms)
+meas tran v12_a_surge_avg avg v(v12_a) from=5m to=17m
+meas tran v12_a_surge_min min v(v12_a) from=3m to=18m
+meas tran vin_a_surge_min min v(vin_a) from=3m to=18m
+meas tran i_in_a_pk min i(Vbat_a) from=3m to=18m
+meas tran i_in_a_avg avg i(Vbat_a) from=5m to=17m
+
+meas tran v12_b_steady avg v(v12_b) from=1.5m to=2.9m
+meas tran v12_b_surge_avg avg v(v12_b) from=5m to=17m
+meas tran v12_b_surge_min min v(v12_b) from=3m to=18m
+meas tran vin_b_surge_min min v(vin_b) from=3m to=18m
+meas tran i_in_b_pk min i(Vbat_b) from=3m to=18m
+meas tran i_in_b_avg avg i(Vbat_b) from=5m to=17m
+
+* 5V cockpit USB/display rail during dual surge
+meas tran v5_steady avg v(v5_out) from=1.5m to=2.9m
+meas tran v5_pp pp v(v5_out) from=2.0m to=2.5m
+meas tran v5_surge_min min v(v5_out) from=5m to=15m
+meas tran v5_surge_avg avg v(v5_out) from=6m to=14m
+
+* Inductor current ripple (steady)
+meas tran il_a_pp pp i(L_a) from=2.0m to=2.5m
+meas tran il_a_max max i(L_a) from=3m to=18m
+
+quit
+.endc
+.end

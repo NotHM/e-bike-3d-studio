@@ -3,18 +3,51 @@ import {
   attachHeadlightBeam,
   buildBosozokuTwoSeater,
   buildDrivetrainAssembly,
+  createCableHarness,
+  createChamferedEnclosure,
   createCoilShock,
+  createConformalDecal,
   createCurvedTube,
   createFatWheel,
   createFenderArc,
+  createHardwareFasteners,
   createHydraulicCaliper,
   createLeatherToolRoll,
+  createLoftedHull,
   createTubeBetween,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+
+/**
+ * Generates a rounded-rectangle cross-section loop in the YZ plane centered at (cy, cz).
+ */
+function roundedLoopYZ(
+  cy: number,
+  cz: number,
+  halfY: number,
+  halfZ: number,
+  cornerR: number,
+  segPerCorner = 2
+): Array<[number, number]> {
+  const r = Math.min(cornerR, halfY * 0.9, halfZ * 0.9);
+  const corners: Array<[number, number, number]> = [
+    [halfY - r, halfZ - r, 0],
+    [-halfY + r, halfZ - r, Math.PI * 0.5],
+    [-halfY + r, -halfZ + r, Math.PI],
+    [halfY - r, -halfZ + r, Math.PI * 1.5],
+  ];
+  const pts: Array<[number, number]> = [];
+  for (const [oy, oz, startA] of corners) {
+    for (let i = 0; i <= segPerCorner; i++) {
+      const a = startA + (i / segPerCorner) * (Math.PI * 0.5);
+      pts.push([cy + oy + Math.cos(a) * r, cz + oz + Math.sin(a) * r]);
+    }
+  }
+  return pts;
+}
 
 export function buildBigniuChopper(ctx: BuildContext): void {
   const { mat: m } = ctx;
@@ -36,11 +69,10 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       ],
       0.03,
       m.frameBlack,
-      32,
-      14
+      20,
+      10
     )
   );
-  // Twin upper rails wrapping outside the center spine cleanly
   [-0.088, 0.088].forEach((z) => {
     frameG.add(
       createCurvedTube(
@@ -52,21 +84,18 @@ export function buildBigniuChopper(ctx: BuildContext): void {
         ],
         0.017,
         m.frameBlack,
-        26,
-        10
+        18,
+        8
       )
     );
-    // Vertical seat cradle struts flanking the Red Bull battery pod cleanly
     frameG.add(createTubeBetween([-0.24, 0.25, z * 0.96], [-0.24, 0.67, z], 0.015, m.frameBlack));
   });
   frameG.add(createTubeBetween([-0.64, 0.64, -0.088], [-0.64, 0.64, 0.088], 0.016, m.frameBlack));
 
-  // Battery lower mount plate (shifted rearward & narrowed inside +-0.066 to clear BB & chainline)
   const podMount = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.014, 0.132), m.frameBlack);
   podMount.position.set(-0.14, 0.262, 0);
   frameG.add(podMount);
 
-  // Bottom bracket shell at [0.04, 0.26, 0]
   const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.136, 18), m.frameBlack);
   bb.rotation.x = Math.PI / 2;
   bb.position.set(0.04, 0.26, 0);
@@ -91,7 +120,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     }
   );
 
-  // 2. Curved Chopper Swingarm (widened to z = +-0.114 to clear drivetrain chainline)
+  // 2. Curved Chopper Swingarm & Routed Rear Brake Hose
   const swingG = new THREE.Group();
   const piv = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.21, 14), m.frameBlack);
   piv.rotation.x = Math.PI / 2;
@@ -108,23 +137,38 @@ export function buildBigniuChopper(ctx: BuildContext): void {
         ],
         0.016,
         m.frameBlack,
-        18,
+        16,
         10
       )
     );
-    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.052, 0.014), m.frameBlack);
+    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.052, 0.014), m.anodizedGunmetal);
     drop.position.set(rearAxle[0], rearAxle[1], z);
     swingG.add(drop);
   });
-  const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
   rCal.position.set(rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.072);
   swingG.add(rCal);
+
+  swingG.add(
+    createCableHarness(
+      [
+        [-0.24, 0.27, -0.105],
+        [-0.44, 0.295, -0.116],
+        [-0.58, 0.35, -0.1],
+        [rearAxle[0] + 0.055, rearAxle[1] + 0.082, -0.074],
+      ],
+      0.0036,
+      m.matteBlack,
+      [[-0.44, 0.295, -0.116]],
+      m.chrome
+    )
+  );
 
   ctx.registerPart(
     'bigniu_swingarm',
     'Curved Chopper Swingarm',
     'Chassis',
-    'Contoured matte-black rear swingarm linking the low cruiser cradle to the rear hub motor axle.',
+    'Contoured matte-black rear swingarm with routed hydraulic brake line linking the low cruiser cradle to the rear hub motor axle.',
     swingG,
     [-0.28, -0.1, 0],
     {
@@ -134,139 +178,160 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     }
   );
 
-  // 3. Metallic Candy-Red BIGNIU Teardrop Tank (hugged cleanly down onto twin top rails)
+  // 3. Sculpted Metallic Candy-Red Teardrop Tank with Z-Fighting-Free Conformal Decals
   const tankG = new THREE.Group();
-  const tkShape = new THREE.Shape();
-  tkShape.moveTo(-0.23, 0);
-  tkShape.lineTo(0.22, 0.015);
-  tkShape.quadraticCurveTo(0.26, 0.115, 0.13, 0.195);
-  tkShape.quadraticCurveTo(-0.04, 0.21, -0.21, 0.095);
-  tkShape.quadraticCurveTo(-0.26, 0.04, -0.23, 0);
-  const tkGeo = new THREE.ExtrudeGeometry(tkShape, {
-    depth: 0.2,
-    bevelEnabled: true,
-    bevelThickness: 0.028,
-    bevelSize: 0.025,
-    bevelSegments: 4,
-    curveSegments: 24,
-  });
-  tkGeo.translate(0, 0, -0.1);
-  const tkMesh = new THREE.Mesh(tkGeo, m.candyRed);
-  tkMesh.position.set(0.1, 0.775, 0);
-  tkMesh.rotation.z = -0.28;
-  tkMesh.castShadow = true;
+  const tkMesh = createLoftedHull(
+    [
+      { x: -0.13, points: roundedLoopYZ(0.768, 0, 0.036, 0.058, 0.022, 2) },
+      { x: -0.04, points: roundedLoopYZ(0.818, 0, 0.066, 0.098, 0.042, 2) },
+      { x: 0.08, points: roundedLoopYZ(0.858, 0, 0.088, 0.122, 0.052, 2) },
+      { x: 0.21, points: roundedLoopYZ(0.856, 0, 0.09, 0.118, 0.05, 2) },
+      { x: 0.31, points: roundedLoopYZ(0.822, 0, 0.066, 0.084, 0.038, 2) },
+      { x: 0.355, points: roundedLoopYZ(0.798, 0, 0.036, 0.044, 0.024, 2) },
+    ],
+    true,
+    m.candyRed
+  );
+  tkMesh.updateMatrixWorld(true);
   tankG.add(tkMesh);
 
-  [-0.1305, 0.1305].forEach((z) => {
-    const decal = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.072), m.bigniuTankDecal);
-    decal.position.set(0.1, 0.855, z);
-    decal.rotation.z = -0.28;
-    if (z < 0) decal.rotation.y = Math.PI;
-    tankG.add(decal);
-  });
+  // Project BIGNIU tank badge conformally onto the curved candy-red flank (zero Z-fighting)
+  const decalRight = createConformalDecal(
+    tkMesh,
+    [0.125, 0.858, 0.118],
+    [0, 0, -0.18],
+    [0.205, 0.07, 0.07],
+    m.bigniuTankDecal
+  );
+  const decalLeft = createConformalDecal(
+    tkMesh,
+    [0.125, 0.858, -0.118],
+    [0, Math.PI, 0.18],
+    [0.205, 0.07, 0.07],
+    m.bigniuTankDecal
+  );
+  tankG.add(decalRight, decalLeft);
 
   // Tank front & rear saddle mounts connecting snugly to upper twin frame rails
   [-0.07, 0.07].forEach((z) => {
-    tankG.add(createTubeBetween([0.23, 0.76, z * 0.7], [0.23, 0.79, z], 0.008, m.frameBlack));
-    tankG.add(createTubeBetween([-0.03, 0.705, z * 1.15], [-0.03, 0.805, z], 0.008, m.frameBlack));
+    tankG.add(createTubeBetween([0.23, 0.76, z * 0.7], [0.23, 0.795, z], 0.008, m.frameBlack));
+    tankG.add(createTubeBetween([-0.03, 0.705, z * 1.15], [-0.03, 0.785, z], 0.008, m.frameBlack));
   });
 
-  const fillerCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.032, 0.034, 0.018, 18),
-    m.chrome
-  );
-  fillerCap.position.set(0.17, 0.988, 0);
-  fillerCap.rotation.z = -0.28;
+  // Knurled chrome filler cap seated cleanly on tank crown
+  const fillerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.014, 16), m.cncBillet);
+  fillerBase.position.set(0.19, 0.946, 0);
+  fillerBase.rotation.z = -0.12;
+  tankG.add(fillerBase);
+
+  const fillerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.033, 0.014, 16), m.chrome);
+  fillerCap.position.set(0.192, 0.958, 0);
+  fillerCap.rotation.z = -0.12;
   tankG.add(fillerCap);
 
   ctx.registerPart(
     'bigniu_tank',
     'Candy-Red BIGNIU Teardrop Tank',
     'Bodywork',
-    'Gloss metallic candy-red teardrop chopper tank with chrome filler cap and seamless white BIGNIU graphics.',
+    'Sculpted lofted metallic candy-red teardrop chopper tank with billet-collared chrome filler cap and conformal BIGNIU decals.',
     tankG,
     [0.16, 0.36, 0]
   );
 
-  // 4. Red Bull-Emblem Battery Pod (narrowed cleanly inside +-0.072 & shifted rearward clear of chainring/cranks)
+  // 4. Rounded Candy-Red Bull-Emblem Battery Pod (chamfered enclosure + conformal emblem)
   const podG = new THREE.Group();
-  const podShape = new THREE.Shape();
-  podShape.moveTo(-0.065, -0.145);
-  podShape.lineTo(0.052, -0.145);
-  podShape.lineTo(0.074, -0.04);
-  podShape.lineTo(0.098, 0.125);
-  podShape.lineTo(-0.062, 0.142);
-  podShape.closePath();
-  const podGeo = new THREE.ExtrudeGeometry(podShape, {
-    depth: 0.114,
-    bevelEnabled: true,
-    bevelThickness: 0.01,
-    bevelSize: 0.01,
-    bevelSegments: 2,
+  const podEnclosure = createChamferedEnclosure(0.164, 0.286, 0.132, 0.026, m.candyRed, {
+    louvers: 3,
+    seamMat: m.matteBlack,
+    boltMat: m.chrome,
+    bevel: 0.012,
   });
-  podGeo.translate(0, 0, -0.057);
-  const podMesh = new THREE.Mesh(podGeo, m.candyRed);
-  podMesh.position.set(-0.145, 0.425, 0);
-  podMesh.castShadow = true;
-  podG.add(podMesh);
+  podEnclosure.position.set(-0.145, 0.422, 0);
+  podEnclosure.updateMatrixWorld(true);
+  podG.add(podEnclosure);
 
-  // Lower cradle base & spine-gripping U-clamps anchoring pod securely onto bottom spine (y=0.24..0.27)
-  const cradleTray = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.012, 0.128), m.frameBlack);
+  const podMesh = podEnclosure.children[0] as THREE.Mesh;
+  podG.add(
+    createConformalDecal(
+      podMesh,
+      [-0.145, 0.422, 0.064],
+      [0, 0, 0],
+      [0.102, 0.102, 0.04],
+      m.bullEmblem
+    ),
+    createConformalDecal(
+      podMesh,
+      [-0.145, 0.422, -0.064],
+      [0, Math.PI, 0],
+      [0.102, 0.102, 0.04],
+      m.bullEmblem
+    )
+  );
+
+  // Lower cradle base & spine-gripping U-clamps anchoring pod securely onto bottom spine
+  const cradleTray = createChamferedEnclosure(0.142, 0.014, 0.134, 0.006, m.frameBlack, {
+    bevel: 0.003,
+  });
   cradleTray.position.set(-0.148, 0.268, 0);
   podG.add(cradleTray);
 
   [-0.19, -0.11].forEach((cx) => {
     [-0.033, 0.033].forEach((cz) => {
-      const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.03, 0.01), m.frameBlack);
+      const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.03, 0.01), m.cncBillet);
       jaw.position.set(cx, 0.255, cz);
       podG.add(jaw);
     });
-    const clampBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 8), m.steel);
+    const clampBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 8), m.chrome);
     clampBolt.rotation.x = Math.PI / 2;
     clampBolt.position.set(cx, 0.246, 0);
     podG.add(clampBolt);
   });
 
-  // Rear cradle strut retention tabs connecting upper pod housing to twin vertical seat struts
   [-0.065, 0.065].forEach((cz) => {
-    const rearTab = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.022, 0.014), m.frameBlack);
+    const rearTab = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.022, 0.014), m.cncBillet);
     rearTab.position.set(-0.221, 0.52, cz);
     podG.add(rearTab);
   });
 
-  // Matte-black top battery cap + symmetric chrome keylock & charge port
-  const podLid = new THREE.Mesh(new THREE.BoxGeometry(0.168, 0.02, 0.128), m.matteBlack);
-  podLid.position.set(-0.135, 0.576, 0);
-  podLid.rotation.z = -0.09;
+  const podLid = createChamferedEnclosure(0.172, 0.022, 0.136, 0.014, m.matteBlack, {
+    bevel: 0.005,
+  });
+  podLid.position.set(-0.145, 0.568, 0);
   podG.add(podLid);
 
   const podKey = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 10), m.chrome);
   podKey.rotation.x = Math.PI / 2;
-  podKey.position.set(-0.085, 0.542, 0.067);
+  podKey.position.set(-0.09, 0.542, 0.068);
   podG.add(podKey);
 
-  const podPort = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 10), m.matteBlack);
+  const podPort = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 10), m.anodizedGunmetal);
   podPort.rotation.x = Math.PI / 2;
-  podPort.position.set(-0.085, 0.542, -0.067);
+  podPort.position.set(-0.09, 0.542, -0.068);
   podG.add(podPort);
 
-  [-0.0685, 0.0685].forEach((z) => {
-    const em = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.115), m.bullEmblem);
-    em.position.set(-0.145, 0.425, z);
-    if (z < 0) em.rotation.y = Math.PI;
-    podG.add(em);
-  });
+  // Braided battery power feed curving into lower frame spine
+  podG.add(
+    createCableHarness(
+      [
+        [-0.21, 0.34, -0.025],
+        [-0.245, 0.285, -0.035],
+        [-0.28, 0.25, -0.06],
+      ],
+      0.005,
+      m.matteBlack
+    )
+  );
 
   ctx.registerPart(
     'bigniu_battery',
     'Red Bull-Emblem Battery Pod',
     'Powertrain',
-    'High-capacity 48V lithium battery compartment seated inside the chopper cradle in candy red with lockable top cap and white horned-bull insignia.',
+    'Rounded candy-red 48V lithium battery enclosure with cooling louvers, chrome fasteners, billet clamps, and conformal horned-bull insignia.',
     podG,
     [-0.1, 0.0, 0.42]
   );
 
-  // 5 & 6. Seat & Backrest
+  // 5 & 6. Contoured Diamond-Quilted Solo Saddle & Sissy Bar
   if (ctx.twoSeaterMode) {
     buildBosozokuTwoSeater(ctx, {
       id: 'bigniu_seat',
@@ -305,37 +370,54 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     });
   } else {
     const seatG = new THREE.Group();
-    const sShape = new THREE.Shape();
-    sShape.moveTo(-0.22, 0);
-    sShape.lineTo(0.22, 0.015);
-    sShape.lineTo(0.19, 0.075);
-    sShape.lineTo(-0.2, 0.085);
-    sShape.quadraticCurveTo(-0.24, 0.04, -0.22, 0);
-    const sGeo = new THREE.ExtrudeGeometry(sShape, {
-      depth: 0.24,
-      bevelEnabled: true,
-      bevelThickness: 0.018,
-      bevelSize: 0.016,
-      bevelSegments: 3,
-    });
-    sGeo.translate(0, 0, -0.12);
-    const sMesh = new THREE.Mesh(sGeo, m.seatLeather);
-    sMesh.position.set(-0.43, 0.665, 0);
-    sMesh.castShadow = true;
+    const sMesh = createLoftedHull(
+      [
+        { x: -0.645, points: roundedLoopYZ(0.715, 0, 0.044, 0.104, 0.024, 2) },
+        { x: -0.56, points: roundedLoopYZ(0.704, 0, 0.04, 0.128, 0.026, 2) },
+        { x: -0.44, points: roundedLoopYZ(0.692, 0, 0.036, 0.134, 0.026, 2) },
+        { x: -0.32, points: roundedLoopYZ(0.696, 0, 0.034, 0.12, 0.024, 2) },
+        { x: -0.22, points: roundedLoopYZ(0.708, 0, 0.028, 0.082, 0.02, 2) },
+      ],
+      true,
+      m.seatLeather
+    );
     seatG.add(sMesh);
 
+    // Subtle candy-red perimeter contrast piping & diamond-quilt rib lines on rider pocket
+    [-1, 1].forEach((side) => {
+      seatG.add(
+        createCurvedTube(
+          [
+            [-0.63, 0.688, side * 0.098],
+            [-0.55, 0.678, side * 0.126],
+            [-0.43, 0.67, side * 0.132],
+            [-0.31, 0.676, side * 0.116],
+            [-0.225, 0.69, side * 0.078],
+          ],
+          0.0045,
+          m.candyRed,
+          16,
+          6
+        )
+      );
+    });
     for (let i = -2; i <= 2; i++) {
-      const line = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.006, 0.005), m.matteBlack);
-      line.position.set(-0.43, 0.756, i * 0.036);
-      line.rotation.y = 0.35;
-      seatG.add(line);
+      const seamA = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.004, 0.004), m.matteBlack);
+      seamA.position.set(-0.44, 0.728, i * 0.034);
+      seamA.rotation.y = 0.55;
+      seatG.add(seamA);
+
+      const seamB = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.004, 0.004), m.matteBlack);
+      seamB.position.set(-0.44, 0.728, i * 0.034);
+      seamB.rotation.y = -0.55;
+      seatG.add(seamB);
     }
 
     ctx.registerPart(
       'bigniu_seat',
       'Quilted Solo Cruiser Saddle',
       'Bodywork',
-      'Wide, contoured diamond-stitched solo cruiser saddle positioned cleanly on the twin rear rails.',
+      'Sculpted lofted diamond-stitched solo cruiser saddle with lumbar kick-up and candy-red piping seated flush on the twin rails.',
       seatG,
       [-0.15, 0.34, 0]
     );
@@ -352,7 +434,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
         ],
         0.012,
         m.frameBlack,
-        32,
+        28,
         10
       )
     );
@@ -379,36 +461,69 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     );
   }
 
-  // 7. Long Raked Dual-Crown Chopper Fork
+  // 7. Long Raked Dual-Crown Chopper Fork with Billet Clamps & Hydraulic Hose
   const forkG = new THREE.Group();
   const forkAngle = Math.atan2(frontAxle[0] - 0.35, 1.0 - frontAxle[1]);
   forkG.add(createTubeBetween([0.34, 0.99, 0], [0.43, 0.77, 0], 0.016, m.steel, 12));
+  const forkBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.094, 0.094].forEach((z) => {
+    const side = z > 0 ? 1 : -1;
     forkG.add(createTubeBetween([0.35, 1.0, z], [0.55, 0.67, z], 0.018, m.frameBlack, 14));
-    forkG.add(
-      createTubeBetween([0.53, 0.7, z], [frontAxle[0], frontAxle[1], z], 0.023, m.matteBlack, 14)
-    );
-    const forkEnd = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.048, 0.014), m.matteBlack);
+    forkG.add(createTubeBetween([0.53, 0.7, z], [frontAxle[0], frontAxle[1], z], 0.023, m.matteBlack, 14));
+    const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.02, 12), m.chrome);
+    wiper.position.set(0.535, 0.695, z);
+    wiper.rotation.z = forkAngle;
+    forkG.add(wiper);
+    const forkEnd = createChamferedEnclosure(0.04, 0.048, 0.016, 0.008, m.cncBillet, {
+      bevel: 0.003,
+    });
     forkEnd.position.set(frontAxle[0], frontAxle[1], z);
     forkG.add(forkEnd);
+    forkBolts.push(
+      { pos: [0.37, 0.97, z + side * 0.022], dir: [0, 0, side] },
+      { pos: [0.48, 0.78, z + side * 0.022], dir: [0, 0, side] }
+    );
   });
   [0.97, 0.78].forEach((y, idx) => {
     const x = idx === 0 ? 0.37 : 0.48;
-    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.024, 0.23), m.matteBlack);
+    const clamp = createChamferedEnclosure(0.08, 0.024, 0.23, 0.01, m.matteBlack, {
+      bevel: 0.003,
+    });
     clamp.position.set(x, y, 0);
     clamp.rotation.z = forkAngle;
     forkG.add(clamp);
   });
-  const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  forkG.add(createHardwareFasteners(forkBolts, 0.0042, 0.004, m.chrome));
+
+  const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
   fCal.position.set(frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072);
   forkG.add(fCal);
+
+  // Front hydraulic brake hose routed cleanly down left fork leg
+  forkG.add(
+    createCableHarness(
+      [
+        [0.34, 0.98, -0.114],
+        [0.48, 0.76, -0.118],
+        [0.6, 0.56, -0.116],
+        [frontAxle[0] - 0.07, frontAxle[1] + 0.08, -0.074],
+      ],
+      0.0036,
+      m.matteBlack,
+      [
+        [0.48, 0.76, -0.118],
+        [0.6, 0.56, -0.116],
+      ],
+      m.chrome
+    )
+  );
 
   wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
     'bigniu_fork',
     'Long-Rake Chopper Fork',
     'Suspension',
-    'Extended-rake blacked-out dual-crown telescopic chopper fork with steerer column and forged aluminum triple trees.',
+    'Extended-rake dual-crown chopper fork with chrome dust seals, machined axle lugs, routed hydraulic hose, and chrome fasteners.',
     forkG,
     [0.42, 0.14, 0],
     {
@@ -419,7 +534,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     }
   );
 
-  // 8. Copper Piggyback Rear Shocks with Frame & Swingarm Clevises
+  // 8. Copper Piggyback Rear Shocks
   const shockG = new THREE.Group();
   [-0.108, 0.108].forEach((z) => {
     shockG.add(createCoilShock([-0.58, 0.625, z], [-0.62, 0.34, z], m.copperAnodized, m, true));
@@ -458,7 +573,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     'bigniu_front_wheel',
     'Front Red-Rim Spoked Fat Wheel',
     'Wheels',
-    'Classic wire-spoked 20×4.0" cruiser fat wheel featuring watertight candy-red alloy rims and wave disc rotor.',
+    'Classic 3-cross wire-spoked 20×4.0" cruiser fat wheel featuring candy-red alloy rims and wave disc rotor.',
     fwG,
     [0.5, -0.04, 0]
   );
@@ -484,7 +599,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     'bigniu_rear_wheel',
     'Rear Red-Rim Hub Motor Wheel',
     'Powertrain',
-    'High-output rear hub motor laced to a candy-red wide cruiser rim with all-weather street-tread fat tire.',
+    'High-output rear hub motor laced to a candy-red wide cruiser rim with sculpted street-tread fat tire.',
     rwG,
     [-0.5, -0.04, 0],
     {
@@ -492,120 +607,143 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     }
   );
 
-  // 11. Ape-Hanger Bars & Smoked Flyscreen Windshield
+  // 11. Ape-Hanger Bars & Cleanly Raked Smoked Polycarbonate Flyscreen
   const barG = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.036, 0.105), m.matteBlack);
+  const stem = createChamferedEnclosure(0.056, 0.038, 0.11, 0.01, m.cncBillet, {
+    bevel: 0.004,
+  });
   stem.position.set(0.35, 1.0, 0);
   barG.add(stem);
 
-  barG.add(
-    createCurvedTube(
-      [
-        [0.35, 1.01, -0.045],
-        [0.28, 1.24, -0.18],
-        [0.16, 1.32, -0.37],
-      ],
-      0.014,
-      m.frameBlack,
-      24,
-      10
-    )
-  );
-  barG.add(
-    createCurvedTube(
-      [
-        [0.35, 1.01, 0.045],
-        [0.28, 1.24, 0.18],
-        [0.16, 1.32, 0.37],
-      ],
-      0.014,
-      m.frameBlack,
-      24,
-      10
-    )
-  );
-  barG.add(createTubeBetween([0.35, 1.01, -0.045], [0.35, 1.01, 0.045], 0.014, m.frameBlack));
   [-1, 1].forEach((side) => {
-    const grip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14),
-      m.tireRubber
+    barG.add(
+      createCurvedTube(
+        [
+          [0.35, 1.01, side * 0.045],
+          [0.28, 1.24, side * 0.18],
+          [0.16, 1.32, side * 0.37],
+        ],
+        0.014,
+        m.frameBlack,
+        20,
+        10
+      )
     );
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 12), m.knurledGrip);
     grip.rotation.x = Math.PI / 2;
     grip.position.set(0.16, 1.32, side * 0.32);
     barG.add(grip);
 
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.matteBlack);
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.cncBillet);
     lever.position.set(0.21, 1.305, side * 0.23);
     lever.rotation.y = side * 0.28;
     barG.add(lever);
-  });
 
+    barG.add(
+      createCableHarness(
+        [
+          [0.21, 1.3, side * 0.21],
+          [0.29, 1.15, side * 0.14],
+          [0.34, 0.99, side * 0.105],
+        ],
+        0.0036,
+        m.matteBlack
+      )
+    );
+  });
+  barG.add(createTubeBetween([0.35, 1.01, -0.045], [0.35, 1.01, 0.045], 0.014, m.frameBlack));
+
+  // Cleanly raked smoked polycarbonate flyscreen aligned smoothly with chopper fork angle
   const shieldShape = new THREE.Shape();
-  shieldShape.moveTo(-0.11, 0);
-  shieldShape.lineTo(0.11, 0);
-  shieldShape.quadraticCurveTo(0.1, 0.22, 0, 0.25);
-  shieldShape.quadraticCurveTo(-0.1, 0.22, -0.11, 0);
-  const shieldGeo = new THREE.ExtrudeGeometry(shieldShape, { depth: 0.006, bevelEnabled: false });
-  shieldGeo.translate(0, 0, -0.003);
+  shieldShape.moveTo(-0.115, 0);
+  shieldShape.lineTo(0.115, 0);
+  shieldShape.quadraticCurveTo(0.105, 0.2, 0, 0.235);
+  shieldShape.quadraticCurveTo(-0.105, 0.2, -0.115, 0);
+  const shieldGeo = new THREE.ExtrudeGeometry(shieldShape, {
+    depth: 0.005,
+    bevelEnabled: true,
+    bevelThickness: 0.002,
+    bevelSize: 0.002,
+    bevelSegments: 2,
+    curveSegments: 12,
+  });
+  shieldGeo.translate(0, 0, -0.0025);
   shieldGeo.rotateY(Math.PI / 2);
-  const shield = new THREE.Mesh(shieldGeo, m.smokedGlass);
-  shield.rotation.z = 0.36;
-  shield.position.set(0.43, 0.99, 0);
+  const shield = new THREE.Mesh(shieldGeo, m.smokedPolycarbonate);
+  shield.rotation.z = forkAngle + 0.08;
+  shield.position.set(0.455, 0.985, 0);
   barG.add(shield);
 
-  // Billet flyscreen mounting brackets connecting deflector to handlebar stem
-  [-0.055, 0.055].forEach((z) => {
-    barG.add(createTubeBetween([0.36, 0.99, z], [0.42, 1.02, z], 0.006, m.matteBlack));
+  // Billet flyscreen mounting clamps & chrome fasteners
+  [-0.056, 0.056].forEach((z) => {
+    barG.add(createTubeBetween([0.355, 1.0, z], [0.435, 1.015, z], 0.0065, m.cncBillet));
   });
+  barG.add(
+    createHardwareFasteners(
+      [
+        { pos: [0.435, 1.015, -0.056], dir: [1, 0, 0] },
+        { pos: [0.435, 1.015, 0.056], dir: [1, 0, 0] },
+      ],
+      0.004,
+      0.004,
+      m.chrome
+    )
+  );
 
   wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
     'bigniu_bars',
-    'Ape-Hanger Bars & Flyscreen',
+    'Ape-Hanger Bars & Raked Flyscreen',
     'Cockpit',
-    'Swept-back cruiser ape-hanger handlebars paired with a tinted smoked-acrylic front wind deflector.',
+    'Swept cruiser ape-hanger handlebars with knurled grips, billet levers, routed cables, and a fork-raked smoked polycarbonate flyscreen.',
     barG,
     [0.16, 0.44, 0]
   );
 
-  // 12. Chrome-Caged LED Headlight & Front Leather Fork Bag
+  // 12. Chrome-Caged Halo LED Headlight & Front Leather Fork Bag
   const lightG = new THREE.Group();
   const hlSteerG = new THREE.Group();
   lightG.add(hlSteerG);
   registerSteerableSubgroup(ctx, hlSteerG, headPivot, headAxis);
 
-  const hlHousing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.078, 0.062, 0.095, 24),
-    m.chrome
-  );
+  const hlHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.058, 0.1, 20), m.chrome);
   hlHousing.rotation.z = Math.PI / 2;
   hlHousing.position.set(0.51, 0.9, 0);
   hlSteerG.add(hlHousing);
 
+  const hlInner = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.008, 8, 20), m.anodizedGunmetal);
+  hlInner.rotation.y = Math.PI / 2;
+  hlInner.position.set(0.556, 0.9, 0);
+  hlSteerG.add(hlInner);
+
   const hlLensMat = new THREE.MeshStandardMaterial({
     color: 0xf1f5f9,
     emissive: 0xffffff,
-    emissiveIntensity: 0.15,
+    emissiveIntensity: 0.18,
     roughness: 0.1,
   });
-  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.012, 24), hlLensMat);
+  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.064, 0.012, 20), hlLensMat);
   hlLens.rotation.z = Math.PI / 2;
   hlLens.position.set(0.56, 0.9, 0);
   hlSteerG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
 
-  const cageRing = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.005, 8, 24), m.chrome);
+  const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.0045, 8, 20), m.ledDiffuser);
+  haloRing.rotation.y = Math.PI / 2;
+  haloRing.position.set(0.566, 0.9, 0);
+  hlSteerG.add(haloRing);
+
+  const cageRing = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.0055, 8, 20), m.chrome);
   cageRing.rotation.y = Math.PI / 2;
-  cageRing.position.set(0.568, 0.9, 0);
+  cageRing.position.set(0.569, 0.9, 0);
   hlSteerG.add(cageRing);
 
   const frontBag = createLeatherToolRoll(m, 0.066, 0.25);
   frontBag.position.set(0.535, 0.765, 0);
   hlSteerG.add(frontBag);
 
-  // Fork-clamp headlight mounting brackets & fork bag straps
   [-0.075, 0.075].forEach((z) => {
-    hlSteerG.add(createTubeBetween([0.41, 0.9, z * 1.2], [0.5, 0.9, z], 0.008, m.matteBlack));
+    hlSteerG.add(createTubeBetween([0.41, 0.9, z * 1.2], [0.5, 0.9, z], 0.008, m.cncBillet));
     hlSteerG.add(createTubeBetween([0.47, 0.765, z * 1.2], [0.53, 0.765, z], 0.007, m.matteBlack));
   });
 
@@ -620,16 +758,14 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   lightG.add(tl);
   ctx.addTaillightLens(tl);
 
-  // Taillight bracket anchoring cleanly to rear fender
   lightG.add(createTubeBetween([-0.89, 0.56, 0], [-0.92, 0.56, 0], 0.009, m.matteBlack));
-
   attachHeadlightBeam(ctx, hlSteerG, 0.57, 0.9, 0);
 
   ctx.registerPart(
     'bigniu_lights',
-    'Chrome Headlight & Front Fork Bag',
+    'Chrome Halo Headlight & Fork Bag',
     'Lighting',
-    'Chrome-caged round LED headlight mounted above a twin-buckle stitched leather front fork tool bag.',
+    'Deep chrome-bezel LED headlight with frosted halo DRL diffuser on billet mounts above a twin-buckle leather fork tool roll.',
     lightG,
     [0.46, 0.22, 0]
   );
@@ -651,17 +787,8 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   accG.add(frontFenderSteer);
   registerSteerableSubgroup(ctx, frontFenderSteer, headPivot, headAxis);
   frontFenderSteer.add(
-    createFenderArc(
-      frontAxle[0],
-      frontAxle[1],
-      0.354,
-      0.13,
-      Math.PI * 0.45,
-      Math.PI * 0.85,
-      m.candyRed
-    )
+    createFenderArc(frontAxle[0], frontAxle[1], 0.354, 0.13, Math.PI * 0.45, Math.PI * 0.85, m.candyRed)
   );
-  // Front fender fork stays
   [-0.068, 0.068].forEach((z) => {
     frontFenderSteer.add(
       createTubeBetween(
@@ -674,25 +801,11 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   });
 
   accG.add(
-    createFenderArc(
-      rearAxle[0],
-      rearAxle[1],
-      0.344,
-      0.135,
-      Math.PI * 0.22,
-      Math.PI * 0.92,
-      m.candyRed
-    )
+    createFenderArc(rearAxle[0], rearAxle[1], 0.344, 0.135, Math.PI * 0.22, Math.PI * 0.92, m.candyRed)
   );
-  // Rear fender stays anchoring mudguard to swingarm dropouts
   [-0.068, 0.068].forEach((z) => {
     accG.add(
-      createTubeBetween(
-        [rearAxle[0], rearAxle[1], z > 0 ? 0.114 : -0.114],
-        [-0.86, 0.58, z],
-        0.006,
-        m.frameBlack
-      )
+      createTubeBetween([rearAxle[0], rearAxle[1], z > 0 ? 0.114 : -0.114], [-0.86, 0.58, z], 0.006, m.frameBlack)
     );
   });
 

@@ -341,7 +341,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
 
   // Multi-point LatheGeometry tire carcass profile (bead hook, curved sidewall,
   // shoulder chamfer, flat-ish contact crown) kept strictly within outerR for exact y=0 grounding.
-  const crownInset = treadStyle === 'street' ? 0.0025 : 0.0075;
+  const crownInset = treadStyle === 'street' ? 0.0025 : 0.0055;
   const crownR = outerR - crownInset;
   const rimOuterR = majorR - tubeR * 0.56;
   const rimInnerR = rimOuterR - 0.022;
@@ -376,14 +376,15 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   tire.receiveShadow = true;
   spinG.add(tire);
 
-  // Instanced staggered multi-row tread blocks seated into crown (isNonSolidHelper keeps voxelizer fast)
+  // Instanced staggered multi-row tread blocks seated cleanly into crown (isNonSolidHelper keeps voxelizer fast)
   const _treadDummy = new THREE.Object3D();
+  _treadDummy.rotation.order = 'ZYX';
   if (treadStyle === 'knobby' || treadStyle === 'mx_knobby') {
     const isMx = treadStyle === 'mx_knobby';
-    const rowCount = isMx ? 36 : 30;
-    const lugW = isMx ? 0.014 : 0.012;
-    const lugH = isMx ? 0.015 : 0.013;
-    const lugD = isMx ? tubeR * 0.42 : tubeR * 0.44;
+    const rowCount = isMx ? 32 : 28;
+    const lugW = isMx ? 0.022 : 0.02;
+    const lugH = isMx ? 0.009 : 0.008;
+    const lugD = isMx ? tubeR * 0.46 : tubeR * 0.48;
     const shoulderZ = tireHalfW * 0.54;
     const totalInstances = rowCount * 3;
     const treadGeo = new THREE.BoxGeometry(lugH, lugW, lugD);
@@ -394,25 +395,25 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
 
     let idx = 0;
     const centerR = outerR - lugH * 0.5;
-    const shoulderR = crownR - tubeR * 0.095 + lugH * 0.32;
+    const shoulderR = crownR - tubeR * 0.075;
     for (let i = 0; i < rowCount; i++) {
       const a = (i / rowCount) * Math.PI * 2;
       const aOff = (0.5 / rowCount) * Math.PI * 2;
 
-      // Center block (alternating slight lateral stagger)
-      const cLat = (i % 2 === 0 ? 1 : -1) * tireHalfW * 0.1;
+      // Center block (wide, chunky, alternating slight lateral stagger; outer face strictly at outerR)
+      const cLat = (i % 2 === 0 ? 1 : -1) * tireHalfW * 0.08;
       _treadDummy.position.set(Math.cos(a) * centerR, Math.sin(a) * centerR, cLat);
       _treadDummy.rotation.set(0, 0, a);
-      _treadDummy.scale.set(1, i % 2 === 0 ? 1.15 : 0.9, 1.05);
+      _treadDummy.scale.set(1, i % 2 === 0 ? 1.08 : 0.94, 1.05);
       _treadDummy.updateMatrix();
       treadInst.setMatrixAt(idx++, _treadDummy.matrix);
 
-      // Left & right staggered shoulder lugs angled slightly for cornering bite
+      // Left & right staggered shoulder lugs aligned tangent to curved sidewall (Rx=yaw around normal, Ry=slope tilt, Rz=wheel angle)
       [-1, 1].forEach((side) => {
         const as = a + (side > 0 ? aOff * 0.5 : -aOff * 0.5);
         _treadDummy.position.set(Math.cos(as) * shoulderR, Math.sin(as) * shoulderR, side * shoulderZ);
-        _treadDummy.rotation.set(side * 0.28, side * 0.18, as);
-        _treadDummy.scale.set(0.95, 1.0, isMx ? 0.95 : 0.85);
+        _treadDummy.rotation.set(side * 0.14, -side * 0.22, as);
+        _treadDummy.scale.set(0.95, 0.96, isMx ? 0.92 : 0.85);
         _treadDummy.updateMatrix();
         treadInst.setMatrixAt(idx++, _treadDummy.matrix);
       });
@@ -421,7 +422,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     treadInst.computeBoundingSphere();
     spinG.add(treadInst);
   } else {
-    // Street tire center slick rib + instanced chevron shoulder ribs
+    // Street tire center slick rib + flush tangent chevron shoulder ribs
     const centerRib = new THREE.Mesh(
       new THREE.TorusGeometry(outerR - 0.0025, 0.0025, 8, 44),
       m.tireRubber
@@ -430,11 +431,11 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     spinG.add(centerRib);
 
     const chevronCount = 32;
-    const ribGeo = new THREE.BoxGeometry(0.004, 0.008, tireHalfW * 0.46);
+    const ribGeo = new THREE.BoxGeometry(0.0028, 0.0065, tireHalfW * 0.42);
     const ribInst = new THREE.InstancedMesh(ribGeo, m.tireRubber, chevronCount * 2);
     ribInst.userData.isNonSolidHelper = true;
     let idx = 0;
-    const ribR = crownR - tubeR * 0.02;
+    const ribR = crownR - tubeR * 0.036;
     for (let i = 0; i < chevronCount; i++) {
       const a = (i / chevronCount) * Math.PI * 2;
       [-1, 1].forEach((side) => {
@@ -444,7 +445,8 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
           Math.sin(as) * ribR,
           side * tireHalfW * 0.34
         );
-        _treadDummy.rotation.set(side * 0.16, side * 0.42, as);
+        // ZYX order: Rx spins chevron flat in tangent YZ plane, Ry tilts flush to curved tire shoulder, Rz places at wheel angle
+        _treadDummy.rotation.set(side * 0.42, -side * 0.14, as);
         _treadDummy.scale.set(1, 1, 1);
         _treadDummy.updateMatrix();
         ribInst.setMatrixAt(idx++, _treadDummy.matrix);

@@ -3,11 +3,15 @@ import {
   attachHeadlightBeam,
   buildBosozokuTwoSeater,
   buildDrivetrainAssembly,
+  createCableHarness,
+  createChamferedEnclosure,
   createCoilShock,
   createCurvedTube,
   createFatWheel,
   createFenderArc,
+  createHardwareFasteners,
   createHydraulicCaliper,
+  createTrussPlateWithCutouts,
   createTubeBetween,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
@@ -29,24 +33,49 @@ export function buildStealthTrike(ctx: BuildContext): void {
   // Tall vertical front steerer tower
   frameG.add(createTubeBetween([0.42, 0.94, 0], [0.48, 0.24, 0], 0.026, m.frameBlack, 16));
 
-  // Twin-plate central A-arm carrier weldment ahead of headtube base
-  const carrierPlates = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.24, 0.145), m.matteBlack);
-  carrierPlates.position.set(0.54, 0.34, 0);
-  carrierPlates.castShadow = true;
-  frameG.add(carrierPlates);
+  // Twin laser-cut central A-arm carrier gusset plates ahead of headtube base (matches photo)
+  [-0.064, 0.064].forEach((pz) => {
+    const carrierPlate = createTrussPlateWithCutouts(
+      [
+        [-0.062, -0.12],
+        [0.064, -0.12],
+        [0.058, 0.125],
+        [-0.058, 0.125],
+      ],
+      [
+        [
+          [-0.026, -0.04],
+          [0.026, -0.04],
+          [0.022, 0.018],
+          [-0.022, 0.018],
+        ],
+      ],
+      0.016,
+      m.anodizedGunmetal
+    );
+    carrierPlate.position.set(0.54, 0.34, pz);
+    frameG.add(carrierPlate);
+  });
+  const carrierCore = new THREE.Mesh(new THREE.BoxGeometry(0.102, 0.22, 0.12), m.matteBlack);
+  carrierCore.position.set(0.54, 0.34, 0);
+  frameG.add(carrierCore);
 
-  frameG.add(createTubeBetween([0.48, 0.25, 0], [0.54, 0.25, 0], 0.018, m.frameBlack));
-  frameG.add(createTubeBetween([0.46, 0.44, 0], [0.54, 0.44, 0], 0.018, m.frameBlack));
+  frameG.add(createTubeBetween([0.48, 0.25, 0], [0.54, 0.25, 0], 0.018, m.frameBlack, 10));
+  frameG.add(createTubeBetween([0.46, 0.44, 0], [0.54, 0.44, 0], 0.018, m.frameBlack, 10));
 
-  // Chrome A-arm pivot bolts on front carrier
+  // Instanced SHCS A-arm pivot bolts on front carrier gusset plates
+  const carrierBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.055, 0.055].forEach((z) => {
     [0.26, 0.38].forEach((y) => {
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.02, 8), m.chrome);
-      bolt.rotation.z = Math.PI / 2;
-      bolt.position.set(0.595, y, z);
-      frameG.add(bolt);
+      carrierBolts.push({ pos: [0.602, y, z], dir: [1, 0, 0] });
     });
   });
+  [-0.072, 0.072].forEach((z) => {
+    [0.25, 0.38, 0.445].forEach((y) => {
+      carrierBolts.push({ pos: [0.54, y, z], dir: [0, 0, z > 0 ? 1 : -1] });
+    });
+  });
+  frameG.add(createHardwareFasteners(carrierBolts, 0.0085, 0.007, m.cncBillet));
 
   // Main MTB backbone rails
   [-0.048, 0.048].forEach((z) => {
@@ -103,14 +132,54 @@ export function buildStealthTrike(ctx: BuildContext): void {
     // Steering tie-rod
     suspG.add(createTubeBetween([0.49, 0.29, side * 0.04], [frontX - 0.05, 0.29, zOut], 0.007, m.steel));
 
-    // Twin diagonal coil-over shocks from central tower out to lower A-arms
+    // Twin diagonal coil-over shocks from central tower out to gusseted lower A-arm shock mounts
     suspG.add(
       createCoilShock(
         [0.54, 0.45, side * 0.065],
         [0.6, 0.255, side * 0.27],
-        m.matteBlack,
+        m.redAnodized,
         m,
         false
+      )
+    );
+    const shockTab = createTrussPlateWithCutouts(
+      [
+        [-0.026, -0.016],
+        [0.026, -0.016],
+        [0.018, 0.022],
+        [-0.018, 0.022],
+      ],
+      [
+        [
+          [-0.007, -0.004],
+          [0.007, -0.004],
+          [0.005, 0.01],
+          [-0.005, 0.01],
+        ],
+      ],
+      0.016,
+      m.anodizedGunmetal
+    );
+    shockTab.rotation.y = Math.PI / 2;
+    shockTab.position.set(0.6, 0.258, side * 0.27);
+    suspG.add(shockTab);
+
+    // Routed twin lower front hydraulic brake hoses from carrier tower along upper A-arms to calipers
+    suspG.add(
+      createCableHarness(
+        [
+          [0.55, 0.38, side * 0.072],
+          [0.58, 0.39, side * 0.21],
+          [0.605, 0.385, side * 0.34],
+          [frontX - 0.056, frontY + 0.072, side * 0.402],
+        ],
+        0.0034,
+        m.matteBlack,
+        [
+          [0.58, 0.39, side * 0.21],
+          [0.605, 0.385, side * 0.34],
+        ],
+        m.cncBillet
       )
     );
 
@@ -119,10 +188,41 @@ export function buildStealthTrike(ctx: BuildContext): void {
     suspG.add(knuckleSteerG);
     registerSteerableSubgroup(ctx, knuckleSteerG, [frontX, frontY, zOut], [0, 1, 0], 0.85);
 
-    const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.145, 0.032), m.redAnodized);
+    const knuckle = createTrussPlateWithCutouts(
+      [
+        [-0.024, -0.072],
+        [0.024, -0.072],
+        [0.026, 0.072],
+        [-0.026, 0.072],
+      ],
+      [
+        [
+          [-0.01, -0.022],
+          [0.01, -0.022],
+          [0.01, 0.022],
+          [-0.01, 0.022],
+        ],
+      ],
+      0.032,
+      m.redAnodized
+    );
     knuckle.position.set(frontX, frontY, zOut);
-    knuckle.castShadow = true;
     knuckleSteerG.add(knuckle);
+
+    // SHCS kingpin & pinch bolts on red anodized upright
+    knuckleSteerG.add(
+      createHardwareFasteners(
+        [
+          { pos: [frontX, frontY + 0.072, zOut], dir: [0, 1, 0] },
+          { pos: [frontX, frontY - 0.072, zOut], dir: [0, -1, 0] },
+          { pos: [frontX + 0.025, frontY + 0.044, zOut], dir: [1, 0, 0] },
+          { pos: [frontX + 0.025, frontY - 0.044, zOut], dir: [1, 0, 0] },
+        ],
+        0.0052,
+        0.005,
+        m.cncBillet
+      )
+    );
 
     // Stub axle into wheel hub
     knuckleSteerG.add(
@@ -305,7 +405,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
     bevelEnabled: true,
     bevelThickness: 0.008,
     bevelSize: 0.007,
-    bevelSegments: 3,
+    bevelSegments: 2,
   });
   batGeo.translate(0, 0, -0.039);
   const batBody = new THREE.Mesh(batGeo, m.matteBlack);
@@ -313,14 +413,15 @@ export function buildStealthTrike(ctx: BuildContext): void {
   batBody.receiveShadow = true;
   batMountG.add(batBody);
 
-  // Side armor trim panels & red anodized trail accent strip matching front knuckles
-  const sideRecess = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.042, 0.095), m.darkGrayPod);
-  sideRecess.position.set(0, 0.085, 0);
-  batMountG.add(sideRecess);
-
-  const redStripe = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.009, 0.097), m.redAnodized);
-  redStripe.position.set(0, 0.092, 0);
-  batMountG.add(redStripe);
+  // Chamfered gunmetal armor module with red anodized seam & corner billet fasteners
+  const sidePod = createChamferedEnclosure(0.24, 0.062, 0.095, 0.01, m.anodizedGunmetal, {
+    louvers: 3,
+    boltMat: m.cncBillet,
+    seamMat: m.redAnodized,
+    bevel: 0.004,
+  });
+  sidePod.position.set(0, 0.088, 0);
+  batMountG.add(sidePod);
 
   // Keylock cylinder & weatherproof charge port
   const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 12), m.chrome);
@@ -484,27 +585,27 @@ export function buildStealthTrike(ctx: BuildContext): void {
         ],
         0.013,
         m.frameBlack,
-        18,
-        10
+        14,
+        8
       )
     );
-    // Hydraulic brake cable sweep from lever down to headstock guide
+    // Hydraulic brake cable sweep from lever down to headstock guide with billet P-clamps
     barG.add(
-      createCurvedTube(
+      createCableHarness(
         [
           [0.4, 1.015, side * 0.21],
           [0.47, 0.91, side * 0.11],
           [0.48, 0.74, side * 0.022],
         ],
-        0.003,
+        0.0032,
         m.matteBlack,
-        14,
-        6
+        [[0.47, 0.91, side * 0.11]],
+        m.cncBillet
       )
     );
     const grip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.016, 0.016, 0.125, 12),
-      m.tireRubber
+      new THREE.CylinderGeometry(0.016, 0.016, 0.125, 10),
+      m.knurledGrip
     );
     grip.rotation.x = Math.PI / 2;
     grip.position.set(0.36, 1.03, side * 0.31);
@@ -552,16 +653,13 @@ export function buildStealthTrike(ctx: BuildContext): void {
   hlBody.position.set(0.53, 0.82, 0);
   lightG.add(hlBody);
 
-  const hlLensMat = new THREE.MeshStandardMaterial({
-    color: 0xe0f2fe,
-    emissive: 0xffffff,
-    emissiveIntensity: 0.2,
-    roughness: 0.1,
-  });
-  const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.092), hlLensMat);
+  const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.092), m.ledDiffuser);
   hlLens.position.set(0.56, 0.82, 0);
   lightG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
+  const hlShield = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.038, 0.1), m.smokedPolycarbonate);
+  hlShield.position.set(0.567, 0.82, 0);
+  lightG.add(hlShield);
 
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,

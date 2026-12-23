@@ -2,17 +2,50 @@ import * as THREE from 'three';
 import {
   attachHeadlightBeam,
   buildBosozokuTwoSeater,
+  createCableHarness,
+  createChamferedEnclosure,
   createCoilShock,
   createCurvedTube,
   createFatWheel,
   createFenderArc,
+  createHardwareFasteners,
   createHydraulicCaliper,
+  createLoftedHull,
+  createTrussPlateWithCutouts,
   createTubeBetween,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+
+/**
+ * Generates a rounded-rectangle cross-section loop in the YZ plane centered at (cy, cz).
+ */
+function roundedSectionYZ(
+  cy: number,
+  cz: number,
+  halfY: number,
+  halfZ: number,
+  cornerR: number,
+  segPerCorner = 2
+): Array<[number, number]> {
+  const r = Math.min(cornerR, halfY * 0.9, halfZ * 0.9);
+  const corners: Array<[number, number, number]> = [
+    [halfY - r, halfZ - r, 0],
+    [-halfY + r, halfZ - r, Math.PI * 0.5],
+    [-halfY + r, -halfZ + r, Math.PI],
+    [halfY - r, -halfZ + r, Math.PI * 1.5],
+  ];
+  const pts: Array<[number, number]> = [];
+  for (const [oy, oz, startA] of corners) {
+    for (let i = 0; i <= segPerCorner; i++) {
+      const a = startA + (i / segPerCorner) * (Math.PI * 0.5);
+      pts.push([cy + oy + Math.cos(a) * r, cz + oz + Math.sin(a) * r]);
+    }
+  }
+  return pts;
+}
 
 export function buildMT1DirtBike(ctx: BuildContext): void {
   const { mat: m } = ctx;
@@ -22,13 +55,39 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   const headPivot: Vec3Tuple = [0.4, 0.77, 0];
   const headAxis: Vec3Tuple = [-0.07, 0.22, 0];
 
-  // 1. Open U-Loop Perimeter Frame & Slotted Rear Truss Subframe
+  // 1. Open U-Loop Perimeter Frame & True Laser-Cut Slotted Rear Truss Subframe
   const frameG = new THREE.Group();
-  // Headtube
   frameG.add(createTubeBetween([0.33, 0.99, 0], [0.4, 0.77, 0], 0.028, m.frameBlack, 16));
 
-  // Twin perimeter U-loop rails (z = +-0.095)
+  const trussOuter: Array<[number, number]> = [
+    [-0.24, 0.82],
+    [-0.64, 0.695],
+    [-0.57, 0.64],
+    [-0.22, 0.56],
+  ];
+  const trussHoles: Array<Array<[number, number]>> = [
+    [
+      [-0.275, 0.775],
+      [-0.355, 0.75],
+      [-0.345, 0.665],
+      [-0.265, 0.625],
+    ],
+    [
+      [-0.39, 0.742],
+      [-0.475, 0.715],
+      [-0.46, 0.668],
+      [-0.382, 0.658],
+    ],
+    [
+      [-0.51, 0.708],
+      [-0.575, 0.688],
+      [-0.54, 0.662],
+      [-0.498, 0.672],
+    ],
+  ];
+
   [-0.095, 0.095].forEach((z) => {
+    const side = z > 0 ? 1 : -1;
     // Upper horizontal loop rail
     frameG.add(createTubeBetween([0.35, 0.88, z * 0.35], [0.22, 0.87, z], 0.017, m.frameBlack));
     frameG.add(createTubeBetween([0.22, 0.87, z], [-0.24, 0.82, z], 0.017, m.frameBlack));
@@ -51,15 +110,20 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     // Vertical rear frame post forming open U-loop
     frameG.add(createTubeBetween([-0.22, 0.28, z], [-0.24, 0.82, z], 0.017, m.frameBlack));
 
-    // Slotted rear truss subframe + diagonal support brace + curved rear grab loop
+    // Rear truss subframe tubes + diagonal brace
     frameG.add(createTubeBetween([-0.24, 0.82, z], [-0.72, 0.67, z], 0.015, m.frameBlack));
     frameG.add(createTubeBetween([-0.22, 0.56, z], [-0.56, 0.72, z], 0.013, m.frameBlack));
 
-    // Truss gusset plate with MT1 badge
-    const trussPlate = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.078, 0.008), m.mt1Plate);
-    trussPlate.position.set(-0.39, 0.71, z * 1.02);
-    trussPlate.rotation.z = -0.3;
-    frameG.add(trussPlate);
+    // True laser-cut slotted MT1 rear truss gusset plate
+    const trussMesh = createTrussPlateWithCutouts(trussOuter, trussHoles, 0.008, m.anodizedGunmetal);
+    trussMesh.position.z = z;
+    frameG.add(trussMesh);
+
+    // Compact offset MT1 nameplate mounted flush along forward solid gusset edge (zero Z-fighting)
+    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.032, 0.003), m.mt1Plate);
+    badge.position.set(-0.31, 0.78, z + side * 0.006);
+    badge.rotation.z = -0.3;
+    frameG.add(badge);
   });
 
   // Rear tubular grab loop around tail
@@ -84,24 +148,37 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   frameG.add(createTubeBetween([-0.24, 0.82, -0.095], [-0.24, 0.82, 0.095], 0.014, m.frameBlack));
   frameG.add(createTubeBetween([-0.22, 0.28, -0.095], [-0.22, 0.28, 0.095], 0.016, m.frameBlack));
 
-  // Knurled moto footpegs on bottom frame loop (no bicycle pedals on pit bike)
+  // Knurled billet moto footpegs on bottom frame loop
+  const frameBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-1, 1].forEach((side) => {
-    const brk = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.025), m.matteBlack);
+    const brk = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.032, 0.026), m.cncBillet);
     brk.position.set(0.05, 0.275, side * 0.105);
     frameG.add(brk);
 
-    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.088, 12), m.matteBlack);
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.09, 12), m.knurledGrip);
     peg.rotation.x = Math.PI / 2;
-    peg.position.set(0.05, 0.275, side * 0.155);
+    peg.position.set(0.05, 0.275, side * 0.156);
     peg.castShadow = true;
     frameG.add(peg);
+
+    const pegCap = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 10), m.cncBillet);
+    pegCap.rotation.x = Math.PI / 2;
+    pegCap.position.set(0.05, 0.275, side * 0.203);
+    frameG.add(pegCap);
+
+    frameBolts.push(
+      { pos: [-0.24, 0.82, side * 0.102], dir: [0, 0, side] },
+      { pos: [-0.22, 0.56, side * 0.102], dir: [0, 0, side] },
+      { pos: [-0.57, 0.68, side * 0.102], dir: [0, 0, side] }
+    );
   });
+  frameG.add(createHardwareFasteners(frameBolts, 0.0045, 0.0038, m.cncBillet));
 
   ctx.registerPart(
     'mt1_frame',
     'U-Loop Perimeter Frame & MT1 Truss',
     'Chassis',
-    'Heavy-gauge tubular perimeter U-loop steel frame with slotted MT1 rear truss subframe, grab loop, and knurled moto footpegs.',
+    'Heavy-gauge tubular perimeter U-loop steel frame with laser-cut slotted MT1 rear truss plates, grab loop, billet footpeg clevises, and knurled MX pegs.',
     frameG,
     [0, 0.12, 0],
     {
@@ -115,7 +192,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     }
   );
 
-  // 2. Tapered Rear Swingarm
+  // 2. Tapered Rear Swingarm & Routed Rear Brake Hose
   const swingG = new THREE.Group();
   const piv = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.21, 14), m.frameBlack);
   piv.rotation.x = Math.PI / 2;
@@ -123,22 +200,35 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   swingG.add(piv);
 
   [-0.106, 0.106].forEach((z) => {
-    swingG.add(
-      createTubeBetween([-0.22, 0.28, z * 0.88], [rearAxle[0], rearAxle[1], z], 0.016, m.frameBlack)
-    );
-    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.052, 0.014), m.frameBlack);
+    swingG.add(createTubeBetween([-0.22, 0.28, z * 0.88], [rearAxle[0], rearAxle[1], z], 0.016, m.frameBlack));
+    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.052, 0.014), m.anodizedGunmetal);
     drop.position.set(rearAxle[0], rearAxle[1], z);
     swingG.add(drop);
   });
-  const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
   rCal.position.set(rearAxle[0] + 0.05, rearAxle[1] + 0.072, -0.072);
   swingG.add(rCal);
+
+  swingG.add(
+    createCableHarness(
+      [
+        [-0.22, 0.295, -0.098],
+        [-0.36, 0.282, -0.108],
+        [-0.46, 0.305, -0.094],
+        [rearAxle[0] + 0.048, rearAxle[1] + 0.076, -0.074],
+      ],
+      0.0036,
+      m.matteBlack,
+      [[-0.36, 0.282, -0.108]],
+      m.cncBillet
+    )
+  );
 
   ctx.registerPart(
     'mt1_swingarm',
     'Box-Section Rear Swingarm',
     'Chassis',
-    'Tapered twin-arm rear swingarm linking the central monoshock clevis to the 12-inch hub motor axle.',
+    'Tapered twin-arm rear swingarm with gunmetal dropouts, routed rear brake hose, and caliper linking to the 12-inch hub motor axle.',
     swingG,
     [-0.28, -0.1, 0],
     {
@@ -147,154 +237,150 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     }
   );
 
-  // 3. Vertical Contoured Battery Tower + Sleek Edge RGB Light Strips (nested cleanly inside U-loop)
+  // 3. Rounded Vertical Battery Tower with Recessed RGB Light Pipe & Countersunk Fasteners
   const batG = new THREE.Group();
-  const batShape = new THREE.Shape();
-  batShape.moveTo(0.156, 0.292);
-  batShape.lineTo(0.228, 0.294);
-  batShape.quadraticCurveTo(0.268, 0.33, 0.278, 0.45);
-  batShape.lineTo(0.278, 0.776);
-  batShape.lineTo(0.156, 0.782);
-  batShape.closePath();
-  const batGeo = new THREE.ExtrudeGeometry(batShape, {
-    depth: 0.132,
-    bevelEnabled: true,
-    bevelThickness: 0.008,
-    bevelSize: 0.006,
-    bevelSegments: 3,
-    curveSegments: 16,
+  const batCase = createChamferedEnclosure(0.118, 0.492, 0.148, 0.028, m.anodizedGunmetal, {
+    louvers: 5,
+    seamMat: m.matteBlack,
+    boltMat: m.cncBillet,
+    bevel: 0.011,
   });
-  batGeo.translate(0, 0, -0.066);
-  const batTower = new THREE.Mesh(batGeo, m.matteBlack);
-  batTower.castShadow = true;
-  batG.add(batTower);
+  batCase.position.set(0.214, 0.538, 0);
+  batG.add(batCase);
 
-  // Welded lower battery cradle tray bridging cleanly onto the bottom U-loop rails (z within +-0.082)
-  const batTray = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.014, 0.164), m.frameBlack);
-  batTray.position.set(0.194, 0.283, 0);
+  // Sculpted lower battery cradle tray bridging cleanly onto bottom U-loop rails (z within +-0.082)
+  const batTray = createChamferedEnclosure(0.104, 0.016, 0.162, 0.006, m.frameBlack, {
+    bevel: 0.003,
+  });
+  batTray.position.set(0.202, 0.284, 0);
   batG.add(batTray);
 
   // Top handle / high-current connector recess cap below upper U-loop & tank cowl
-  const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.01, 0.082), m.frameBlack);
-  topCap.position.set(0.216, 0.785, 0);
+  const topCap = createChamferedEnclosure(0.094, 0.014, 0.094, 0.008, m.matteBlack, {
+    bevel: 0.003,
+  });
+  topCap.position.set(0.214, 0.788, 0);
   topCap.rotation.z = -0.05;
   batG.add(topCap);
 
-  // Narrow vertical RGB light bar accent strips aligned on the recessed front chamfer + CNC frame clamps
+  // Recessed side RGB light pipes with frosted ledDiffuser lens strips + CNC billet clamps
+  const batBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-1, 1].forEach((side) => {
-    const zChannel = side * 0.065;
-    const rgbBacking = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.31, 0.009), m.frameBlack);
-    rgbBacking.position.set(0.278, 0.605, zChannel);
+    const zChannel = side * 0.072;
+    const rgbBacking = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.34, 0.01), m.frameBlack);
+    rgbBacking.position.set(0.268, 0.56, zChannel);
     batG.add(rgbBacking);
 
-    const rgbStrip = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.29, 0.007), m.rgbLightStrip);
-    rgbStrip.position.set(0.281, 0.605, zChannel);
+    const rgbStrip = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.32, 0.006), m.rgbLightStrip);
+    rgbStrip.position.set(0.273, 0.56, zChannel);
     batG.add(rgbStrip);
 
-    // Side recessed access trim frame + stainless fasteners (strictly inside +-0.082)
-    const sideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.4, 0.005), m.frameBlack);
-    sideTrim.position.set(0.214, 0.535, side * 0.0755);
-    batG.add(sideTrim);
+    const rgbDiffuser = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.324, 0.009), m.ledDiffuser);
+    rgbDiffuser.position.set(0.277, 0.56, zChannel);
+    batG.add(rgbDiffuser);
 
-    [0.4, 0.67].forEach((y) => {
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.006, 8), m.steel);
-      bolt.rotation.x = Math.PI / 2;
-      bolt.position.set(0.214, y, side * 0.0785);
-      batG.add(bolt);
+    // Side access plate recessed fasteners (matching reference photo's 4 vertical screws)
+    [0.37, 0.49, 0.61, 0.72].forEach((by) => {
+      batBolts.push({ pos: [0.212, by, side * 0.075], dir: [0, 0, side] });
     });
 
-    // Crisp CNC billet side clamping brackets connecting squarely to lower rails and front downtube (frameGap = 0)
-    [0.168, 0.216].forEach((bx) => {
-      const lowerClamp = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.02, 0.016), m.silverAluminum);
-      lowerClamp.position.set(bx, 0.29, side * 0.074);
+    // Billet mounting clamps connecting squarely to lower U-loop rails & front downtube
+    [0.168, 0.218].forEach((bx) => {
+      const lowerClamp = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.02, 0.018), m.cncBillet);
+      lowerClamp.position.set(bx, 0.292, side * 0.074);
       batG.add(lowerClamp);
     });
-
-    const frontClamp = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.032, 0.014), m.silverAluminum);
-    frontClamp.position.set(0.268, 0.395, side * 0.075);
+    const frontClamp = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.032, 0.016), m.cncBillet);
+    frontClamp.position.set(0.268, 0.395, side * 0.074);
     batG.add(frontClamp);
   });
+  batG.add(createHardwareFasteners(batBolts, 0.0038, 0.003, m.steel));
+
+  // Main braided power feed routed from top battery cap rearward under tank
+  batG.add(
+    createCableHarness(
+      [
+        [0.18, 0.79, 0.03],
+        [0.11, 0.81, 0.04],
+        [-0.08, 0.8, 0.035],
+        [-0.22, 0.73, 0.025],
+      ],
+      0.0055,
+      m.matteBlack,
+      [[0.11, 0.81, 0.04]],
+      m.cncBillet
+    )
+  );
 
   ctx.registerPart(
     'mt1_battery',
-    'Vertical Battery Tower & RGB Accent',
+    'Rounded Battery Tower & RGB Pipe',
     'Powertrain',
-    'High-density vertical battery tower nested cleanly inside the forward U-loop perimeter rails with CNC billet clamps and dual edge RGB light bars.',
+    'Chamfered anodized gunmetal vertical battery tower inside the U-loop rails with cooling louvers, frosted RGB light pipe, billet clamps, and countersunk fasteners.',
     batG,
     [0.08, 0.0, 0.42]
   );
 
-  // 4. Contoured Side Storage / Speaker Pod (rounded pill profile inside frame loop)
+  // 4. Sculpted Rounded Side Storage / Speaker Pod inside Upper U-Loop
   const sidePodG = new THREE.Group();
-  const podShape = new THREE.Shape();
-  podShape.moveTo(-0.145, -0.076);
-  podShape.lineTo(0.125, -0.09);
-  podShape.quadraticCurveTo(0.165, 0.0, 0.13, 0.088);
-  podShape.lineTo(-0.145, 0.082);
-  podShape.quadraticCurveTo(-0.195, 0.0, -0.145, -0.076);
-  podShape.closePath();
-  const podGeo = new THREE.ExtrudeGeometry(podShape, {
-    depth: 0.148,
-    bevelEnabled: true,
-    bevelThickness: 0.018,
-    bevelSize: 0.016,
-    bevelSegments: 4,
-    curveSegments: 16,
+  const podHull = createLoftedHull(
+    [
+      { x: -0.19, points: roundedSectionYZ(0.718, 0, 0.042, 0.072, 0.028, 3) },
+      { x: -0.13, points: roundedSectionYZ(0.718, 0, 0.082, 0.09, 0.038, 3) },
+      { x: -0.01, points: roundedSectionYZ(0.716, 0, 0.092, 0.092, 0.04, 3) },
+      { x: 0.1, points: roundedSectionYZ(0.718, 0, 0.084, 0.088, 0.036, 3) },
+      { x: 0.15, points: roundedSectionYZ(0.718, 0, 0.045, 0.068, 0.026, 3) },
+    ],
+    true,
+    m.stitchLeather
+  );
+  sidePodG.add(podHull);
+
+  [-1, 1].forEach((side) => {
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.004, 8, 22), m.anodizedGunmetal);
+    trim.position.set(-0.02, 0.718, side * 0.091);
+    sidePodG.add(trim);
   });
-  podGeo.translate(0, 0, -0.074);
-  const podMesh = new THREE.Mesh(podGeo, m.stitchLeather);
-  podMesh.position.set(-0.02, 0.718, 0);
-  podMesh.castShadow = true;
-  sidePodG.add(podMesh);
 
   ctx.registerPart(
     'mt1_side_pod',
     'Side Storage & Speaker Module',
     'Accessories',
-    'Contoured stealth-black side storage and Bluetooth speaker pod mounted flush inside the upper U-loop frame.',
+    'Sculpted lofted stealth-black side storage and Bluetooth speaker pod with gunmetal acoustic trim nestled inside the upper U-loop.',
     sidePodG,
     [0.0, 0.04, -0.4]
   );
 
   // 5. Sculpted Upper Tank Cover seated flush on rails & blending smoothly into sloped seat
   const tankG = new THREE.Group();
-  const tkShape = new THREE.Shape();
-  tkShape.moveTo(-0.24, 0.0);
-  tkShape.lineTo(0.24, 0.0);
-  tkShape.quadraticCurveTo(0.25, 0.075, 0.12, 0.118);
-  tkShape.lineTo(-0.09, 0.115);
-  tkShape.quadraticCurveTo(-0.22, 0.085, -0.24, 0.0);
-  tkShape.closePath();
-  const tkGeo = new THREE.ExtrudeGeometry(tkShape, {
-    depth: 0.17,
-    bevelEnabled: true,
-    bevelThickness: 0.02,
-    bevelSize: 0.016,
-    bevelSegments: 4,
-    curveSegments: 18,
-  });
-  tkGeo.translate(0, 0, -0.085);
-  const tkMesh = new THREE.Mesh(tkGeo, m.tankBlack);
-  tkMesh.position.set(0.03, 0.838, 0);
-  tkMesh.rotation.z = -0.11;
-  tkMesh.castShadow = true;
+  const tkMesh = createLoftedHull(
+    [
+      { x: -0.22, points: roundedSectionYZ(0.865, 0, 0.026, 0.084, 0.018, 3) },
+      { x: -0.1, points: roundedSectionYZ(0.892, 0, 0.052, 0.104, 0.032, 3) },
+      { x: 0.05, points: roundedSectionYZ(0.898, 0, 0.062, 0.106, 0.034, 3) },
+      { x: 0.19, points: roundedSectionYZ(0.875, 0, 0.048, 0.094, 0.028, 3) },
+      { x: 0.27, points: roundedSectionYZ(0.85, 0, 0.024, 0.064, 0.016, 3) },
+    ],
+    true,
+    m.matteBlack
+  );
   tankG.add(tkMesh);
 
-  const keyCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.016, 12), m.chrome);
+  const keyCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.018, 12), m.chrome);
   keyCylinder.rotation.x = Math.PI / 2;
-  keyCylinder.position.set(-0.13, 0.858, 0.102);
+  keyCylinder.position.set(-0.13, 0.865, 0.102);
   tankG.add(keyCylinder);
 
   ctx.registerPart(
     'mt1_tank',
     'Contoured Top Fairing & Keylock',
     'Bodywork',
-    'Sculpted matte-black upper tank cowl with recessed ignition key cylinder seated flush atop the perimeter rails.',
+    'Lofted matte-black upper tank cowl with recessed chrome ignition key cylinder seated flush atop the perimeter rails.',
     tankG,
     [0.12, 0.36, 0]
   );
 
-  // 6. Sloped Moto Seat (or Bosozoku 2-Seater) seated flush on rear truss subframe
+  // 6. Sloped Moto Seat (or Bosozoku 2-Seater with fixed swingarm-mounted passenger pegs)
   if (ctx.twoSeaterMode) {
     buildBosozokuTwoSeater(ctx, {
       id: 'mt1_seat',
@@ -307,7 +393,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
       backLean: -0.17,
       frontLift: 0.055,
       pipingMat: m.orangeAccent,
-      cowlMat: m.tankBlack,
+      cowlMat: m.matteBlack,
       supportMounts: [
         [
           [-0.62, 0.7, -0.095],
@@ -326,78 +412,116 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
           [-0.74, 0.8, 0.09],
         ],
       ],
-      pegPos: [-0.52, 0.34, 0.13],
+      // Seated directly against mt1_swingarm tube (x=-0.48 -> y=0.257, z=±0.103, r=0.016)
+      pegPos: [-0.48, 0.26, 0.112],
       mechanicalFits: {
         mt1_frame: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
     });
   } else {
     const seatG = new THREE.Group();
-    const sShape = new THREE.Shape();
-    sShape.moveTo(-0.27, -0.008);
-    sShape.lineTo(0.24, 0.0);
-    sShape.lineTo(0.21, 0.062);
-    sShape.lineTo(-0.22, 0.068);
-    sShape.quadraticCurveTo(-0.29, 0.042, -0.27, -0.008);
-    sShape.closePath();
-    const sGeo = new THREE.ExtrudeGeometry(sShape, {
-      depth: 0.16,
-      bevelEnabled: true,
-      bevelThickness: 0.014,
-      bevelSize: 0.012,
-      bevelSegments: 3,
-    });
-    sGeo.translate(0, 0, -0.08);
-    const sMesh = new THREE.Mesh(sGeo, m.seatLeather);
-    sMesh.position.set(-0.44, 0.752, 0);
-    sMesh.rotation.z = -0.29;
-    sMesh.castShadow = true;
-    seatG.add(sMesh);
+    const sSub = new THREE.Group();
+    sSub.position.set(-0.44, 0.752, 0);
+    sSub.rotation.z = -0.29;
+    seatG.add(sSub);
+
+    const seatHull = createLoftedHull(
+      [
+        { x: -0.27, points: roundedSectionYZ(0.022, 0, 0.022, 0.08, 0.014, 2) },
+        { x: -0.14, points: roundedSectionYZ(0.035, 0, 0.035, 0.092, 0.018, 2) },
+        { x: 0.05, points: roundedSectionYZ(0.034, 0, 0.034, 0.092, 0.018, 2) },
+        { x: 0.22, points: roundedSectionYZ(0.03, 0, 0.03, 0.088, 0.016, 2) },
+      ],
+      true,
+      m.seatLeather
+    );
+    sSub.add(seatHull);
+
+    // Molded MX traction ribs across saddle top deck
+    for (let i = -2; i <= 2; i++) {
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.15, 6), m.matteBlack);
+      rib.rotation.x = Math.PI / 2;
+      rib.position.set(i * 0.08, 0.069, 0);
+      sSub.add(rib);
+    }
 
     ctx.registerPart(
       'mt1_seat',
       'Sloped Ribbed MX Saddle',
       'Bodywork',
-      'Aggressive rearward-sloping dirt-bike bench saddle seated flush on the MT1 truss subframe.',
+      'Aggressive rearward-sloping lofted dirt-bike bench saddle with molded traction ribs seated flush on the MT1 truss subframe.',
       seatG,
       [-0.18, 0.36, 0]
     );
   }
 
-  // 7. Inverted USD Front Suspension Fork (anodized silver uppers, wiper seals, black lower sliders)
+  // 7. Inverted USD Front Suspension Fork (bright CNC billet uppers, wiper seals, machined axle lugs)
   const forkG = new THREE.Group();
   const forkAngle = Math.atan2(frontAxle[0] - 0.33, 1.0 - frontAxle[1]);
   forkG.add(createTubeBetween([0.33, 1.0, 0], [0.4, 0.77, 0], 0.015, m.steel, 12));
+
+  const forkBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.09, 0.09].forEach((z) => {
-    forkG.add(createTubeBetween([0.34, 1.02, z], [0.49, 0.67, z], 0.022, m.silverAluminum, 16));
-    const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.022, 0.02, 14), m.matteBlack);
+    const side = z > 0 ? 1 : -1;
+    // Brushed billet aluminum inverted upper tubes (distinctive silver USD look in photo)
+    forkG.add(createTubeBetween([0.34, 1.02, z], [0.49, 0.67, z], 0.022, m.cncBillet, 16));
+    const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.022, 14), m.matteBlack);
     wiper.position.set(0.485, 0.68, z);
     wiper.rotation.z = forkAngle;
     forkG.add(wiper);
-    forkG.add(
-      createTubeBetween([0.48, 0.7, z], [frontAxle[0], frontAxle[1], z], 0.016, m.frameBlack, 14)
-    );
-    const lug = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.044, 0.014), m.matteBlack);
+    forkG.add(createTubeBetween([0.48, 0.7, z], [frontAxle[0], frontAxle[1], z], 0.016, m.frameBlack, 14));
+    const lug = createChamferedEnclosure(0.038, 0.048, 0.016, 0.008, m.cncBillet, {
+      bevel: 0.003,
+    });
     lug.position.set(frontAxle[0], frontAxle[1], z);
     forkG.add(lug);
+
+    forkBolts.push(
+      { pos: [0.35, 0.98, z + side * 0.02], dir: [0, 0, side] },
+      { pos: [0.43, 0.79, z + side * 0.02], dir: [0, 0, side] },
+      { pos: [frontAxle[0], frontAxle[1] - 0.015, z + side * 0.009], dir: [0, 0, side] }
+    );
   });
   [0.98, 0.79].forEach((y, idx) => {
     const x = idx === 0 ? 0.35 : 0.43;
-    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.024, 0.22), m.matteBlack);
+    const clamp = createChamferedEnclosure(0.076, 0.024, 0.222, 0.01, m.matteBlack, {
+      bevel: 0.003,
+    });
     clamp.position.set(x, y, 0);
     clamp.rotation.z = forkAngle;
     forkG.add(clamp);
   });
-  const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  forkG.add(createHardwareFasteners(forkBolts, 0.004, 0.0038, m.steel));
+
+  const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
   fCal.position.set(frontAxle[0] - 0.075, frontAxle[1] + 0.072, -0.07);
   forkG.add(fCal);
+
+  // Front hydraulic brake hose routed cleanly down left USD leg with billet P-clamps
+  forkG.add(
+    createCableHarness(
+      [
+        [0.33, 1.0, -0.112],
+        [0.42, 0.78, -0.115],
+        [0.52, 0.56, -0.114],
+        [frontAxle[0] - 0.072, frontAxle[1] + 0.078, -0.072],
+      ],
+      0.0036,
+      m.matteBlack,
+      [
+        [0.42, 0.78, -0.115],
+        [0.52, 0.56, -0.114],
+      ],
+      m.cncBillet
+    )
+  );
 
   wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
     'mt1_fork',
-    'Inverted USD Front Suspension Fork',
+    'Inverted USD Billet Fork',
     'Suspension',
-    'Upside-down motocross front suspension fork with brushed silver upper tubes, black sliders, and hydraulic disc caliper.',
+    'Upside-down motocross front suspension fork with CNC billet silver uppers, machined axle lugs, routed hydraulic hose, and disc caliper.',
     forkG,
     [0.36, 0.14, 0],
     {
@@ -408,13 +532,13 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     }
   );
 
-  // 8. Central Piggyback Monoshock with Frame & Swingarm Clevises
+  // 8. Central Piggyback Monoshock
   const shockG = new THREE.Group();
-  shockG.add(createCoilShock([-0.26, 0.73, 0], [-0.31, 0.33, 0], m.matteBlack, m, true));
-  const upperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.032, 0.055), m.matteBlack);
+  shockG.add(createCoilShock([-0.26, 0.73, 0], [-0.31, 0.33, 0], m.anodizedGunmetal, m, true));
+  const upperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.032, 0.055), m.cncBillet);
   upperClevis.position.set(-0.25, 0.73, 0);
   shockG.add(upperClevis);
-  const lowerClevis = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.032, 0.055), m.matteBlack);
+  const lowerClevis = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.032, 0.055), m.cncBillet);
   lowerClevis.position.set(-0.31, 0.315, 0);
   shockG.add(lowerClevis);
 
@@ -422,7 +546,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     'mt1_shocks',
     'Central Piggyback Monoshock',
     'Suspension',
-    'Vertical central rear coil-over monoshock with external anodized piggyback reservoir tucked behind the main frame.',
+    'Vertical central rear coil-over monoshock with anodized gunmetal piggyback reservoir and billet clevises.',
     shockG,
     [-0.18, 0.1, 0.32]
   );
@@ -486,93 +610,90 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
 
   // 11. MX Riser Bars & Wide LCD Dash
   const barG = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.036, 0.1), m.matteBlack);
+  const stem = createChamferedEnclosure(0.054, 0.036, 0.104, 0.01, m.cncBillet, {
+    bevel: 0.004,
+  });
   stem.position.set(0.34, 1.02, 0);
   barG.add(stem);
 
-  barG.add(
-    createCurvedTube(
-      [
-        [0.34, 1.03, -0.045],
-        [0.29, 1.15, -0.15],
-        [0.24, 1.19, -0.35],
-      ],
-      0.013,
-      m.frameBlack,
-      20,
-      10
-    )
-  );
-  barG.add(
-    createCurvedTube(
-      [
-        [0.34, 1.03, 0.045],
-        [0.29, 1.15, 0.15],
-        [0.24, 1.19, 0.35],
-      ],
-      0.013,
-      m.frameBlack,
-      20,
-      10
-    )
-  );
-  barG.add(createTubeBetween([0.34, 1.03, -0.045], [0.34, 1.03, 0.045], 0.013, m.frameBlack));
   [-1, 1].forEach((side) => {
-    const grip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.017, 0.017, 0.13, 14),
-      m.tireRubber
+    barG.add(
+      createCurvedTube(
+        [
+          [0.34, 1.03, side * 0.045],
+          [0.29, 1.15, side * 0.15],
+          [0.24, 1.19, side * 0.35],
+        ],
+        0.013,
+        m.frameBlack,
+        20,
+        10
+      )
     );
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.13, 14), m.knurledGrip);
     grip.rotation.x = Math.PI / 2;
     grip.position.set(0.24, 1.19, side * 0.3);
     barG.add(grip);
 
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.matteBlack);
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.cncBillet);
     lever.position.set(0.28, 1.18, side * 0.22);
     lever.rotation.y = side * 0.25;
     barG.add(lever);
-  });
 
-  // Wide rectangular angled LCD dash + twin CNC stem mounting arms
-  [-0.035, 0.035].forEach((z) => {
-    barG.add(createTubeBetween([0.34, 1.02, z], [0.39, 1.07, z], 0.008, m.matteBlack));
+    barG.add(
+      createCableHarness(
+        [
+          [0.28, 1.175, side * 0.2],
+          [0.32, 1.08, side * 0.13],
+          [0.34, 1.0, side * 0.1],
+        ],
+        0.0036,
+        m.matteBlack
+      )
+    );
   });
-  const lcdBox = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.145), m.matteBlack);
+  barG.add(createTubeBetween([0.34, 1.03, -0.045], [0.34, 1.03, 0.045], 0.013, m.frameBlack));
+
+  [-0.035, 0.035].forEach((z) => {
+    barG.add(createTubeBetween([0.34, 1.02, z], [0.39, 1.07, z], 0.008, m.cncBillet));
+  });
+  const lcdBox = createChamferedEnclosure(0.042, 0.092, 0.148, 0.01, m.matteBlack, {
+    bevel: 0.004,
+  });
   lcdBox.position.set(0.39, 1.07, 0);
   lcdBox.rotation.z = -0.45;
   barG.add(lcdBox);
 
   const lcdFace = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.072), m.lcdScreen);
-  lcdFace.position.set(0.369, 1.08, 0);
+  lcdFace.position.set(-0.0225, 0, 0);
   lcdFace.rotation.y = -Math.PI / 2;
-  lcdFace.rotation.x = 0.45;
-  barG.add(lcdFace);
+  lcdBox.add(lcdFace);
 
   wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
     'mt1_bars',
     'MX Riser Handlebars & Wide Dash',
     'Cockpit',
-    'Motocross-geometry riser handlebars with CNC bar mounts, hydraulic levers, and wide-format digital dash.',
+    'Motocross-geometry riser handlebars with billet clamps, knurled grips, hydraulic levers, routed cables, and wide-format digital dash.',
     barG,
     [0.14, 0.42, 0]
   );
 
-  // 12. Rectangular High-Lumen LED Headlight & Under-Tail Light with Mounting Brackets
+  // 12. Rectangular High-Lumen LED Headlight & Under-Tail Light
   const lightG = new THREE.Group();
   const hlSteerG = new THREE.Group();
   lightG.add(hlSteerG);
   registerSteerableSubgroup(ctx, hlSteerG, headPivot, headAxis);
 
   [-0.088, 0.088].forEach((z) => {
-    hlSteerG.add(
-      createTubeBetween([0.355, 0.98, z], [0.455, 0.985, z * 0.68], 0.008, m.matteBlack)
-    );
+    hlSteerG.add(createTubeBetween([0.355, 0.98, z], [0.455, 0.985, z * 0.68], 0.008, m.cncBillet));
   });
 
-  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.055, 0.135), m.frameBlack);
+  const hlHousing = createChamferedEnclosure(0.075, 0.056, 0.136, 0.01, m.frameBlack, {
+    bevel: 0.005,
+  });
   hlHousing.position.set(0.46, 0.985, 0);
   hlHousing.rotation.z = -0.25;
-  hlHousing.castShadow = true;
   hlSteerG.add(hlHousing);
 
   const hlLensMat = new THREE.MeshStandardMaterial({
@@ -582,16 +703,22 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     roughness: 0.08,
   });
   const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.042, 0.12), hlLensMat);
-  hlLens.position.set(0.5, 0.975, 0);
+  hlLens.position.set(0.498, 0.975, 0);
   hlLens.rotation.z = -0.25;
   hlSteerG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
 
-  // Under-tail bracket anchoring brake light flush under rear grab loop
+  const hlDiff = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.044, 0.124), m.ledDiffuser);
+  hlDiff.position.set(0.505, 0.973, 0);
+  hlDiff.rotation.z = -0.25;
+  hlSteerG.add(hlDiff);
+
   [-0.042, 0.042].forEach((z) => {
     lightG.add(createTubeBetween([-0.7, 0.67, z], [-0.73, 0.642, z], 0.007, m.frameBlack));
   });
-  const tlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.014, 0.12), m.frameBlack);
+  const tlHousing = createChamferedEnclosure(0.062, 0.016, 0.122, 0.006, m.frameBlack, {
+    bevel: 0.002,
+  });
   tlHousing.position.set(-0.73, 0.645, 0);
   tlHousing.rotation.z = -0.22;
   lightG.add(tlHousing);
@@ -614,46 +741,41 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     'mt1_lights',
     'Rectangular LED Headlamp & Tail Unit',
     'Lighting',
-    'Compact high-output rectangular LED projector headlamp and under-tail integrated brake light.',
+    'Compact high-output rectangular LED projector headlamp with frosted diffuser and under-tail integrated brake light.',
     lightG,
     [0.44, 0.24, 0]
   );
 
-  // 13. High-Mount MX Beak Fender, Rear Wheel Hugger Stays & Grounded Kickstand
+  // 13. Sculpted High-Mount MX Beak Fender, Rear Hugger & Grounded Kickstand
   const accG = new THREE.Group();
   const beakSteerG = new THREE.Group();
   accG.add(beakSteerG);
   registerSteerableSubgroup(ctx, beakSteerG, headPivot, headAxis);
-  // High motocross front beak fender anchored solidly under lower triple clamp (x=0.43, y=0.79)
-  beakSteerG.add(
-    createFenderArc(
-      0.565,
-      0.475,
-      0.32,
-      0.125,
-      Math.PI * 0.25,
-      Math.PI * 0.7,
-      m.matteBlack,
-      0.015
-    )
+
+  // Tapered sculpted motocross beak fender sweeping forward off lower triple clamp (x=0.43, y=0.79)
+  const beakHull = createLoftedHull(
+    [
+      { x: 0.42, points: roundedSectionYZ(0.768, 0, 0.012, 0.068, 0.008, 2) },
+      { x: 0.52, points: roundedSectionYZ(0.795, 0, 0.011, 0.072, 0.008, 2) },
+      { x: 0.64, points: roundedSectionYZ(0.805, 0, 0.009, 0.066, 0.006, 2) },
+      { x: 0.76, points: roundedSectionYZ(0.785, 0, 0.007, 0.05, 0.005, 2) },
+      { x: 0.85, points: roundedSectionYZ(0.752, 0, 0.005, 0.03, 0.004, 2) },
+    ],
+    true,
+    m.matteBlack
   );
-  const beakBracket = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.042, 0.11), m.matteBlack);
-  beakBracket.position.set(0.445, 0.775, 0);
+  beakSteerG.add(beakHull);
+
+  const beakBracket = createChamferedEnclosure(0.056, 0.044, 0.112, 0.008, m.cncBillet, {
+    bevel: 0.003,
+  });
+  beakBracket.position.set(0.442, 0.774, 0);
   beakBracket.rotation.z = 0.35;
   beakSteerG.add(beakBracket);
 
   // Rear under-frame splash guard + twin swingarm hugger stays
   accG.add(
-    createFenderArc(
-      rearAxle[0],
-      rearAxle[1],
-      0.275,
-      0.125,
-      Math.PI * 0.22,
-      Math.PI * 0.56,
-      m.matteBlack,
-      0.011
-    )
+    createFenderArc(rearAxle[0], rearAxle[1], 0.275, 0.125, Math.PI * 0.22, Math.PI * 0.56, m.matteBlack, 0.011)
   );
   [-1, 1].forEach((side) => {
     accG.add(
@@ -676,7 +798,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     'mt1_fenders',
     'High MX Beak Fender & Kickstand',
     'Accessories',
-    'High-clearance motocross front beak mudguard, rear wheel hugger with swingarm stays, and grounded side kickstand.',
+    'Sculpted high-clearance tapered motocross front beak fender on billet triple-clamp bracket, rear wheel hugger, and grounded kickstand.',
     accG,
     [0.24, -0.2, -0.28]
   );

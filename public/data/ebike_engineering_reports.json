@@ -1,0 +1,384 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-23T09:24:44.567266+00:00",
+  "honest_status": {
+    "digital_cad_verified": true,
+    "ngspice_simulated": true,
+    "gmsh_c3d10_meshed": true,
+    "calculix_ccx_solved": false,
+    "calculix_note": "ccx binary not installed on host; stress bounds in fea.analytical_bounds_6061_t6 are strictly analytical hand calculations.",
+    "physically_printed_or_tested": false,
+    "builder_note": "Print hardware/plates/plate_01_test_coupon.stl first and complete 0a-0f multimeter/dry-fit checks before riding."
+  },
+  "toolchains": {
+    "cad_kernel": "OpenCASCADE (OCP 7.9.3.1) + build123d 0.12.0 + trimesh 5.1.1",
+    "blender": "Blender 5.3.0 (headless CLI, export_image_format=AUTO, Y-up SI meters)",
+    "spice": "ngspice-47 (KLU direct linear solver, batch -b)",
+    "mesher": "Gmsh 5.0.0-git (CLI subprocess -3 -order 2 -optimize -optimize_ho)",
+    "fea_solver": "NOT_INSTALLED (calculix-ccx unavailable)"
+  },
+  "glb_assets": [
+    {
+      "part_id": "aww_body_shell",
+      "glb_rel_path": "models/aww/aww_body_shell.glb",
+      "size_kb": 51.9,
+      "triangles": 2030,
+      "meshes": 3,
+      "bbox_yup_m": {
+        "min": [
+          -0.2161,
+          0.312,
+          -0.1173
+        ],
+        "max": [
+          0.356,
+          0.9106,
+          0.1173
+        ]
+      },
+      "under_1_5mb": true,
+      "under_12k_tris": true
+    },
+    {
+      "part_id": "mt1_battery",
+      "glb_rel_path": "models/mt1/mt1_battery.glb",
+      "size_kb": 48.9,
+      "triangles": 1420,
+      "meshes": 4,
+      "bbox_yup_m": {
+        "min": [
+          0.148,
+          0.282,
+          -0.078
+        ],
+        "max": [
+          0.2795,
+          0.782,
+          0.078
+        ]
+      },
+      "under_1_5mb": true,
+      "under_12k_tris": true
+    },
+    {
+      "part_id": "s7_phone_pod",
+      "glb_rel_path": "models/s7/s7_phone_pod.glb",
+      "size_kb": 84.4,
+      "triangles": 2212,
+      "meshes": 2,
+      "bbox_yup_m": {
+        "min": [
+          0.0528,
+          0.8481,
+          -0.076
+        ],
+        "max": [
+          0.2881,
+          1.0096,
+          0.076
+        ]
+      },
+      "under_1_5mb": true,
+      "under_12k_tris": true
+    }
+  ],
+  "cad_audit": {
+    "assemblies": [
+      {
+        "assembly": "s7_phone_pod_asm",
+        "step_file": "s7_phone_pod_asm.step",
+        "brep_valid": true,
+        "n_solids": 2,
+        "max_overlap_mm3": 0.0,
+        "interference_free": true,
+        "overlapping_pairs": [],
+        "mechanically_connected": true,
+        "visited_solids": 2
+      },
+      {
+        "assembly": "mt1_battery_asm",
+        "step_file": "mt1_battery_asm.step",
+        "brep_valid": true,
+        "n_solids": 4,
+        "max_overlap_mm3": 0.0,
+        "interference_free": true,
+        "overlapping_pairs": [],
+        "mechanically_connected": true,
+        "visited_solids": 4
+      },
+      {
+        "assembly": "aww_body_shell_asm",
+        "step_file": "aww_body_shell_asm.step",
+        "brep_valid": true,
+        "n_solids": 3,
+        "max_overlap_mm3": 0.0,
+        "interference_free": true,
+        "overlapping_pairs": [],
+        "mechanically_connected": true,
+        "visited_solids": 3
+      }
+    ],
+    "fdm_printability": [
+      {
+        "stl_file": "test_coupon.stl",
+        "watertight": true,
+        "triangles": 664,
+        "extents_mm": [
+          56.0,
+          38.0,
+          16.0
+        ],
+        "bed_area_mm2": 2055.0,
+        "bed_area_pass": true,
+        "overhang_area_mm2": 54.2,
+        "overhang_pct": 0.79,
+        "overhang_pass_3_5pct": true,
+        "overhang_pass_5pct": true,
+        "volume_cm3": 15.65,
+        "est_pla_mass_g_35pct_eff": 6.8
+      },
+      {
+        "stl_file": "s7_pod_body.stl",
+        "watertight": true,
+        "triangles": 1064,
+        "extents_mm": [
+          239.4,
+          152.0,
+          82.0
+        ],
+        "bed_area_mm2": 35228.0,
+        "bed_area_pass": true,
+        "overhang_area_mm2": 2673.2,
+        "overhang_pct": 1.65,
+        "overhang_pass_3_5pct": true,
+        "overhang_pass_5pct": true,
+        "volume_cm3": 1993.74,
+        "est_pla_mass_g_35pct_eff": 865.3
+      },
+      {
+        "stl_file": "s7_phone_cradle_visor.stl",
+        "watertight": true,
+        "triangles": 1148,
+        "extents_mm": [
+          200.0,
+          128.0,
+          36.0
+        ],
+        "bed_area_mm2": 9411.8,
+        "bed_area_pass": true,
+        "overhang_area_mm2": 194.0,
+        "overhang_pct": 0.46,
+        "overhang_pass_3_5pct": true,
+        "overhang_pass_5pct": true,
+        "volume_cm3": 145.72,
+        "est_pla_mass_g_35pct_eff": 63.2
+      },
+      {
+        "stl_file": "s7_rail_clamp.stl",
+        "watertight": true,
+        "triangles": 448,
+        "extents_mm": [
+          36.0,
+          40.0,
+          22.0
+        ],
+        "bed_area_mm2": 1399.9,
+        "bed_area_pass": true,
+        "overhang_area_mm2": 0.0,
+        "overhang_pct": 0.0,
+        "overhang_pass_3_5pct": true,
+        "overhang_pass_5pct": true,
+        "volume_cm3": 16.07,
+        "est_pla_mass_g_35pct_eff": 7.0
+      },
+      {
+        "stl_file": "s7_keeper_clip.stl",
+        "watertight": true,
+        "triangles": 144,
+        "extents_mm": [
+          44.0,
+          18.0,
+          16.0
+        ],
+        "bed_area_mm2": 292.0,
+        "bed_area_pass": true,
+        "overhang_area_mm2": 12.2,
+        "overhang_pct": 0.43,
+        "overhang_pass_3_5pct": true,
+        "overhang_pass_5pct": true,
+        "volume_cm3": 4.64,
+        "est_pla_mass_g_35pct_eff": 2.0
+      },
+      {
+        "stl_file": "t73_battery_retention_bracket.stl",
+        "watertight": true,
+        "triangles": 356,
+        "extents_mm": [
+          24.0,
+          202.5,
+          65.0
+        ],
+        "bed_area_mm2": 4842.0,
+        "bed_area_pass": true,
+        "overhang_area_mm2": 140.0,
+        "overhang_pct": 0.65,
+        "overhang_pass_3_5pct": true,
+        "overhang_pass_5pct": true,
+        "volume_cm3": 51.7,
+        "est_pla_mass_g_35pct_eff": 22.4
+      },
+      {
+        "stl_file": "mt1_rear_truss_plate.stl",
+        "watertight": true,
+        "triangles": 864,
+        "extents_mm": [
+          180.0,
+          78.0,
+          8.0
+        ],
+        "bed_area_mm2": 8980.7,
+        "bed_area_pass": true,
+        "overhang_area_mm2": 0.0,
+        "overhang_pct": 0.0,
+        "overhang_pass_3_5pct": true,
+        "overhang_pass_5pct": true,
+        "volume_cm3": 71.69,
+        "est_pla_mass_g_35pct_eff": 31.1
+      }
+    ],
+    "hole_wall_ligaments": [
+      {
+        "step_file": "s7_pod_body.step",
+        "hole_r_mm": 1.7,
+        "min_ligament_checked_mm": 1.95,
+        "samples_passed": 32,
+        "samples_total": 32,
+        "pass": true,
+        "failures": []
+      },
+      {
+        "step_file": "t73_battery_retention_bracket.step",
+        "hole_r_mm": 1.7,
+        "min_ligament_checked_mm": 1.95,
+        "samples_passed": 16,
+        "samples_total": 16,
+        "pass": true,
+        "failures": []
+      },
+      {
+        "step_file": "s7_rail_clamp.step",
+        "hole_r_mm": 1.7,
+        "min_ligament_checked_mm": 1.95,
+        "samples_passed": 16,
+        "samples_total": 16,
+        "pass": true,
+        "failures": []
+      },
+      {
+        "step_file": "test_coupon.step",
+        "hole_r_mm": 1.7,
+        "min_ligament_checked_mm": 1.95,
+        "samples_passed": 24,
+        "samples_total": 24,
+        "pass": true,
+        "failures": []
+      }
+    ]
+  },
+  "electrical_ngspice": {
+    "solver": "ngspice-47 (KLU direct linear solver, batch -b)",
+    "netlist": "hardware/electrical/ebike_48v_aux_dcdc.cir",
+    "raw_meas": {
+      "v12_a_steady": 12.2176,
+      "v12_a_pp_steady": 0.111392,
+      "vin_a_steady": 47.9613,
+      "v12_a_surge_avg": 11.8169,
+      "v12_a_surge_min": 11.1559,
+      "vin_a_surge_min": 47.6979,
+      "i_in_a_pk": -2.01425,
+      "i_in_a_avg": -0.966261,
+      "v12_b_steady": 12.2169,
+      "v12_b_surge_avg": 11.8024,
+      "v12_b_surge_min": 11.1187,
+      "vin_b_surge_min": 47.1882,
+      "i_in_b_pk": -1.24895,
+      "i_in_b_avg": -0.786563,
+      "v5_steady": 5.13675,
+      "v5_pp": 0.0677034,
+      "v5_surge_min": 4.31964,
+      "v5_surge_avg": 4.80099,
+      "il_a_pp": 1.17659,
+      "il_a_max": 4.87054
+    },
+    "derived": {
+      "case_a_14awg_0p15ohm": {
+        "v12_steady_v": 12.218,
+        "v12_ripple_pp_mv": 111.4,
+        "v12_surge_avg_v": 11.817,
+        "v12_surge_min_v": 11.156,
+        "vin_surge_min_v": 47.698,
+        "vin_wire_drop_pk_v": 0.302,
+        "i_in_surge_pk_a": 2.014,
+        "i_in_surge_avg_a": 0.966,
+        "p_wire_loss_surge_avg_w": 0.14,
+        "il_ripple_pp_a": 1.177,
+        "il_max_a": 4.871
+      },
+      "case_b_22awg_0p65ohm": {
+        "v12_steady_v": 12.217,
+        "v12_surge_avg_v": 11.802,
+        "v12_surge_min_v": 11.119,
+        "vin_surge_min_v": 47.188,
+        "vin_wire_drop_pk_v": 0.812,
+        "i_in_surge_pk_a": 1.249,
+        "i_in_surge_avg_a": 0.787,
+        "p_wire_loss_surge_avg_w": 0.402
+      },
+      "rail_5v_cockpit_usb": {
+        "v5_steady_v": 5.137,
+        "v5_ripple_pp_mv": 67.7,
+        "v5_surge_avg_v": 4.801,
+        "v5_surge_min_v": 4.32
+      }
+    },
+    "note": "Idealized fixed-duty open-loop synchronous buck model with explicit ESR/DCR parasitics; closed-loop feedback would tighten surge droop."
+  },
+  "structural_fea_and_mesh": {
+    "mesher": "Gmsh 5.0.0-git (CLI subprocess -3 -order 2 -optimize -optimize_ho)",
+    "source_step": "hardware/parts/mt1_rear_truss_plate.step",
+    "inp_file": "hardware/fea/mt1_truss_c3d10.inp",
+    "total_nodes": 10169,
+    "c3d10_volume_elements": 5070,
+    "bad_elements": 0,
+    "ccx_solver_installed": false,
+    "analytical_bounds_6061_t6": {
+      "status": "ANALYTICAL_HAND_CALC_ONLY_NOT_FEA",
+      "assumed_load_per_plate_n": 1200.0,
+      "plate_mass_kg": 0.193,
+      "nominal_bending_stress_mpa": 32.2,
+      "notch_adjusted_stress_kt2p8_mpa": 90.2,
+      "yield_strength_mpa": 276.0,
+      "analytical_fos": 3.06,
+      "bolt_bearing_stress_mpa": 12.5,
+      "rib_shear_stress_mpa": 4.7
+    },
+    "element_counts_by_type": {
+      "CPS6": 3274,
+      "C3D10": 5070
+    }
+  },
+  "printable_upgrade_bom_summary": {
+    "primary_fastener": "ISO 4762 M3x12 stainless (A2-70) Socket Head Cap Screw",
+    "fastener_qty": 11,
+    "heat_set_inserts": 0,
+    "cots_part_count": 6,
+    "dual_source_parts": 6
+  },
+  "renders": [
+    "aww_monocoque_hero.png",
+    "ikea_manual_sheet1.png",
+    "ikea_manual_sheet2.png",
+    "mt1_battery_truss_hero.png",
+    "s7_t73_upgrade_hero.png"
+  ]
+}

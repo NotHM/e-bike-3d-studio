@@ -1,0 +1,72 @@
+{
+  "parts": {
+    "aww_monocoque_arch": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 16129122.0,
+      "bbox_min_mm": [
+        -216.26,
+        -117.45,
+        312.0
+      ],
+      "bbox_max_mm": [
+        357.57,
+        117.45,
+        895.72
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/aww_monocoque_arch.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/aww_monocoque_arch.stl"
+    },
+    "aww_coral_tray": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 366139.0,
+      "bbox_min_mm": [
+        24.07,
+        -71.0,
+        860.35
+      ],
+      "bbox_max_mm": [
+        207.21,
+        71.0,
+        899.63
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/aww_coral_tray.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/aww_coral_tray.stl"
+    },
+    "aww_hatch_lid": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 295446.2,
+      "bbox_min_mm": [
+        23.36,
+        -73.0,
+        892.24
+      ],
+      "bbox_max_mm": [
+        209.51,
+        73.0,
+        910.56
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/aww_hatch_lid.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/aww_hatch_lid.stl"
+    },
+    "aww_body_shell_asm": {
+      "solids": 3,
+      "is_valid": true,
+      "volume_mm3": 16790707.2,
+      "bbox_min_mm": [
+        -216.26,
+        -117.45,
+        312.0
+      ],
+      "bbox_max_mm": [
+        357.57,
+        117.45,
+        910.56
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/aww_body_shell_asm.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/aww_body_shell_asm.stl"
+    }
+  }
+}

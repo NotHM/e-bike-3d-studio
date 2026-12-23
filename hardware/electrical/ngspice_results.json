@@ -1,0 +1,58 @@
+{
+  "solver": "ngspice-47 (KLU direct linear solver, batch -b)",
+  "netlist": "hardware/electrical/ebike_48v_aux_dcdc.cir",
+  "raw_meas": {
+    "v12_a_steady": 12.2176,
+    "v12_a_pp_steady": 0.111392,
+    "vin_a_steady": 47.9613,
+    "v12_a_surge_avg": 11.8169,
+    "v12_a_surge_min": 11.1559,
+    "vin_a_surge_min": 47.6979,
+    "i_in_a_pk": -2.01425,
+    "i_in_a_avg": -0.966261,
+    "v12_b_steady": 12.2169,
+    "v12_b_surge_avg": 11.8024,
+    "v12_b_surge_min": 11.1187,
+    "vin_b_surge_min": 47.1882,
+    "i_in_b_pk": -1.24895,
+    "i_in_b_avg": -0.786563,
+    "v5_steady": 5.13675,
+    "v5_pp": 0.0677034,
+    "v5_surge_min": 4.31964,
+    "v5_surge_avg": 4.80099,
+    "il_a_pp": 1.17659,
+    "il_a_max": 4.87054
+  },
+  "derived": {
+    "case_a_14awg_0p15ohm": {
+      "v12_steady_v": 12.218,
+      "v12_ripple_pp_mv": 111.4,
+      "v12_surge_avg_v": 11.817,
+      "v12_surge_min_v": 11.156,
+      "vin_surge_min_v": 47.698,
+      "vin_wire_drop_pk_v": 0.302,
+      "i_in_surge_pk_a": 2.014,
+      "i_in_surge_avg_a": 0.966,
+      "p_wire_loss_surge_avg_w": 0.14,
+      "il_ripple_pp_a": 1.177,
+      "il_max_a": 4.871
+    },
+    "case_b_22awg_0p65ohm": {
+      "v12_steady_v": 12.217,
+      "v12_surge_avg_v": 11.802,
+      "v12_surge_min_v": 11.119,
+      "vin_surge_min_v": 47.188,
+      "vin_wire_drop_pk_v": 0.812,
+      "i_in_surge_pk_a": 1.249,
+      "i_in_surge_avg_a": 0.787,
+      "p_wire_loss_surge_avg_w": 0.402
+    },
+    "rail_5v_cockpit_usb": {
+      "v5_steady_v": 5.137,
+      "v5_ripple_pp_mv": 67.7,
+      "v5_surge_avg_v": 4.801,
+      "v5_surge_min_v": 4.32
+    }
+  },
+  "note": "Idealized fixed-duty open-loop synchronous buck model with explicit ESR/DCR parasitics; closed-loop feedback would tighten surge droop."
+}

@@ -1,0 +1,135 @@
+{
+  "parts": {
+    "s7_pod_body": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 1994175.9,
+      "bbox_min_mm": [
+        -119.91,
+        -76.0,
+        -0.0
+      ],
+      "bbox_max_mm": [
+        119.53,
+        76.0,
+        82.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/s7_pod_body.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/s7_pod_body.stl"
+    },
+    "s7_phone_cradle_visor": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 145735.7,
+      "bbox_min_mm": [
+        -102.0,
+        -64.0,
+        82.0
+      ],
+      "bbox_max_mm": [
+        98.0,
+        64.0,
+        118.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/s7_phone_cradle_visor.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/s7_phone_cradle_visor.stl"
+    },
+    "s7_rail_clamp": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 16001.6,
+      "bbox_min_mm": [
+        -18.0,
+        -20.0,
+        -0.0
+      ],
+      "bbox_max_mm": [
+        18.0,
+        20.0,
+        22.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/s7_rail_clamp.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/s7_rail_clamp.stl"
+    },
+    "s7_keeper_clip": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 4635.7,
+      "bbox_min_mm": [
+        -22.0,
+        -4.0,
+        0.0
+      ],
+      "bbox_max_mm": [
+        22.0,
+        14.0,
+        16.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/s7_keeper_clip.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/s7_keeper_clip.stl"
+    },
+    "t73_battery_retention_bracket": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 51701.5,
+      "bbox_min_mm": [
+        -12.0,
+        -101.25,
+        0.0
+      ],
+      "bbox_max_mm": [
+        12.0,
+        101.25,
+        65.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/t73_battery_retention_bracket.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/t73_battery_retention_bracket.stl"
+    },
+    "test_coupon": {
+      "solids": 1,
+      "is_valid": true,
+      "volume_mm3": 15648.9,
+      "bbox_min_mm": [
+        -28.0,
+        -19.0,
+        0.0
+      ],
+      "bbox_max_mm": [
+        28.0,
+        19.0,
+        16.0
+      ],
+      "step": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/test_coupon.step",
+      "stl": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/parts/test_coupon.stl"
+    }
+  },
+  "s7_pod_transform_to_threejs": {
+    "rail_slope_rad": 0.230402,
+    "origin_m": [
+      0.168,
+      0.914,
+      0.0
+    ],
+    "local_z_shift_mm": -40.0
+  },
+  "fastener_spec": "ISO 4762 M3x12 SHCS",
+  "m3_hole_centers_mm": [
+    [
+      -94.0,
+      -56.0
+    ],
+    [
+      -94.0,
+      56.0
+    ],
+    [
+      78.0,
+      -56.0
+    ],
+    [
+      78.0,
+      56.0
+    ]
+  ],
+  "fdm_slip_mm": 0.25
+}
