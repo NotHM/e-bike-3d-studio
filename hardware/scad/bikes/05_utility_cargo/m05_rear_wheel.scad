@@ -1,0 +1,6 @@
+include <params.scad>
+module part_m05_rear_wheel() {
+    translate(M05_REAR_AXLE)
+        fat_wheel(outer_r = M05_WHEEL_R, tube_r = M05_TIRE_TUBE, spoke_style = "aero_disc", tread_style = "street", has_motor = true, disc_side = 1, disc_r = 100);
+}
+if (is_undef(SUPPRESS_TOPLEVEL)) part_m05_rear_wheel();

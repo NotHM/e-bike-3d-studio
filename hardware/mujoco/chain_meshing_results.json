@@ -1,0 +1,185 @@
+{
+  "chain_rigs": [
+    {
+      "rig": "01_scrambler",
+      "teeth": [
+        46,
+        16
+      ],
+      "links": 102,
+      "center_dist_mm": 446.745,
+      "max_chord_err_mm": 0.0,
+      "init_penetration_mm": 0.035,
+      "max_penetration_mm": 0.0352,
+      "expected_ratio": 2.875,
+      "measured_ratio": 2.8747,
+      "ratio_err_pct": 0.01,
+      "front_rot_rad": 5.067,
+      "rear_rot_rad": 14.528,
+      "rolling_10ms_peak_force_n": 4.93,
+      "exploded": false,
+      "passed": true
+    },
+    {
+      "rig": "02_cruiser",
+      "teeth": [
+        44,
+        18
+      ],
+      "links": 142,
+      "center_dist_mm": 702.873,
+      "max_chord_err_mm": 0.0,
+      "init_penetration_mm": 0.0,
+      "max_penetration_mm": 0.0251,
+      "expected_ratio": 2.4444,
+      "measured_ratio": 2.4443,
+      "ratio_err_pct": 0.01,
+      "front_rot_rad": 5.129,
+      "rear_rot_rad": 12.503,
+      "rolling_10ms_peak_force_n": 4.49,
+      "exploded": false,
+      "passed": true
+    },
+    {
+      "rig": "03_cafe_moped",
+      "teeth": [
+        44,
+        16
+      ],
+      "links": 100,
+      "center_dist_mm": 440.899,
+      "max_chord_err_mm": 0.0,
+      "init_penetration_mm": 0.0,
+      "max_penetration_mm": 0.0341,
+      "expected_ratio": 2.75,
+      "measured_ratio": 2.7506,
+      "ratio_err_pct": 0.02,
+      "front_rot_rad": 5.088,
+      "rear_rot_rad": 13.954,
+      "rolling_10ms_peak_force_n": 4.72,
+      "exploded": false,
+      "passed": true
+    },
+    {
+      "rig": "06_cruiser_trike_s1",
+      "teeth": [
+        42,
+        18
+      ],
+      "links": 106,
+      "center_dist_mm": 480.166,
+      "max_chord_err_mm": 0.0,
+      "init_penetration_mm": 0.0,
+      "max_penetration_mm": 0.0263,
+      "expected_ratio": 2.3333,
+      "measured_ratio": 2.3325,
+      "ratio_err_pct": 0.03,
+      "front_rot_rad": 5.15,
+      "rear_rot_rad": 11.98,
+      "rolling_10ms_peak_force_n": 3.66,
+      "exploded": false,
+      "passed": true
+    },
+    {
+      "rig": "06_cruiser_trike_s2",
+      "teeth": [
+        24,
+        16
+      ],
+      "links": 90,
+      "center_dist_mm": 444.208,
+      "max_chord_err_mm": 0.0,
+      "init_penetration_mm": 0.0,
+      "max_penetration_mm": 0.0205,
+      "expected_ratio": 1.5,
+      "measured_ratio": 1.4997,
+      "ratio_err_pct": 0.02,
+      "front_rot_rad": 5.252,
+      "rear_rot_rad": 7.839,
+      "rolling_10ms_peak_force_n": 3.45,
+      "exploded": false,
+      "passed": true
+    },
+    {
+      "rig": "07_trail_trike",
+      "teeth": [
+        42,
+        16
+      ],
+      "links": 108,
+      "center_dist_mm": 498.873,
+      "max_chord_err_mm": 0.0,
+      "init_penetration_mm": 0.0,
+      "max_penetration_mm": 0.0343,
+      "expected_ratio": 2.625,
+      "measured_ratio": 2.6262,
+      "ratio_err_pct": 0.04,
+      "front_rot_rad": 5.108,
+      "rear_rot_rad": 13.367,
+      "rolling_10ms_peak_force_n": 4.61,
+      "exploded": false,
+      "passed": true
+    },
+    {
+      "rig": "08_recumbent_bench",
+      "teeth": [
+        48,
+        16
+      ],
+      "links": 130,
+      "center_dist_mm": 618.944,
+      "max_chord_err_mm": 0.0,
+      "init_penetration_mm": 0.0,
+      "max_penetration_mm": 0.0307,
+      "expected_ratio": 3.0,
+      "measured_ratio": 2.999,
+      "ratio_err_pct": 0.03,
+      "front_rot_rad": 5.043,
+      "rear_rot_rad": 15.086,
+      "rolling_10ms_peak_force_n": 5.02,
+      "exploded": false,
+      "passed": true
+    }
+  ],
+  "extra_tests": [
+    {
+      "test": "m09_hubless_airgap_spin",
+      "airgap_mm": 1.0,
+      "init_penetration_mm": 0.0,
+      "max_contacts": 0,
+      "final_omega_rad_s": 28.545,
+      "total_rot_rad": 29.563,
+      "peak_wrench_n": 0.0,
+      "passed": true
+    },
+    {
+      "test": "cavity_m05_body_shell",
+      "lid_open_deg": 71.9,
+      "probe_final_z_mm": [
+        15.91,
+        15.92,
+        15.91
+      ],
+      "peak_wrench_n": 2.4,
+      "passed": true
+    },
+    {
+      "test": "cavity_m03_phone_pod",
+      "lid_open_deg": 71.9,
+      "probe_final_z_mm": [
+        16.31,
+        15.93
+      ],
+      "peak_wrench_n": 2.4,
+      "passed": true
+    },
+    {
+      "test": "m05_full_bike_grounding",
+      "base_slip_mm": 0.0,
+      "upright_cos": 1.0,
+      "final_z_mm": -0.0,
+      "peak_wrench_n": 0.0,
+      "passed": true
+    }
+  ]
+}

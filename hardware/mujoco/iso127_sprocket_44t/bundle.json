@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "asset_name": "iso127_sprocket_44t",
+  "units": "mm",
+  "mass_kg": 0.39,
+  "print_bed_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "operational_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "visual_mesh": "iso127_sprocket_44t_visual.stl",
+  "collision_meshes": [
+    "hulls/iso127_sprocket_44t_col_00.stl",
+    "hulls/iso127_sprocket_44t_col_01.stl",
+    "hulls/iso127_sprocket_44t_col_02.stl",
+    "hulls/iso127_sprocket_44t_col_03.stl",
+    "hulls/iso127_sprocket_44t_col_04.stl",
+    "hulls/iso127_sprocket_44t_col_05.stl",
+    "hulls/iso127_sprocket_44t_col_06.stl",
+    "hulls/iso127_sprocket_44t_col_07.stl",
+    "hulls/iso127_sprocket_44t_col_08.stl",
+    "hulls/iso127_sprocket_44t_col_09.stl",
+    "hulls/iso127_sprocket_44t_col_10.stl",
+    "hulls/iso127_sprocket_44t_col_11.stl",
+    "hulls/iso127_sprocket_44t_col_12.stl",
+    "hulls/iso127_sprocket_44t_col_13.stl",
+    "hulls/iso127_sprocket_44t_col_14.stl",
+    "hulls/iso127_sprocket_44t_col_15.stl"
+  ],
+  "grasp_sites": [],
+  "functional_tip_sites": [],
+  "clearance_roles": []
+}

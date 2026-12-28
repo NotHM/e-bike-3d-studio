@@ -1,0 +1,131 @@
+{
+  "bike_id": "moped_03",
+  "dir_name": "03_cafe_moped",
+  "chain": {
+    "n_front": 44,
+    "n_rear": 16,
+    "even_links": 100,
+    "exact_c_mm": 440.429
+  },
+  "build_targets": [
+    {
+      "name": "m03_frame",
+      "scad": "m03_frame.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_swingarm",
+      "scad": "m03_swingarm.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_phone_pod",
+      "scad": "m03_phone_pod.scad",
+      "printable": true,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 0.16,
+      "cavity_probes_mm": [
+        "-40,0,22,12",
+        "45,0,22,12"
+      ]
+    },
+    {
+      "name": "m03_battery",
+      "scad": "m03_battery.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 3.4
+    },
+    {
+      "name": "m03_basket",
+      "scad": "m03_basket.scad",
+      "printable": true,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 0.24,
+      "cavity_probes_mm": [
+        "0,0,45,25"
+      ]
+    },
+    {
+      "name": "m03_seat",
+      "scad": "m03_seat.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_fork",
+      "scad": "m03_fork.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_shocks",
+      "scad": "m03_shocks.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_front_wheel",
+      "scad": "m03_front_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_rear_wheel",
+      "scad": "m03_rear_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_bars",
+      "scad": "m03_bars.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_lights",
+      "scad": "m03_lights.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_drivetrain",
+      "scad": "m03_drivetrain.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    },
+    {
+      "name": "m03_fenders",
+      "scad": "m03_fenders.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 0.24
+    }
+  ]
+}

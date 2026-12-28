@@ -56,6 +56,7 @@ interface PartsExplorerDrawerProps {
   collisionFeedback: CollisionFeedback | null;
   twoSeaterMode?: boolean;
   steerDeg?: number;
+  onToggleCompartment?: (compartmentId: string) => void;
   onExportSTL?: (partId: string) => void;
   isOpen: boolean;
   onToggleOpen: () => void;
@@ -87,6 +88,7 @@ export function PartsExplorerDrawer({
   collisionFeedback,
   twoSeaterMode = false,
   steerDeg = 0,
+  onToggleCompartment,
   onExportSTL,
   isOpen,
   onToggleOpen,
@@ -403,6 +405,34 @@ export function PartsExplorerDrawer({
                     {fixStatusMsg}
                   </div>
                 )}
+              </div>
+            )}
+
+            {selectedPart && selectedPart.compartments && selectedPart.compartments.length > 0 && onToggleCompartment && (
+              <div className="mt-2.5 pt-2 border-t border-emerald-500/20 space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  Articulated Bays ({selectedPart.compartments.length})
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {selectedPart.compartments.map((comp) => {
+                    const isOpen = comp.openRatio > 0.5;
+                    return (
+                      <button
+                        key={comp.id}
+                        type="button"
+                        onClick={() => onToggleCompartment(comp.id)}
+                        aria-pressed={isOpen}
+                        className={`px-2 py-1 rounded-md text-[10px] font-semibold transition-colors ${
+                          isOpen
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-white/20'
+                        }`}
+                      >
+                        {isOpen ? `Close ${comp.label}` : `Open ${comp.label}`}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

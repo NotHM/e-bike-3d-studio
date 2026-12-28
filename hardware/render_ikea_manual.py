@@ -1,6 +1,6 @@
 """
 Generates bright, clean 2-sheet IKEA-simple assembly manual PNGs for the printable
-/hardware-skill-codesign S7 Phone Pod + T73 Battery Retention Bracket upgrade pack.
+/hardware-skill-codesign Model 03 Phone Pod + Model 01 Battery Retention Bracket upgrade pack.
 Uses real STL mesh projections via matplotlib + trimesh (zero fabricated drawings!).
 """
 
@@ -71,11 +71,11 @@ def panel_frame(fig, rect, num: str, title: str, subtitle: str, screw_badge: str
 def make_sheet1() -> Path:
     fig = plt.figure(figsize=(11, 7.2), facecolor="#eef2f6")
     fig.text(0.035, 0.945, "E-BIKE 3D STUDIO — PRINTABLE UPGRADE PACK  (SHEET 1 / 2)", fontsize=15.5, fontweight="bold", color="#0f172a")
-    fig.text(0.035, 0.914, "S7 Locking Phone Pod  +  T73 Quick-Lock Battery Bracket  |  Supports OFF  |  1 Screw Size: ISO 4762 M3×12 (BLUE)", fontsize=9.3, color="#334155")
+    fig.text(0.035, 0.914, "Model 03 Locking Phone Pod  +  Model 01 Quick-Lock Battery Bracket  |  Supports OFF  |  1 Screw Size: ISO 4762 M3×12 (BLUE)", fontsize=9.3, color="#334155")
 
     # Panel 1: Test coupon first
     r1 = (0.03, 0.50, 0.455, 0.39)
-    panel_frame(fig, r1, "1", "Print Test Coupon FIRST (~12 min)", "Dry-fit M3×12 screw, snap rib, and T73 wall gauge before full plates.", "PLA/PETG ≈ 7 g")
+    panel_frame(fig, r1, "1", "Print Test Coupon FIRST (~18 min)", "Dry-fit M3×12 screw, snap slot, ISO 12.70 mm arc, and hinge bore first.", "PLA/PETG ≈ 14 g")
     ax1 = fig.add_axes([r1[0] + 0.02, r1[1] + 0.02, r1[2] - 0.04, r1[3] - 0.08], projection="3d")
     pts1 = plot_stl(ax1, "test_coupon.stl", "#fb923c")
     fit_axes(ax1, pts1, elev=30, azim=-40)
@@ -93,7 +93,7 @@ def make_sheet1() -> Path:
 
     # Panel 3: Seat orange cradle onto S7 pod deck
     r3 = (0.03, 0.055, 0.94, 0.415)
-    panel_frame(fig, r3, "3", "Bolt Orange Phone Cradle & Sun Visor onto S7 Pod Body", "Align 4 corner ears with pod counterbores. Drive BLUE M3×12 screws straight until snug — do NOT over-torque plastic.", "4× M3×12 BLUE")
+    panel_frame(fig, r3, "3", "Bolt Orange Phone Cradle & Sun Visor onto Model 03 Pod Body", "Align 4 corner ears with pod counterbores. Drive BLUE M3×12 screws straight until snug — do NOT over-torque plastic.", "4× M3×12 BLUE")
     ax3 = fig.add_axes([r3[0] + 0.03, r3[1] + 0.02, r3[2] * 0.62, r3[3] - 0.08], projection="3d")
     p1 = plot_stl(ax3, "s7_pod_body.stl", "#cbd5e1")
     p2 = plot_stl(ax3, "s7_phone_cradle_visor.stl", "#f97316", shift=(0, 0, 26))
@@ -119,7 +119,7 @@ def make_sheet1() -> Path:
 def make_sheet2() -> Path:
     fig = plt.figure(figsize=(11, 7.2), facecolor="#eef2f6")
     fig.text(0.035, 0.945, "E-BIKE 3D STUDIO — PRINTABLE UPGRADE PACK  (SHEET 2 / 2)", fontsize=15.5, fontweight="bold", color="#0f172a")
-    fig.text(0.035, 0.914, "Steps 4–6: Under-Rail Clamps, Vibration Keeper Clip, T73 Battery Strap  +  0a–0f Pre-Ride Checklist", fontsize=9.3, color="#334155")
+    fig.text(0.035, 0.914, "Steps 4–6: Under-Rail Clamps, Vibration Keeper Clip, Model 01 Battery Strap  +  0a–0f Pre-Ride Checklist", fontsize=9.3, color="#334155")
 
     # Step 4: Rail clamps under S7 pod
     r4 = (0.03, 0.50, 0.455, 0.39)
@@ -140,9 +140,9 @@ def make_sheet2() -> Path:
     ax5.quiver(22, 16, 8, -14, -4, 0, color="#16a34a", linewidth=2.8, arrow_length_ratio=0.35)
     fit_axes(ax5, k1, elev=34, azim=-52)
 
-    # Step 6: T73 battery retention bracket
+    # Step 6: Model 01 battery retention bracket
     r6 = (0.03, 0.055, 0.455, 0.415)
-    panel_frame(fig, r6, "6", "Install T73 Battery Bracket", "Drop U-bracket snugly over 140 mm pack; bolt outer ears to tray rails.", "2× M3×12 BLUE")
+    panel_frame(fig, r6, "6", "Install Model 01 Battery Bracket", "Drop U-bracket snugly over 140 mm pack; bolt outer ears to tray rails.", "2× M3×12 BLUE")
     ax6 = fig.add_axes([r6[0] + 0.02, r6[1] + 0.02, r6[2] - 0.04, r6[3] - 0.08], projection="3d")
     t1 = plot_stl(ax6, "t73_battery_retention_bracket.stl", "#cbd5e1")
     for sy in (-89.25, 89.25):
@@ -165,7 +165,7 @@ def make_sheet2() -> Path:
         "[  ]  Step 0c: Inline 5 A fuse within 15 cm of battery positive tap",
         "[  ]  Step 0d: Multimeter: zero V+/GND short; 12.0 V & 5.0 V verified",
         "[  ]  Step 0e: Short 14–16 AWG harness (<= 0.15 Ω, NOT thin 22 AWG!)",
-        "[  ]  Step 0f: Bench tug test on phone pod, clip & T73 battery strap",
+        "[  ]  Step 0f: Bench tug test on phone pod, clip & Model 01 battery strap",
         "[  ]  Honest status: SIM/CAD verified — NOT yet physically ride-tested",
     ]
     for i, line in enumerate(checks):

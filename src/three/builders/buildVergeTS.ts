@@ -1,25 +1,28 @@
 import * as THREE from 'three';
 import {
   attachHeadlightBeam,
-  buildBosozokuTwoSeater,
+  buildExtendedTwoSeater,
   createCableHarness,
   createCoilShock,
   createCurvedTube,
   createDiscBrake,
   createFenderArc,
   createHardwareFasteners,
+  createLoftedHull,
   createTrussPlateWithCutouts,
   createTubeBetween,
+  registerCompartmentSubgroup,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+import { attachHublessStructuralRimBattery } from '../structuralBatteryHub';
 
 /**
- * Procedural 3D builder for the Verge TS Hubless Motorcycle & Direct-Drive Donut Wheel.
+ * Procedural 3D builder for the Model 09 Hubless Motorcycle & Direct-Drive Donut Wheel.
  * Features sculpted monocoque bodywork, tapered billet swingarm, concealed monoshock linkage,
- * faceted streetfighter LED cowl, stealth mirrors, flush ring taillight, and 7-layer donut motor.
+ * faceted streetfighter LED cowl, low-profile mirrors, flush ring taillight, and 7-layer donut motor.
  */
 export function buildVergeTS(ctx: BuildContext): void {
   const { mat: m } = ctx;
@@ -27,7 +30,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   const rearCenter: Vec3Tuple = [-0.74, 0.34, 0];
   const frontAxle: Vec3Tuple = [0.79, 0.31, 0];
 
-  // Verge TS signature materials (local materials are cleanly disposed on model switch)
+  // Model 09 signature materials (local materials are cleanly disposed on model switch)
   const glossBodyMat = new THREE.MeshPhysicalMaterial({
     color: 0x13171f,
     metalness: 0.55,
@@ -143,14 +146,29 @@ export function buildVergeTS(ctx: BuildContext): void {
   ];
 
   [-1, 1].forEach((side) => {
+    const panelPivot = new THREE.Group();
+    panelPivot.position.set(0.28, 0.52, side * 0.16);
+    frameG.add(panelPivot);
+
     const sidePanel = new THREE.Mesh(panelGeo, m.carbonTwill);
-    sidePanel.position.z = side > 0 ? 0.145 : -0.173;
+    sidePanel.position.set(-0.28, -0.52, side > 0 ? -0.015 : -0.013);
     sidePanel.castShadow = true;
-    frameG.add(sidePanel);
+    panelPivot.add(sidePanel);
 
     const boltZ = side > 0 ? 0.184 : -0.184;
     panelPerim.forEach(([bx, by]) => {
       fairingBolts.push({ pos: [bx, by, boltZ], dir: [0, 0, side] });
+    });
+
+    registerCompartmentSubgroup(ctx, {
+      id: side > 0 ? 'm09_panel_right' : 'm09_panel_left',
+      partId: 'm09_frame',
+      label: side > 0 ? 'Right Carbon Panel' : 'Left Carbon Panel',
+      group: panelPivot,
+      pivotLocal: [0.28, 0.52, side * 0.16],
+      axisLocal: [0, side > 0 ? 1 : -1, 0],
+      maxAngleDeg: 68,
+      motionType: 'hinge',
     });
 
     // Forward air-intake louver scoop along angled monocoque cheek
@@ -215,22 +233,22 @@ export function buildVergeTS(ctx: BuildContext): void {
   frameG.add(tailMesh);
 
   ctx.registerPart(
-    'verge_ts_frame',
+    'm09_frame',
     'Monocoque Chassis & Cantilever Tail',
     'Chassis',
     'Structural aluminum battery monocoque housing the 20.2 kWh pack with cooling intake scoops, billet rearset footpegs, trellis belly skid, steering neck, and cantilevered tail subframe.',
     frameG,
     [0, 0.12, 0],
     {
-      verge_ts_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      verge_ts_tank: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      verge_ts_seat: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      verge_ts_fork: { maxSocketOverlap: 0.045, alignmentTolerance: 0.06, slideAxis: [0.41, -0.91, 0] },
-      verge_ts_swingarm: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      verge_ts_shocks: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06 },
-      verge_ts_cables: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      verge_ts_lights: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
-      verge_ts_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m09_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m09_tank: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m09_seat: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m09_fork: { maxSocketOverlap: 0.045, alignmentTolerance: 0.06, slideAxis: [0.41, -0.91, 0] },
+      m09_swingarm: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m09_shocks: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06 },
+      m09_cables: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m09_lights: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m09_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
@@ -301,32 +319,32 @@ export function buildVergeTS(ctx: BuildContext): void {
   batG.add(bmsLed);
 
   ctx.registerPart(
-    'verge_ts_battery',
+    'm09_battery',
     '20.4 kWh Structural Monocoque Cell Pack',
     'Powertrain',
     'High-voltage 20.4 kWh structural lithium pack seated inside the monocoque belly bay with finned thermal plates, orange HV busbars, and top BMS module.',
     batG,
     [0, 0.02, 0.46],
     {
-      verge_ts_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m09_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     },
     {
       priceUsd: 4850,
       subcomponents: [
         {
-          id: 'verge_ts_battery_cells',
+          id: 'm09_battery_cells',
           name: '20.4 kWh High-Density 400V Cell Array',
           role: 'Supplies sustained high-voltage current for 1,000 Nm hub motor acceleration and extended range.',
           priceUsd: 3650,
         },
         {
-          id: 'verge_ts_battery_thermal',
+          id: 'm09_battery_thermal',
           name: 'Finned Aluminum Thermal Plates & Mounting Rails',
           role: 'Conducts cell heat into the monocoque housing and bolts the pack flush onto the lower belly rails.',
           priceUsd: 580,
         },
         {
-          id: 'verge_ts_battery_bms',
+          id: 'm09_battery_bms',
           name: 'Smart 400V BMS Module & HV Orange Busbars',
           role: 'Manages cell balancing, CCS fast-charge negotiation, and routes power via laminated orange busbars.',
           priceUsd: 620,
@@ -381,10 +399,14 @@ export function buildVergeTS(ctx: BuildContext): void {
     )
   );
 
+  const chargeHatchPivot = new THREE.Group();
+  chargeHatchPivot.position.set(0.254, 0.932, 0);
+  tankG.add(chargeHatchPivot);
+
   const chargeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.014, 18), darkAlumMat);
-  chargeCap.position.set(0.22, 0.935, 0);
+  chargeCap.position.set(-0.034, 0.003, 0);
   chargeCap.rotation.z = -0.17;
-  tankG.add(chargeCap);
+  chargeHatchPivot.add(chargeCap);
 
   const chargeAccent = new THREE.Mesh(
     new THREE.TorusGeometry(0.032, 0.0038, 8, 18),
@@ -392,11 +414,22 @@ export function buildVergeTS(ctx: BuildContext): void {
   );
   chargeAccent.rotation.x = Math.PI / 2;
   chargeAccent.rotation.y = 0.17;
-  chargeAccent.position.set(0.221, 0.941, 0);
-  tankG.add(chargeAccent);
+  chargeAccent.position.set(-0.033, 0.009, 0);
+  chargeHatchPivot.add(chargeAccent);
+
+  registerCompartmentSubgroup(ctx, {
+    id: 'm09_charge_hatch',
+    partId: 'm09_tank',
+    label: 'CCS Charge Hatch',
+    group: chargeHatchPivot,
+    pivotLocal: [0.254, 0.932, 0],
+    axisLocal: [0, 0, -1],
+    maxAngleDeg: 85,
+    motionType: 'hinge',
+  });
 
   ctx.registerPart(
-    'verge_ts_tank',
+    'm09_tank',
     'Sculpted Upper Spine & Charge Port',
     'Bodywork',
     'Aerodynamic tapered gloss-black upper spine cowl with brushed knee bevels and flush CCS Type-2 fast-charge hatch.',
@@ -408,8 +441,8 @@ export function buildVergeTS(ctx: BuildContext): void {
   // 3. CONTOURED SPORT SADDLE (OR CUSTOM BOSOZOKU 2-SEATER)
   // ===========================================================================
   if (ctx.twoSeaterMode) {
-    buildBosozokuTwoSeater(ctx, {
-      id: 'verge_ts_seat',
+    buildExtendedTwoSeater(ctx, {
+      id: 'm09_seat',
       ox: -0.34,
       oy: 0.74,
       riderLen: 0.22,
@@ -440,41 +473,46 @@ export function buildVergeTS(ctx: BuildContext): void {
       ],
       pegPos: [-0.46, 0.34, 0.145],
       mechanicalFits: {
-        verge_ts_frame: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+        m09_frame: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
     });
   } else {
     const seatG = new THREE.Group();
-    const sShape = new THREE.Shape();
-    sShape.moveTo(-0.22, 0.0);
-    sShape.lineTo(0.2, 0.0);
-    sShape.quadraticCurveTo(0.21, 0.042, 0.14, 0.05);
-    sShape.lineTo(0.02, 0.044);
-    sShape.quadraticCurveTo(-0.08, 0.042, -0.12, 0.068);
-    sShape.lineTo(-0.21, 0.066);
-    sShape.quadraticCurveTo(-0.24, 0.035, -0.22, 0.0);
-    sShape.closePath();
-
-    const sGeo = new THREE.ExtrudeGeometry(sShape, {
-      depth: 0.175,
-      bevelEnabled: true,
-      bevelThickness: 0.014,
-      bevelSize: 0.012,
-      bevelSegments: 3,
-      curveSegments: 16,
-    });
-    sGeo.translate(0, 0, -0.0875);
-    const seatMesh = new THREE.Mesh(sGeo, m.seatLeather);
-    seatMesh.position.set(-0.26, 0.775, 0);
-    seatMesh.rotation.z = -0.25;
-    seatMesh.castShadow = true;
+    const sportLoop = (cy: number, hy: number, hz: number): Array<[number, number]> => {
+      const r = Math.min(hy * 0.85, hz * 0.85);
+      const pts: Array<[number, number]> = [];
+      const cs: Array<[number, number, number]> = [
+        [hy - r, hz - r, 0],
+        [-hy + r, hz - r, Math.PI * 0.5],
+        [-hy + r, -hz + r, Math.PI],
+        [hy - r, -hz + r, Math.PI * 1.5],
+      ];
+      for (const [oy, oz, sA] of cs) {
+        for (let i = 0; i <= 2; i++) {
+          const a = sA + (i / 2) * (Math.PI * 0.5);
+          pts.push([cy + oy + Math.cos(a) * r, oz + Math.sin(a) * r]);
+        }
+      }
+      return pts;
+    };
+    const seatMesh = createLoftedHull(
+      [
+        { x: -0.46, points: sportLoop(0.870, 0.030, 0.072) },
+        { x: -0.37, points: sportLoop(0.848, 0.026, 0.088) },
+        { x: -0.25, points: sportLoop(0.798, 0.022, 0.092) },
+        { x: -0.14, points: sportLoop(0.768, 0.022, 0.068) },
+        { x: -0.05, points: sportLoop(0.750, 0.018, 0.048) },
+      ],
+      true,
+      m.seatLeather
+    );
     seatG.add(seatMesh);
 
     ctx.registerPart(
-      'verge_ts_seat',
+      'm09_seat',
       'Contoured Stepped Sport Saddle',
       'Bodywork',
-      'Sculpted dual-zone rider saddle with lumbar bolster and stepped tail support contoured into the cantilevered subframe.',
+      'Sculpted lofted dual-zone rider saddle with tapered thigh waist and stepped lumbar bolster contoured into the cantilevered subframe.',
       seatG,
       [-0.18, 0.34, 0]
     );
@@ -565,16 +603,16 @@ export function buildVergeTS(ctx: BuildContext): void {
   swingG.add(shockLowerClevis);
 
   ctx.registerPart(
-    'verge_ts_swingarm',
+    'm09_swingarm',
     'Tapered Billet Donut Swingarm',
     'Chassis',
     'CNC-milled tapered aluminum twin-arm swingarm routing clear of the 200mm rear tire and clamping onto the stationary donut stator ring.',
     swingG,
     [-0.24, -0.08, 0],
     {
-      verge_ts_stator: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      verge_ts_shocks: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06 },
-      verge_ts_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m09_stator: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m09_shocks: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06 },
+      m09_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
@@ -585,10 +623,10 @@ export function buildVergeTS(ctx: BuildContext): void {
   shockG.add(createCoilShock([-0.39, 0.56, 0], [-0.32, 0.355, 0], ohlinsGold, m, true));
 
   ctx.registerPart(
-    'verge_ts_shocks',
-    'Öhlins Piggyback Monoshock',
+    'm09_shocks',
+    'Adjustable Piggyback Monoshock',
     'Suspension',
-    'Adjustable rear coil-over monoshock with anodized gold Öhlins piggyback gas reservoir tucked into the rear swingarm linkage.',
+    'Adjustable rear coil-over monoshock with anodized gold piggyback gas reservoir tucked into the rear swingarm linkage.',
     shockG,
     [-0.14, 0.18, 0.28]
   );
@@ -665,16 +703,16 @@ export function buildVergeTS(ctx: BuildContext): void {
   statorG.add(silverPlate);
 
   ctx.registerPart(
-    'verge_ts_stator',
+    'm09_stator',
     'Donut Stator, 36 Coils & Cooling Fins',
     'Powertrain',
     'Stationary structural stator ring bolted rigidly to the swingarm, housing 36 laminated silicon-steel poles with copper windings and 48 passive cooling fins.',
     statorG,
     [-0.14, 0, 0],
     {
-      verge_ts_cables: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06 },
-      verge_ts_bearing: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      verge_ts_caliper: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
+      m09_cables: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06 },
+      m09_bearing: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m09_caliper: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
     }
   );
 
@@ -725,7 +763,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   });
 
   ctx.registerPart(
-    'verge_ts_cables',
+    'm09_cables',
     '3-Phase High-Voltage Cables',
     'Powertrain',
     'Three shielded heavy-gauge orange AC phase leads routing power directly from the chassis inverter into the stationary stator terminal block.',
@@ -780,14 +818,14 @@ export function buildVergeTS(ctx: BuildContext): void {
   ctx.addRearWheelSpin?.(rollersSpinGroup, 0.5);
 
   ctx.registerPart(
-    'verge_ts_bearing',
+    'm09_bearing',
     'Crossed-Roller Slewing Bearing',
     'Drivetrain',
     'Precision RU-series thin-section crossed-roller bearing carrying vertical bike weight, cornering thrust, and braking torque simultaneously.',
     bearingG,
     [-0.14, 0, 0.26],
     {
-      verge_ts_rotor: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m09_rotor: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
   );
 
@@ -851,14 +889,14 @@ export function buildVergeTS(ctx: BuildContext): void {
   ctx.addRearWheelSpin?.(rotorSpinGroup, 1.0);
 
   ctx.registerPart(
-    'verge_ts_rotor',
+    'm09_rotor',
     'Rotor Carrier & 48 Magnets',
     'Powertrain',
     'High-permeability back-iron rotor ring lined with 48 alternating N/S neodymium arc magnets at rim radius for 1,000 Nm direct-drive torque.',
     rotorG,
     [-0.14, 0, 0.56],
     {
-      verge_ts_rear_wheel: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m09_rear_wheel: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
   );
 
@@ -885,7 +923,13 @@ export function buildVergeTS(ctx: BuildContext): void {
     curveSegments: 48,
   });
   rimGeo.translate(0, 0, -0.0925);
-  const rimMesh = new THREE.Mesh(rimGeo, hublessRimMat);
+  const rimCutMat = ctx.cutawayPlane ? hublessRimMat.clone() : hublessRimMat;
+  if (ctx.cutawayPlane) {
+    rimCutMat.clippingPlanes = [ctx.cutawayPlane];
+    rimCutMat.clipShadows = true;
+    rimCutMat.side = THREE.DoubleSide;
+  }
+  const rimMesh = new THREE.Mesh(rimGeo, rimCutMat);
   rimMesh.castShadow = true;
   rimTireSpinGroup.add(rimMesh);
 
@@ -902,10 +946,24 @@ export function buildVergeTS(ctx: BuildContext): void {
   ];
   const tireGeo = new THREE.LatheGeometry(tirePoints, 48);
   tireGeo.rotateX(Math.PI / 2);
-  const tireMesh = new THREE.Mesh(tireGeo, m.tireRubber);
+  const tireCutMat = ctx.cutawayPlane ? m.tireRubber.clone() : m.tireRubber;
+  if (ctx.cutawayPlane) {
+    tireCutMat.clippingPlanes = [ctx.cutawayPlane];
+    tireCutMat.clipShadows = true;
+    tireCutMat.side = THREE.DoubleSide;
+  }
+  const tireMesh = new THREE.Mesh(tireGeo, tireCutMat);
   tireMesh.castShadow = true;
   tireMesh.receiveShadow = true;
   rimTireSpinGroup.add(tireMesh);
+
+  if (ctx.structuralHubMode !== false) {
+    attachHublessStructuralRimBattery(rimTireSpinGroup, ctx, {
+      rimInnerR: 0.246,
+      rimOuterR: 0.262,
+      halfWidth: 0.092,
+    });
+  }
 
   // Flush center-patch chevron tread ribs seated cleanly within curved tire crown (zero spikes)
   const treadCount = 28;
@@ -922,14 +980,14 @@ export function buildVergeTS(ctx: BuildContext): void {
   ctx.setRearWheelSpin(rimTireSpinGroup);
 
   ctx.registerPart(
-    'verge_ts_rear_wheel',
+    'm09_rear_wheel',
     'Hubless Rim & 200mm Donut Tire',
     'Wheels',
     'CNC detachable outer rim bolted laterally onto the rotor ring with a low-profile 200mm sport motorcycle tire for quick tire changes.',
     rimTireG,
     [-0.14, 0, 0.94],
     {
-      verge_ts_brake_disc: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
+      m09_brake_disc: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
     }
   );
 
@@ -987,7 +1045,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   ctx.addRearWheelSpin?.(brakeDiscSpinGroup, 1.0);
 
   ctx.registerPart(
-    'verge_ts_brake_disc',
+    'm09_brake_disc',
     'Perimeter Wavy Brake Disc',
     'Drivetrain',
     '24-lobe ventilated perimeter brake ring mounted on floating bobbins along the inner rim lip for maximum mechanical braking leverage.',
@@ -1017,7 +1075,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   );
 
   ctx.registerPart(
-    'verge_ts_caliper',
+    'm09_caliper',
     'Inner Hydraulic Brake Caliper',
     'Drivetrain',
     'Stationary radial-mount 4-piston hydraulic caliper anchored to the inner stator ring inside the open hubless cavity.',
@@ -1120,16 +1178,16 @@ export function buildVergeTS(ctx: BuildContext): void {
     [-Math.sin(forkRake), Math.cos(forkRake), 0]
   );
   ctx.registerPart(
-    'verge_ts_fork',
+    'm09_fork',
     'Inverted Gold USD Front Forks',
     'Suspension',
-    'Öhlins-gold anodized inverted front forks with dust wipers, chrome sliders, forged triple clamps, and dual radial brake calipers.',
+    'Gold-anodized anodized inverted front forks with dust wipers, chrome sliders, forged triple clamps, and dual radial brake calipers.',
     forkG,
     [0.34, 0.14, 0],
     {
-      verge_ts_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
-      verge_ts_bars: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      verge_ts_lights: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m09_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m09_bars: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m09_lights: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
     }
   );
 
@@ -1186,7 +1244,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     [-Math.sin(forkRake), Math.cos(forkRake), 0]
   );
   ctx.registerPart(
-    'verge_ts_front_wheel',
+    'm09_front_wheel',
     'Front 17" Sport Y-Spoke Wheel',
     'Wheels',
     'Split-5 cast alloy sport front wheel with 120/70 tire and dual ventilated 320mm floating steel brake rotors.',
@@ -1223,7 +1281,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   dashFace.rotation.x = 0.35;
   barPivot.add(dashFace);
 
-  // Tapered stealth mirror housing shape
+  // Tapered low-profile mirror housing shape
   const mirrorShellShape = new THREE.Shape();
   mirrorShellShape.moveTo(-0.055, -0.018);
   mirrorShellShape.lineTo(0.045, -0.024);
@@ -1277,10 +1335,10 @@ export function buildVergeTS(ctx: BuildContext): void {
     [-Math.sin(forkRake), Math.cos(forkRake), 0]
   );
   ctx.registerPart(
-    'verge_ts_bars',
-    'Streetfighter Bars, Dash & Stealth Mirrors',
+    'm09_bars',
+    'Streetfighter Bars, Dash & Utility Mirrors',
     'Cockpit',
-    'Wide streetfighter bars on twin billet risers with digital TFT dash, CNC brake levers, grips, and tapered stealth mirrors.',
+    'Wide streetfighter bars on twin billet risers with digital TFT dash, CNC brake levers, grips, and tapered low-profile mirrors.',
     barG,
     [0.16, 0.38, 0]
   );
@@ -1379,7 +1437,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   attachHeadlightBeam(ctx, hlSteerG, 0.705, 0.79, 0);
 
   ctx.registerPart(
-    'verge_ts_lights',
+    'm09_lights',
     'Faceted LED Headlight & Ring Taillight',
     'Lighting',
     'Sculpted streetfighter LED projector mask with daytime running bar and flush 360° circular ring taillight on a recessed tail bezel.',
@@ -1447,7 +1505,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   accG.add(standFoot);
 
   ctx.registerPart(
-    'verge_ts_fenders',
+    'm09_fenders',
     'Tire Hugger, Plate Mount & Kickstand',
     'Accessories',
     'Swingarm-mounted tire-hugging rear mudguard, twin-arm license plate bracket with reflector, and grounded forged steel kickstand.',

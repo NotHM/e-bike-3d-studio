@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "asset_name": "m09_tank",
+  "units": "mm",
+  "mass_kg": 0.045,
+  "print_bed_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "operational_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "visual_mesh": "m09_tank_visual.stl",
+  "collision_meshes": [
+    "hulls/m09_tank_col_00.stl"
+  ],
+  "grasp_sites": [],
+  "functional_tip_sites": [],
+  "clearance_roles": []
+}

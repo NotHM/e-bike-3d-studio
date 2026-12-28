@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0",
+  "report_id": "ebike_scad_iso127_mujoco_eval",
+  "bundle_id": "iso127_drivetrain@v1",
+  "robot": "ebike_drivetrain_bench",
+  "candidate_id": "iso127_scad_submm",
+  "episodes": [
+    {
+      "seed": 1,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 4.93,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 2,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 4.49,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 3,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 4.72,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 4,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 3.66,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 5,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 3.45,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 6,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 4.61,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 7,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 5.02,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 8,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 0.0,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 9,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 2.4,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 10,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 2.4,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    },
+    {
+      "seed": 11,
+      "success": true,
+      "safety_vetoes": 0,
+      "blind_drops": 0,
+      "peak_wrench_n": 0.0,
+      "base_slip_mm": 0.0,
+      "camera_occluded": false,
+      "ik_unreachable": false,
+      "failure_note": ""
+    }
+  ]
+}

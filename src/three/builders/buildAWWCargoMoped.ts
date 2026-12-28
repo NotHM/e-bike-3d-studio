@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import {
   attachHeadlightBeam,
-  buildBosozokuTwoSeater,
+  buildExtendedTwoSeater,
   createCableHarness,
   createChamferedEnclosure,
   createCoilShock,
-  createConformalDecal,
   createCurvedTube,
   createFatWheel,
   createFenderArc,
@@ -14,6 +13,7 @@ import {
   createLoftedHull,
   createTrussPlateWithCutouts,
   createTubeBetween,
+  registerCompartmentSubgroup,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
@@ -264,21 +264,21 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   frameG.add(createTubeBetween([-0.36, 0.012, -0.1], [-0.36, 0.012, 0.1], 0.012, m.frameBlack));
 
   ctx.registerPart(
-    'aww_frame',
+    'm05_frame',
     'Monocoque Chassis & Cargo Floor',
     'Chassis',
     'Sculpted charcoal structural underbody with textured modular tie-down cargo floorboard, dual-leg center stand, billet footpeg clevises, and stainless fasteners.',
     frameG,
     [0, 0.08, 0],
     {
-      aww_body_shell: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      aww_cargo_doors: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      aww_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      aww_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      aww_fork: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [0.35, -0.94, 0] },
-      aww_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      aww_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
-      aww_cargo_rack: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m05_body_shell: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m05_cargo_doors: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m05_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m05_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m05_fork: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [0.35, -0.94, 0] },
+      m05_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m05_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m05_cargo_rack: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
     }
   );
 
@@ -368,32 +368,32 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   batG.add(socLens);
 
   ctx.registerPart(
-    'aww_battery',
+    'm05_battery',
     'Dual-Cell 48V 24Ah Under-Floor Cargo Battery',
     'Powertrain',
     'Removable dual-module 48V 24Ah (1152Wh) anodized gunmetal cargo battery pack with cooling louvers, billet slide rail, HV harness, and frosted LED SOC gauge.',
     batG,
     [0, -0.02, 0.44],
     {
-      aww_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m05_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     },
     {
       priceUsd: 695,
       subcomponents: [
         {
-          id: 'aww_battery_cells',
+          id: 'm05_battery_cells',
           name: 'Dual 48V 12Ah Modules (1152Wh Total)',
           role: 'Provides extended 24Ah modular delivery range across two balanced lithium sub-packs.',
           priceUsd: 525,
         },
         {
-          id: 'aww_battery_cradle',
+          id: 'm05_battery_cradle',
           name: 'Latching Cargo Slide Rail & Handle',
           role: 'Locks the dual-cell pack onto the floorboard with an anodized fold-clear carry handle.',
           priceUsd: 95,
         },
         {
-          id: 'aww_battery_bms',
+          id: 'm05_battery_bms',
           name: 'Smart Dual-Pack BMS, Charge Port & SOC Gauge',
           role: 'Balances parallel pack discharge with a weather-sealed charge port and LED state gauge.',
           priceUsd: 75,
@@ -401,6 +401,15 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       ],
     }
   );
+  registerCompartmentSubgroup(ctx, {
+    id: 'm05_battery_slide',
+    partId: 'm05_battery',
+    label: 'Battery Pack',
+    group: batG,
+    pivotLocal: [0, 0, 0],
+    slideVec: [0, 0, 0.24],
+    motionType: 'slide',
+  });
 
   // 2. Smooth Organic Satin-White Monocoque Arch & Coral Top Organizer Tray
   const bodyG = new THREE.Group();
@@ -513,10 +522,9 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     trayG.add(rib);
   });
 
-  // Top hinged hatch lid propped open on CNC billet rear knuckles so coral tray shines
+  // Top hinged hatch lid with CNC billet rear knuckles (opens cleanly 0..75 deg via Compartments control!)
   const hatchPivot = new THREE.Group();
   hatchPivot.position.set(0.106, 0.018, 0);
-  hatchPivot.rotation.z = -0.68; // open ~39 deg toward the nose like reference photo 2
   trayG.add(hatchPivot);
 
   const hatchLid = createChamferedEnclosure(0.228, 0.014, 0.168, 0.026, m.satinFairingWhite, {
@@ -540,8 +548,19 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   lidLatch.position.set(-0.214, 0.004, 0);
   hatchPivot.add(lidLatch);
 
+  registerCompartmentSubgroup(ctx, {
+    id: 'm05_top_hatch',
+    partId: 'm05_body_shell',
+    label: 'Top Organizer Hatch',
+    group: hatchPivot,
+    pivotLocal: [0, 0, 0],
+    axisLocal: [0, 0, -1],
+    maxAngleDeg: 72,
+    motionType: 'hinge',
+  });
+
   ctx.registerPart(
-    'aww_body_shell',
+    'm05_body_shell',
     'Satin-White Monocoque & Coral Organizer',
     'Bodywork',
     'Smooth organic lofted satin-white composite upper arch with recessed coral-red compartmentalized top organizer tray and hinged hatch lid.',
@@ -549,7 +568,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     [0.06, 0.36, 0]
   );
 
-  // 3. Gull-Wing Modular Side Cargo Doors with Gasket Trim & Recessed Handles
+  // 3. Gull-Wing Modular Side Cargo Doors with Gasket Trim & Recessed Handles (ZERO BRAND BADGES)
   const doorsG = new THREE.Group();
   const doorShape = new THREE.Shape();
   doorShape.moveTo(-0.165, 0.322);
@@ -562,6 +581,8 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
 
   const doorBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-1, 1].forEach((side) => {
+    const doorPivot = new THREE.Group();
+    doorsG.add(doorPivot);
     const dGeo = new THREE.ExtrudeGeometry(doorShape, {
       depth: 0.014,
       bevelEnabled: true,
@@ -576,12 +597,12 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     dMesh.castShadow = true;
     dMesh.receiveShadow = true;
     dMesh.updateMatrixWorld(true);
-    doorsG.add(dMesh);
+    doorPivot.add(dMesh);
 
     const zOuter = side * 0.146;
 
     // Perimeter dark rubber weather-seal gasket tracing door edge cleanly
-    doorsG.add(
+    doorPivot.add(
       createCurvedTube(
         [
           [-0.162, 0.328, side * 0.127],
@@ -602,46 +623,47 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     // Sculpted recessed cargo handle pull pocket anchored solidly through door panel + billet latch trigger
     const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.024, 0.036), m.anodizedGunmetal);
     pocket.position.set(0.205, 0.655, side * 0.13);
-    doorsG.add(pocket);
+    doorPivot.add(pocket);
 
     const pull = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.011, 0.012), m.cncBillet);
     pull.position.set(0.205, 0.655, side * 0.147);
-    doorsG.add(pull);
+    doorPivot.add(pull);
 
     // Billet front gull-wing hinge knuckles anchoring door edge squarely into the white arch
     [0.42, 0.64].forEach((hy) => {
       const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.028, 10), m.cncBillet);
       knuckle.position.set(0.274, hy, side * 0.126);
-      doorsG.add(knuckle);
+      doorPivot.add(knuckle);
       doorBolts.push({ pos: [0.256, hy, zOuter], dir: [0, 0, side] });
     });
 
-    // Conformal AWW badge projected cleanly onto door flank (zero Z-fighting or floating gap)
-    doorsG.add(
-      createConformalDecal(
-        dMesh,
-        [0.168, 0.39, zOuter],
-        [0, side > 0 ? 0 : Math.PI, 0],
-        [0.08, 0.044, 0.032],
-        m.awwSideBadge
-      )
-    );
+    // Articulated gull-wing cargo door hinge (swings open cleanly around forward vertical axis!)
+    registerCompartmentSubgroup(ctx, {
+      id: side > 0 ? 'm05_door_right' : 'm05_door_left',
+      partId: 'm05_cargo_doors',
+      label: side > 0 ? 'Right Cargo Door' : 'Left Cargo Door',
+      group: doorPivot,
+      pivotLocal: [0.274, 0.52, side * 0.127],
+      axisLocal: [0, side > 0 ? 1 : -1, 0],
+      maxAngleDeg: 80,
+      motionType: 'hinge',
+    });
   });
   doorsG.add(createHardwareFasteners(doorBolts, 0.0038, 0.003, m.cncBillet));
 
   ctx.registerPart(
-    'aww_cargo_doors',
-    'Modular Gull-Wing Cargo Doors',
+    'm05_cargo_doors',
+    'Modular Hinged Side Cargo Doors',
     'Bodywork',
-    'Contoured twin gull-wing side cargo enclosures with rubber weather gaskets, CNC billet hinge knuckles, recessed handle pulls, and AWW branding.',
+    'Contoured twin hinged side cargo doors with rubber weather gaskets, CNC billet hinge knuckles, and recessed handle pulls (zero branding).',
     doorsG,
     [0.0, 0.02, 0.42]
   );
 
   // 4. Stepped Pearl-Gray Bench Seat & Rear Grab Bar
   if (ctx.twoSeaterMode) {
-    buildBosozokuTwoSeater(ctx, {
-      id: 'aww_seat',
+    buildExtendedTwoSeater(ctx, {
+      id: 'm05_seat',
       ox: -0.32,
       oy: 0.72,
       riderLen: 0.28,
@@ -673,24 +695,40 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       // Seated squarely flush against rear charcoal skirt side face (z=0.119) at y=0.34 (rear edge x=-0.406)
       pegPos: [-0.40, 0.34, 0.122],
       mechanicalFits: {
-        aww_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+        m05_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
     });
   } else {
+    // Fixed ergonomic level two-up scooter saddle flush onto chassis (fixes steep tilted plank!)
     const seatG = new THREE.Group();
+    const seatPivot = new THREE.Group();
+    seatG.add(seatPivot);
+
     const sMesh = createLoftedHull(
       [
-        { x: -0.57, points: roundedLoopYZ(0.718, 0, 0.032, 0.104, 0.018, 3) },
-        { x: -0.46, points: roundedLoopYZ(0.718, 0, 0.038, 0.114, 0.022, 3) },
-        { x: -0.34, points: roundedLoopYZ(0.716, 0, 0.036, 0.114, 0.022, 3) },
-        { x: -0.23, points: roundedLoopYZ(0.742, 0, 0.038, 0.112, 0.022, 3) },
-        { x: -0.1, points: roundedLoopYZ(0.806, 0, 0.036, 0.112, 0.022, 3) },
-        { x: -0.015, points: roundedLoopYZ(0.848, 0, 0.024, 0.112, 0.016, 3) },
+        { x: -0.57, points: roundedLoopYZ(0.742, 0, 0.032, 0.104, 0.018, 3) },
+        { x: -0.45, points: roundedLoopYZ(0.748, 0, 0.038, 0.114, 0.022, 3) },
+        { x: -0.32, points: roundedLoopYZ(0.744, 0, 0.036, 0.114, 0.022, 3) },
+        { x: -0.21, points: roundedLoopYZ(0.734, 0, 0.034, 0.110, 0.020, 3) },
+        { x: -0.09, points: roundedLoopYZ(0.730, 0, 0.028, 0.102, 0.018, 3) },
+        { x: -0.015, points: roundedLoopYZ(0.728, 0, 0.020, 0.088, 0.014, 3) },
       ],
       true,
       m.lightSeatGray
     );
-    seatG.add(sMesh);
+    seatPivot.add(sMesh);
+
+    const seatPan = createChamferedEnclosure(0.50, 0.014, 0.196, 0.022, m.anodizedGunmetal, { bevel: 0.003 });
+    seatPan.position.set(-0.31, 0.708, 0);
+    seatPivot.add(seatPan);
+
+    // Front hinge knuckles anchoring saddle cleanly to monocoque arch
+    [-0.052, 0.052].forEach((hz) => {
+      const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.024, 10), m.cncBillet);
+      knuckle.rotation.x = Math.PI / 2;
+      knuckle.position.set(-0.065, 0.716, hz);
+      seatG.add(knuckle);
+    });
 
     // Charcoal rear passenger grab rail integrated cleanly into tail contour
     seatG.add(
@@ -709,11 +747,22 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       )
     );
 
+    registerCompartmentSubgroup(ctx, {
+      id: 'm05_seat_hatch',
+      partId: 'm05_seat',
+      label: 'Under-Seat Bay',
+      group: seatPivot,
+      pivotLocal: [-0.065, 0.716, 0],
+      axisLocal: [0, 0, -1],
+      maxAngleDeg: 58,
+      motionType: 'hinge',
+    });
+
     ctx.registerPart(
-      'aww_seat',
-      'Contoured Two-Up Urban Saddle',
+      'm05_seat',
+      'Contoured Hinged Two-Up Saddle',
       'Bodywork',
-      'Sculpted lofted stepped two-up saddle in matte light-gray weather-proof vinyl with integrated gunmetal rear grab rail.',
+      'Ergonomic stepped horizontal two-up saddle in matte light-gray vinyl on a hinged base pan revealing under-seat storage.',
       seatG,
       [-0.18, 0.36, 0]
     );
@@ -749,15 +798,15 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   );
 
   ctx.registerPart(
-    'aww_swingarm',
+    'm05_swingarm',
     'Chunky Cast Rear Swingarm',
     'Chassis',
     'Heavy-duty cast rear swingarm with enclosed gunmetal axle caps, routed hydraulic brake hose, and disc caliper.',
     swingG,
     [-0.28, -0.1, 0],
     {
-      aww_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      aww_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m05_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m05_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
@@ -772,7 +821,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     shockG.add(lowerClevis);
   });
   ctx.registerPart(
-    'aww_shocks',
+    'm05_shocks',
     'Dual Heavy-Load Rear Shocks',
     'Suspension',
     'Twin progressive-rate rear coil-over shock absorbers with billet clevises tuned for cargo hauling.',
@@ -835,16 +884,16 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
 
   wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
-    'aww_fork',
+    'm05_fork',
     'Reinforced Front Scooter Fork',
     'Suspension',
     'Stiffened front telescopic scooter fork with CNC billet crown, dust seal collars, routed hydraulic hose, and caliper.',
     forkG,
     [0.36, 0.12, 0],
     {
-      aww_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
-      aww_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      aww_lights: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m05_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m05_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m05_lights: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
     }
   );
 
@@ -868,7 +917,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis);
   ctx.registerPart(
-    'aww_front_wheel',
+    'm05_front_wheel',
     'Front Aero-Disc Cargo Wheel',
     'Wheels',
     'Solid-disc reinforced urban scooter wheel with wide street-tread tire and 5-bolt machined center hub.',
@@ -888,13 +937,15 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       hasMotor: true,
       discSide: -1,
       discR: 0.105,
+      structuralBatteryHub: true,
+      ctx,
     },
     m
   );
   rwG.add(rwSpin);
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
-    'aww_rear_wheel',
+    'm05_rear_wheel',
     'Rear Aero-Disc Hub Motor Wheel',
     'Powertrain',
     'High-torque direct-drive rear hub motor enclosed inside an aerodynamic solid-disc wheel.',
@@ -1006,7 +1057,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
 
   wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
-    'aww_bars',
+    'm05_bars',
     'Scooter Bars & Smoked Windscreen',
     'Cockpit',
     'Swept commuter handlebars with knurled grips, billet levers, master cylinders, and a beveled smoked polycarbonate windscreen on CNC brackets.',
@@ -1014,7 +1065,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     [0.14, 0.42, 0]
   );
 
-  // 9. Vertical Front LED Strip, Tail Light & AWW License Plate
+  // 9. Vertical Front LED Strip, Tail Light & Neutral License Plate
   const lightG = new THREE.Group();
   const hlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.156, 0.072), m.anodizedGunmetal);
   hlBezel.position.set(0.466, 0.74, 0);
@@ -1054,7 +1105,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   lightG.add(tl);
   ctx.addTaillightLens(tl);
 
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.1, 0.14), m.awwPlate);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.1, 0.14), m.neutralPlateDark);
   plate.position.set(-0.9, 0.4, 0);
   plate.rotation.z = -0.34;
   lightG.add(plate);
@@ -1062,10 +1113,10 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   attachHeadlightBeam(ctx, lightG, 0.49, 0.74, 0);
 
   ctx.registerPart(
-    'aww_lights',
-    'Vertical LED Lighting & AWW Plate',
+    'm05_lights',
+    'Vertical LED Lighting & Neutral Plate',
     'Lighting',
-    'Flush vertical front LED headlamp blade with frosted diffuser, rear brake bar, and signature AWW rear tag bracket.',
+    'Flush vertical front LED headlamp blade with frosted diffuser, rear brake bar, and signature Neutral rear tag bracket.',
     lightG,
     [0.42, 0.2, 0]
   );
@@ -1168,7 +1219,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   });
 
   ctx.registerPart(
-    'aww_cargo_rack',
+    'm05_cargo_rack',
     'Laser-Cut Rear Rack & MOLLE Plates',
     'Accessories',
     'Cantilevered laser-cut slotted rear cargo deck, matching side MOLLE pannier plates with billet hardware, and wrap-around urban mudguards.',

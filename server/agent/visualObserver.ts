@@ -18,23 +18,24 @@ const ALLOWED_IMAGE_ROOTS = [
 ];
 
 const MODEL_BUTTON_LABELS: Record<BikeModelId, string> = {
-  t73: 'T73 Scrambler',
-  bigniu: 'BIGNIU Chopper',
-  s7: 'S7 Moped',
-  mt1: 'MT1 Pit Bike',
-  aww: 'AWW Cargo',
-  av_trike: 'AV Trike',
-  stealth_trike: 'Stealth Trike',
-  gekko: 'Gekko Trike',
-  verge_ts: 'Verge TS',
+  wheel_00: '01 Wheel',
+  scrambler_01: 'Scrambler',
+  cruiser_02: '02 Cruiser',
+  moped_03: 'Cafe Moped',
+  pitbike_04: 'Pit Bike',
+  cargo_05: 'Utility Cargo',
+  rtrike_06: '03 Cruiser Trike',
+  rtrike_07: 'Trail Trike',
+  rtrike_08: '05 Chill Ride',
+  hubless_09: '04 Hubless Moto',
 };
 
 export const MODEL_REFERENCE_PHOTOS: Partial<Record<BikeModelId, string>> = {
-  aww: 'public/assets/aistudio/Screenshot_2026-11-28_at_1.27.14_PM_397acc98.png',
-  mt1: 'public/assets/aistudio/image_7e76c84f.png',
-  gekko: 'public/assets/aistudio/image_04276429.png',
-  av_trike: 'public/assets/aistudio/image_c5b1b6bc.png',
-  stealth_trike: 'public/assets/aistudio/image_d4b299b6.png',
+  cargo_05: 'public/assets/aistudio/Screenshot_2026-11-28_at_1.27.14_PM_397acc98.png',
+  pitbike_04: 'public/assets/aistudio/image_7e76c84f.png',
+  rtrike_08: 'public/assets/aistudio/image_04276429.png',
+  rtrike_06: 'public/assets/aistudio/image_c5b1b6bc.png',
+  rtrike_07: 'public/assets/aistudio/image_d4b299b6.png',
 };
 
 export function resolveSafeImagePath(inputPath: string): string {

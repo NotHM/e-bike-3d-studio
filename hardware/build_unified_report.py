@@ -44,9 +44,9 @@ def main() -> None:
     manifest = json.loads((HW / "parts_manifest.json").read_text())
 
     glbs = [
-        inspect_glb("models/aww/aww_body_shell.glb", "aww_body_shell"),
-        inspect_glb("models/mt1/mt1_battery.glb", "mt1_battery"),
-        inspect_glb("models/s7/s7_phone_pod.glb", "s7_phone_pod"),
+        inspect_glb("models/cargo_05/m05_body_shell.glb", "m05_body_shell"),
+        inspect_glb("models/pitbike_04/m04_battery.glb", "m04_battery"),
+        inspect_glb("models/moped_03/m03_phone_pod.glb", "m03_phone_pod"),
     ]
 
     renders = sorted(p.name for p in (HW / "renders").glob("*.png"))

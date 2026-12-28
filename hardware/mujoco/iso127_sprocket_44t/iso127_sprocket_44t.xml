@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="iso127_sprocket_44t">
+  <compiler angle="radian" autolimits="true" />
+  <asset>
+    <material rgba="0.82 0.84 0.88 1" roughness="0.45" metallic="0.0" name="iso127_sprocket_44t_visual_mat" />
+    <material rgba="0.2 0.7 0.3 0.45" name="iso127_sprocket_44t_collision_mat" />
+    <mesh name="iso127_sprocket_44t_visual" file="iso127_sprocket_44t_visual.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_00" file="hulls/iso127_sprocket_44t_col_00.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_01" file="hulls/iso127_sprocket_44t_col_01.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_02" file="hulls/iso127_sprocket_44t_col_02.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_03" file="hulls/iso127_sprocket_44t_col_03.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_04" file="hulls/iso127_sprocket_44t_col_04.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_05" file="hulls/iso127_sprocket_44t_col_05.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_06" file="hulls/iso127_sprocket_44t_col_06.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_07" file="hulls/iso127_sprocket_44t_col_07.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_08" file="hulls/iso127_sprocket_44t_col_08.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_09" file="hulls/iso127_sprocket_44t_col_09.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_10" file="hulls/iso127_sprocket_44t_col_10.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_11" file="hulls/iso127_sprocket_44t_col_11.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_12" file="hulls/iso127_sprocket_44t_col_12.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_13" file="hulls/iso127_sprocket_44t_col_13.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_14" file="hulls/iso127_sprocket_44t_col_14.stl" scale="0.001 0.001 0.001" />
+    <mesh name="iso127_sprocket_44t_col_15" file="hulls/iso127_sprocket_44t_col_15.stl" scale="0.001 0.001 0.001" />
+  </asset>
+  <worldbody>
+    <body pos="0 0 0" quat="1 0 0 0" name="iso127_sprocket_44t">
+      <geom type="mesh" group="2" contype="0" conaffinity="0" mass="0" density="0" name="iso127_sprocket_44t_visual_geom" mesh="iso127_sprocket_44t_visual" material="iso127_sprocket_44t_visual_mat" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_00_geom" mesh="iso127_sprocket_44t_col_00" material="iso127_sprocket_44t_collision_mat" mass="0.026067" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_01_geom" mesh="iso127_sprocket_44t_col_01" material="iso127_sprocket_44t_collision_mat" mass="0.026078" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_02_geom" mesh="iso127_sprocket_44t_col_02" material="iso127_sprocket_44t_collision_mat" mass="0.016531" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_03_geom" mesh="iso127_sprocket_44t_col_03" material="iso127_sprocket_44t_collision_mat" mass="0.009241" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_04_geom" mesh="iso127_sprocket_44t_col_04" material="iso127_sprocket_44t_collision_mat" mass="0.046835" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_05_geom" mesh="iso127_sprocket_44t_col_05" material="iso127_sprocket_44t_collision_mat" mass="0.021923" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_06_geom" mesh="iso127_sprocket_44t_col_06" material="iso127_sprocket_44t_collision_mat" mass="0.018999" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_07_geom" mesh="iso127_sprocket_44t_col_07" material="iso127_sprocket_44t_collision_mat" mass="0.038198" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_08_geom" mesh="iso127_sprocket_44t_col_08" material="iso127_sprocket_44t_collision_mat" mass="0.004162" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_09_geom" mesh="iso127_sprocket_44t_col_09" material="iso127_sprocket_44t_collision_mat" mass="0.027205" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_10_geom" mesh="iso127_sprocket_44t_col_10" material="iso127_sprocket_44t_collision_mat" mass="0.011831" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_11_geom" mesh="iso127_sprocket_44t_col_11" material="iso127_sprocket_44t_collision_mat" mass="0.007908" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_12_geom" mesh="iso127_sprocket_44t_col_12" material="iso127_sprocket_44t_collision_mat" mass="0.006760" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_13_geom" mesh="iso127_sprocket_44t_col_13" material="iso127_sprocket_44t_collision_mat" mass="0.044402" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_14_geom" mesh="iso127_sprocket_44t_col_14" material="iso127_sprocket_44t_collision_mat" mass="0.033401" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="iso127_sprocket_44t_col_15_geom" mesh="iso127_sprocket_44t_col_15" material="iso127_sprocket_44t_collision_mat" mass="0.050459" />
+    </body>
+  </worldbody>
+</mujoco>

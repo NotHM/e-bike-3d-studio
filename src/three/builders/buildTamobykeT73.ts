@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   attachHeadlightBeam,
-  buildBosozokuTwoSeater,
+  buildExtendedTwoSeater,
   buildDrivetrainAssembly,
   createCableHarness,
   createChamferedEnclosure,
@@ -13,6 +13,7 @@ import {
   createHydraulicCaliper,
   createTrussPlateWithCutouts,
   createTubeBetween,
+  registerCompartmentSubgroup,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
@@ -59,8 +60,8 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     );
     shockTab.position.set(-0.55, 0.785, z * 1.04);
     frameG.add(shockTab);
-    // T73 side badge
-    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.075, 0.008), m.t73Plate);
+    // Model 01 side badge
+    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.075, 0.008), m.neutralPlateDark);
     badge.position.set(-0.56, 0.75, z * 1.12);
     frameG.add(badge);
   });
@@ -154,21 +155,21 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   frameG.add(bb);
 
   ctx.registerPart(
-    't73_frame',
+    'm01_frame',
     'Tubular Double-Cradle Frame',
     'Chassis',
-    'High-carbon steel scrambler double-cradle chassis with slotted front gussets, battery tray rail, lower controller guard, and T73 side plates.',
+    'High-carbon steel scrambler double-cradle chassis with slotted front gussets, battery tray rail, lower controller guard, and Model 01 side plates.',
     frameG,
     [0, 0.12, 0],
     {
-      t73_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      t73_tank: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      t73_seat: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      t73_fork: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [0.35, -0.94, 0] },
-      t73_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      t73_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      t73_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
-      t73_fenders: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06 },
+      m01_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m01_tank: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m01_seat: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m01_fork: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [0.35, -0.94, 0] },
+      m01_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m01_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m01_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m01_fenders: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06 },
     }
   );
 
@@ -195,16 +196,16 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   swingG.add(rCal);
 
   ctx.registerPart(
-    't73_swingarm',
+    'm01_swingarm',
     'Rear Pivoting Swingarm',
     'Chassis',
     'Reinforced dual-arm rear swingarm with forged axle dropouts and left-side hydraulic disc brake caliper mount.',
     swingG,
     [-0.28, -0.1, 0],
     {
-      t73_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      t73_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
-      t73_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m01_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m01_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m01_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
@@ -268,7 +269,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   tankG.add(createHardwareFasteners(capBolts, 0.0032, 0.0032, m.cncBillet));
 
   ctx.registerPart(
-    't73_tank',
+    'm01_tank',
     'Scrambler Top Tank',
     'Bodywork',
     'Matte-black motorcycle-inspired sculpted faux fuel tank seated on rubber vibration mounts atop the top rails.',
@@ -276,7 +277,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     [0.12, 0.36, 0]
   );
 
-  // 4. Removable TAMOBYKE Battery Pack (chamfered gunmetal enclosure, seated flush on tray y=0.569)
+  // 4. Removable 48V Modular Battery Pack (chamfered gunmetal enclosure, seated flush on tray y=0.569)
   const batG = new THREE.Group();
   const batBody = createChamferedEnclosure(0.41, 0.166, 0.14, 0.018, m.anodizedGunmetal, {
     boltMat: m.cncBillet,
@@ -320,25 +321,34 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   });
 
   [-0.0715, 0.0715].forEach((z) => {
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.204, 0.068), m.batteryLogo);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.204, 0.068), m.batteryTrim);
     label.position.set(0.02, 0.651, z);
     if (z < 0) label.rotation.y = Math.PI;
     batG.add(label);
   });
 
   ctx.registerPart(
-    't73_battery',
-    '48V 15.6Ah TAMOBYKE Battery',
+    'm01_battery',
+    '48V 15.6Ah Modular Battery Pack',
     'Powertrain',
-    'Removable lockable lithium-ion battery pack mounted in the center triangle cradle with branded TAMOBYKE side graphics.',
+    'Removable lockable lithium-ion battery pack mounted in the center triangle cradle with neutral anodized trim.',
     batG,
     [0.0, 0.02, 0.42]
   );
+  registerCompartmentSubgroup(ctx, {
+    id: 'm01_battery_slide',
+    partId: 'm01_battery',
+    label: 'Battery Pack',
+    group: batG,
+    pivotLocal: [0, 0, 0],
+    slideVec: [0, 0, 0.24],
+    motionType: 'slide',
+  });
 
   // 5. Seat
   if (ctx.twoSeaterMode) {
-    buildBosozokuTwoSeater(ctx, {
-      id: 't73_seat',
+    buildExtendedTwoSeater(ctx, {
+      id: 'm01_seat',
       ox: -0.45,
       oy: 0.832,
       riderLen: 0.26,
@@ -369,7 +379,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
       ],
       pegPos: [-0.54, 0.34, 0.132],
       mechanicalFits: {
-        t73_frame: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+        m01_frame: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
     });
   } else {
@@ -388,7 +398,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
       bevelSegments: 3,
     });
     sGeo.translate(0, 0, -0.09);
-    const sMesh = new THREE.Mesh(sGeo, m.seatLeather);
+    const sMesh = new THREE.Mesh(sGeo, m.stitchLeather);
     sMesh.position.set(-0.44, 0.834, 0);
     sMesh.castShadow = true;
     seatG.add(sMesh);
@@ -397,17 +407,11 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     pan.position.set(-0.44, 0.824, 0);
     seatG.add(pan);
 
-    for (let i = -3; i <= 3; i++) {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.006, 0.165), m.matteBlack);
-      rib.position.set(-0.44 + i * 0.072, 0.934, 0);
-      seatG.add(rib);
-    }
-
     ctx.registerPart(
-      't73_seat',
+      'm01_seat',
       'Extended Scrambler Bench Seat',
       'Bodywork',
-      'Plush ribbed high-density foam moto-style bench seat on a molded seat pan upholstered in weather-resistant matte black vinyl.',
+      'Plush stitched high-density foam moto-style bench seat on a molded seat pan upholstered in weather-resistant matte black vinyl (zero floating ribs).',
       seatG,
       [-0.18, 0.36, 0]
     );
@@ -478,17 +482,17 @@ export function buildTamobykeT73(ctx: BuildContext): void {
 
   wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
-    't73_fork',
+    'm01_fork',
     'Dual-Crown Suspension Fork',
     'Suspension',
     'Heavy-duty hydraulic dual-crown front suspension fork with chrome stanchions, steerer column, and aluminum triple clamps.',
     forkG,
     [0.36, 0.12, 0],
     {
-      t73_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
-      t73_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      t73_lights: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
-      t73_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m01_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m01_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m01_lights: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m01_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
@@ -498,7 +502,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     shockG.add(createCoilShock([-0.55, 0.775, z], [-0.59, 0.4, z], m.redAnodized, m, false));
   });
   ctx.registerPart(
-    't73_shocks',
+    'm01_shocks',
     'Dual Rear Coil-Over Shocks',
     'Suspension',
     'Twin hydraulic coil-over rear shock absorbers with red anodized preload adjustment collars.',
@@ -525,7 +529,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis);
   ctx.registerPart(
-    't73_front_wheel',
+    'm01_front_wheel',
     'Front 20"×4" Knobby Fat Wheel',
     'Wheels',
     'All-terrain 20×4.0" puncture-resistant knobby fat tire mounted on a watertight 5-spoke split alloy mag rim with 180mm disc rotor.',
@@ -545,20 +549,22 @@ export function buildTamobykeT73(ctx: BuildContext): void {
       treadStyle: 'knobby',
       hasMotor: true,
       discSide: -1,
+      structuralBatteryHub: true,
+      ctx,
     },
     m
   );
   rwG.add(rwSpin);
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
-    't73_rear_wheel',
+    'm01_rear_wheel',
     'Rear Wheel & Brushless Hub Motor',
     'Powertrain',
     'High-torque brushless geared rear hub motor integrated into a 20×4.0" fat wheel with 7-speed cassette and disc rotor.',
     rwG,
     [-0.48, -0.04, 0],
     {
-      t73_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m01_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
   );
 
@@ -646,7 +652,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
 
   wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
-    't73_bars',
+    'm01_bars',
     'BMX Riser Handlebars & LCD',
     'Cockpit',
     'High-rise BMX-style handlebars with CNC stem, crossbar brace, twist throttle, hydraulic brake levers, and center LCD display.',
@@ -706,7 +712,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   attachHeadlightBeam(ctx, hlSteerG, 0.62, 0.85, 0);
 
   ctx.registerPart(
-    't73_lights',
+    'm01_lights',
     'Caged LED Headlight & Tail Light',
     'Lighting',
     'High-lumen round retro LED headlamp with protective steel grill cage and rear integrated LED brake/tail light.',
@@ -717,7 +723,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   // 12. Drivetrain
   const dtG = buildDrivetrainAssembly(ctx, [-0.18, 0.33, 0], [rearAxle[0], rearAxle[1], 0], 0.115);
   ctx.registerPart(
-    't73_drivetrain',
+    'm01_drivetrain',
     '7-Speed Crankset & Chain',
     'Drivetrain',
     '48T alloy chainring with protective bash guard, closed-loop roller chain, BB spindle, rear 7-speed derailleur, and platform pedals.',
@@ -766,7 +772,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   accG.add(foot);
 
   ctx.registerPart(
-    't73_fenders',
+    'm01_fenders',
     'Full-Coverage Fenders & Kickstand',
     'Accessories',
     'Watertight beveled steel front and rear fat-tire mudguards paired with a grounded heavy-duty side kickstand.',

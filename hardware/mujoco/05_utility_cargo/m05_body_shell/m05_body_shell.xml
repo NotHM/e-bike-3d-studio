@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="m05_body_shell">
+  <compiler angle="radian" autolimits="true" />
+  <asset>
+    <material rgba="0.82 0.84 0.88 1" roughness="0.45" metallic="0.0" name="m05_body_shell_visual_mat" />
+    <material rgba="0.2 0.7 0.3 0.45" name="m05_body_shell_collision_mat" />
+    <mesh name="m05_body_shell_visual" file="m05_body_shell_visual.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_00" file="hulls/m05_body_shell_col_00.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_01" file="hulls/m05_body_shell_col_01.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_02" file="hulls/m05_body_shell_col_02.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_03" file="hulls/m05_body_shell_col_03.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_04" file="hulls/m05_body_shell_col_04.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_05" file="hulls/m05_body_shell_col_05.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_06" file="hulls/m05_body_shell_col_06.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_07" file="hulls/m05_body_shell_col_07.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_08" file="hulls/m05_body_shell_col_08.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_09" file="hulls/m05_body_shell_col_09.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_10" file="hulls/m05_body_shell_col_10.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_11" file="hulls/m05_body_shell_col_11.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_12" file="hulls/m05_body_shell_col_12.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_13" file="hulls/m05_body_shell_col_13.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_14" file="hulls/m05_body_shell_col_14.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m05_body_shell_col_15" file="hulls/m05_body_shell_col_15.stl" scale="0.001 0.001 0.001" />
+  </asset>
+  <worldbody>
+    <body pos="0 0 0" quat="1 0 0 0" name="m05_body_shell">
+      <geom type="mesh" group="2" contype="0" conaffinity="0" mass="0" density="0" name="m05_body_shell_visual_geom" mesh="m05_body_shell_visual" material="m05_body_shell_visual_mat" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_00_geom" mesh="m05_body_shell_col_00" material="m05_body_shell_collision_mat" mass="0.011418" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_01_geom" mesh="m05_body_shell_col_01" material="m05_body_shell_collision_mat" mass="0.045126" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_02_geom" mesh="m05_body_shell_col_02" material="m05_body_shell_collision_mat" mass="0.002244" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_03_geom" mesh="m05_body_shell_col_03" material="m05_body_shell_collision_mat" mass="0.009947" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_04_geom" mesh="m05_body_shell_col_04" material="m05_body_shell_collision_mat" mass="0.005149" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_05_geom" mesh="m05_body_shell_col_05" material="m05_body_shell_collision_mat" mass="0.002292" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_06_geom" mesh="m05_body_shell_col_06" material="m05_body_shell_collision_mat" mass="0.006439" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_07_geom" mesh="m05_body_shell_col_07" material="m05_body_shell_collision_mat" mass="0.003283" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_08_geom" mesh="m05_body_shell_col_08" material="m05_body_shell_collision_mat" mass="0.015577" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_09_geom" mesh="m05_body_shell_col_09" material="m05_body_shell_collision_mat" mass="0.015901" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_10_geom" mesh="m05_body_shell_col_10" material="m05_body_shell_collision_mat" mass="0.005594" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_11_geom" mesh="m05_body_shell_col_11" material="m05_body_shell_collision_mat" mass="0.005914" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_12_geom" mesh="m05_body_shell_col_12" material="m05_body_shell_collision_mat" mass="0.010780" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_13_geom" mesh="m05_body_shell_col_13" material="m05_body_shell_collision_mat" mass="0.002921" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_14_geom" mesh="m05_body_shell_col_14" material="m05_body_shell_collision_mat" mass="0.001253" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m05_body_shell_col_15_geom" mesh="m05_body_shell_col_15" material="m05_body_shell_collision_mat" mass="0.001161" />
+    </body>
+  </worldbody>
+</mujoco>

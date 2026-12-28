@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/01_scrambler/m01_battery/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/01_scrambler/m01_battery/m01_battery.xml",
+  "collision_hull_count": 1,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 9378213.582,
+    "extents_mm": [
+      410.0,
+      143.5,
+      166.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      2500.0,
+      2500.0,
+      2000.0
+    ],
+    "bed_contact_area_mm2": 49782.437,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 10667.644,
+    "total_surface_area_mm2": 292630.091,
+    "overhang_area_ratio": 0.036454,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 9378213.582,
+    "convex_hull_volume_mm3": 9485856.427,
+    "volume_excess_ratio": 0.011478,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": false
+  },
+  "cavity_check": null,
+  "cavity_checks": []
+}

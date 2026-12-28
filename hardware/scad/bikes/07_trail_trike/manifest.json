@@ -1,0 +1,116 @@
+{
+  "bike_id": "rtrike_07",
+  "dir_name": "07_trail_trike",
+  "chain": {
+    "n_front": 42,
+    "n_rear": 16,
+    "even_links": 108,
+    "exact_c_mm": 498.438
+  },
+  "build_targets": [
+    {
+      "name": "m07_frame",
+      "scad": "m07_frame.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_front_suspension",
+      "scad": "m07_front_suspension.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_front_wheel_right",
+      "scad": "m07_front_wheel_right.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_front_wheel_left",
+      "scad": "m07_front_wheel_left.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_swingarm",
+      "scad": "m07_swingarm.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_shocks",
+      "scad": "m07_shocks.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_rear_wheel",
+      "scad": "m07_rear_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_battery",
+      "scad": "m07_battery.scad",
+      "printable": true,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 0.12
+    },
+    {
+      "name": "m07_seat",
+      "scad": "m07_seat.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_bars",
+      "scad": "m07_bars.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_drivetrain",
+      "scad": "m07_drivetrain.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_lights",
+      "scad": "m07_lights.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m07_fenders",
+      "scad": "m07_fenders.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    }
+  ]
+}

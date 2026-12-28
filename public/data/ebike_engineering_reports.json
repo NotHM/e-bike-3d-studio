@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at_utc": "2026-12-23T09:24:44.567266+00:00",
+  "generated_at_utc": "2026-12-25T01:55:19.042707+00:00",
   "honest_status": {
     "digital_cad_verified": true,
     "ngspice_simulated": true,
@@ -19,63 +19,63 @@
   },
   "glb_assets": [
     {
-      "part_id": "aww_body_shell",
-      "glb_rel_path": "models/aww/aww_body_shell.glb",
-      "size_kb": 51.9,
-      "triangles": 2030,
-      "meshes": 3,
+      "part_id": "m05_body_shell",
+      "glb_rel_path": "models/cargo_05/m05_body_shell.glb",
+      "size_kb": 45.2,
+      "triangles": 1428,
+      "meshes": 1,
       "bbox_yup_m": {
         "min": [
-          -0.2161,
-          0.312,
-          -0.1173
+          -0.232,
+          0.263,
+          -0.114
         ],
         "max": [
-          0.356,
-          0.9106,
-          0.1173
+          0.364,
+          0.9224,
+          0.114
         ]
       },
       "under_1_5mb": true,
       "under_12k_tris": true
     },
     {
-      "part_id": "mt1_battery",
-      "glb_rel_path": "models/mt1/mt1_battery.glb",
-      "size_kb": 48.9,
-      "triangles": 1420,
-      "meshes": 4,
+      "part_id": "m04_battery",
+      "glb_rel_path": "models/pitbike_04/m04_battery.glb",
+      "size_kb": 21.9,
+      "triangles": 628,
+      "meshes": 1,
       "bbox_yup_m": {
         "min": [
-          0.148,
-          0.282,
-          -0.078
+          0.155,
+          0.292,
+          -0.074
         ],
         "max": [
-          0.2795,
-          0.782,
-          0.078
+          0.273,
+          0.784,
+          0.0775
         ]
       },
       "under_1_5mb": true,
       "under_12k_tris": true
     },
     {
-      "part_id": "s7_phone_pod",
-      "glb_rel_path": "models/s7/s7_phone_pod.glb",
-      "size_kb": 84.4,
-      "triangles": 2212,
-      "meshes": 2,
+      "part_id": "m03_phone_pod",
+      "glb_rel_path": "models/moped_03/m03_phone_pod.glb",
+      "size_kb": 35.2,
+      "triangles": 1046,
+      "meshes": 1,
       "bbox_yup_m": {
         "min": [
-          0.0528,
-          0.8481,
-          -0.076
+          0.0355,
+          0.8532,
+          -0.066
         ],
         "max": [
-          0.2881,
-          1.0096,
-          0.076
+          0.2372,
+          0.9473,
+          0.066
         ]
       },
       "under_1_5mb": true,
@@ -375,10 +375,29 @@
     "dual_source_parts": 6
   },
   "renders": [
+    "01_scrambler_hero.png",
+    "02_cruiser_hero.png",
+    "02_cruiser_seat.png",
+    "03_cafe_moped_drivetrain.png",
+    "03_cafe_moped_hero.png",
+    "03_cafe_moped_open.png",
+    "04_pit_bike_hero.png",
+    "05_utility_cargo_hero.png",
+    "05_utility_cargo_open.png",
+    "05_utility_cargo_seat.png",
+    "06_cruiser_trike_hero.png",
+    "07_trail_trike_hero.png",
+    "07_trail_trike_seat.png",
+    "08_recumbent_trike_hero.png",
+    "08_recumbent_trike_seat.png",
+    "09_hubless_moto_hero.png",
+    "09_hubless_moto_open.png",
     "aww_monocoque_hero.png",
     "ikea_manual_sheet1.png",
     "ikea_manual_sheet2.png",
     "mt1_battery_truss_hero.png",
+    "phase1_iso127_chain_rig.png",
+    "phase1_test_coupon.png",
     "s7_t73_upgrade_hero.png"
   ]
 }

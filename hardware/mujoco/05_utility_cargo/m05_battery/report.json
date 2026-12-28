@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_battery/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_battery/m05_battery.xml",
+  "collision_hull_count": 6,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 5973192.945,
+    "extents_mm": [
+      355.0,
+      170.0,
+      148.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      2500.0,
+      2500.0,
+      2000.0
+    ],
+    "bed_contact_area_mm2": 60324.598,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 10420.749,
+    "total_surface_area_mm2": 251156.133,
+    "overhang_area_ratio": 0.041491,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 5973192.945,
+    "convex_hull_volume_mm3": 7071274.751,
+    "volume_excess_ratio": 0.183835,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": true
+  },
+  "cavity_check": null,
+  "cavity_checks": []
+}

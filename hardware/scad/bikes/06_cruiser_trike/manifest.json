@@ -1,0 +1,98 @@
+{
+  "bike_id": "rtrike_06",
+  "dir_name": "06_cruiser_trike",
+  "chain_s1": {
+    "n_front": 42,
+    "n_rear": 18,
+    "even_links": 106,
+    "exact_c_mm": 479.74
+  },
+  "chain_s2": {
+    "n_front": 24,
+    "n_rear": 16,
+    "even_links": 90,
+    "exact_c_mm": 443.662
+  },
+  "build_targets": [
+    {
+      "name": "m06_frame",
+      "scad": "m06_frame.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m06_front_suspension",
+      "scad": "m06_front_suspension.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m06_front_wheel_right",
+      "scad": "m06_front_wheel_right.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m06_front_wheel_left",
+      "scad": "m06_front_wheel_left.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m06_rear_wheel",
+      "scad": "m06_rear_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m06_drivetrain",
+      "scad": "m06_drivetrain.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m06_battery",
+      "scad": "m06_battery.scad",
+      "printable": true,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 0.14
+    },
+    {
+      "name": "m06_seat",
+      "scad": "m06_seat.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m06_bars",
+      "scad": "m06_bars.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m06_lights",
+      "scad": "m06_lights.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    }
+  ]
+}

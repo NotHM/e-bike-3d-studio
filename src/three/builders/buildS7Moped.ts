@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   attachHeadlightBeam,
-  buildBosozokuTwoSeater,
+  buildExtendedTwoSeater,
   buildDrivetrainAssembly,
   createCableHarness,
   createChamferedEnclosure,
@@ -14,6 +14,7 @@ import {
   createLoftedHull,
   createTrussPlateWithCutouts,
   createTubeBetween,
+  registerCompartmentSubgroup,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
@@ -94,21 +95,21 @@ export function buildS7Moped(ctx: BuildContext): void {
   frameG.add(bb);
 
   ctx.registerPart(
-    's7_frame',
+    'm03_frame',
     'Sloped Moped Tubular Frame',
     'Chassis',
     'Sleek cafe-moped tubular steel frame with signature rearward-sloping twin top rails and red racing stripe accent.',
     frameG,
     [0, 0.12, 0],
     {
-      s7_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      s7_basket: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      s7_phone_pod: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      s7_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      s7_fork: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [0.35, -0.94, 0] },
-      s7_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      s7_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      s7_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m03_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m03_basket: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m03_phone_pod: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m03_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m03_fork: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [0.35, -0.94, 0] },
+      m03_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m03_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m03_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
@@ -145,16 +146,16 @@ export function buildS7Moped(ctx: BuildContext): void {
   );
 
   ctx.registerPart(
-    's7_swingarm',
+    'm03_swingarm',
     'Rear Moped Swingarm',
     'Chassis',
     'Compact dual-tube rear swingarm with gunmetal dropouts, routed rear brake hose, and disc caliper.',
     swingG,
     [-0.28, -0.1, 0],
     {
-      s7_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      s7_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
-      s7_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m03_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m03_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m03_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
@@ -199,6 +200,17 @@ export function buildS7Moped(ctx: BuildContext): void {
   phoneSub.rotation.z = 0.08;
   podSub.add(phoneSub);
 
+  registerCompartmentSubgroup(ctx, {
+    id: 'm03_pod_lid',
+    partId: 'm03_phone_pod',
+    label: 'Top Storage Pod',
+    group: podSub,
+    pivotLocal: [0.09, 0.036, 0],
+    axisLocal: [0, 0, -1],
+    maxAngleDeg: 62,
+    motionType: 'hinge',
+  });
+
   const phoneBody = createChamferedEnclosure(0.132, 0.014, 0.08, 0.01, m.frameBlack, {
     bevel: 0.002,
   });
@@ -242,7 +254,7 @@ export function buildS7Moped(ctx: BuildContext): void {
   phoneSub.add(visor);
 
   ctx.registerPart(
-    's7_phone_pod',
+    'm03_phone_pod',
     'Smart Storage Pod & CNC Phone Mount',
     'Cockpit',
     'Flush-mounted chamfered gunmetal top-rail storage pod with billet rail clamps, articulated CNC ball-joint smartphone cradle, corner claws, and smoked glare visor.',
@@ -313,13 +325,22 @@ export function buildS7Moped(ctx: BuildContext): void {
   );
 
   ctx.registerPart(
-    's7_battery',
+    'm03_battery',
     'Under-Seat Wedge Battery Pack',
     'Powertrain',
     'Slope-aligned chamfered lithium-ion battery enclosure tucked flush beneath the top rails with cooling louvers, billet clamps, and power harness.',
     batG,
     [-0.08, 0.04, 0.4]
   );
+  registerCompartmentSubgroup(ctx, {
+    id: 'm03_battery_slide',
+    partId: 'm03_battery',
+    label: 'Battery Pack',
+    group: batG,
+    pivotLocal: [0, 0, 0],
+    slideVec: [0, 0, 0.22],
+    motionType: 'slide',
+  });
 
   // 5. Realistic Welded Open-Wire & Laser-Cut Slotted Center Cargo Basket
   const basketG = new THREE.Group();
@@ -389,7 +410,7 @@ export function buildS7Moped(ctx: BuildContext): void {
   bSub.add(floorPlate);
 
   ctx.registerPart(
-    's7_basket',
+    'm03_basket',
     'Center Slotted Cargo Basket',
     'Accessories',
     'Welded tubular frame center basket with laser-cut slotted steel side walls, perforated floor pan, and billet frame-rail mounts.',
@@ -399,8 +420,8 @@ export function buildS7Moped(ctx: BuildContext): void {
 
   // 6. Contoured Lofted Cafe Bench Seat
   if (ctx.twoSeaterMode) {
-    buildBosozokuTwoSeater(ctx, {
-      id: 's7_seat',
+    buildExtendedTwoSeater(ctx, {
+      id: 'm03_seat',
       ox: -0.34,
       oy: 0.775,
       riderLen: 0.27,
@@ -431,7 +452,7 @@ export function buildS7Moped(ctx: BuildContext): void {
       ],
       pegPos: [-0.5, 0.34, 0.132],
       mechanicalFits: {
-        s7_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+        m03_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
     });
   } else {
@@ -449,23 +470,19 @@ export function buildS7Moped(ctx: BuildContext): void {
         { x: 0.23, points: roundedSectionYZ(0.032, 0, 0.03, 0.088, 0.018, 2) },
       ],
       true,
-      m.seatLeather
+      m.stitchLeather
     );
     stSub.add(stMesh);
 
-    // Subtle tuck-and-roll pleated crown ribs
-    for (let i = -2; i <= 2; i++) {
-      const pleat = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.165, 6), m.matteBlack);
-      pleat.rotation.x = Math.PI / 2;
-      pleat.position.set(i * 0.085, 0.084, 0);
-      stSub.add(pleat);
-    }
+    const railPan = createChamferedEnclosure(0.48, 0.012, 0.172, 0.018, m.anodizedGunmetal, { bevel: 0.002 });
+    railPan.position.set(-0.01, 0.004, 0);
+    stSub.add(railPan);
 
     ctx.registerPart(
-      's7_seat',
+      'm03_seat',
       'Contoured Cafe Bench Seat',
       'Bodywork',
-      'Sculpted lofted tuck-and-roll cafe-moped bench saddle seated flush along the sloping twin top rails.',
+      'Sculpted lofted stitched cafe-moped bench saddle seated flush on a molded pan along the sloping twin top rails (zero protruding ribs).',
       seatG,
       [-0.18, 0.34, 0]
     );
@@ -535,17 +552,17 @@ export function buildS7Moped(ctx: BuildContext): void {
 
   wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
-    's7_fork',
+    'm03_fork',
     'Dual-Crown Front Fork',
     'Suspension',
     'Blacked-out dual-crown telescopic suspension fork with billet dust collars, machined axle lugs, routed hydraulic hose, and reflectors.',
     forkG,
     [0.36, 0.12, 0],
     {
-      s7_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
-      s7_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      s7_lights: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
-      s7_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m03_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m03_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m03_lights: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m03_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
@@ -558,7 +575,7 @@ export function buildS7Moped(ctx: BuildContext): void {
     shockG.add(createTubeBetween([-0.55, 0.38, z], [-0.55, 0.325, zSign * 0.114], 0.01, m.frameBlack));
   });
   ctx.registerPart(
-    's7_shocks',
+    'm03_shocks',
     'Billet-Collar Rear Coil Shocks',
     'Suspension',
     'Matched pair of rear hydraulic coil-over suspension units with CNC billet upper sleeves.',
@@ -585,7 +602,7 @@ export function buildS7Moped(ctx: BuildContext): void {
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis);
   ctx.registerPart(
-    's7_front_wheel',
+    'm03_front_wheel',
     'Front Split-Spoke Fat Wheel',
     'Wheels',
     '20×4.0" knobby fat wheel with machined silver rim pinstripe and 5-spoke split cast alloy construction.',
@@ -605,20 +622,22 @@ export function buildS7Moped(ctx: BuildContext): void {
       treadStyle: 'knobby',
       hasMotor: true,
       discSide: -1,
+      structuralBatteryHub: true,
+      ctx,
     },
     m
   );
   rwG.add(rwSpin);
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
-    's7_rear_wheel',
+    'm03_rear_wheel',
     'Rear Hub Motor Fat Wheel',
     'Powertrain',
     'Brushless rear hub motor wheel with machined silver rim accent, 7-speed cassette, and disc rotor.',
     rwG,
     [-0.48, -0.04, 0],
     {
-      s7_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m03_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
   );
 
@@ -685,7 +704,7 @@ export function buildS7Moped(ctx: BuildContext): void {
 
   wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
-    's7_bars',
+    'm03_bars',
     'Moped Riser Bars & Cockpit',
     'Cockpit',
     'Ergonomic swept riser handlebars with CNC stem, knurled grips, billet levers, routed cables, and center digital display.',
@@ -747,7 +766,7 @@ export function buildS7Moped(ctx: BuildContext): void {
   attachHeadlightBeam(ctx, hlSteerG, 0.57, 0.9, 0);
 
   ctx.registerPart(
-    's7_lights',
+    'm03_lights',
     'Y-DRL LED Headlight & Tail Light',
     'Lighting',
     'Modern round LED headlamp with frosted halo diffuser and signature 3-spoke Y-pattern daytime running light bezel on billet brackets.',
@@ -758,7 +777,7 @@ export function buildS7Moped(ctx: BuildContext): void {
   // 13. Drivetrain
   const dtG = buildDrivetrainAssembly(ctx, [-0.14, 0.33, 0], [rearAxle[0], rearAxle[1], 0], 0.11);
   ctx.registerPart(
-    's7_drivetrain',
+    'm03_drivetrain',
     'Crankset & 7-Speed Drivetrain',
     'Drivetrain',
     'Alloy crankset with BB spindle, closed roller chain, protective chainring guard, rear derailleur, and platform pedals.',
@@ -793,7 +812,7 @@ export function buildS7Moped(ctx: BuildContext): void {
   accG.add(foot);
 
   ctx.registerPart(
-    's7_fenders',
+    'm03_fenders',
     'Fenders & Side Kickstand',
     'Accessories',
     'Contoured matte-black watertight fat-tire front and rear mudguards with grounded left-side parking kickstand.',

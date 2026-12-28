@@ -1,26 +1,22 @@
 import * as THREE from 'three';
 import {
-  createAwwBadgeTexture,
-  createBatteryLogoTexture,
-  createBigniuTankTexture,
+  createBatteryTrimTexture,
+  createBmsPcbTexture,
   createBrushedMetalBumpTexture,
-  createBullEmblemTexture,
   createCarbonTwillBumpTexture,
   createCarbonTwillRoughnessTexture,
   createCarbonTwillTexture,
   createCargoFloorTexture,
   createDiamondKnurlBumpTexture,
-  createGekkoDecalTexture,
-  createGekkoMeshSeatTexture,
   createLCDTexture,
   createLeatherGrainBumpTexture,
-  createMT1PlateTexture,
+  createNeutralBadgeTexture,
   createPerfMetalTexture,
   createPhoneScreenTexture,
   createPowderCoatBumpTexture,
   createPowderCoatRoughnessTexture,
+  createRecumbentMeshSeatTexture,
   createRgbStripTexture,
-  createT73PlateTexture,
   createTireRubberBumpTexture,
 } from './textures';
 
@@ -55,22 +51,23 @@ export interface StudioMaterialLibrary {
   satinFairingWhite: THREE.MeshPhysicalMaterial;
   smokedPolycarbonate: THREE.MeshPhysicalMaterial;
   ledDiffuser: THREE.MeshStandardMaterial;
-  batteryLogo: THREE.MeshStandardMaterial;
-  t73Plate: THREE.MeshStandardMaterial;
-  mt1Plate: THREE.MeshStandardMaterial;
+  batteryTrim: THREE.MeshStandardMaterial;
+  neutralPlateDark: THREE.MeshStandardMaterial;
+  neutralPlateLight: THREE.MeshStandardMaterial;
   rgbLightStrip: THREE.MeshStandardMaterial;
-  awwPlate: THREE.MeshStandardMaterial;
-  awwSideBadge: THREE.MeshStandardMaterial;
   perfRackMetal: THREE.MeshStandardMaterial;
   cargoFloorMat: THREE.MeshStandardMaterial;
-  bigniuTankDecal: THREE.MeshStandardMaterial;
-  bullEmblem: THREE.MeshStandardMaterial;
   phoneScreen: THREE.MeshStandardMaterial;
   lcdScreen: THREE.MeshStandardMaterial;
   yellowMotor: THREE.MeshStandardMaterial;
-  gekkoLime: THREE.MeshPhysicalMaterial;
-  gekkoDecal: THREE.MeshStandardMaterial;
-  gekkoMeshSeat: THREE.MeshStandardMaterial;
+  limeAnodized: THREE.MeshPhysicalMaterial;
+  recumbentMeshSeat: THREE.MeshStandardMaterial;
+  bmsPcb: THREE.MeshStandardMaterial;
+  halbachNorth: THREE.MeshStandardMaterial;
+  halbachSouth: THREE.MeshStandardMaterial;
+  statorSteel: THREE.MeshStandardMaterial;
+  ceramicSeal: THREE.MeshStandardMaterial;
+  copperBusbar: THREE.MeshStandardMaterial;
 }
 
 export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibrary {
@@ -196,7 +193,7 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
       bumpScale: 0.0006,
     }),
     lightSeatGray: new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.04, roughness: 0.72 }),
-    coralTray: new THREE.MeshStandardMaterial({ color: 0xf87171, metalness: 0.08, roughness: 0.45 }),
+    coralTray: new THREE.MeshStandardMaterial({ color: 0xe04f46, metalness: 0.08, roughness: 0.54 }),
     darkGrayPod: new THREE.MeshStandardMaterial({ color: 0x3b4049, metalness: 0.22, roughness: 0.48 }),
     anodizedGunmetal: new THREE.MeshStandardMaterial({
       color: 0x333942,
@@ -256,26 +253,29 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
       metalness: 0.0,
       roughness: 0.28,
     }),
-    batteryLogo: new THREE.MeshStandardMaterial({
+    batteryTrim: new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      map: createBatteryLogoTexture(maxAnisotropy),
+      map: createBatteryTrimTexture(maxAnisotropy),
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
       metalness: 0.25,
       roughness: 0.42,
     }),
-    t73Plate: new THREE.MeshStandardMaterial({
+    neutralPlateDark: new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      map: createT73PlateTexture(maxAnisotropy),
-      metalness: 0.35,
-      roughness: 0.38,
-    }),
-    mt1Plate: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: createMT1PlateTexture(maxAnisotropy),
+      map: createNeutralBadgeTexture('#14171c', '#64748b', maxAnisotropy),
       metalness: 0.32,
       roughness: 0.4,
+    }),
+    neutralPlateLight: new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: createNeutralBadgeTexture('#e5e7eb', '#334155', maxAnisotropy),
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      metalness: 0.18,
+      roughness: 0.42,
     }),
     rgbLightStrip: new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -284,21 +284,6 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
       emissive: 0xffffff,
       emissiveIntensity: 1.35,
       roughness: 0.16,
-    }),
-    awwPlate: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: createAwwBadgeTexture('#111318', '#f8fafc', maxAnisotropy),
-      metalness: 0.25,
-      roughness: 0.38,
-    }),
-    awwSideBadge: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: createAwwBadgeTexture('#e5e7eb', '#18181b', maxAnisotropy),
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-      metalness: 0.18,
-      roughness: 0.42,
     }),
     perfRackMetal: new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -311,28 +296,6 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
       map: createCargoFloorTexture(maxAnisotropy),
       metalness: 0.06,
       roughness: 0.72,
-    }),
-    bigniuTankDecal: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: createBigniuTankTexture(maxAnisotropy),
-      transparent: true,
-      alphaTest: 0.08,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-      metalness: 0.35,
-      roughness: 0.28,
-    }),
-    bullEmblem: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: createBullEmblemTexture(maxAnisotropy),
-      transparent: true,
-      alphaTest: 0.08,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-      metalness: 0.3,
-      roughness: 0.32,
     }),
     phoneScreen: new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -353,27 +316,49 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
       metalness: 0.65,
       roughness: 0.28,
     }),
-    gekkoLime: new THREE.MeshPhysicalMaterial({
+    limeAnodized: new THREE.MeshPhysicalMaterial({
       color: 0xb6e026,
       metalness: 0.25,
       roughness: 0.24,
       clearcoat: 0.75,
       clearcoatRoughness: 0.14,
     }),
-    gekkoDecal: new THREE.MeshStandardMaterial({
+    recumbentMeshSeat: new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      map: createGekkoDecalTexture(maxAnisotropy),
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-      metalness: 0.2,
-      roughness: 0.3,
-    }),
-    gekkoMeshSeat: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: createGekkoMeshSeatTexture(maxAnisotropy),
+      map: createRecumbentMeshSeatTexture(maxAnisotropy),
       metalness: 0.05,
       roughness: 0.8,
+    }),
+    bmsPcb: new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: createBmsPcbTexture(maxAnisotropy),
+      roughness: 0.35,
+      metalness: 0.25,
+    }),
+    halbachNorth: new THREE.MeshStandardMaterial({
+      color: 0xf43f5e,
+      metalness: 0.55,
+      roughness: 0.28,
+    }),
+    halbachSouth: new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      metalness: 0.55,
+      roughness: 0.28,
+    }),
+    statorSteel: new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      metalness: 0.82,
+      roughness: 0.34,
+    }),
+    ceramicSeal: new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      roughness: 0.45,
+      metalness: 0.15,
+    }),
+    copperBusbar: new THREE.MeshStandardMaterial({
+      color: 0xea7e38,
+      metalness: 0.9,
+      roughness: 0.18,
     }),
   };
 }

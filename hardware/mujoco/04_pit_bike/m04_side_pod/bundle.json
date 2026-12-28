@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "asset_name": "m04_side_pod",
+  "units": "mm",
+  "mass_kg": 0.14,
+  "print_bed_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "operational_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "visual_mesh": "m04_side_pod_visual.stl",
+  "collision_meshes": [
+    "hulls/m04_side_pod_col_00.stl",
+    "hulls/m04_side_pod_col_01.stl",
+    "hulls/m04_side_pod_col_02.stl",
+    "hulls/m04_side_pod_col_03.stl",
+    "hulls/m04_side_pod_col_04.stl",
+    "hulls/m04_side_pod_col_05.stl",
+    "hulls/m04_side_pod_col_06.stl",
+    "hulls/m04_side_pod_col_07.stl",
+    "hulls/m04_side_pod_col_08.stl",
+    "hulls/m04_side_pod_col_09.stl",
+    "hulls/m04_side_pod_col_10.stl",
+    "hulls/m04_side_pod_col_11.stl",
+    "hulls/m04_side_pod_col_12.stl",
+    "hulls/m04_side_pod_col_13.stl",
+    "hulls/m04_side_pod_col_14.stl",
+    "hulls/m04_side_pod_col_15.stl"
+  ],
+  "grasp_sites": [],
+  "functional_tip_sites": [],
+  "clearance_roles": []
+}

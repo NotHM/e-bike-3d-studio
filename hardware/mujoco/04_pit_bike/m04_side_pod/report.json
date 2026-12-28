@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/04_pit_bike/m04_side_pod/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/04_pit_bike/m04_side_pod/m04_side_pod.xml",
+  "collision_hull_count": 16,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 190487.573,
+    "extents_mm": [
+      175.0,
+      96.0,
+      21.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      220.0,
+      220.0,
+      220.0
+    ],
+    "bed_contact_area_mm2": 14613.503,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 168.865,
+    "total_surface_area_mm2": 40997.598,
+    "overhang_area_ratio": 0.004119,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 190487.573,
+    "convex_hull_volume_mm3": 278264.846,
+    "volume_excess_ratio": 0.460803,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": true
+  },
+  "cavity_check": null,
+  "cavity_checks": []
+}

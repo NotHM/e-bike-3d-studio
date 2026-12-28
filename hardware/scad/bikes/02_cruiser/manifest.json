@@ -1,0 +1,116 @@
+{
+  "bike_id": "cruiser_02",
+  "dir_name": "02_cruiser",
+  "chain": {
+    "n_front": 44,
+    "n_rear": 18,
+    "even_links": 142,
+    "exact_c_mm": 702.482
+  },
+  "build_targets": [
+    {
+      "name": "m02_frame",
+      "scad": "m02_frame.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_swingarm",
+      "scad": "m02_swingarm.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_tank",
+      "scad": "m02_tank.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_seat",
+      "scad": "m02_seat.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_sissybar",
+      "scad": "m02_sissybar.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_fork",
+      "scad": "m02_fork.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_shocks",
+      "scad": "m02_shocks.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_front_wheel",
+      "scad": "m02_front_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_rear_wheel",
+      "scad": "m02_rear_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_bars",
+      "scad": "m02_bars.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_lights",
+      "scad": "m02_lights.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_drivetrain",
+      "scad": "m02_drivetrain.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m02_fenders",
+      "scad": "m02_fenders.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    }
+  ]
+}

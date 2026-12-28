@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   attachHeadlightBeam,
-  buildBosozokuTwoSeater,
+  buildExtendedTwoSeater,
   buildDrivetrainAssembly,
   createCableHarness,
   createChamferedEnclosure,
@@ -11,8 +11,10 @@ import {
   createFenderArc,
   createHardwareFasteners,
   createHydraulicCaliper,
+  createLoftedHull,
   createTrussPlateWithCutouts,
   createTubeBetween,
+  registerCompartmentSubgroup,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
@@ -100,20 +102,20 @@ export function buildStealthTrike(ctx: BuildContext): void {
   frameG.add(standFoot);
 
   ctx.registerPart(
-    'stealth_frame',
+    'm07_frame',
     'Headstock Carrier & Trail Frame',
     'Chassis',
     'Heavy-duty matte-black tubular frame with bolted central dual-A-arm carrier tower, battery cradle, and grounded kickstand.',
     frameG,
     [0, 0.12, 0],
     {
-      stealth_front_suspension: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
-      stealth_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      stealth_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      stealth_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      stealth_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      stealth_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      stealth_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m07_front_suspension: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m07_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m07_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m07_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m07_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m07_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m07_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
@@ -241,15 +243,15 @@ export function buildStealthTrike(ctx: BuildContext): void {
   });
 
   ctx.registerPart(
-    'stealth_front_suspension',
+    'm07_front_suspension',
     'Dual-A-Arm Front End & Red Knuckles',
     'Suspension',
     'Long-travel independent double-A-arm front suspension with twin angled coil-overs, steel tie-rods, and red anodized uprights.',
     suspG,
     [0.4, 0.08, 0],
     {
-      stealth_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      stealth_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
+      m07_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m07_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
     }
   );
 
@@ -283,7 +285,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
       0.85
     );
     ctx.registerPart(
-      isLeft ? 'stealth_front_wheel_left' : 'stealth_front_wheel_right',
+      isLeft ? 'm07_front_wheel_left' : 'm07_front_wheel_right',
       isLeft ? 'Front Left 24" Knobby Wheel' : 'Front Right 24" Knobby Wheel',
       'Wheels',
       '24-inch wire-spoked off-road knobby MTB wheel paired with inward-mounted hydraulic disc rotor.',
@@ -315,22 +317,22 @@ export function buildStealthTrike(ctx: BuildContext): void {
   swingG.add(rCal);
 
   ctx.registerPart(
-    'stealth_swingarm',
+    'm07_swingarm',
     'Rear Trail Swingarm',
     'Chassis',
     'Triangulated tubular rear swingarm with forged axle dropouts and left-side hydraulic disc caliper.',
     swingG,
     [-0.28, -0.1, 0],
     {
-      stealth_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      stealth_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
+      m07_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m07_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
     }
   );
 
   const shockG = new THREE.Group();
   shockG.add(createCoilShock([-0.24, 0.62, 0], [-0.34, 0.34, 0], m.redAnodized, m, false));
   ctx.registerPart(
-    'stealth_shocks',
+    'm07_shocks',
     'Central Rear Coil Monoshock',
     'Suspension',
     'Rear hydraulic coil-over monoshock with red anodized preload collar bridging the main seat mast and swingarm.',
@@ -351,20 +353,22 @@ export function buildStealthTrike(ctx: BuildContext): void {
       discSide: -1,
       discR: 0.1,
       showReflector: false,
+      structuralBatteryHub: true,
+      ctx,
     },
     m
   );
   rwG.add(rwSpin);
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
-    'stealth_rear_wheel',
+    'm07_rear_wheel',
     'Rear 24" Hub Motor Knobby Wheel',
     'Powertrain',
     '24-inch wire-laced rear brushless hub motor wrapped in aggressive trail knobby rubber.',
     rwG,
     [-0.48, -0.02, 0],
     {
-      stealth_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m07_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
   );
 
@@ -413,15 +417,28 @@ export function buildStealthTrike(ctx: BuildContext): void {
   batBody.receiveShadow = true;
   batMountG.add(batBody);
 
-  // Chamfered gunmetal armor module with red anodized seam & corner billet fasteners
+  // Hinged gunmetal armor hatch with red anodized seam & corner billet fasteners
+  const batLidPivot = new THREE.Group();
+  batLidPivot.position.set(0, 0.142, 0.046);
+  batMountG.add(batLidPivot);
   const sidePod = createChamferedEnclosure(0.24, 0.062, 0.095, 0.01, m.anodizedGunmetal, {
     louvers: 3,
     boltMat: m.cncBillet,
     seamMat: m.redAnodized,
     bevel: 0.004,
   });
-  sidePod.position.set(0, 0.088, 0);
-  batMountG.add(sidePod);
+  sidePod.position.set(0, -0.054, -0.046);
+  batLidPivot.add(sidePod);
+  registerCompartmentSubgroup(ctx, {
+    id: 'm07_battery_hatch',
+    partId: 'm07_battery',
+    label: 'Battery Access Hatch',
+    group: batLidPivot,
+    pivotLocal: [0, 0.142, 0.046],
+    axisLocal: [1, 0, 0],
+    maxAngleDeg: 70,
+    motionType: 'hinge',
+  });
 
   // Keylock cylinder & weatherproof charge port
   const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 12), m.chrome);
@@ -459,7 +476,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
   });
 
   ctx.registerPart(
-    'stealth_battery',
+    'm07_battery',
     '48V Trail Triangle Battery',
     'Powertrain',
     'Weatherproof matte-black lithium pack strapped cleanly atop the sloped lower backbone cradle rails.',
@@ -467,10 +484,10 @@ export function buildStealthTrike(ctx: BuildContext): void {
     [0.0, 0.04, 0.38]
   );
 
-  // 6. MTB Saddle (or Bosozoku 2-Seater)
+  // 6. MTB Saddle (or Extended 2-Seater)
   if (ctx.twoSeaterMode) {
-    buildBosozokuTwoSeater(ctx, {
-      id: 'stealth_seat',
+    buildExtendedTwoSeater(ctx, {
+      id: 'm07_seat',
       ox: -0.36,
       oy: 0.75,
       riderLen: 0.25,
@@ -501,41 +518,54 @@ export function buildStealthTrike(ctx: BuildContext): void {
       ],
       pegPos: [-0.46, 0.34, 0.13],
       mechanicalFits: {
-        stealth_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+        m07_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
     });
   } else {
     const seatG = new THREE.Group();
-    const sShape = new THREE.Shape();
-    sShape.moveTo(-0.145, 0.015);
-    sShape.lineTo(0.13, 0.005);
-    sShape.quadraticCurveTo(0.145, 0.028, 0.07, 0.036);
-    sShape.lineTo(-0.1, 0.045);
-    sShape.quadraticCurveTo(-0.16, 0.042, -0.145, 0.015);
-    sShape.closePath();
-    const sGeo = new THREE.ExtrudeGeometry(sShape, {
-      depth: 0.145,
-      bevelEnabled: true,
-      bevelThickness: 0.01,
-      bevelSize: 0.009,
-      bevelSegments: 3,
-      curveSegments: 14,
-    });
-    sGeo.translate(0, 0, -0.0725);
-    const sMesh = new THREE.Mesh(sGeo, m.seatLeather);
-    sMesh.position.set(-0.28, 0.76, 0);
-    sMesh.castShadow = true;
+    const saddleLoop = (cy: number, hy: number, hz: number): Array<[number, number]> => {
+      const r = Math.min(hy * 0.85, hz * 0.85);
+      const pts: Array<[number, number]> = [];
+      const cs: Array<[number, number, number]> = [
+        [hy - r, hz - r, 0],
+        [-hy + r, hz - r, Math.PI * 0.5],
+        [-hy + r, -hz + r, Math.PI],
+        [hy - r, -hz + r, Math.PI * 1.5],
+      ];
+      for (const [oy, oz, sA] of cs) {
+        for (let i = 0; i <= 2; i++) {
+          const a = sA + (i / 2) * (Math.PI * 0.5);
+          pts.push([cy + oy + Math.cos(a) * r, oz + Math.sin(a) * r]);
+        }
+      }
+      return pts;
+    };
+    const sMesh = createLoftedHull(
+      [
+        { x: -0.435, points: saddleLoop(0.802, 0.022, 0.072) },
+        { x: -0.37, points: saddleLoop(0.790, 0.024, 0.074) },
+        { x: -0.29, points: saddleLoop(0.782, 0.020, 0.046) },
+        { x: -0.21, points: saddleLoop(0.782, 0.017, 0.028) },
+        { x: -0.145, points: saddleLoop(0.786, 0.014, 0.022) },
+      ],
+      true,
+      m.seatLeather
+    );
     seatG.add(sMesh);
 
+    const railClamp = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.018, 0.058), m.cncBillet);
+    railClamp.position.set(-0.28, 0.758, 0);
+    seatG.add(railClamp);
+
     [-0.026, 0.026].forEach((z) => {
-      seatG.add(createTubeBetween([-0.37, 0.755, z], [-0.22, 0.752, z], 0.004, m.steel, 8));
+      seatG.add(createTubeBetween([-0.37, 0.764, z], [-0.21, 0.762, z], 0.004, m.steel, 8));
     });
 
     ctx.registerPart(
-      'stealth_seat',
+      'm07_seat',
       'Contoured Trail MTB Saddle',
       'Bodywork',
-      'Ergonomic tapered matte-black trail saddle on twin steel rails mounted atop the rear seatpost mast.',
+      'Ergonomic tapered matte-black trail saddle (46mm nose to 148mm rear) on twin steel rails and CNC clamp.',
       seatG,
       [-0.14, 0.34, 0]
     );
@@ -547,7 +577,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
   stem.position.set(0.42, 0.95, 0);
   barG.add(stem);
 
-  // Sleek tapered headstock cable guide & splash guard (matches real Stealth Trike profile)
+  // Sleek tapered headstock cable guide & splash guard (matches real Utility Trike profile)
   const guideShape = new THREE.Shape();
   guideShape.moveTo(-0.04, -0.006);
   guideShape.lineTo(0.14, -0.004);
@@ -628,7 +658,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
 
   wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
-    'stealth_bars',
+    'm07_bars',
     'MTB Riser Bars & Nose Fairing',
     'Cockpit',
     'Wide MTB riser handlebars with red anodized lock-on grip collars and forward headstock fairing plate.',
@@ -639,7 +669,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
   // 8. Drivetrain & Lighting
   const dtG = buildDrivetrainAssembly(ctx, [-0.18, 0.33, 0], [rearAxle[0], rearAxle[1], 0], 0.105);
   ctx.registerPart(
-    'stealth_drivetrain',
+    'm07_drivetrain',
     'Crankset & Chain Drivetrain',
     'Drivetrain',
     'Alloy trail crankset with closed roller chain, rear derailleur, and platform pedals.',
@@ -676,7 +706,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
   attachHeadlightBeam(ctx, lightG, 0.57, 0.82, 0);
 
   ctx.registerPart(
-    'stealth_lights',
+    'm07_lights',
     'Trail LED Headlamp & Rear Lamp',
     'Lighting',
     'Compact high-output bar-mounted LED flood headlamp and seatpost rear tail lamp.',
@@ -717,7 +747,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
   });
 
   ctx.registerPart(
-    'stealth_fenders',
+    'm07_fenders',
     'Rear Trail Mudguard',
     'Accessories',
     'High-clearance rear knobby mudguard anchored with twin steel stays to the rear swingarm.',

@@ -1,0 +1,84 @@
+{
+  "bike_id": "rtrike_08",
+  "dir_name": "08_recumbent_trike",
+  "chain": {
+    "n_front": 48,
+    "n_rear": 16,
+    "even_links": 300,
+    "exact_c_mm": 1700.138
+  },
+  "build_targets": [
+    {
+      "name": "m08_frame",
+      "scad": "m08_frame.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.0
+    },
+    {
+      "name": "m08_front_wheel_right",
+      "scad": "m08_front_wheel_right.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.0
+    },
+    {
+      "name": "m08_front_wheel_left",
+      "scad": "m08_front_wheel_left.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.0
+    },
+    {
+      "name": "m08_rear_wheel",
+      "scad": "m08_rear_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.0
+    },
+    {
+      "name": "m08_seat",
+      "scad": "m08_seat.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.0
+    },
+    {
+      "name": "m08_bars",
+      "scad": "m08_bars.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.0
+    },
+    {
+      "name": "m08_drivetrain",
+      "scad": "m08_drivetrain.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.0
+    },
+    {
+      "name": "m08_battery",
+      "scad": "m08_battery.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 3.0
+    },
+    {
+      "name": "m08_lights",
+      "scad": "m08_lights.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.0
+    }
+  ]
+}

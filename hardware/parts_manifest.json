@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "project": "e-bike-3d-studio printable upgrade pack (S7 phone pod + T73 battery retention bracket)",
+  "project": "e-bike-3d-studio — White-Labeled Model 01–09 Modular Compartment & Upgrade Pack",
   "notes": "Rough maker price ranges; verify live stock/pricing on purchase day. Zero live web scraping.",
   "fastener_simplicity": {
     "target_screw_sizes": 1,
@@ -17,7 +17,7 @@
       "output_v": 12.0,
       "continuous_a": 2.0,
       "peak_surge_a": 3.0,
-      "loads": ["headlight DRL/high-beam (18 W)", "brake/tail LED (4 W)", "MT1 RGB light pipe (6 W)", "horn surge (8 W)"]
+      "loads": ["headlight DRL/high-beam (18 W)", "brake/tail LED (4 W)", "Model 04 RGB light pipe (6 W)", "horn surge (8 W)"]
     },
     "cockpit_5v_rail": {
       "output_v": 5.0,
@@ -92,15 +92,21 @@
       "have_or_buy": "have",
       "rough_price_usd": "$0 (existing)",
       "alternatives": [
-        {"part": "Compact 4.7-6.1\" smartphone in slim TPU case", "tradeoff": "Fits S7 top-tube pod pocket cleanly"},
+        {"part": "Compact 4.7-6.1\" smartphone in slim TPU case", "tradeoff": "Fits Model 03 top-tube pod pocket cleanly"},
         {"part": "Dedicated waterproof GPS cycle computer", "tradeoff": "Lighter & glove-friendly; swap cradle insert only"}
       ]
     }
   ],
   "modular_repair_map": [
-    {"part": "s7_keeper_clip.stl", "est_mass_g": 2.4, "print_time_min": 12, "role": "Vibration-safe phone latch clip — reprint in 12 min if cracked or tuned for a thicker case"},
-    {"part": "s7_rail_clamp.stl", "est_mass_g": 7.0, "print_time_min": 20, "role": "Top-tube clamp saddle (2x) — swap if frame tube diameter varies from 32 mm"},
-    {"part": "s7_phone_cradle_visor.stl", "est_mass_g": 55.0, "print_time_min": 95, "role": "High-contrast orange phone bezel + sun visor — swap without reprinting main pod body"},
-    {"part": "t73_battery_retention_bracket.stl", "est_mass_g": 22.0, "print_time_min": 45, "role": "Quick-lock U-bracket keeping T73 battery snug against tray rail vibration"}
+    {"part": "test_coupon.stl", "est_mass_g": 14.0, "print_time_min": 18, "role": "ISO 12.70 mm sprocket gauge, M3 clearance/pilot/cbore, snap slot, and hinge bore dry-fit coupon"},
+    {"part": "m05_body_shell_print.stl", "est_mass_g": 145.0, "print_time_min": 195, "role": "Model 05 hollow 3-compartment top organizer bay with integral knuckle hinges"},
+    {"part": "m05_top_hatch_lid_print.stl", "est_mass_g": 85.0, "print_time_min": 95, "role": "Model 05 flat-printing hinged organizer hatch lid with flush pull lip"},
+    {"part": "m03_phone_pod_print.stl", "est_mass_g": 160.0, "print_time_min": 210, "role": "Model 03 hollow locking top-tube phone & electronics pod with knuckle hinges"},
+    {"part": "m03_basket_print.stl", "est_mass_g": 240.0, "print_time_min": 280, "role": "Model 03 hollow rear utility basket tray"},
+    {"part": "m02_battery_print.stl", "est_mass_g": 120.0, "print_time_min": 135, "role": "Model 02 hinged top service lid for battery enclosure"},
+    {"part": "m04_side_pod_print.stl", "est_mass_g": 140.0, "print_time_min": 150, "role": "Model 04 hinged right-side storage pod access door"},
+    {"part": "m06_battery_print.stl", "est_mass_g": 140.0, "print_time_min": 150, "role": "Model 06 hinged controller/battery service hatch"},
+    {"part": "m07_battery_print.stl", "est_mass_g": 120.0, "print_time_min": 130, "role": "Model 07 hinged lower-backbone battery access hatch"},
+    {"part": "m09_tank_print.stl", "est_mass_g": 45.0, "print_time_min": 55, "role": "Model 09 flush CCS fast-charge spine hatch cap"}
   ]
 }

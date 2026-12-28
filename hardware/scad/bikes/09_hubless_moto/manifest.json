@@ -1,0 +1,150 @@
+{
+  "bike_id": "hubless_09",
+  "dir_name": "09_hubless_moto",
+  "build_targets": [
+    {
+      "name": "m09_frame",
+      "scad": "m09_frame.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_battery",
+      "scad": "m09_battery.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_tank",
+      "scad": "m09_tank.scad",
+      "printable": true,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 0.045
+    },
+    {
+      "name": "m09_seat",
+      "scad": "m09_seat.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_swingarm",
+      "scad": "m09_swingarm.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_shocks",
+      "scad": "m09_shocks.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_stator",
+      "scad": "m09_stator.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_cables",
+      "scad": "m09_cables.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_bearing",
+      "scad": "m09_bearing.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_rotor",
+      "scad": "m09_rotor.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_rear_wheel",
+      "scad": "m09_rear_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_brake_disc",
+      "scad": "m09_brake_disc.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_caliper",
+      "scad": "m09_caliper.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_fork",
+      "scad": "m09_fork.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_front_wheel",
+      "scad": "m09_front_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_bars",
+      "scad": "m09_bars.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_lights",
+      "scad": "m09_lights.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    },
+    {
+      "name": "m09_fenders",
+      "scad": "m09_fenders.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 3.2
+    }
+  ]
+}

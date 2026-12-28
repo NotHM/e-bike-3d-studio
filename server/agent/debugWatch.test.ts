@@ -103,8 +103,8 @@ test('submitPartFixRequest records structured part issue report and clears clean
   try {
     const rec = await submitPartFixRequest(
       {
-        modelId: 'av_trike',
-        partId: 'av_drivetrain',
+        modelId: 'rtrike_06',
+        partId: 'm06_drivetrain',
         partName: 'Chain Differential & Dual Drive',
         userNote: 'Check chain clearance near differential idler',
         twoSeaterMode: true,

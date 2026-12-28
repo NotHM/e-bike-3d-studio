@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "asset_name": "m04_battery",
+  "units": "mm",
+  "mass_kg": 4.5,
+  "print_bed_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "operational_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "visual_mesh": "m04_battery_visual.stl",
+  "collision_meshes": [
+    "hulls/m04_battery_col_00.stl"
+  ],
+  "grasp_sites": [],
+  "functional_tip_sites": [],
+  "clearance_roles": []
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "asset_name": "calibration_coupon",
+  "units": "mm",
+  "mass_kg": 0.014,
+  "print_bed_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "operational_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "visual_mesh": "calibration_coupon_visual.stl",
+  "collision_meshes": [
+    "hulls/calibration_coupon_col_00.stl",
+    "hulls/calibration_coupon_col_01.stl",
+    "hulls/calibration_coupon_col_02.stl",
+    "hulls/calibration_coupon_col_03.stl",
+    "hulls/calibration_coupon_col_04.stl",
+    "hulls/calibration_coupon_col_05.stl",
+    "hulls/calibration_coupon_col_06.stl",
+    "hulls/calibration_coupon_col_07.stl",
+    "hulls/calibration_coupon_col_08.stl",
+    "hulls/calibration_coupon_col_09.stl",
+    "hulls/calibration_coupon_col_10.stl",
+    "hulls/calibration_coupon_col_11.stl",
+    "hulls/calibration_coupon_col_12.stl",
+    "hulls/calibration_coupon_col_13.stl",
+    "hulls/calibration_coupon_col_14.stl",
+    "hulls/calibration_coupon_col_15.stl"
+  ],
+  "grasp_sites": [],
+  "functional_tip_sites": [],
+  "clearance_roles": []
+}

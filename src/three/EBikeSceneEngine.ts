@@ -20,6 +20,7 @@ import {
   stepDriveSpeed,
 } from '../logic/studioMath';
 import type {
+  BikeCompartmentMeta,
   BikeModelId,
   BikePartMeta,
   CameraPreset,
@@ -38,10 +39,12 @@ import { buildGekkoTrike } from './builders/buildGekkoTrike';
 import { buildMT1DirtBike } from './builders/buildMT1DirtBike';
 import { buildS7Moped } from './builders/buildS7Moped';
 import { buildStealthTrike } from './builders/buildStealthTrike';
+import { buildStructuralWheel00 } from './builders/buildStructuralWheel00';
 import { buildTamobykeT73 } from './builders/buildTamobykeT73';
 import { buildVergeTS } from './builders/buildVergeTS';
 import type {
   BuildContext,
+  CompartmentTargetSpec,
   PartCostAndSubcomponents,
   SteeringTargetSpec,
   Vec3Tuple,
@@ -89,6 +92,7 @@ export interface EngineCallbacks {
   onPartSelected: (partId: string | null) => void;
   onSpeedChanged: (speedMph: number) => void;
   onMetricsChanged: (metrics: SceneMetrics) => void;
+  onCompartmentsChanged?: (compartments: BikeCompartmentMeta[]) => void;
   onCollisionChanged?: (feedback: CollisionFeedback) => void;
   onAnyPartMovedChanged?: (hasMoved: boolean) => void;
   onContextLost?: (lost: boolean) => void;
@@ -121,6 +125,7 @@ export class EBikeSceneEngine {
   private animatedCallbacks: Array<
     (dt: number, elapsedSec: number, speedMph: number, maxSpeed: number) => void
   > = [];
+  private explodeCallbacks: Array<(ratio: number) => void> = [];
   private elapsedSimSec = 0;
   private crankSpinGroup: THREE.Group | null = null;
   private pedalCounterGroups: THREE.Group[] = [];
@@ -129,22 +134,32 @@ export class EBikeSceneEngine {
   private headlightLensMeshes: THREE.Mesh[] = [];
   private taillightLensMeshes: THREE.Mesh[] = [];
   private steeringTargets: SteeringTargetSpec[] = [];
+  private compartmentTargets: Array<{
+    spec: CompartmentTargetSpec;
+    goalRatio: number;
+    currentRatio: number;
+  }> = [];
 
   private isSoftwareGl: boolean;
   private raycaster = new THREE.Raycaster();
 
   // State
-  private modelId: BikeModelId = 't73';
+  private modelId: BikeModelId = 'wheel_00';
+  private activePreset: CameraPreset = 'hero';
   private selectedPartId: string | null = null;
   private explodeGoal = 0;
   private explodeCurrent = 0;
   private steerGoalRad = 0;
   private steerCurrentRad = 0;
+  private compartmentGlobalGoal = 0;
   private lightsOn = false;
   private driveActive = false;
   private autoRotate = false;
   private wireframeMode = false;
   private twoSeaterMode = false;
+  private structuralHubMode = true;
+  private structuralCutaway = false;
+  private structuralCutawayPlane = new THREE.Plane(new THREE.Vector3(-0.7, -0.7, 0).normalize(), 0.255);
   private studioBright = false;
   private collisionEnabled = true;
   private dragAxisMode: DragAxisMode = 'free';
@@ -184,7 +199,7 @@ export class EBikeSceneEngine {
   private lastTimeMs = performance.now();
   private disposed = false;
 
-  constructor(container: HTMLElement, callbacks: EngineCallbacks, initialModel: BikeModelId = 't73') {
+  constructor(container: HTMLElement, callbacks: EngineCallbacks, initialModel: BikeModelId = 'hubless_09') {
     this.container = container;
     this.callbacks = callbacks;
     this.modelId = initialModel;
@@ -298,6 +313,7 @@ export class EBikeSceneEngine {
 
     this.bindEvents();
     this.loadModel(this.modelId);
+    this.setCameraPreset('hero', true);
     if (!this.isSoftwareGl) {
       this.renderer.compile(this.scene, this.camera);
     }
@@ -846,10 +862,11 @@ export class EBikeSceneEngine {
       this.disposeBikeGroup(this.bikeRoot);
     }
 
-    // Scale contact shadow disc dynamically wider for reverse trikes
+    // Scale contact shadow disc dynamically for wheel showcase vs bikes vs reverse trikes
+    const isWheelOnly = modelId === 'wheel_00';
     const isTrike =
-      modelId === 'av_trike' || modelId === 'stealth_trike' || modelId === 'gekko';
-    this.contactDisc.scale.set(isTrike ? 1.12 : 1.0, isTrike ? 1.48 : 1.0, 1.0);
+      modelId === 'rtrike_06' || modelId === 'rtrike_07' || modelId === 'rtrike_08';
+    this.contactDisc.scale.set(isWheelOnly ? 0.52 : isTrike ? 1.12 : 1.0, isWheelOnly ? 0.42 : isTrike ? 1.48 : 1.0, 1.0);
 
     this.bikeRoot = new THREE.Group();
     this.scene.add(this.bikeRoot);
@@ -862,6 +879,7 @@ export class EBikeSceneEngine {
     this.extraFrontSpinGroups = [];
     this.extraRearSpinGroups = [];
     this.animatedCallbacks = [];
+    this.explodeCallbacks = [];
     this.crankSpinGroup = null;
     this.pedalCounterGroups = [];
     this.headlightBeam = null;
@@ -869,12 +887,19 @@ export class EBikeSceneEngine {
     this.headlightLensMeshes = [];
     this.taillightLensMeshes = [];
     this.steeringTargets = [];
+    this.compartmentTargets = [];
     const cadOverrides: Array<{ partId: string; glbRelPath: string }> = [];
 
     const ctx: BuildContext = {
       mat: this.materials,
       lightsOn: this.lightsOn,
       twoSeaterMode: this.twoSeaterMode,
+      structuralHubMode: this.structuralHubMode,
+      cutawayPlane: this.structuralCutawayPlane,
+      getLightsOn: () => this.lightsOn,
+      addExplodeCallback: (fn) => {
+        this.explodeCallbacks.push(fn);
+      },
       registerPart: (
         id: string,
         name: string,
@@ -939,6 +964,13 @@ export class EBikeSceneEngine {
       addSteeringTarget: (spec) => {
         this.steeringTargets.push(spec);
       },
+      addCompartmentTarget: (spec) => {
+        this.compartmentTargets.push({
+          spec,
+          goalRatio: this.compartmentGlobalGoal,
+          currentRatio: this.compartmentGlobalGoal,
+        });
+      },
       setCrankSpin: (g) => {
         this.crankSpinGroup = g;
       },
@@ -960,26 +992,32 @@ export class EBikeSceneEngine {
       },
     };
 
-    if (modelId === 't73') buildTamobykeT73(ctx);
-    else if (modelId === 'bigniu') buildBigniuChopper(ctx);
-    else if (modelId === 's7') buildS7Moped(ctx);
-    else if (modelId === 'mt1') buildMT1DirtBike(ctx);
-    else if (modelId === 'aww') buildAWWCargoMoped(ctx);
-    else if (modelId === 'av_trike') buildAVReverseTrike(ctx);
-    else if (modelId === 'stealth_trike') buildStealthTrike(ctx);
-    else if (modelId === 'verge_ts') buildVergeTS(ctx);
+    if (modelId === 'wheel_00') buildStructuralWheel00(ctx);
+    else if (modelId === 'scrambler_01') buildTamobykeT73(ctx);
+    else if (modelId === 'cruiser_02') buildBigniuChopper(ctx);
+    else if (modelId === 'moped_03') buildS7Moped(ctx);
+    else if (modelId === 'pitbike_04') buildMT1DirtBike(ctx);
+    else if (modelId === 'cargo_05') buildAWWCargoMoped(ctx);
+    else if (modelId === 'rtrike_06') buildAVReverseTrike(ctx);
+    else if (modelId === 'rtrike_07') buildStealthTrike(ctx);
+    else if (modelId === 'hubless_09') buildVergeTS(ctx);
     else buildGekkoTrike(ctx);
 
-    // Preserve active explode offset & steering angle immediately on rebuild
+    // Preserve active explode offset, steering angle & compartment state immediately on rebuild
     this.partRegistry.forEach((p) => {
       p.group.position.copy(p.basePos).addScaledVector(p.explodeVec, this.explodeCurrent);
     });
+    this.explodeCallbacks.forEach((cb) => cb(this.explodeCurrent));
     this.applySteeringPose(this.steerCurrentRad);
+    this.applyCompartmentPoses();
 
     this.applyLightState();
     this.applyWireframeState();
+    this.syncCutawayPlaneToWheel();
+    this.setCameraPreset(this.activePreset, false);
     this.updateGuideLines();
     this.emitParts();
+    this.emitCompartments();
     this.callbacks.onPartSelected(null);
     this.emitCollisionFeedback(null, [], [], false);
     this.checkAnyMovedChanged();
@@ -1151,9 +1189,79 @@ export class EBikeSceneEngine {
           isMoved,
           collidingWith,
           seatedWith,
+          compartments: this.compartmentTargets
+            .filter((c) => c.spec.partId === id)
+            .map((c) => ({
+              id: c.spec.id,
+              partId: c.spec.partId,
+              label: c.spec.label,
+              openRatio: c.goalRatio,
+              maxAngleDeg: Math.round((c.spec.maxAngleRad * 180) / Math.PI),
+              motionType: c.spec.motionType,
+            })),
         })
       )
     );
+  }
+
+  private emitCompartments(): void {
+    this.callbacks.onCompartmentsChanged?.(
+      this.compartmentTargets.map((c) => ({
+        id: c.spec.id,
+        partId: c.spec.partId,
+        label: c.spec.label,
+        openRatio: c.goalRatio,
+        maxAngleDeg: Math.round((c.spec.maxAngleRad * 180) / Math.PI),
+        motionType: c.spec.motionType,
+      }))
+    );
+  }
+
+  public setAllCompartmentsOpen(ratio: number): void {
+    const clamped = Math.max(0, Math.min(1, ratio));
+    this.compartmentGlobalGoal = clamped;
+    for (const c of this.compartmentTargets) {
+      c.goalRatio = clamped;
+    }
+    this.emitCompartments();
+    this.emitParts();
+    this.requestRender();
+  }
+
+  public toggleCompartment(compartmentId: string): void {
+    const target = this.compartmentTargets.find((c) => c.spec.id === compartmentId);
+    if (!target) return;
+    target.goalRatio = target.goalRatio > 0.5 ? 0 : 1;
+    this.emitCompartments();
+    this.emitParts();
+    this.requestRender();
+  }
+
+  private applyCompartmentPoses(): void {
+    for (const c of this.compartmentTargets) {
+      const r = c.currentRatio;
+      const { spec } = c;
+      if (spec.motionType === 'slide' && spec.slideVec) {
+        spec.group.position.set(
+          spec.restPos[0] + spec.slideVec[0] * r,
+          spec.restPos[1] + spec.slideVec[1] * r,
+          spec.restPos[2] + spec.slideVec[2] * r
+        );
+      } else {
+        const angle = r * spec.maxAngleRad;
+        _steerAxis.set(spec.axisLocal[0], spec.axisLocal[1], spec.axisLocal[2]);
+        _steerQuat.setFromAxisAngle(_steerAxis, angle);
+        spec.group.quaternion.copy(_steerQuat);
+
+        _steerPivot.set(spec.pivotLocal[0], spec.pivotLocal[1], spec.pivotLocal[2]);
+        spec.group.position
+          .copy(_steerPivot)
+          .applyQuaternion(_steerQuat)
+          .negate()
+          .add(_steerPivot)
+          .add(_vA.set(spec.restPos[0], spec.restPos[1], spec.restPos[2]));
+      }
+    }
   }
 
   private emitMetrics(): void {
@@ -1324,13 +1432,39 @@ export class EBikeSceneEngine {
     this.requestRender();
   }
 
-  public setCameraPreset(presetId: CameraPreset): void {
+  private syncCutawayPlaneToWheel(): void {
+    const n = new THREE.Vector3(-0.7, -0.7, 0).normalize();
+    if (this.modelId === 'wheel_00') {
+      this.structuralCutawayPlane.setFromNormalAndCoplanarPoint(n, new THREE.Vector3(0.015, 0.355, 0));
+      return;
+    }
+    const rw = this.partRegistry.find((p) => p.id.endsWith('_rear_wheel'));
+    const pt = rw
+      ? new THREE.Vector3(rw.basePos.x + 0.015, rw.basePos.y + 0.015, 0)
+      : new THREE.Vector3(-0.62, 0.355, 0);
+    this.structuralCutawayPlane.setFromNormalAndCoplanarPoint(n, pt);
+  }
+
+  public setCameraPreset(presetId: CameraPreset, snapImmediate = false): void {
     const preset = CAMERA_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
-    this.cam.goalTheta = preset.theta;
-    this.cam.goalPhi = preset.phi;
-    this.cam.goalRadius = preset.radius;
-    this.cam.goalTarget.set(preset.target[0], preset.target[1], preset.target[2]);
+    this.activePreset = presetId;
+    const isWheelOnly = this.modelId === 'wheel_00';
+    this.cam.goalTheta = isWheelOnly && presetId === 'hero' ? 0.72 : preset.theta;
+    this.cam.goalPhi = isWheelOnly && presetId === 'hero' ? 1.24 : preset.phi;
+    this.cam.goalRadius = isWheelOnly ? Math.min(1.12, preset.radius * 0.38) : preset.radius;
+    if (isWheelOnly) {
+      this.cam.goalTarget.set(0, 0.34, 0);
+    } else {
+      this.cam.goalTarget.set(preset.target[0], preset.target[1], preset.target[2]);
+    }
+    if (snapImmediate) {
+      this.cam.theta = this.cam.goalTheta;
+      this.cam.phi = this.cam.goalPhi;
+      this.cam.radius = this.cam.goalRadius;
+      this.cam.target.copy(this.cam.goalTarget);
+      this.updateCameraTransform();
+    }
     this.requestRender();
   }
 
@@ -1344,6 +1478,23 @@ export class EBikeSceneEngine {
     if (this.twoSeaterMode === on) return;
     this.twoSeaterMode = on;
     this.loadModel(this.modelId);
+  }
+
+  public setStructuralHub(on: boolean): void {
+    if (this.structuralHubMode === on) return;
+    this.structuralHubMode = on;
+    if (!on && this.structuralCutaway) {
+      this.structuralCutaway = false;
+      this.renderer.localClippingEnabled = false;
+    }
+    this.loadModel(this.modelId);
+  }
+
+  public setStructuralCutaway(on: boolean): void {
+    if (this.structuralCutaway === on) return;
+    this.structuralCutaway = on;
+    this.renderer.localClippingEnabled = on;
+    this.requestRender();
   }
 
   public setDrive(active: boolean): void {
@@ -1467,6 +1618,7 @@ export class EBikeSceneEngine {
           .addScaledVector(p.explodeVec, this.explodeCurrent)
           .add(p.manualOffset);
       });
+      this.explodeCallbacks.forEach((cb) => cb(this.explodeCurrent));
       this.updateGuideLines();
     }
 
@@ -1479,6 +1631,23 @@ export class EBikeSceneEngine {
         needsMoreFrames = true;
       }
       this.applySteeringPose(this.steerCurrentRad);
+    }
+
+    // Damped Openable Compartment Articulation (hinged doors/lids & slide-out batteries)
+    let anyCompartmentMoved = false;
+    for (const c of this.compartmentTargets) {
+      if (Math.abs(c.goalRatio - c.currentRatio) > 0.0008) {
+        c.currentRatio = dampScalar(c.currentRatio, c.goalRatio, 10, dt);
+        if (Math.abs(c.goalRatio - c.currentRatio) <= 0.002) {
+          c.currentRatio = c.goalRatio;
+        } else {
+          needsMoreFrames = true;
+        }
+        anyCompartmentMoved = true;
+      }
+    }
+    if (anyCompartmentMoved) {
+      this.applyCompartmentPoses();
     }
 
     // Drive Kinematics
@@ -1515,6 +1684,11 @@ export class EBikeSceneEngine {
     this.animatedCallbacks.forEach((cb) => {
       cb(dt, this.elapsedSimSec, this.currentSpeed, maxSpeed);
     });
+
+    // Keep live ambient LED breathing & energy-flow pulses active smoothly on hardware GPU for 01 Wheel
+    if (this.modelId === 'wheel_00' && !this.isSoftwareGl) {
+      needsMoreFrames = true;
+    }
 
     return needsMoreFrames;
   }

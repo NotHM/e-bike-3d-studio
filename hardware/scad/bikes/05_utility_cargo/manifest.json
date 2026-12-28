@@ -1,0 +1,123 @@
+{
+  "bike_id": "cargo_05",
+  "dir_name": "05_utility_cargo",
+  "build_targets": [
+    {
+      "name": "m05_frame",
+      "scad": "m05_frame.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_battery",
+      "scad": "m05_battery.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 4.2
+    },
+    {
+      "name": "m05_cargo_doors",
+      "scad": "m05_cargo_doors.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_seat",
+      "scad": "m05_seat.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_swingarm",
+      "scad": "m05_swingarm.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_shocks",
+      "scad": "m05_shocks.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_fork",
+      "scad": "m05_fork.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_front_wheel",
+      "scad": "m05_front_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_rear_wheel",
+      "scad": "m05_rear_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_bars",
+      "scad": "m05_bars.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_lights",
+      "scad": "m05_lights.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_cargo_rack",
+      "scad": "m05_cargo_rack.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 2.5
+    },
+    {
+      "name": "m05_body_shell",
+      "scad": "m05_body_shell.scad",
+      "printable": true,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 0.145,
+      "cavity_probes_mm": [
+        "-60,0,18,12",
+        "2,0,18,12",
+        "62,0,18,12"
+      ]
+    },
+    {
+      "name": "m05_top_hatch_lid",
+      "scad": "m05_top_hatch_lid.scad",
+      "printable": true,
+      "web_glb": false,
+      "mujoco_bundle": true,
+      "mass_kg": 0.085
+    }
+  ]
+}

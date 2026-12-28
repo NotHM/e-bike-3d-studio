@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import type { BikeSubcomponentMeta, MechanicalFitRule, PartCategory } from '../types/studio';
 import type { StudioMaterialLibrary } from './materials';
+import { createStructuralBatteryHubWheel } from './structuralBatteryHub';
 
 export type Vec3Tuple = [number, number, number];
 
@@ -18,6 +19,24 @@ export interface SteeringTargetSpec {
   axisLocal: Vec3Tuple;
   /** Optional steering ratio multiplier (e.g. kingpin wheel sweep on trikes). */
   gain?: number;
+}
+
+export interface CompartmentTargetSpec {
+  id: string;
+  partId: string;
+  label: string;
+  group: THREE.Group;
+  /** Pivot point in `group.parent` local coordinates. */
+  pivotLocal: Vec3Tuple;
+  /** Normalized hinge rotation axis (or ignored for slide motion). */
+  axisLocal: Vec3Tuple;
+  /** Maximum open angle in radians (for hinge compartments). */
+  maxAngleRad: number;
+  /** Linear slide vector when openRatio = 1 (for slide-out battery trays / gates). */
+  slideVec?: Vec3Tuple;
+  motionType: 'hinge' | 'slide';
+  /** Rest position recorded at registration time so open/close never drifts. */
+  restPos: Vec3Tuple;
 }
 
 export interface BuildContext {
@@ -40,6 +59,7 @@ export interface BuildContext {
     fn: (dt: number, elapsedSec: number, speedMph: number, maxSpeed: number) => void
   ) => void;
   addSteeringTarget?: (spec: SteeringTargetSpec) => void;
+  addCompartmentTarget?: (spec: CompartmentTargetSpec) => void;
   setCrankSpin: (g: THREE.Group) => void;
   addPedalCounter: (g: THREE.Group) => void;
   addHeadlightLens: (m: THREE.Mesh) => void;
@@ -48,6 +68,43 @@ export interface BuildContext {
   registerCadGlbOverride?: (partId: string, glbRelPath: string) => void;
   lightsOn: boolean;
   twoSeaterMode: boolean;
+  structuralHubMode?: boolean;
+  cutawayPlane?: THREE.Plane;
+  getLightsOn?: () => boolean;
+  addExplodeCallback?: (fn: (explodeRatio: number) => void) => void;
+}
+
+/**
+ * Registers an articulated openable compartment (hinged lid/door or slide-out tray/battery).
+ */
+export function registerCompartmentSubgroup(
+  ctx: BuildContext,
+  opts: {
+    id: string;
+    partId: string;
+    label: string;
+    group: THREE.Group;
+    pivotLocal: Vec3Tuple;
+    axisLocal?: Vec3Tuple;
+    maxAngleDeg?: number;
+    slideVec?: Vec3Tuple;
+    motionType?: 'hinge' | 'slide';
+  }
+): void {
+  const rawAxis = opts.axisLocal ?? [0, 0, 1];
+  const len = Math.hypot(rawAxis[0], rawAxis[1], rawAxis[2]) || 1;
+  ctx.addCompartmentTarget?.({
+    id: opts.id,
+    partId: opts.partId,
+    label: opts.label,
+    group: opts.group,
+    pivotLocal: opts.pivotLocal,
+    axisLocal: [rawAxis[0] / len, rawAxis[1] / len, rawAxis[2] / len],
+    maxAngleRad: ((opts.maxAngleDeg ?? 75) * Math.PI) / 180,
+    slideVec: opts.slideVec,
+    motionType: opts.motionType ?? (opts.slideVec ? 'slide' : 'hinge'),
+    restPos: [opts.group.position.x, opts.group.position.y, opts.group.position.z],
+  });
 }
 
 /**
@@ -319,9 +376,19 @@ export interface FatWheelOptions {
   showReflector?: boolean;
   showSidewallStripe?: boolean;
   showCassette?: boolean;
+  structuralBatteryHub?: boolean;
+  structuralBatteryMode?: 'hub_motor' | 'battery_only';
+  wheelCenterWorld?: Vec3Tuple;
+  ctx?: BuildContext;
 }
 
 export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary): THREE.Group {
+  if (
+    opts.structuralBatteryMode === 'battery_only' ||
+    (opts.structuralBatteryHub && (opts.ctx?.structuralHubMode ?? true))
+  ) {
+    return createStructuralBatteryHubWheel(opts, m, opts.ctx);
+  }
   const {
     outerR = 0.33,
     tubeR = 0.068,
@@ -424,7 +491,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   } else {
     // Street tire center slick rib + flush tangent chevron shoulder ribs
     const centerRib = new THREE.Mesh(
-      new THREE.TorusGeometry(outerR - 0.0025, 0.0025, 8, 44),
+      new THREE.TorusGeometry(outerR - 0.0025, 0.0025, 6, 36),
       m.tireRubber
     );
     centerRib.userData.isNonSolidHelper = true;
@@ -637,13 +704,16 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
       spinG.add(flange);
     });
 
-    // Cassette cogs tucked inside z = 0.064..0.092 (clears swingarm at z = ±0.108)
+    // Toothed ISO 606 (12.70 mm pitch) cassette cogs tucked inside z = 0.064..0.092 (clears swingarm at z = ±0.108)
     if (showCassette) {
-      for (let i = 0; i < 6; i++) {
-        const r = 0.058 - i * 0.006;
-        const cog = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.004, 20), m.steel);
-        cog.rotation.x = Math.PI / 2;
-        cog.position.z = 0.066 + i * 0.005;
+      const isoPitch = 0.0127;
+      const cogTeeth = [28, 24, 21, 18, 16, 14, 12];
+      for (let i = 0; i < cogTeeth.length; i++) {
+        const t = cogTeeth[i];
+        const rp = isoPitch / (2 * Math.sin(Math.PI / t));
+        const cog = new THREE.Mesh(buildSprocketGeometry(rp, t, 0.0019), m.steel);
+        cog.position.z = 0.061 + i * 0.0048;
+        cog.userData.isNonSolidHelper = true;
         spinG.add(cog);
       }
     }
@@ -845,17 +915,28 @@ export function buildDrivetrainAssembly(
   bbSpindle.rotation.x = Math.PI / 2;
   crankSpinGroup.add(bbSpindle);
 
-  // Chainring & 5-bolt spider
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(ringR, ringR, 0.006, 28), m.matteBlack);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.z = chainZ;
-  crankSpinGroup.add(ring);
+  // Note: chainring is rendered as a true ISO 606 12.70 mm toothed sprocket inside createRollerChainLoop
+  // (no overlapping solid cylinder obscuring teeth!).
+  const isoPitch = 0.0127;
+  const frontTeeth = Math.max(
+    24,
+    Math.min(54, Math.round(Math.PI / Math.asin(Math.min(0.95, isoPitch / (2 * Math.max(0.03, ringR))))))
+  );
+  const frontRp = isoPitch / (2 * Math.sin(Math.PI / frontTeeth));
+  const frontSprocketSpin = new THREE.Mesh(
+    buildSprocketGeometry(frontRp, frontTeeth, 0.0028),
+    m.matteBlack
+  );
+  frontSprocketSpin.position.z = chainZ;
+  frontSprocketSpin.castShadow = true;
+  frontSprocketSpin.userData.isNonSolidHelper = true;
+  crankSpinGroup.add(frontSprocketSpin);
 
   const guard = new THREE.Mesh(
-    new THREE.TorusGeometry(ringR + 0.005, 0.006, 8, 28),
-    m.frameBlack
+    new THREE.TorusGeometry(frontRp + 0.007, 0.0042, 8, 36),
+    m.anodizedGunmetal
   );
-  guard.position.z = chainZ + 0.007;
+  guard.position.z = chainZ + 0.0065;
   crankSpinGroup.add(guard);
 
   const armLen = 0.145;
@@ -895,16 +976,18 @@ export function buildDrivetrainAssembly(
     ctx.addPedalCounter(pedalPivot);
   });
 
-  // Toothed chainring/cog sprockets + instanced roller chain loop
-  const cogR = 0.045;
+  // Exact ISO 606 / ANSI #410 (12.70 mm pitch) rear cog + animated instanced roller chain loop
+  const rearTeeth = 16;
+  const cogR = isoPitch / (2 * Math.sin(Math.PI / rearTeeth));
   const chainLoop = createRollerChainLoop(
     [bx, by, 0],
     [rx, ry, 0],
-    ringR,
+    frontRp,
     cogR,
     chainZ,
     m.matteBlack,
-    m.steel
+    m.steel,
+    { skipFrontSprocket: true, animatedCtx: ctx, frontTeeth, rearTeeth }
   );
   dtG.add(chainLoop);
 
@@ -963,7 +1046,7 @@ export interface TwoSeaterConfig {
   mechanicalFits?: Record<string, MechanicalFitRule>;
 }
 
-export function buildBosozokuTwoSeater(ctx: BuildContext, cfg: TwoSeaterConfig): void {
+export function buildExtendedTwoSeater(ctx: BuildContext, cfg: TwoSeaterConfig): void {
   const { mat: m } = ctx;
   const g = new THREE.Group();
   const sub = new THREE.Group();
@@ -1683,15 +1766,14 @@ export function createCableHarness(
   return group;
 }
 
-function buildSprocketGeometry(radius: number, teeth: number, thickness: number): THREE.ExtrudeGeometry {
+export function buildSprocketGeometry(radius: number, teeth: number, thickness: number): THREE.ExtrudeGeometry {
   const outerR = radius + 0.0035;
   const rootR = Math.max(0.012, radius - 0.004);
   const shape = new THREE.Shape();
-  const steps = teeth * 4;
+  const steps = teeth * 2;
   for (let i = 0; i <= steps; i++) {
     const a = (i / steps) * Math.PI * 2;
-    const phase = i % 4;
-    const r = phase === 1 || phase === 2 ? outerR : rootR;
+    const r = i % 2 === 0 ? outerR : rootR;
     const x = Math.cos(a) * r;
     const y = Math.sin(a) * r;
     if (i === 0) shape.moveTo(x, y);
@@ -1720,15 +1802,16 @@ function buildSprocketGeometry(radius: number, teeth: number, thickness: number)
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: thickness,
     bevelEnabled: false,
-    curveSegments: 8,
+    curveSegments: 2,
   });
   geo.translate(0, 0, -thickness * 0.5);
   return geo;
 }
 
 /**
- * Toothed front chainring & rear cog sprockets connected by a continuous inner
- * structural chain loop plus instanced roller chain link plates and pins.
+ * Toothed ISO 606 (12.70 mm pitch) front chainring & rear cog sprockets connected
+ * by a continuous inner structural chain loop plus instanced roller chain link
+ * plates and rollers aligned strictly on the chordal pitch circles.
  */
 export function createRollerChainLoop(
   bbPos: Vec3Tuple,
@@ -1737,90 +1820,102 @@ export function createRollerChainLoop(
   cogR: number,
   z: number,
   mat: THREE.Material,
-  linkMat: THREE.Material
+  linkMat: THREE.Material,
+  opts?: {
+    skipFrontSprocket?: boolean;
+    animatedCtx?: BuildContext;
+    frontTeeth?: number;
+    rearTeeth?: number;
+  }
 ): THREE.Group {
   const g = new THREE.Group();
   const [bx, by] = bbPos;
   const [rx, ry] = rearAxlePos;
 
-  // Toothed front chainring & rear cog
-  const frontTeeth = Math.max(18, Math.min(54, Math.round(ringR * 360)));
-  const rearTeeth = Math.max(11, Math.min(28, Math.round(cogR * 340)));
+  // Exact ISO 606 / ANSI #410 (12.70 mm) chordal pitch circle radii
+  const isoPitch = 0.0127;
+  const frontTeeth =
+    opts?.frontTeeth ??
+    Math.max(18, Math.min(54, Math.round(Math.PI / Math.asin(Math.min(0.95, isoPitch / (2 * Math.max(0.025, ringR)))))));
+  const rearTeeth =
+    opts?.rearTeeth ??
+    Math.max(11, Math.min(28, Math.round(Math.PI / Math.asin(Math.min(0.95, isoPitch / (2 * Math.max(0.02, cogR)))))));
+  const rFront = isoPitch / (2 * Math.sin(Math.PI / frontTeeth));
+  const rRear = isoPitch / (2 * Math.sin(Math.PI / rearTeeth));
 
-  const frontSprocket = new THREE.Mesh(buildSprocketGeometry(ringR, frontTeeth, 0.0042), mat);
-  frontSprocket.position.set(bx, by, z);
-  frontSprocket.castShadow = true;
-  frontSprocket.userData.isNonSolidHelper = true;
-  g.add(frontSprocket);
+  if (!opts?.skipFrontSprocket) {
+    const frontSprocket = new THREE.Mesh(buildSprocketGeometry(rFront, frontTeeth, 0.0028), mat);
+    frontSprocket.position.set(bx, by, z);
+    frontSprocket.castShadow = true;
+    frontSprocket.userData.isNonSolidHelper = true;
+    g.add(frontSprocket);
+  }
 
-  const rearSprocket = new THREE.Mesh(buildSprocketGeometry(cogR, rearTeeth, 0.0042), mat);
+  const rearSprocket = new THREE.Mesh(buildSprocketGeometry(rRear, rearTeeth, 0.0028), mat);
   rearSprocket.position.set(rx, ry, z);
   rearSprocket.castShadow = true;
   rearSprocket.userData.isNonSolidHelper = true;
   g.add(rearSprocket);
 
-  // Tangent-wrapped closed chain path around front & rear sprockets
+  // Tangent-wrapped closed chain path around front & rear chordal pitch circles
   const dx = bx - rx;
   const dy = by - ry;
   const dist = Math.hypot(dx, dy);
   const pathPts: THREE.Vector3[] = [];
 
-  if (dist > Math.abs(ringR - cogR) + 0.01) {
+  if (dist > Math.abs(rFront - rRear) + 0.01) {
     const baseAngle = Math.atan2(dy, dx);
-    const alpha = Math.asin(Math.max(-0.98, Math.min(0.98, (ringR - cogR) / dist)));
+    const alpha = Math.asin(Math.max(-0.98, Math.min(0.98, (rFront - rRear) / dist)));
     const topStart = baseAngle + Math.PI * 0.5 - alpha;
     const botStart = baseAngle - Math.PI * 0.5 + alpha;
 
-    // Wrap front chainring from bottom -> front -> top
-    const frontArcSegs = 12;
+    const frontArcSegs = 16;
     let a0 = botStart;
     let a1 = topStart;
     while (a1 < a0) a1 += Math.PI * 2;
     for (let i = 0; i <= frontArcSegs; i++) {
       const a = a0 + (a1 - a0) * (i / frontArcSegs);
-      pathPts.push(new THREE.Vector3(bx + Math.cos(a) * ringR, by + Math.sin(a) * ringR, z));
+      pathPts.push(new THREE.Vector3(bx + Math.cos(a) * rFront, by + Math.sin(a) * rFront, z));
     }
 
-    // Wrap rear cog from top -> rear -> bottom
-    const rearArcSegs = 10;
+    const rearArcSegs = 12;
     let r0 = topStart;
     let r1 = botStart;
     while (r1 < r0) r1 += Math.PI * 2;
     for (let i = 0; i <= rearArcSegs; i++) {
       const a = r0 + (r1 - r0) * (i / rearArcSegs);
-      pathPts.push(new THREE.Vector3(rx + Math.cos(a) * cogR, ry + Math.sin(a) * cogR, z));
+      pathPts.push(new THREE.Vector3(rx + Math.cos(a) * rRear, ry + Math.sin(a) * rRear, z));
     }
   } else {
     pathPts.push(
-      new THREE.Vector3(bx, by + ringR, z),
-      new THREE.Vector3(rx, ry + cogR, z),
-      new THREE.Vector3(rx - cogR, ry, z),
-      new THREE.Vector3(rx, ry - cogR, z),
-      new THREE.Vector3(bx, by - ringR, z),
-      new THREE.Vector3(bx + ringR, by, z)
+      new THREE.Vector3(bx, by + rFront, z),
+      new THREE.Vector3(rx, ry + rRear, z),
+      new THREE.Vector3(rx - rRear, ry, z),
+      new THREE.Vector3(rx, ry - rRear, z),
+      new THREE.Vector3(bx, by - rFront, z),
+      new THREE.Vector3(bx + rFront, by, z)
     );
   }
 
-  const curve = new THREE.CatmullRomCurve3(pathPts, true, 'centripetal', 0.25);
+  const curve = new THREE.CatmullRomCurve3(pathPts, true, 'centripetal', 0.15);
 
-  // Continuous inner structural chain loop guarantees clean silhouette & audit connectivity
+  // Continuous inner structural chain core loop (keeps audit connectivity intact)
   const coreTube = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, 40, 0.0032, 6, true),
+    new THREE.TubeGeometry(curve, 32, 0.0022, 4, true),
     mat
   );
   coreTube.castShadow = true;
   g.add(coreTube);
 
-  // Instanced roller chain link plates (left/right pairs) + rollers
+  // Exact even integer ISO 12.70 mm roller link count
   const chainLen = curve.getLength();
-  const pitch = 0.019;
-  const linkCount = Math.max(24, Math.min(84, Math.round(chainLen / pitch)));
+  const linkCount = Math.max(24, Math.min(320, 2 * Math.round(chainLen / (2 * isoPitch))));
 
-  const plateGeo = new THREE.BoxGeometry(pitch * 0.88, 0.0095, 0.0022);
+  const plateGeo = new THREE.BoxGeometry(isoPitch * 0.94, 0.0098, 0.0012);
   const plateInst = new THREE.InstancedMesh(plateGeo, linkMat, linkCount * 2);
   plateInst.userData.isNonSolidHelper = true;
 
-  const rollerGeo = new THREE.CylinderGeometry(0.0038, 0.0038, 0.0072, 6);
+  const rollerGeo = new THREE.CylinderGeometry(0.00388, 0.00388, 0.0038, 4, 1, true);
   rollerGeo.rotateX(Math.PI / 2);
   const rollerInst = new THREE.InstancedMesh(rollerGeo, mat, linkCount);
   rollerInst.userData.isNonSolidHelper = true;
@@ -1828,33 +1923,50 @@ export function createRollerChainLoop(
   const dummy = new THREE.Object3D();
   const pt = new THREE.Vector3();
   const tan = new THREE.Vector3();
-  let pIdx = 0;
 
-  for (let i = 0; i < linkCount; i++) {
-    const u = i / linkCount;
-    curve.getPointAt(u, pt);
-    curve.getTangentAt(u, tan);
-    const angleZ = Math.atan2(tan.y, tan.x);
-    const zOffset = i % 2 === 0 ? 0.0052 : 0.0036;
+  const updateChainLinks = (phaseU: number) => {
+    let pIdx = 0;
+    for (let i = 0; i < linkCount; i++) {
+      const u = (((i / linkCount) + phaseU) % 1 + 1) % 1;
+      curve.getPointAt(u, pt);
+      curve.getTangentAt(u, tan);
+      const angleZ = Math.atan2(tan.y, tan.x);
+      const zOffset = i % 2 === 0 ? 0.0028 : 0.0041;
 
-    dummy.position.set(pt.x, pt.y, z);
-    dummy.rotation.set(0, 0, angleZ);
-    dummy.updateMatrix();
-    rollerInst.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(pt.x, pt.y, z);
+      dummy.rotation.set(0, 0, angleZ);
+      dummy.updateMatrix();
+      rollerInst.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(pt.x, pt.y, z + zOffset);
-    dummy.updateMatrix();
-    plateInst.setMatrixAt(pIdx++, dummy.matrix);
+      dummy.position.set(pt.x, pt.y, z + zOffset);
+      dummy.updateMatrix();
+      plateInst.setMatrixAt(pIdx++, dummy.matrix);
 
-    dummy.position.set(pt.x, pt.y, z - zOffset);
-    dummy.updateMatrix();
-    plateInst.setMatrixAt(pIdx++, dummy.matrix);
-  }
-  plateInst.instanceMatrix.needsUpdate = true;
-  rollerInst.instanceMatrix.needsUpdate = true;
+      dummy.position.set(pt.x, pt.y, z - zOffset);
+      dummy.updateMatrix();
+      plateInst.setMatrixAt(pIdx++, dummy.matrix);
+    }
+    plateInst.instanceMatrix.needsUpdate = true;
+    rollerInst.instanceMatrix.needsUpdate = true;
+  };
+
+  updateChainLinks(0);
   plateInst.computeBoundingSphere();
   rollerInst.computeBoundingSphere();
   g.add(plateInst, rollerInst);
+
+  // Sync live chain travel & rear sprocket rotation during Drive mode
+  if (opts?.animatedCtx?.addAnimatedCallback) {
+    let chainPhase = 0;
+    opts.animatedCtx.addAnimatedCallback((dt, _elapsed, speedMph) => {
+      if (speedMph <= 0.05) return;
+      const wheelDeltaRad = -speedMph * 0.51 * dt;
+      const linearTravel = wheelDeltaRad * rRear;
+      chainPhase = (chainPhase - linearTravel / chainLen) % 1;
+      updateChainLinks(chainPhase);
+      rearSprocket.rotation.z += wheelDeltaRad;
+    });
+  }
 
   return g;
 }

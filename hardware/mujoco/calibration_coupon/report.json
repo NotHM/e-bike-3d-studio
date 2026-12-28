@@ -1,0 +1,79 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/calibration_coupon/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/calibration_coupon/calibration_coupon.xml",
+  "collision_hull_count": 16,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 25431.471,
+    "extents_mm": [
+      81.954,
+      54.0,
+      16.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      220.0,
+      220.0,
+      220.0
+    ],
+    "bed_contact_area_mm2": 4121.278,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 0.0,
+    "total_surface_area_mm2": 10842.637,
+    "overhang_area_ratio": 0.0,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 25431.471,
+    "convex_hull_volume_mm3": 43124.441,
+    "volume_excess_ratio": 0.695712,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": true
+  },
+  "cavity_check": {
+    "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/calibration_coupon/calibration_coupon.xml",
+    "probe_pos_m": [
+      0.024,
+      -0.014,
+      0.003
+    ],
+    "probe_radius_m": 0.002,
+    "initial_contact_count": 1,
+    "initial_max_penetration_m": 0.000357,
+    "final_probe_pos_m": [
+      0.025279,
+      -0.014072,
+      0.001019
+    ],
+    "final_max_penetration_m": 0.000481,
+    "settled_without_nan": true,
+    "cavity_clear": true,
+    "issues": []
+  },
+  "cavity_checks": [
+    {
+      "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/calibration_coupon/calibration_coupon.xml",
+      "probe_pos_m": [
+        0.024,
+        -0.014,
+        0.003
+      ],
+      "probe_radius_m": 0.002,
+      "initial_contact_count": 1,
+      "initial_max_penetration_m": 0.000357,
+      "final_probe_pos_m": [
+        0.025279,
+        -0.014072,
+        0.001019
+      ],
+      "final_max_penetration_m": 0.000481,
+      "settled_without_nan": true,
+      "cavity_clear": true,
+      "issues": []
+    }
+  ]
+}

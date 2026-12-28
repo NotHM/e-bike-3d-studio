@@ -1,0 +1,83 @@
+{
+  "passed": false,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/iso127_sprocket_44t/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/iso127_sprocket_44t/iso127_sprocket_44t.xml",
+  "collision_hull_count": 16,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 50121.365,
+    "extents_mm": [
+      183.733,
+      183.733,
+      2.68
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      220.0,
+      220.0,
+      220.0
+    ],
+    "bed_contact_area_mm2": 18568.343,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 0.0,
+    "total_surface_area_mm2": 41797.052,
+    "overhang_area_ratio": 0.0,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 50121.365,
+    "convex_hull_volume_mm3": 70329.804,
+    "volume_excess_ratio": 0.40319,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": true
+  },
+  "cavity_check": {
+    "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/iso127_sprocket_44t/iso127_sprocket_44t.xml",
+    "probe_pos_m": [
+      0.0,
+      0.0,
+      0.00134
+    ],
+    "probe_radius_m": 0.008,
+    "initial_contact_count": 3,
+    "initial_max_penetration_m": 0.005993,
+    "final_probe_pos_m": [
+      0.000833,
+      0.003969,
+      0.007257
+    ],
+    "final_max_penetration_m": 0.000118,
+    "settled_without_nan": true,
+    "cavity_clear": false,
+    "issues": [
+      "Probe penetration 5.99 mm (bridged)."
+    ]
+  },
+  "cavity_checks": [
+    {
+      "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/iso127_sprocket_44t/iso127_sprocket_44t.xml",
+      "probe_pos_m": [
+        0.0,
+        0.0,
+        0.00134
+      ],
+      "probe_radius_m": 0.008,
+      "initial_contact_count": 3,
+      "initial_max_penetration_m": 0.005993,
+      "final_probe_pos_m": [
+        0.000833,
+        0.003969,
+        0.007257
+      ],
+      "final_max_penetration_m": 0.000118,
+      "settled_without_nan": true,
+      "cavity_clear": false,
+      "issues": [
+        "Probe penetration 5.99 mm (bridged)."
+      ]
+    }
+  ]
+}

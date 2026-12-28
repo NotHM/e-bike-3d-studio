@@ -37,7 +37,7 @@ test('thermal throttling reduces effective concurrency and flags warning', () =>
 
 test('evaluateHardwareBudget flags high triangle counts on phone-edge', () => {
   const overBudget = evaluateHardwareBudget(HARDWARE_PROFILES['phone-edge'], {
-    modelId: 'bigniu',
+    modelId: 'cruiser_02',
     partCount: 14,
     meshCount: 120,
     triangleCount: 95_000,
@@ -48,7 +48,7 @@ test('evaluateHardwareBudget flags high triangle counts on phone-edge', () => {
   assert.ok(overBudget.triangleUsagePct > 100);
 
   const macBudget = evaluateHardwareBudget(HARDWARE_PROFILES['macbook-pro'], {
-    modelId: 'bigniu',
+    modelId: 'cruiser_02',
     partCount: 14,
     meshCount: 120,
     triangleCount: 95_000,

@@ -9,5 +9,6 @@ coverage/
 .agent-fix-requests.json
 .playwright-cli/
 hardware/tmp/
+hardware/out/
 __pycache__/
 .venv/

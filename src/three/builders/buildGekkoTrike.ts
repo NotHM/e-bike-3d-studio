@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import {
   attachHeadlightBeam,
-  buildBosozokuTwoSeater,
+  buildExtendedTwoSeater,
   createCableHarness,
   createCurvedTube,
   createFatWheel,
   createHardwareFasteners,
   createHydraulicCaliper,
+  createRollerChainLoop,
   createTrussPlateWithCutouts,
   createTubeBetween,
+  registerCompartmentSubgroup,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
@@ -34,7 +36,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
         [-0.34, 0.34, 0],
       ],
       0.03,
-      m.gekkoLime,
+      m.limeAnodized,
       26,
       14
     )
@@ -49,7 +51,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
         [frontX, 0.265, 0.34],
       ],
       0.022,
-      m.gekkoLime,
+      m.limeAnodized,
       22,
       12
     )
@@ -92,18 +94,18 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   [-1, 1].forEach((side) => {
     const zDrop = side * 0.075;
     frameG.add(
-      createTubeBetween([-0.32, 0.34, side * 0.03], [rearAxle[0], rearAxle[1], zDrop], 0.016, m.gekkoLime)
+      createTubeBetween([-0.32, 0.34, side * 0.03], [rearAxle[0], rearAxle[1], zDrop], 0.016, m.limeAnodized)
     );
     frameG.add(
-      createTubeBetween([-0.42, 0.56, side * 0.055], [rearAxle[0], rearAxle[1], zDrop], 0.013, m.gekkoLime)
+      createTubeBetween([-0.42, 0.56, side * 0.055], [rearAxle[0], rearAxle[1], zDrop], 0.013, m.limeAnodized)
     );
-    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.044, 0.012), m.gekkoLime);
+    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.044, 0.012), m.limeAnodized);
     drop.position.set(rearAxle[0], rearAxle[1], zDrop);
     frameG.add(drop);
   });
-  frameG.add(createTubeBetween([-0.42, 0.56, -0.055], [-0.42, 0.56, 0.055], 0.014, m.gekkoLime));
-  frameG.add(createTubeBetween([-0.34, 0.34, 0], [-0.42, 0.56, -0.055], 0.014, m.gekkoLime));
-  frameG.add(createTubeBetween([-0.34, 0.34, 0], [-0.42, 0.56, 0.055], 0.014, m.gekkoLime));
+  frameG.add(createTubeBetween([-0.42, 0.56, -0.055], [-0.42, 0.56, 0.055], 0.014, m.limeAnodized));
+  frameG.add(createTubeBetween([-0.34, 0.34, 0], [-0.42, 0.56, -0.055], 0.014, m.limeAnodized));
+  frameG.add(createTubeBetween([-0.34, 0.34, 0], [-0.42, 0.56, 0.055], 0.014, m.limeAnodized));
 
   // Laser-cut hydroformed acid-lime gussets at crossbeam T-junction & rear folding hinge
   const frontGusset = createTrussPlateWithCutouts(
@@ -128,7 +130,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       ],
     ],
     0.095,
-    m.gekkoLime
+    m.limeAnodized
   );
   frontGusset.position.set(0.325, 0.295, 0);
   frameG.add(frontGusset);
@@ -149,7 +151,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       ],
     ],
     0.064,
-    m.gekkoLime
+    m.limeAnodized
   );
   rearGusset.position.set(-0.37, 0.42, 0);
   frameG.add(rearGusset);
@@ -169,9 +171,10 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     )
   );
 
-  // Signature Gekko graphics along main front boom & rear stays
+  // Signature Model 08 graphics along main front boom & rear stays
   [-0.031, 0.031].forEach((z) => {
-    const decal = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.038), m.gekkoDecal);
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.038), m.neutralPlateLight);
+    decal.userData.isDecal = true;
     decal.position.set(0.49, 0.338, z);
     decal.rotation.z = 0.25;
     if (z < 0) decal.rotation.y = Math.PI;
@@ -183,20 +186,20 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   frameG.add(rCal);
 
   ctx.registerPart(
-    'gekko_frame',
+    'm08_frame',
     'Hydroformed Lime Cross-Frame',
     'Chassis',
     'Iconic acid-lime folding hydroformed aluminum cross-frame with transverse steering beam and triangulated rear stays.',
     frameG,
     [0, 0.12, 0],
     {
-      gekko_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      gekko_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
-      gekko_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      gekko_seat: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      gekko_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      gekko_drivetrain: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
-      gekko_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, -1, 0] },
+      m08_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m08_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
+      m08_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m08_seat: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m08_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m08_drivetrain: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m08_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, -1, 0] },
     }
   );
 
@@ -231,10 +234,10 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       0.85
     );
     ctx.registerPart(
-      isLeft ? 'gekko_front_wheel_left' : 'gekko_front_wheel_right',
+      isLeft ? 'm08_front_wheel_left' : 'm08_front_wheel_right',
       isLeft ? 'Front Left 20" Street Wheel' : 'Front Right 20" Street Wheel',
       'Wheels',
-      '20-inch lightweight wire-spoked recumbent wheel with Schwalbe-style reflective sidewall tire and disc rotor.',
+      '20-inch lightweight wire-spoked recumbent wheel with low-resistance reflective sidewall tire and disc rotor.',
       fwG,
       [0.24, -0.02, side * 0.34]
     );
@@ -255,27 +258,29 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       discR: 0.095,
       showReflector: false,
       showSidewallStripe: true,
+      structuralBatteryHub: true,
+      ctx,
     },
     m
   );
   rwG.add(rwSpin);
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
-    'gekko_rear_wheel',
+    'm08_rear_wheel',
     'Rear 26" Hub Motor Drive Wheel',
     'Powertrain',
     '26-inch wire-laced rear drive wheel with brushless hub motor, reflective street sidewall, and 10-speed cassette.',
     rwG,
     [-0.48, -0.02, 0],
     {
-      gekko_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m08_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
   );
 
-  // 4. Reclined Breathable Mesh Recumbent Bucket Seat (or Bosozoku 2-Seater)
+  // 4. Reclined Breathable Mesh Recumbent Bucket Seat (or Extended 2-Seater)
   if (ctx.twoSeaterMode) {
-    buildBosozokuTwoSeater(ctx, {
-      id: 'gekko_seat',
+    buildExtendedTwoSeater(ctx, {
+      id: 'm08_seat',
       ox: -0.24,
       oy: 0.42,
       riderLen: 0.24,
@@ -284,7 +289,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       backHeight: 0.26,
       backLean: -0.22,
       frontLift: 0.04,
-      pipingMat: m.gekkoLime,
+      pipingMat: m.limeAnodized,
       cowlMat: m.matteBlack,
       supportMounts: [
         [
@@ -330,7 +335,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       ],
       pegPos: [-0.5, 0.34, 0.135],
       mechanicalFits: {
-        gekko_frame: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+        m08_frame: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
     });
   } else {
@@ -373,13 +378,20 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       bevelSegments: 2,
     });
     panGeo.translate(0, 0, -0.12);
+    // Continuous seamless seat pan + lumbar transition bridge (eliminates pan/backrest gap)
     const panMesh = new THREE.Mesh(panGeo, m.seatLeather);
-    panMesh.position.set(-0.06, 0.305, 0);
+    panMesh.position.set(-0.08, 0.308, 0);
     panMesh.rotation.z = -0.1;
     panMesh.castShadow = true;
     seatG.add(panMesh);
 
-    // Contoured S-curved breathable mesh backrest + curved headrest profile (matches HP Gekko photo)
+    const lumbarBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.242, 14), m.seatLeather);
+    lumbarBridge.rotation.x = Math.PI / 2;
+    lumbarBridge.position.set(-0.215, 0.335, 0);
+    lumbarBridge.castShadow = true;
+    seatG.add(lumbarBridge);
+
+    // Contoured S-curved breathable mesh backrest + curved headrest profile (matches Recumbent photo)
     const backShape = new THREE.Shape();
     backShape.moveTo(-0.014, -0.245);
     backShape.lineTo(0.014, -0.245);
@@ -399,7 +411,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       curveSegments: 16,
     });
     backGeo.translate(0, 0, -0.12);
-    const backMesh = new THREE.Mesh(backGeo, m.gekkoMeshSeat);
+    const backMesh = new THREE.Mesh(backGeo, m.recumbentMeshSeat);
     backMesh.position.set(-0.36, 0.56, 0);
     backMesh.rotation.z = 0.52;
     backMesh.castShadow = true;
@@ -438,7 +450,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     });
 
     ctx.registerPart(
-      'gekko_seat',
+      'm08_seat',
       'Ergonomic Mesh Recumbent Seat',
       'Bodywork',
       'Reclined breathable mesh recumbent bucket seat with lightweight tubular rails and integrated lumbar support.',
@@ -511,7 +523,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   });
 
   ctx.registerPart(
-    'gekko_bars',
+    'm08_bars',
     'Direct Side-Stick Steering Grips',
     'Cockpit',
     'Ergonomic dual side-stick recumbent steering joysticks with foam grips, vertical brake levers, and direct tie-rod linkage.',
@@ -519,7 +531,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     [0.08, 0.32, 0]
   );
 
-  // 6. Telescoping Front Boom, Forward SRAM Crankset & Full-Length Chain Tubes
+  // 6. Telescoping Front Boom, Forward 5-Arm Crankset & Full-Length Chain Tubes
   const dtG = new THREE.Group();
   // Black telescoping front boom sliding cleanly out of the acid-lime main spine
   dtG.add(createTubeBetween([0.58, 0.365, 0], [0.92, 0.44, 0], 0.024, m.matteBlack, 14));
@@ -549,7 +561,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   ring.position.z = chainZ;
   crankSpin.add(ring);
 
-  // SRAM-style 5-arm cutout crank spider & chainring bolts (matching HP Gekko photo)
+  // 5-arm cutout crank spider & chainring bolts (matching Recumbent photo)
   const spiderArms = 5;
   const spiderOuter: Array<[number, number]> = [];
   for (let i = 0; i < spiderArms * 2; i++) {
@@ -604,26 +616,20 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     ctx.addPedalCounter(pPivot);
   });
 
-  // Full-length enclosed upper & lower recumbent chain-guide tubes back to rear cassette
+  // Real toothed ISO 606 12.70 mm long-boom roller chain loop (48T front -> 16T rear) with idler pulley
+  const isoPitch = 0.0127;
+  const gFrontR = isoPitch / (2 * Math.sin(Math.PI / 48));
+  const gRearR = isoPitch / (2 * Math.sin(Math.PI / 16));
   dtG.add(
-    createCurvedTube(
-      [
-        [0.92, 0.44 + 0.088, chainZ],
-        [0.24, 0.295, chainZ],
-        [-0.28, 0.255, chainZ],
-        [rearAxle[0], rearAxle[1] + 0.048, chainZ],
-        [rearAxle[0] - 0.045, rearAxle[1], chainZ],
-        [rearAxle[0], rearAxle[1] - 0.055, chainZ],
-        [-0.28, 0.22, chainZ],
-        [0.24, 0.245, chainZ],
-        [0.92, 0.44 - 0.088, chainZ],
-        [1.0, 0.44, chainZ],
-      ],
-      0.0045,
+    createRollerChainLoop(
+      [0.92, 0.44, 0],
+      [rearAxle[0], rearAxle[1], 0],
+      gFrontR,
+      gRearR,
+      chainZ,
       m.matteBlack,
-      48,
-      6,
-      true
+      m.steel,
+      { skipFrontSprocket: true, animatedCtx: ctx, frontTeeth: 48, rearTeeth: 16 }
     )
   );
   // Chain idler pulley & rear derailleur
@@ -661,7 +667,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   );
 
   ctx.registerPart(
-    'gekko_drivetrain',
+    'm08_drivetrain',
     'Telescoping Boom & Long-Chain Drive',
     'Drivetrain',
     'Forward-mounted alloy crankset on telescoping derailleur boom with full-length enclosed chain guide tubes and 10-speed derailleur.',
@@ -736,13 +742,24 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     bevelSegments: 3,
   });
   batGeo.translate(0, 0, -0.197);
+  const batSlideG = new THREE.Group();
   const batBody = new THREE.Mesh(batGeo, m.matteBlack);
   batBody.castShadow = true;
   batBody.receiveShadow = true;
-  batG.add(batBody);
+  batSlideG.add(batBody);
+  batG.add(batSlideG);
+  registerCompartmentSubgroup(ctx, {
+    id: 'm08_battery_slide',
+    partId: 'm08_battery',
+    label: 'Side Battery Pack',
+    group: batSlideG,
+    pivotLocal: [-0.682, 0.39, -0.165],
+    slideVec: [0, 0, -0.22],
+    motionType: 'slide',
+  });
 
-  // Acid-lime Gekko accent side badge, status strip, keylock cylinder & charge port on outer -Z face
-  const limeStripe = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.032, 0.006), m.gekkoLime);
+  // Acid-lime Model 08 accent side badge, status strip, keylock cylinder & charge port on outer -Z face
+  const limeStripe = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.032, 0.006), m.limeAnodized);
   limeStripe.position.set(-0.682, 0.394, -0.205);
   batG.add(limeStripe);
 
@@ -774,7 +791,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   batG.add(chargePort);
 
   ctx.registerPart(
-    'gekko_battery',
+    'm08_battery',
     'Side-Rail 48V 15Ah Lithium Pack',
     'Powertrain',
     'Low-CG 48V 15Ah lithium battery pack locked onto a CNC left rear-stay side rail completely clear of the chainline and steering linkage.',
@@ -835,7 +852,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   attachHeadlightBeam(ctx, lightG, 0.89, 0.495, 0);
 
   ctx.registerPart(
-    'gekko_lights',
+    'm08_lights',
     'Boom LED Headlamp & Headrest Tail Lamp',
     'Lighting',
     'Forward crank-boom LED headlamp and high-visibility headrest-mounted rear brake light.',

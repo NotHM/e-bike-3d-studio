@@ -1,15 +1,17 @@
 import type * as THREE from 'three';
 
 export type BikeModelId =
-  | 't73'
-  | 'bigniu'
-  | 's7'
-  | 'mt1'
-  | 'aww'
-  | 'av_trike'
-  | 'stealth_trike'
-  | 'gekko'
-  | 'verge_ts';
+  | 'wheel_00'
+  | 'scrambler_01'
+  | 'cruiser_02'
+  | 'moped_03'
+  | 'pitbike_04'
+  | 'cargo_05'
+  | 'rtrike_06'
+  | 'rtrike_07'
+  | 'rtrike_08'
+  | 'hubless_09';
+
 export type CameraPreset = 'hero' | 'side' | 'seat' | 'front' | 'rear' | 'top';
 export type WorkspaceMode = 'studio' | 'swarm';
 export type DragAxisMode = 'free' | 'x' | 'y' | 'z';
@@ -40,6 +42,18 @@ export interface MechanicalFitRule {
   slideAxis?: [number, number, number];
 }
 
+export interface BikeCompartmentMeta {
+  id: string;
+  partId: string;
+  label: string;
+  /** 0 = closed, 1 = fully open */
+  openRatio: number;
+  /** Maximum articulation angle in degrees (for hinged doors/lids) */
+  maxAngleDeg?: number;
+  /** Whether the compartment slides (e.g., removable battery bay) vs hinges */
+  motionType: 'hinge' | 'slide';
+}
+
 export interface BikeSubcomponentMeta {
   id: string;
   name: string;
@@ -62,6 +76,8 @@ export interface BikePartMeta {
   isMoved?: boolean;
   collidingWith?: string[];
   seatedWith?: string[];
+  /** Articulated compartments owned by this part assembly */
+  compartments?: BikeCompartmentMeta[];
 }
 
 export interface RegisteredPart extends BikePartMeta {

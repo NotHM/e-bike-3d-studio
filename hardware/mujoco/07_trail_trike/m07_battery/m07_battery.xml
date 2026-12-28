@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="m07_battery">
+  <compiler angle="radian" autolimits="true" />
+  <asset>
+    <material rgba="0.82 0.84 0.88 1" roughness="0.45" metallic="0.0" name="m07_battery_visual_mat" />
+    <material rgba="0.2 0.7 0.3 0.45" name="m07_battery_collision_mat" />
+    <mesh name="m07_battery_visual" file="m07_battery_visual.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_00" file="hulls/m07_battery_col_00.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_01" file="hulls/m07_battery_col_01.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_02" file="hulls/m07_battery_col_02.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_03" file="hulls/m07_battery_col_03.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_04" file="hulls/m07_battery_col_04.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_05" file="hulls/m07_battery_col_05.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_06" file="hulls/m07_battery_col_06.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_07" file="hulls/m07_battery_col_07.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_08" file="hulls/m07_battery_col_08.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_09" file="hulls/m07_battery_col_09.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_10" file="hulls/m07_battery_col_10.stl" scale="0.001 0.001 0.001" />
+    <mesh name="m07_battery_col_11" file="hulls/m07_battery_col_11.stl" scale="0.001 0.001 0.001" />
+  </asset>
+  <worldbody>
+    <body pos="0 0 0" quat="1 0 0 0" name="m07_battery">
+      <geom type="mesh" group="2" contype="0" conaffinity="0" mass="0" density="0" name="m07_battery_visual_geom" mesh="m07_battery_visual" material="m07_battery_visual_mat" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_00_geom" mesh="m07_battery_col_00" material="m07_battery_collision_mat" mass="0.022108" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_01_geom" mesh="m07_battery_col_01" material="m07_battery_collision_mat" mass="0.009676" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_02_geom" mesh="m07_battery_col_02" material="m07_battery_collision_mat" mass="0.044896" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_03_geom" mesh="m07_battery_col_03" material="m07_battery_collision_mat" mass="0.005773" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_04_geom" mesh="m07_battery_col_04" material="m07_battery_collision_mat" mass="0.031970" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_05_geom" mesh="m07_battery_col_05" material="m07_battery_collision_mat" mass="0.000140" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_06_geom" mesh="m07_battery_col_06" material="m07_battery_collision_mat" mass="0.000761" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_07_geom" mesh="m07_battery_col_07" material="m07_battery_collision_mat" mass="0.002182" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_08_geom" mesh="m07_battery_col_08" material="m07_battery_collision_mat" mass="0.001133" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_09_geom" mesh="m07_battery_col_09" material="m07_battery_collision_mat" mass="0.000238" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_10_geom" mesh="m07_battery_col_10" material="m07_battery_collision_mat" mass="0.000433" />
+      <geom type="mesh" group="3" contype="1" conaffinity="1" condim="4" friction="0.6 0.005 0.0001" solref="0.004 1" name="m07_battery_col_11_geom" mesh="m07_battery_col_11" material="m07_battery_collision_mat" mass="0.000690" />
+    </body>
+  </worldbody>
+</mujoco>

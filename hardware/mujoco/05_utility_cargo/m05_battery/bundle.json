@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "asset_name": "m05_battery",
+  "units": "mm",
+  "mass_kg": 4.2,
+  "print_bed_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "operational_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "visual_mesh": "m05_battery_visual.stl",
+  "collision_meshes": [
+    "hulls/m05_battery_col_00.stl",
+    "hulls/m05_battery_col_01.stl",
+    "hulls/m05_battery_col_02.stl",
+    "hulls/m05_battery_col_03.stl",
+    "hulls/m05_battery_col_04.stl",
+    "hulls/m05_battery_col_05.stl"
+  ],
+  "grasp_sites": [],
+  "functional_tip_sites": [],
+  "clearance_roles": []
+}

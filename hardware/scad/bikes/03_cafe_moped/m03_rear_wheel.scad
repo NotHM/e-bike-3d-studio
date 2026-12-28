@@ -1,0 +1,5 @@
+include <params.scad>
+module part_m03_rear_wheel() {
+    translate(M03_REAR_AXLE) fat_wheel(outer_r = 330, tube_r = 68, spoke_style = "split5", tread_style = "knobby", has_motor = true, disc_side = 1);
+}
+if (is_undef(SUPPRESS_TOPLEVEL)) part_m03_rear_wheel();

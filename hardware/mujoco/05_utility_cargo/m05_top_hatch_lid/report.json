@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_top_hatch_lid/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_top_hatch_lid/m05_top_hatch_lid.xml",
+  "collision_hull_count": 10,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 232540.515,
+    "extents_mm": [
+      213.0,
+      142.0,
+      17.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      220.0,
+      220.0,
+      220.0
+    ],
+    "bed_contact_area_mm2": 27082.307,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 1640.144,
+    "total_surface_area_mm2": 67273.15,
+    "overhang_area_ratio": 0.02438,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 232540.515,
+    "convex_hull_volume_mm3": 396540.487,
+    "volume_excess_ratio": 0.705253,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": true
+  },
+  "cavity_check": null,
+  "cavity_checks": []
+}

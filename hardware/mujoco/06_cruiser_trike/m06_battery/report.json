@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/06_cruiser_trike/m06_battery/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/06_cruiser_trike/m06_battery/m06_battery.xml",
+  "collision_hull_count": 10,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 245052.164,
+    "extents_mm": [
+      195.0,
+      110.0,
+      21.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      220.0,
+      220.0,
+      220.0
+    ],
+    "bed_contact_area_mm2": 18966.307,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 225.581,
+    "total_surface_area_mm2": 51352.86,
+    "overhang_area_ratio": 0.004393,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 245052.164,
+    "convex_hull_volume_mm3": 359793.536,
+    "volume_excess_ratio": 0.468232,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": true
+  },
+  "cavity_check": null,
+  "cavity_checks": []
+}

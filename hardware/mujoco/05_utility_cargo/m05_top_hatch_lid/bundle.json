@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "asset_name": "m05_top_hatch_lid",
+  "units": "mm",
+  "mass_kg": 0.085,
+  "print_bed_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "operational_pose": {
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quat_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "visual_mesh": "m05_top_hatch_lid_visual.stl",
+  "collision_meshes": [
+    "hulls/m05_top_hatch_lid_col_00.stl",
+    "hulls/m05_top_hatch_lid_col_01.stl",
+    "hulls/m05_top_hatch_lid_col_02.stl",
+    "hulls/m05_top_hatch_lid_col_03.stl",
+    "hulls/m05_top_hatch_lid_col_04.stl",
+    "hulls/m05_top_hatch_lid_col_05.stl",
+    "hulls/m05_top_hatch_lid_col_06.stl",
+    "hulls/m05_top_hatch_lid_col_07.stl",
+    "hulls/m05_top_hatch_lid_col_08.stl",
+    "hulls/m05_top_hatch_lid_col_09.stl"
+  ],
+  "grasp_sites": [],
+  "functional_tip_sites": [],
+  "clearance_roles": []
+}

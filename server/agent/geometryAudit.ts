@@ -7,15 +7,17 @@ import { buildGekkoTrike } from '../../src/three/builders/buildGekkoTrike';
 import { buildMT1DirtBike } from '../../src/three/builders/buildMT1DirtBike';
 import { buildS7Moped } from '../../src/three/builders/buildS7Moped';
 import { buildStealthTrike } from '../../src/three/builders/buildStealthTrike';
+import { buildStructuralWheel00 } from '../../src/three/builders/buildStructuralWheel00';
 import { buildTamobykeT73 } from '../../src/three/builders/buildTamobykeT73';
 import { buildVergeTS } from '../../src/three/builders/buildVergeTS';
-import type { BuildContext, SteeringTargetSpec, Vec3Tuple } from '../../src/three/geometryHelpers';
+import type { BuildContext, CompartmentTargetSpec, SteeringTargetSpec, Vec3Tuple } from '../../src/three/geometryHelpers';
 import { createStudioMaterials, disposeStudioMaterials } from '../../src/three/materials';
 import type { BikeModelId, MechanicalFitRule, PartCategory } from '../../src/types/studio';
 import type { GeometryFinding, ModelAuditReport, PartAuditSummary } from './types';
 
 export interface AuditOptions {
   twoSeaterMode?: boolean;
+  structuralHubMode?: boolean;
   checkSteeringSweep?: boolean;
 }
 
@@ -301,10 +303,12 @@ export function auditBikeModelGeometry(
   installHeadlessCanvasShim();
 
   const twoSeaterMode = Boolean(opts?.twoSeaterMode);
+  const structuralHubMode = opts?.structuralHubMode ?? true;
   const checkSteeringSweep = Boolean(opts?.checkSteeringSweep);
   const materials = createStudioMaterials(1);
   const parts: AuditRegisteredPart[] = [];
   const steeringTargets: SteeringTargetSpec[] = [];
+  const compartmentTargets: CompartmentTargetSpec[] = [];
   const root = new THREE.Group();
 
   const ctx: BuildContext = {
@@ -314,6 +318,7 @@ export function auditBikeModelGeometry(
       parts.push({ id, name, category, group, explodeVec, mechanicalFits });
     },
     addSteeringTarget: (spec) => steeringTargets.push(spec),
+    addCompartmentTarget: (spec) => compartmentTargets.push(spec),
     setFrontWheelSpin: () => undefined,
     setRearWheelSpin: () => undefined,
     setCrankSpin: () => undefined,
@@ -323,17 +328,19 @@ export function auditBikeModelGeometry(
     setHeadlightBeam: () => undefined,
     lightsOn: false,
     twoSeaterMode,
+    structuralHubMode,
   };
 
   try {
-    if (modelId === 't73') buildTamobykeT73(ctx);
-    else if (modelId === 'bigniu') buildBigniuChopper(ctx);
-    else if (modelId === 's7') buildS7Moped(ctx);
-    else if (modelId === 'mt1') buildMT1DirtBike(ctx);
-    else if (modelId === 'aww') buildAWWCargoMoped(ctx);
-    else if (modelId === 'av_trike') buildAVReverseTrike(ctx);
-    else if (modelId === 'stealth_trike') buildStealthTrike(ctx);
-    else if (modelId === 'verge_ts') buildVergeTS(ctx);
+    if (modelId === 'wheel_00') buildStructuralWheel00(ctx);
+    else if (modelId === 'scrambler_01') buildTamobykeT73(ctx);
+    else if (modelId === 'cruiser_02') buildBigniuChopper(ctx);
+    else if (modelId === 'moped_03') buildS7Moped(ctx);
+    else if (modelId === 'pitbike_04') buildMT1DirtBike(ctx);
+    else if (modelId === 'cargo_05') buildAWWCargoMoped(ctx);
+    else if (modelId === 'rtrike_06') buildAVReverseTrike(ctx);
+    else if (modelId === 'rtrike_07') buildStealthTrike(ctx);
+    else if (modelId === 'hubless_09') buildVergeTS(ctx);
     else buildGekkoTrike(ctx);
 
     root.updateMatrixWorld(true);
@@ -429,16 +436,20 @@ export function auditBikeModelGeometry(
 
     // 1. Ground contact audit for wheels and stand
     const standParts = new Set([
-      't73_fenders',
-      'bigniu_fenders',
-      's7_fenders',
-      'mt1_fenders',
-      'aww_frame',
-      'stealth_frame',
-      'verge_ts_fenders',
+      'm01_fenders',
+      'm02_fenders',
+      'm03_fenders',
+      'm04_fenders',
+      'm05_frame',
+      'm07_frame',
+      'm09_fenders',
     ]);
     for (const summary of partSummaries) {
-      if (summary.partId.includes('front_wheel') || summary.partId.includes('rear_wheel')) {
+      if (
+        summary.partId.includes('front_wheel') ||
+        summary.partId.includes('rear_wheel') ||
+        summary.partId.includes('tire_rim')
+      ) {
         if (summary.minY > 0.015 || summary.minY < -0.018) {
           findings.push({
             id: nextFindingId(),
@@ -506,6 +517,19 @@ export function auditBikeModelGeometry(
         rootIdx = idx;
       }
     });
+    if (rootIdx === -1) {
+      allClusters.forEach((c, idx) => {
+        if (
+          (c.partId.endsWith('_hub_barrel') ||
+            c.partId.endsWith('_bearings_axle') ||
+            c.partId.endsWith('_tire_rim')) &&
+          c.meshes.length > bestCount
+        ) {
+          bestCount = c.meshes.length;
+          rootIdx = idx;
+        }
+      });
+    }
 
     const anchored = new Set<number>();
     const queue: number[] = [];
@@ -740,6 +764,133 @@ export function auditBikeModelGeometry(
         t.group.quaternion.copy(savedQuat[i]);
       });
       root.updateMatrixWorld(true);
+    }
+
+    // 7. White-Label Compliance Gate (zero third-party OEM marks in part IDs, names, or compartment labels)
+    const bannedBrandRe = /tamobyke|bigniu|gekko|verge|aww|schwalbe|ohlins|öhlins|sram|boa-g|bosozoku|\bhp\b/i;
+    for (const part of parts) {
+      if (bannedBrandRe.test(part.id) || bannedBrandRe.test(part.name)) {
+        findings.push({
+          id: nextFindingId(),
+          modelId,
+          partId: part.id,
+          partName: part.name,
+          severity: 'critical',
+          category: 'geometry_topology',
+          message: `White-label violation: prohibited third-party brand term in part "${part.id}" / "${part.name}".`,
+          suggestedFix: `Rename part ID and display name to neutral white-labeled terminology.`,
+        });
+      }
+    }
+    for (const comp of compartmentTargets) {
+      if (bannedBrandRe.test(comp.id) || bannedBrandRe.test(comp.label)) {
+        findings.push({
+          id: nextFindingId(),
+          modelId,
+          partId: comp.partId,
+          partName: comp.label,
+          severity: 'critical',
+          category: 'geometry_topology',
+          message: `White-label violation in compartment "${comp.id}" / "${comp.label}".`,
+          suggestedFix: `Rename compartment ID/label to neutral white-labeled terminology.`,
+        });
+      }
+    }
+
+    // 8. Open-Compartment ROM Check (>= 1 compartment per model, finite transforms at 0% -> 100%)
+    if (compartmentTargets.length === 0) {
+      findings.push({
+        id: nextFindingId(),
+        modelId,
+        partId: `${modelId}_frame`,
+        partName: 'Compartments',
+        severity: 'warning',
+        category: 'geometry_topology',
+        message: `Model "${modelId}" registered 0 openable compartments.`,
+        suggestedFix: `Add at least one articulated compartment via registerCompartmentSubgroup().`,
+      });
+    } else {
+      const cAxis = new THREE.Vector3();
+      const cPivot = new THREE.Vector3();
+      const cQuat = new THREE.Quaternion();
+      for (const comp of compartmentTargets) {
+        const savedP = comp.group.position.clone();
+        const savedQ = comp.group.quaternion.clone();
+        if (comp.motionType === 'slide' && comp.slideVec) {
+          comp.group.position.set(
+            comp.restPos[0] + comp.slideVec[0],
+            comp.restPos[1] + comp.slideVec[1],
+            comp.restPos[2] + comp.slideVec[2]
+          );
+        } else {
+          cAxis.set(comp.axisLocal[0], comp.axisLocal[1], comp.axisLocal[2]).normalize();
+          cQuat.setFromAxisAngle(cAxis, comp.maxAngleRad);
+          cPivot.set(comp.pivotLocal[0], comp.pivotLocal[1], comp.pivotLocal[2]);
+          comp.group.quaternion.copy(cQuat);
+          comp.group.position
+            .set(comp.restPos[0], comp.restPos[1], comp.restPos[2])
+            .sub(cPivot)
+            .applyQuaternion(cQuat)
+            .add(cPivot);
+        }
+        const finite =
+          Number.isFinite(comp.group.position.x) &&
+          Number.isFinite(comp.group.position.y) &&
+          Number.isFinite(comp.group.position.z) &&
+          Number.isFinite(comp.group.quaternion.w);
+        if (!finite) {
+          findings.push({
+            id: nextFindingId(),
+            modelId,
+            partId: comp.partId,
+            partName: comp.label,
+            severity: 'critical',
+            category: 'geometry_topology',
+            message: `Compartment "${comp.id}" produced non-finite transform at 100% open.`,
+            suggestedFix: `Verify pivotLocal, axisLocal, and slideVec on ${comp.id}.`,
+          });
+        }
+        comp.group.position.copy(savedP);
+        comp.group.quaternion.copy(savedQ);
+      }
+      root.updateMatrixWorld(true);
+    }
+
+    // 9. Drivetrain Chainline Alignment Gate (checks right-side +Z chainline & instanced roller links)
+    if (dtPart && dtEntries.length > 0) {
+      const chainInstMeshes: THREE.InstancedMesh[] = [];
+      dtPart.group.traverse((obj) => {
+        if ((obj as THREE.InstancedMesh).isInstancedMesh) {
+          chainInstMeshes.push(obj as THREE.InstancedMesh);
+        }
+      });
+      if (chainInstMeshes.length < 2) {
+        findings.push({
+          id: nextFindingId(),
+          modelId,
+          partId: dtPart.id,
+          partName: dtPart.name,
+          severity: 'warning',
+          category: 'geometry_topology',
+          message: `Drivetrain "${dtPart.id}" lacks instanced ISO 12.70mm roller chain meshes.`,
+          suggestedFix: `Use createRollerChainLoop() with instanced plates and rollers.`,
+        });
+      }
+      const chainLoops = dtEntries.filter((e) => e.size.x > 0.35 && e.size.z < 0.03);
+      for (const loop of chainLoops) {
+        if (loop.center.z <= 0.03) {
+          findings.push({
+            id: nextFindingId(),
+            modelId,
+            partId: dtPart.id,
+            partName: dtPart.name,
+            severity: 'warning',
+            category: 'clearance',
+            message: `Drivetrain chainline sits at z=${round3(loop.center.z)}m (expected right-side +Z > 0.03m).`,
+            suggestedFix: `Keep roller chain loops on the right drive side (+Z).`,
+          });
+        }
+      }
     }
 
     const criticalCount = findings.filter((f) => f.severity === 'critical').length;

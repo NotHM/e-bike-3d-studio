@@ -10,6 +10,7 @@ import { buildGekkoTrike } from '../../src/three/builders/buildGekkoTrike';
 import { buildMT1DirtBike } from '../../src/three/builders/buildMT1DirtBike';
 import { buildS7Moped } from '../../src/three/builders/buildS7Moped';
 import { buildStealthTrike } from '../../src/three/builders/buildStealthTrike';
+import { buildStructuralWheel00 } from '../../src/three/builders/buildStructuralWheel00';
 import { buildTamobykeT73 } from '../../src/three/builders/buildTamobykeT73';
 import { buildVergeTS } from '../../src/three/builders/buildVergeTS';
 import type {
@@ -22,20 +23,22 @@ import { auditAllBikeModels } from './geometryAudit';
 import { resolveSafeThreeSourcePath } from './modelRepairAgent';
 import { resolveSafeImagePath } from './visualObserver';
 
-test('all 9 e-bike & reverse-trike 3D models pass headless geometry connectivity, grounding, and topology audit', () => {
-  const reports = auditAllBikeModels();
-  for (const [modelId, report] of Object.entries(reports)) {
-    assert.equal(
-      report.criticalCount,
-      0,
-      `Expected 0 critical findings for ${modelId}, got: ${JSON.stringify(report.findings)}`
-    );
-    assert.equal(
-      report.warningCount,
-      0,
-      `Expected 0 warning findings for ${modelId}, got: ${JSON.stringify(report.findings)}`
-    );
-    assert.equal(report.passed, true, `Expected ${modelId} audit to pass`);
+test('all 9 e-bike & reverse-trike 3D models pass headless geometry connectivity, grounding, and topology audit (structural hub ON and OFF)', () => {
+  for (const structuralHubMode of [true, false]) {
+    const reports = auditAllBikeModels({ structuralHubMode });
+    for (const [modelId, report] of Object.entries(reports)) {
+      assert.equal(
+        report.criticalCount,
+        0,
+        `Expected 0 critical findings for ${modelId} (structuralHub=${structuralHubMode}), got: ${JSON.stringify(report.findings)}`
+      );
+      assert.equal(
+        report.warningCount,
+        0,
+        `Expected 0 warning findings for ${modelId} (structuralHub=${structuralHubMode}), got: ${JSON.stringify(report.findings)}`
+      );
+      assert.equal(report.passed, true, `Expected ${modelId} audit to pass`);
+    }
   }
 });
 
@@ -95,14 +98,15 @@ test('every component and subcomponent across all 9 bikes (1-seater & 2-seater) 
           setHeadlightBeam: () => undefined,
         };
 
-        if (modelId === 't73') buildTamobykeT73(ctx);
-        else if (modelId === 'bigniu') buildBigniuChopper(ctx);
-        else if (modelId === 's7') buildS7Moped(ctx);
-        else if (modelId === 'mt1') buildMT1DirtBike(ctx);
-        else if (modelId === 'aww') buildAWWCargoMoped(ctx);
-        else if (modelId === 'av_trike') buildAVReverseTrike(ctx);
-        else if (modelId === 'stealth_trike') buildStealthTrike(ctx);
-        else if (modelId === 'verge_ts') buildVergeTS(ctx);
+        if (modelId === 'wheel_00') buildStructuralWheel00(ctx);
+        else if (modelId === 'scrambler_01') buildTamobykeT73(ctx);
+        else if (modelId === 'cruiser_02') buildBigniuChopper(ctx);
+        else if (modelId === 'moped_03') buildS7Moped(ctx);
+        else if (modelId === 'pitbike_04') buildMT1DirtBike(ctx);
+        else if (modelId === 'cargo_05') buildAWWCargoMoped(ctx);
+        else if (modelId === 'rtrike_06') buildAVReverseTrike(ctx);
+        else if (modelId === 'rtrike_07') buildStealthTrike(ctx);
+        else if (modelId === 'hubless_09') buildVergeTS(ctx);
         else buildGekkoTrike(ctx);
 
         assert.ok(seenParts.length >= 7, `Expected >= 7 parts for ${modelId}`);
@@ -177,24 +181,34 @@ test('all 9 bikes and trikes register steering rigs and explicit batteries in bo
           setHeadlightBeam: () => undefined,
         };
 
-        if (modelId === 't73') buildTamobykeT73(ctx);
-        else if (modelId === 'bigniu') buildBigniuChopper(ctx);
-        else if (modelId === 's7') buildS7Moped(ctx);
-        else if (modelId === 'mt1') buildMT1DirtBike(ctx);
-        else if (modelId === 'aww') buildAWWCargoMoped(ctx);
-        else if (modelId === 'av_trike') buildAVReverseTrike(ctx);
-        else if (modelId === 'stealth_trike') buildStealthTrike(ctx);
-        else if (modelId === 'verge_ts') buildVergeTS(ctx);
+        if (modelId === 'wheel_00') buildStructuralWheel00(ctx);
+        else if (modelId === 'scrambler_01') buildTamobykeT73(ctx);
+        else if (modelId === 'cruiser_02') buildBigniuChopper(ctx);
+        else if (modelId === 'moped_03') buildS7Moped(ctx);
+        else if (modelId === 'pitbike_04') buildMT1DirtBike(ctx);
+        else if (modelId === 'cargo_05') buildAWWCargoMoped(ctx);
+        else if (modelId === 'rtrike_06') buildAVReverseTrike(ctx);
+        else if (modelId === 'rtrike_07') buildStealthTrike(ctx);
+        else if (modelId === 'hubless_09') buildVergeTS(ctx);
         else buildGekkoTrike(ctx);
 
-        assert.ok(
-          partIds.some((id) => id.includes('battery')),
-          `Expected an explicit battery part on ${modelId} (twoSeater=${twoSeaterMode})`
-        );
-        assert.ok(
-          steeringTargets.length >= 3,
-          `Expected >= 3 steerable subassemblies on ${modelId} (twoSeater=${twoSeaterMode}), got ${steeringTargets.length}`
-        );
+        if (modelId === 'cruiser_02') {
+          assert.ok(
+            !partIds.includes('m02_battery') && partIds.includes('m02_rear_wheel'),
+            `Expected open-frame Cruiser with structural wheel battery (no m02_battery) on ${modelId}`
+          );
+        } else {
+          assert.ok(
+            partIds.some((id) => id.includes('battery')),
+            `Expected an explicit battery part on ${modelId} (twoSeater=${twoSeaterMode})`
+          );
+        }
+        if (modelId !== 'wheel_00') {
+          assert.ok(
+            steeringTargets.length >= 3,
+            `Expected >= 3 steerable subassemblies on ${modelId} (twoSeater=${twoSeaterMode}), got ${steeringTargets.length}`
+          );
+        }
 
         const steerAxis = new THREE.Vector3();
         const steerQuat = new THREE.Quaternion();

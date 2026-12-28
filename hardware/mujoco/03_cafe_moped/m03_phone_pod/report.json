@@ -1,0 +1,99 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/03_cafe_moped/m03_phone_pod/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/03_cafe_moped/m03_phone_pod/m03_phone_pod.xml",
+  "collision_hull_count": 16,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 205723.423,
+    "extents_mm": [
+      197.0,
+      132.0,
+      47.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      220.0,
+      220.0,
+      220.0
+    ],
+    "bed_contact_area_mm2": 24136.048,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 1615.716,
+    "total_surface_area_mm2": 108016.669,
+    "overhang_area_ratio": 0.014958,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 205723.423,
+    "convex_hull_volume_mm3": 1108732.768,
+    "volume_excess_ratio": 4.389434,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": true
+  },
+  "cavity_check": {
+    "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/03_cafe_moped/m03_phone_pod/m03_phone_pod.xml",
+    "probe_pos_m": [
+      -0.04,
+      0.0,
+      0.022
+    ],
+    "probe_radius_m": 0.012,
+    "initial_contact_count": 0,
+    "initial_max_penetration_m": 0.0,
+    "final_probe_pos_m": [
+      -0.039662,
+      -0.000525,
+      0.017319
+    ],
+    "final_max_penetration_m": 0.000149,
+    "settled_without_nan": true,
+    "cavity_clear": true,
+    "issues": []
+  },
+  "cavity_checks": [
+    {
+      "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/03_cafe_moped/m03_phone_pod/m03_phone_pod.xml",
+      "probe_pos_m": [
+        -0.04,
+        0.0,
+        0.022
+      ],
+      "probe_radius_m": 0.012,
+      "initial_contact_count": 0,
+      "initial_max_penetration_m": 0.0,
+      "final_probe_pos_m": [
+        -0.039662,
+        -0.000525,
+        0.017319
+      ],
+      "final_max_penetration_m": 0.000149,
+      "settled_without_nan": true,
+      "cavity_clear": true,
+      "issues": []
+    },
+    {
+      "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/03_cafe_moped/m03_phone_pod/m03_phone_pod.xml",
+      "probe_pos_m": [
+        0.045,
+        0.0,
+        0.022
+      ],
+      "probe_radius_m": 0.012,
+      "initial_contact_count": 0,
+      "initial_max_penetration_m": 0.0,
+      "final_probe_pos_m": [
+        0.045,
+        -3e-06,
+        0.015865
+      ],
+      "final_max_penetration_m": 0.000163,
+      "settled_without_nan": true,
+      "cavity_clear": true,
+      "issues": []
+    }
+  ]
+}

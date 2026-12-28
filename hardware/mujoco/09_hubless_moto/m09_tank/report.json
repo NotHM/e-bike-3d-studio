@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/09_hubless_moto/m09_tank/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/09_hubless_moto/m09_tank/m09_tank.xml",
+  "collision_hull_count": 1,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 50517.466,
+    "extents_mm": [
+      68.0,
+      68.0,
+      14.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      220.0,
+      220.0,
+      220.0
+    ],
+    "bed_contact_area_mm2": 3608.39,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 0.0,
+    "total_surface_area_mm2": 10202.775,
+    "overhang_area_ratio": 0.0,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 50517.466,
+    "convex_hull_volume_mm3": 50517.466,
+    "volume_excess_ratio": 0.0,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": false
+  },
+  "cavity_check": null,
+  "cavity_checks": []
+}

@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/03_cafe_moped/m03_battery/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/03_cafe_moped/m03_battery/m03_battery.xml",
+  "collision_hull_count": 1,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 6792316.779,
+    "extents_mm": [
+      290.0,
+      139.5,
+      204.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      2500.0,
+      2500.0,
+      2000.0
+    ],
+    "bed_contact_area_mm2": 33558.438,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 7134.716,
+    "total_surface_area_mm2": 229973.351,
+    "overhang_area_ratio": 0.031024,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 6792316.779,
+    "convex_hull_volume_mm3": 7252493.041,
+    "volume_excess_ratio": 0.06775,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": false
+  },
+  "cavity_check": null,
+  "cavity_checks": []
+}

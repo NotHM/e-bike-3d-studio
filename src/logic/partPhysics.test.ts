@@ -274,7 +274,7 @@ test('industrial-design geometry helpers build valid meshes and preserve exact w
 
     // 4. createConformalDecal conforms to mesh & handles empty fallback safely
     const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 16), m.candyRed);
-    const decal = createConformalDecal(cyl, [0, 0, 0.1], [0, 0, 0], [0.08, 0.04, 0.06], m.bigniuTankDecal);
+    const decal = createConformalDecal(cyl, [0, 0, 0.1], [0, 0, 0], [0.08, 0.04, 0.06], m.neutralPlateDark);
     assert.equal(decal.userData.isDecal, true);
     assert.ok((decal.material as THREE.Material).polygonOffset);
     const emptyFallback = createConformalDecal(
@@ -322,6 +322,88 @@ test('industrial-design geometry helpers build valid meshes and preserve exact w
       m.silverAluminum
     );
     assert.ok(truss.geometry.getAttribute('position')!.count > 0);
+  } finally {
+    disposeStudioMaterials(m);
+  }
+});
+
+test('structural battery hub wheel preserves exact outerR, counter-rotates stator, and explodes axially', () => {
+  const g = globalThis as unknown as { document?: unknown };
+  if (typeof g.document === 'undefined') {
+    const noopCtx = new Proxy(
+      {
+        fillStyle: '#000',
+        strokeStyle: '#000',
+        lineWidth: 1,
+        font: '12px sans-serif',
+        textAlign: 'left',
+        textBaseline: 'alphabetic',
+        createLinearGradient: () => ({ addColorStop: () => undefined }),
+        createRadialGradient: () => ({ addColorStop: () => undefined }),
+      },
+      { get: (t, p) => (p in t ? (t as Record<string | symbol, unknown>)[p] : () => undefined) }
+    );
+    g.document = {
+      createElement: () => ({ width: 256, height: 256, getContext: () => noopCtx }),
+    };
+  }
+
+  const m = createStudioMaterials(1);
+  try {
+    const animCbs: Array<(dt: number, elapsedSec: number, speedMph: number, maxSpeed: number) => void> = [];
+    const explodeCbs: Array<(ratio: number) => void> = [];
+    const wheel = createFatWheel(
+      {
+        outerR: 0.32,
+        tubeR: 0.065,
+        rimColorMat: m.rimBlack,
+        treadStyle: 'street',
+        hasMotor: true,
+        structuralBatteryHub: true,
+        ctx: {
+          mat: m,
+          lightsOn: true,
+          twoSeaterMode: false,
+          structuralHubMode: true,
+          registerPart: () => undefined,
+          setFrontWheelSpin: () => undefined,
+          setRearWheelSpin: () => undefined,
+          setCrankSpin: () => undefined,
+          addPedalCounter: () => undefined,
+          addHeadlightLens: () => undefined,
+          addTaillightLens: () => undefined,
+          setHeadlightBeam: () => undefined,
+          getLightsOn: () => true,
+          addAnimatedCallback: (fn) => {
+            animCbs.push(fn);
+          },
+          addExplodeCallback: (fn) => {
+            explodeCbs.push(fn);
+          },
+        },
+      },
+      m
+    );
+
+    const box = new THREE.Box3().setFromObject(wheel);
+    assert.ok(Math.abs(box.min.y + 0.32) < 0.015, `Expected minY ~ -0.32, got ${box.min.y}`);
+    assert.ok(animCbs.length >= 1, 'Expected animated callback for stator counter-rotation and energy orbs');
+    assert.ok(explodeCbs.length >= 1, 'Expected axial explode callback for structural battery layers');
+
+    // Step animation and axial explode without throwing or producing NaN
+    wheel.rotation.z = 0.75;
+    animCbs[0](0.016, 1.2, 20, 28);
+    explodeCbs[0](1.0);
+    wheel.updateMatrixWorld(true);
+    let maxZ = -Infinity;
+    let minZ = Infinity;
+    wheel.traverse((o) => {
+      if ((o as THREE.Group).isGroup) {
+        maxZ = Math.max(maxZ, o.position.z);
+        minZ = Math.min(minZ, o.position.z);
+      }
+    });
+    assert.ok(maxZ > 0.1 && minZ < -0.1, `Expected axial Z layer separation, got [${minZ}, ${maxZ}]`);
   } finally {
     disposeStudioMaterials(m);
   }

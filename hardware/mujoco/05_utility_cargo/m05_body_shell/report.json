@@ -1,0 +1,119 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_body_shell/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_body_shell/m05_body_shell.xml",
+  "collision_hull_count": 16,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 218056.928,
+    "extents_mm": [
+      203.0,
+      144.0,
+      41.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      220.0,
+      220.0,
+      220.0
+    ],
+    "bed_contact_area_mm2": 27256.048,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 1701.128,
+    "total_surface_area_mm2": 116196.893,
+    "overhang_area_ratio": 0.01464,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 218056.928,
+    "convex_hull_volume_mm3": 1079522.296,
+    "volume_excess_ratio": 3.950644,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": true
+  },
+  "cavity_check": {
+    "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_body_shell/m05_body_shell.xml",
+    "probe_pos_m": [
+      -0.06,
+      0.0,
+      0.018
+    ],
+    "probe_radius_m": 0.012,
+    "initial_contact_count": 0,
+    "initial_max_penetration_m": 0.0,
+    "final_probe_pos_m": [
+      -0.060004,
+      -0.0,
+      0.015893
+    ],
+    "final_max_penetration_m": 0.000122,
+    "settled_without_nan": true,
+    "cavity_clear": true,
+    "issues": []
+  },
+  "cavity_checks": [
+    {
+      "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_body_shell/m05_body_shell.xml",
+      "probe_pos_m": [
+        -0.06,
+        0.0,
+        0.018
+      ],
+      "probe_radius_m": 0.012,
+      "initial_contact_count": 0,
+      "initial_max_penetration_m": 0.0,
+      "final_probe_pos_m": [
+        -0.060004,
+        -0.0,
+        0.015893
+      ],
+      "final_max_penetration_m": 0.000122,
+      "settled_without_nan": true,
+      "cavity_clear": true,
+      "issues": []
+    },
+    {
+      "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_body_shell/m05_body_shell.xml",
+      "probe_pos_m": [
+        0.002,
+        0.0,
+        0.018
+      ],
+      "probe_radius_m": 0.012,
+      "initial_contact_count": 0,
+      "initial_max_penetration_m": 0.0,
+      "final_probe_pos_m": [
+        0.001996,
+        0.0,
+        0.0159
+      ],
+      "final_max_penetration_m": 0.000122,
+      "settled_without_nan": true,
+      "cavity_clear": true,
+      "issues": []
+    },
+    {
+      "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/05_utility_cargo/m05_body_shell/m05_body_shell.xml",
+      "probe_pos_m": [
+        0.062,
+        0.0,
+        0.018
+      ],
+      "probe_radius_m": 0.012,
+      "initial_contact_count": 0,
+      "initial_max_penetration_m": 0.0,
+      "final_probe_pos_m": [
+        0.062015,
+        -0.0,
+        0.01589
+      ],
+      "final_max_penetration_m": 0.000122,
+      "settled_without_nan": true,
+      "cavity_clear": true,
+      "issues": []
+    }
+  ]
+}

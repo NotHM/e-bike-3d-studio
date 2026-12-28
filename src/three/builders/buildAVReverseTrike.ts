@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   attachHeadlightBeam,
-  buildBosozokuTwoSeater,
+  buildExtendedTwoSeater,
   createCableHarness,
   createChamferedEnclosure,
   createCoilShock,
@@ -9,8 +9,11 @@ import {
   createFatWheel,
   createHardwareFasteners,
   createHydraulicCaliper,
+  createLoftedHull,
+  createRollerChainLoop,
   createTrussPlateWithCutouts,
   createTubeBetween,
+  registerCompartmentSubgroup,
   registerSteerableSubgroup,
   wrapPartSteerPivot,
   type BuildContext,
@@ -118,19 +121,19 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   frameG.add(rCal);
 
   ctx.registerPart(
-    'av_frame',
+    'm06_frame',
     'Stretched Double-Curve Cruiser Frame',
     'Chassis',
     'Hand-bent low-slung stretched tadpole cruiser frame with twin arched top rails, center shock truss, and rear dropouts.',
     frameG,
     [0, 0.12, 0],
     {
-      av_front_suspension: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
-      av_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      av_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      av_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
-      av_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      av_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m06_front_suspension: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
+      m06_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      m06_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m06_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m06_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m06_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
   );
 
@@ -286,15 +289,15 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   suspG.add(createHardwareFasteners(suspBoltTransforms, 0.005, 0.0045, m.anodizedGunmetal));
 
   ctx.registerPart(
-    'av_front_suspension',
+    'm06_front_suspension',
     'Pushrod Double-Wishbone Front End',
     'Suspension',
     'Billet CNC aluminum front bulkhead with twin fabricated double-A-arms, pushrod rockers, dual horizontal coil shocks, and tie-rods.',
     suspG,
     [0.42, 0.08, 0],
     {
-      av_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      av_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
+      m06_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m06_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
     }
   );
 
@@ -345,7 +348,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       0.85
     );
     ctx.registerPart(
-      isLeft ? 'av_front_wheel_left' : 'av_front_wheel_right',
+      isLeft ? 'm06_front_wheel_left' : 'm06_front_wheel_right',
       isLeft ? 'Front Left 20" Cruiser Wheel' : 'Front Right 20" Cruiser Wheel',
       'Wheels',
       '20-inch wire-laced cruiser front wheel with wide street tire, CNC machined outer hub drum, and inward-mounted hydraulic disc rotor.',
@@ -354,7 +357,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     );
   });
 
-  // 4. Rear 26" BOA-G Hub-Motor Cruiser Wheel
+  // 4. Rear 26" Wide Street Hub-Motor Cruiser Wheel
   const rwG = new THREE.Group();
   rwG.position.set(rearAxle[0], rearAxle[1], 0);
   const rwSpin = createFatWheel(
@@ -368,22 +371,26 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       discSide: -1,
       discR: 0.11,
       showReflector: false,
+      structuralBatteryHub: true,
+      ctx,
     },
     m
   );
-  // Upgraded 1500W direct-drive rear hub motor stator cooling collar & gold phase trim
-  const hubCoolingRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.112, 0.112, 0.068, 18),
-    m.cncBillet
-  );
-  hubCoolingRing.rotation.x = Math.PI / 2;
-  hubCoolingRing.castShadow = true;
-  rwSpin.add(hubCoolingRing);
-  [-0.056, 0.056].forEach((z) => {
-    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.005, 6, 18), m.yellowMotor);
-    trim.position.z = z;
-    rwSpin.add(trim);
-  });
+  // Legacy cooling collar & gold phase trim only in classic hub mode (keeps structural CF barrel crisp & saves tris)
+  if (ctx.structuralHubMode === false) {
+    const hubCoolingRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.112, 0.112, 0.068, 18),
+      m.cncBillet
+    );
+    hubCoolingRing.rotation.x = Math.PI / 2;
+    hubCoolingRing.castShadow = true;
+    rwSpin.add(hubCoolingRing);
+    [-0.056, 0.056].forEach((z) => {
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.005, 6, 18), m.yellowMotor);
+      trim.position.z = z;
+      rwSpin.add(trim);
+    });
+  }
   rwG.add(rwSpin);
 
   // Heavy-duty billet steel torque arms & axle phase harness anchored to rear dropouts
@@ -413,14 +420,14 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
 
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
-    'av_rear_wheel',
+    'm06_rear_wheel',
     'Rear 26" 1500W Hub-Motor Wheel',
     'Wheels',
-    'Oversized 26-inch wide BOA-G street cruiser rear drive wheel powered by a 1500W direct-drive brushless rear hub motor, slotted billet torque arms, and 6-speed drive cassette.',
+    'Oversized 26-inch wide street cruiser rear drive wheel powered by a 1500W direct-drive brushless rear hub motor, slotted billet torque arms, and 6-speed drive cassette.',
     rwG,
     [-0.48, -0.02, 0],
     {
-      av_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      m06_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
   );
 
@@ -460,11 +467,12 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   });
   dtG.add(createTubeBetween([diffX, diffY + 0.04, -0.076], [diffX, diffY + 0.04, 0.076], 0.009, m.frameBlack, 8));
 
-  // Coaxial dual-freewheel differential sprockets + planetary carrier & tensioner cage
-  const inSprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.006, 18), m.steel);
-  inSprocket.rotation.x = Math.PI / 2;
-  inSprocket.position.set(diffX, diffY, chainZ);
-  dtG.add(inSprocket);
+  // Coaxial dual-freewheel differential sprockets (real toothed ISO 12.70 mm pitch inside createRollerChainLoop)
+  const isoPitch = 0.0127;
+  const s1FrontR = isoPitch / (2 * Math.sin(Math.PI / 42));
+  const s1RearR = isoPitch / (2 * Math.sin(Math.PI / 18));
+  const s2FrontR = isoPitch / (2 * Math.sin(Math.PI / 24));
+  const s2RearR = isoPitch / (2 * Math.sin(Math.PI / 16));
 
   const spiderRing = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 16), m.cncBillet);
   spiderRing.position.set(diffX, diffY, chainZ + 0.007);
@@ -476,11 +484,6 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   diffLockring.rotation.x = Math.PI / 2;
   diffLockring.position.set(diffX, diffY, chainZ + 0.007);
   dtG.add(diffLockring);
-
-  const outSprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.006, 18), m.matteBlack);
-  outSprocket.rotation.x = Math.PI / 2;
-  outSprocket.position.set(diffX, diffY, diffOutZ);
-  dtG.add(outSprocket);
 
   // Spring-loaded dual-pulley chain tensioner arm tracking slack on both stages
   dtG.add(
@@ -520,11 +523,6 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   spindle.rotation.x = Math.PI / 2;
   crankSpin.add(spindle);
 
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.006, 26), m.matteBlack);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.z = chainZ;
-  crankSpin.add(ring);
-
   [1, -1].forEach((side) => {
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.145, 0.014), m.frameBlack);
     arm.position.set(0, side * 0.065, side * armZ);
@@ -547,44 +545,34 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     ctx.addPedalCounter(pPivot);
   });
 
-  // Closed primary chain (crank -> mid-frame chain differential) + secondary chain (differential -> rear hub cassette)
+  // Real toothed ISO 606 12.70 mm primary chain (42T crank -> 18T jackshaft) & secondary (24T -> 16T rear)
   dtG.add(
-    createCurvedTube(
-      [
-        [0.08, 0.23 + 0.09, chainZ],
-        [diffX, diffY + 0.044, chainZ],
-        [diffX - 0.042, diffY, chainZ],
-        [diffX - 0.012, diffY - 0.058, chainZ],
-        [0.08, 0.23 - 0.09, chainZ],
-        [0.16, 0.23, chainZ],
-      ],
-      0.0036,
+    createRollerChainLoop(
+      [0.08, 0.23, 0],
+      [diffX, diffY, 0],
+      s1FrontR,
+      s1RearR,
+      chainZ,
       m.matteBlack,
-      30,
-      6,
-      true
+      m.steel,
+      { animatedCtx: ctx, frontTeeth: 42, rearTeeth: 18 }
     )
   );
   dtG.add(
-    createCurvedTube(
-      [
-        [diffX, diffY + 0.049, diffOutZ],
-        [rearAxle[0], rearAxle[1] + 0.045, diffOutZ],
-        [rearAxle[0] - 0.045, rearAxle[1], diffOutZ],
-        [rearAxle[0], rearAxle[1] - 0.045, diffOutZ],
-        [diffX - 0.048, diffY - 0.062, diffOutZ],
-        [diffX + 0.044, diffY, diffOutZ],
-      ],
-      0.0036,
+    createRollerChainLoop(
+      [diffX, diffY, 0],
+      [rearAxle[0], rearAxle[1], 0],
+      s2FrontR,
+      s2RearR,
+      diffOutZ,
       m.matteBlack,
-      30,
-      6,
-      true
+      m.steel,
+      { animatedCtx: ctx, frontTeeth: 24, rearTeeth: 16 }
     )
   );
 
   ctx.registerPart(
-    'av_drivetrain',
+    'm06_drivetrain',
     'Chain Differential & Dual Drive',
     'Powertrain',
     'CNC-machined mid-frame jackshaft chain differential with coaxial freewheel overdrive sprockets, dual tensioner idlers, and closed twin roller chains driving the rear cassette.',
@@ -619,15 +607,28 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   batBody.receiveShadow = true;
   batG.add(batBody);
 
-  // Chamfered gunmetal controller/BMS side pod tucked flush against the main battery pack
+  // Hinged gunmetal controller/BMS service lid tucked flush against the main battery pack
+  const sidePodPivot = new THREE.Group();
+  sidePodPivot.position.set(0.1, 0.66, 0.047);
+  batG.add(sidePodPivot);
   const sidePod = createChamferedEnclosure(0.18, 0.11, 0.094, 0.014, m.anodizedGunmetal, {
     louvers: 3,
     boltMat: m.cncBillet,
     seamMat: m.yellowMotor,
     bevel: 0.006,
   });
-  sidePod.position.set(0.1, 0.605, 0);
-  batG.add(sidePod);
+  sidePod.position.set(0, -0.055, -0.047);
+  sidePodPivot.add(sidePod);
+  registerCompartmentSubgroup(ctx, {
+    id: 'm06_battery_hatch',
+    partId: 'm06_battery',
+    label: 'Battery Service Hatch',
+    group: sidePodPivot,
+    pivotLocal: [0.1, 0.66, 0.047],
+    axisLocal: [1, 0, 0],
+    maxAngleDeg: 68,
+    motionType: 'hinge',
+  });
 
   // Gold phase accent stripes & perimeter fasteners
   [-0.0465, 0.0465].forEach((z) => {
@@ -637,7 +638,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     batG.add(accent);
   });
 
-  // Upper billet spine saddles & side clamp ears gripping twin top arch undersides (y <= 0.746 clears av_bars)
+  // Upper billet spine saddles & side clamp ears gripping twin top arch undersides (y <= 0.746 clears m06_bars)
   [
     { x: 0.186, yTube: 0.749, zTube: 0.043 },
     { x: 0.002, yTube: 0.742, zTube: 0.06 },
@@ -691,7 +692,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   batG.add(chargePort);
 
   ctx.registerPart(
-    'av_battery',
+    'm06_battery',
     '52V 20Ah Cradle Cruiser Pack',
     'Powertrain',
     'Contoured 52V 20Ah cruiser lithium battery pack with brushed aluminum trim plates, billet cradle bridges, and keylock nestled snugly inside the curved mid-front frame bay.',
@@ -702,19 +703,19 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       priceUsd: 545,
       subcomponents: [
         {
-          id: 'av_battery_cells',
+          id: 'm06_battery_cells',
           name: '52V 20Ah (1040Wh) Lithium Cruiser Pack',
           role: 'Supplies long-range 52V high-discharge power to the 1500W rear direct-drive hub motor.',
           priceUsd: 435,
         },
         {
-          id: 'av_battery_cradle',
+          id: 'm06_battery_cradle',
           name: 'Contoured Billet Cradle & Tube Clamp Straps',
           role: 'Secures the contoured cruiser pack dead flush inside the twin curved frame tubes with zero rattle.',
           priceUsd: 78,
         },
         {
-          id: 'av_battery_bms_lock',
+          id: 'm06_battery_bms_lock',
           name: 'Smart BMS, Keylock & Weatherproof Charge Port',
           role: 'Protects cell balance under 1500W loads with keyed chassis lock and sealed charging port.',
           priceUsd: 32,
@@ -723,10 +724,10 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     }
   );
 
-  // 6. Brushed Aluminum Bobber Saddle (or Bosozoku 2-Seater)
+  // 6. Brushed Aluminum Bobber Saddle (or Extended 2-Seater)
   if (ctx.twoSeaterMode) {
-    buildBosozokuTwoSeater(ctx, {
-      id: 'av_seat',
+    buildExtendedTwoSeater(ctx, {
+      id: 'm06_seat',
       ox: -0.46,
       oy: 0.67,
       riderLen: 0.25,
@@ -765,42 +766,50 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       ],
       pegPos: [-0.569, 0.311, 0.13],
       mechanicalFits: {
-        av_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+        m06_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
     });
   } else {
     const seatG = new THREE.Group();
-    const sShape = new THREE.Shape();
-    sShape.moveTo(-0.14, 0.014);
-    sShape.lineTo(0.11, 0.0);
-    sShape.quadraticCurveTo(0.13, 0.008, 0.09, 0.016);
-    sShape.lineTo(-0.08, 0.018);
-    sShape.quadraticCurveTo(-0.14, 0.036, -0.175, 0.054);
-    sShape.quadraticCurveTo(-0.185, 0.04, -0.14, 0.014);
-    sShape.closePath();
-    const sGeo = new THREE.ExtrudeGeometry(sShape, {
-      depth: 0.21,
-      bevelEnabled: true,
-      bevelThickness: 0.004,
-      bevelSize: 0.004,
-      bevelSegments: 2,
-      curveSegments: 14,
-    });
-    sGeo.translate(0, 0, -0.105);
-    const pan = new THREE.Mesh(sGeo, m.silverAluminum);
-    pan.position.set(-0.46, 0.668, 0);
-    pan.castShadow = true;
+    const bobberLoop = (cy: number, hy: number, hz: number): Array<[number, number]> => {
+      const r = Math.min(hy * 0.85, hz * 0.85);
+      const pts: Array<[number, number]> = [];
+      const cs: Array<[number, number, number]> = [
+        [hy - r, hz - r, 0],
+        [-hy + r, hz - r, Math.PI * 0.5],
+        [-hy + r, -hz + r, Math.PI],
+        [hy - r, -hz + r, Math.PI * 1.5],
+      ];
+      for (const [oy, oz, sA] of cs) {
+        for (let i = 0; i <= 2; i++) {
+          const a = sA + (i / 2) * (Math.PI * 0.5);
+          pts.push([cy + oy + Math.cos(a) * r, oz + Math.sin(a) * r]);
+        }
+      }
+      return pts;
+    };
+    const pan = createLoftedHull(
+      [
+        { x: -0.64, points: bobberLoop(0.718, 0.012, 0.095) },
+        { x: -0.57, points: bobberLoop(0.692, 0.016, 0.138) },
+        { x: -0.47, points: bobberLoop(0.684, 0.015, 0.136) },
+        { x: -0.37, points: bobberLoop(0.692, 0.013, 0.088) },
+        { x: -0.32, points: bobberLoop(0.700, 0.010, 0.044) },
+      ],
+      true,
+      m.silverAluminum
+    );
     seatG.add(pan);
 
-    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.016, 0.055), m.frameBlack);
-    clamp.position.set(-0.46, 0.665, 0);
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.055), m.frameBlack);
+    clamp.position.set(-0.46, 0.668, 0);
     seatG.add(clamp);
 
     ctx.registerPart(
-      'av_seat',
-      'Brushed Aluminum Cruiser Saddle',
+      'm06_seat',
+      'Contoured Bobber Pan Saddle',
       'Bodywork',
-      'Slim sculpted brushed-aluminum tractor-pan bobber saddle mounted on a CNC rail clamp ahead of the 26-inch rear wheel.',
+      'Ergonomic lofted brushed-aluminum cupped tractor-pan bobber saddle with tapered nose and CNC rail clamp ahead of the 26-inch rear wheel.',
       seatG,
       [-0.14, 0.32, 0]
     );
@@ -843,7 +852,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
 
   wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
   ctx.registerPart(
-    'av_bars',
+    'm06_bars',
     'Low-Slung Swept Cruiser Bars',
     'Cockpit',
     'Long-reach rearward-swept custom cruiser handlebars mounted cleanly to the forward frame neck.',
@@ -886,7 +895,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   attachHeadlightBeam(ctx, lightG, 0.44, 0.69, 0);
 
   ctx.registerPart(
-    'av_lights',
+    'm06_lights',
     'Bullet LED Headlight & Tail Strip',
     'Lighting',
     'Minimalist matte-black bullet LED headlight tucked under the neck and compact rear frame-mounted tail lamp.',

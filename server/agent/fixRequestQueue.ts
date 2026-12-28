@@ -29,15 +29,16 @@ export interface PartFixRequestRecord extends PartFixRequestInput {
 }
 
 const BUILDER_FILE_BY_MODEL: Record<BikeModelId, string> = {
-  t73: 'src/three/builders/buildTamobykeT73.ts',
-  bigniu: 'src/three/builders/buildBigniuChopper.ts',
-  s7: 'src/three/builders/buildS7Moped.ts',
-  mt1: 'src/three/builders/buildMT1DirtBike.ts',
-  aww: 'src/three/builders/buildAWWCargoMoped.ts',
-  av_trike: 'src/three/builders/buildAVReverseTrike.ts',
-  stealth_trike: 'src/three/builders/buildStealthTrike.ts',
-  gekko: 'src/three/builders/buildGekkoTrike.ts',
-  verge_ts: 'src/three/builders/buildVergeTS.ts',
+  wheel_00: 'src/three/builders/buildStructuralWheel00.ts',
+  scrambler_01: 'src/three/builders/buildTamobykeT73.ts',
+  cruiser_02: 'src/three/builders/buildBigniuChopper.ts',
+  moped_03: 'src/three/builders/buildS7Moped.ts',
+  pitbike_04: 'src/three/builders/buildMT1DirtBike.ts',
+  cargo_05: 'src/three/builders/buildAWWCargoMoped.ts',
+  rtrike_06: 'src/three/builders/buildAVReverseTrike.ts',
+  rtrike_07: 'src/three/builders/buildStealthTrike.ts',
+  rtrike_08: 'src/three/builders/buildGekkoTrike.ts',
+  hubless_09: 'src/three/builders/buildVergeTS.ts',
 };
 
 const FIX_QUEUE_FILENAME = '.agent-fix-requests.json';

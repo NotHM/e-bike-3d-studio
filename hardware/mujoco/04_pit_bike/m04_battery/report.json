@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/04_pit_bike/m04_battery/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/04_pit_bike/m04_battery/m04_battery.xml",
+  "collision_hull_count": 1,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 8287555.353,
+    "extents_mm": [
+      118.0,
+      151.5,
+      492.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      2500.0,
+      2500.0,
+      2000.0
+    ],
+    "bed_contact_area_mm2": 13664.764,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 2837.305,
+    "total_surface_area_mm2": 275101.9,
+    "overhang_area_ratio": 0.010314,
+    "max_overhang_deg": 45.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 8287555.353,
+    "convex_hull_volume_mm3": 8360323.01,
+    "volume_excess_ratio": 0.00878,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": false
+  },
+  "cavity_check": null,
+  "cavity_checks": []
+}

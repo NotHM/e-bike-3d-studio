@@ -3,7 +3,7 @@ import { ControlDock } from './components/ControlDock';
 import { PartsExplorerDrawer } from './components/PartsExplorerDrawer';
 import { TelemetryHud } from './components/TelemetryHud';
 import { TopBar } from './components/TopBar';
-import { MODEL_ORDER } from './data/models';
+import { resolveModelId } from './data/models';
 import { EBikeSceneEngine } from './three/EBikeSceneEngine';
 import type {
   BikeModelId,
@@ -15,12 +15,9 @@ import type {
 } from './types/studio';
 
 function resolveInitialModel(): BikeModelId {
-  if (typeof window === 'undefined') return 'verge_ts';
+  if (typeof window === 'undefined') return 'wheel_00';
   const param = new URLSearchParams(window.location.search).get('model');
-  if (param && (MODEL_ORDER as string[]).includes(param)) {
-    return param as BikeModelId;
-  }
-  return 'verge_ts';
+  return resolveModelId(param) ?? 'wheel_00';
 }
 
 export default function App() {
@@ -39,22 +36,21 @@ export default function App() {
   const [activeView, setActiveView] = useState<CameraPreset>('hero');
   const [twoSeaterMode, setTwoSeaterMode] = useState<boolean>(false);
   const [steerDeg, setSteerDeg] = useState<number>(0);
+  const [compartmentsOpenPct, setCompartmentsOpenPct] = useState<number>(0);
   const [lightsOn, setLightsOn] = useState<boolean>(false);
   const [driveActive, setDriveActive] = useState<boolean>(false);
   const [autoRotate, setAutoRotate] = useState<boolean>(false);
   const [wireframeMode, setWireframeMode] = useState<boolean>(false);
+  const [structuralHubMode, setStructuralHubMode] = useState<boolean>(true);
+  const [structuralCutaway, setStructuralCutaway] = useState<boolean>(false);
   const [studioBright, setStudioBright] = useState<boolean>(false);
   const [speedMph, setSpeedMph] = useState<number>(0);
   const [metrics, setMetrics] = useState<SceneMetrics | null>(null);
   const [contextLost, setContextLost] = useState<boolean>(false);
 
-  // Collapsible HUD state (collapse parts drawer on narrow mobile by default)
-  const [partsDrawerOpen, setPartsDrawerOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
-  const [hudMinimized, setHudMinimized] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 640 : false
-  );
+  // Collapsible HUD state: start collapsed to compact corner pills for maximum 3D viewport clarity
+  const [partsDrawerOpen, setPartsDrawerOpen] = useState<boolean>(false);
+  const [hudMinimized, setHudMinimized] = useState<boolean>(true);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
 
   useEffect(() => {
@@ -183,6 +179,16 @@ export default function App() {
     engineRef.current?.setSteeringAngle(deg);
   }, []);
 
+  const handleCompartmentsOpenChange = useCallback((pct: number) => {
+    const clamped = Math.max(0, Math.min(100, pct));
+    setCompartmentsOpenPct(clamped);
+    engineRef.current?.setAllCompartmentsOpen(clamped / 100);
+  }, []);
+
+  const handleToggleCompartment = useCallback((compartmentId: string) => {
+    engineRef.current?.toggleCompartment(compartmentId);
+  }, []);
+
   const handleToggleLights = useCallback(() => {
     setLightsOn((prev) => {
       const next = !prev;
@@ -211,6 +217,23 @@ export default function App() {
     setWireframeMode((prev) => {
       const next = !prev;
       engineRef.current?.setWireframe(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleStructuralHub = useCallback(() => {
+    setStructuralHubMode((prev) => {
+      const next = !prev;
+      engineRef.current?.setStructuralHub(next);
+      if (!next) setStructuralCutaway(false);
+      return next;
+    });
+  }, []);
+
+  const handleToggleStructuralCutaway = useCallback(() => {
+    setStructuralCutaway((prev) => {
+      const next = !prev;
+      engineRef.current?.setStructuralCutaway(next);
       return next;
     });
   }, []);
@@ -283,6 +306,7 @@ export default function App() {
         collisionFeedback={collisionFeedback}
         twoSeaterMode={twoSeaterMode}
         steerDeg={steerDeg}
+        onToggleCompartment={handleToggleCompartment}
         onExportSTL={(partId) => engineRef.current?.exportSelectedPartSTL(partId)}
         isOpen={partsDrawerOpen}
         onToggleOpen={() =>
@@ -299,10 +323,15 @@ export default function App() {
       <ControlDock
         activeView={activeView}
         onSelectView={handleSelectView}
+        isWheelOnly={activeModel === 'wheel_00'}
+        explodePercent={explodePercent}
+        onExplodeChange={handleExplodeChange}
         twoSeaterMode={twoSeaterMode}
         onSetTwoSeater={handleSetTwoSeater}
         steerDeg={steerDeg}
         onSteerChange={handleSteerChange}
+        compartmentsOpenPct={compartmentsOpenPct}
+        onCompartmentsOpenChange={handleCompartmentsOpenChange}
         lightsOn={lightsOn}
         onToggleLights={handleToggleLights}
         driveActive={driveActive}
@@ -311,6 +340,10 @@ export default function App() {
         onToggleAutoRotate={handleToggleAutoRotate}
         wireframeMode={wireframeMode}
         onToggleWireframe={handleToggleWireframe}
+        structuralHubMode={structuralHubMode}
+        onToggleStructuralHub={handleToggleStructuralHub}
+        structuralCutaway={structuralCutaway}
+        onToggleStructuralCutaway={handleToggleStructuralCutaway}
         studioBright={studioBright}
         onToggleStudioTheme={handleToggleStudioTheme}
         collapsed={dockCollapsed}

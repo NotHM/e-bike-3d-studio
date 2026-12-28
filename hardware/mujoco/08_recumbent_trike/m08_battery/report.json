@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "bundle_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/08_recumbent_trike/m08_battery/bundle.json",
+  "mjcf_path": "/Users/h/Desktop/PROJECTS/Engineering/e-bike-3d-studio/hardware/mujoco/08_recumbent_trike/m08_battery/m08_battery.xml",
+  "collision_hull_count": 1,
+  "printability": {
+    "watertight": true,
+    "volume_mm3": 1357087.083,
+    "extents_mm": [
+      256.0,
+      61.5,
+      96.0
+    ],
+    "fits_bed": true,
+    "bed_mm": [
+      2500.0,
+      2500.0,
+      2000.0
+    ],
+    "bed_contact_area_mm2": 10624.537,
+    "has_flat_bed_contact": true,
+    "overhang_area_mm2": 4192.883,
+    "total_surface_area_mm2": 87565.924,
+    "overhang_area_ratio": 0.047883,
+    "max_overhang_deg": 60.0,
+    "overhang_ok": true,
+    "passed": true,
+    "issues": []
+  },
+  "concavity": {
+    "mesh_volume_mm3": 1357087.083,
+    "convex_hull_volume_mm3": 1401292.748,
+    "volume_excess_ratio": 0.032574,
+    "excess_ratio_threshold": 0.1,
+    "needs_decomposition": false
+  },
+  "cavity_check": null,
+  "cavity_checks": []
+}

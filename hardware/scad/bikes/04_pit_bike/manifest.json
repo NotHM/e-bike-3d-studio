@@ -1,0 +1,110 @@
+{
+  "bike_id": "pitbike_04",
+  "dir_name": "04_pit_bike",
+  "build_targets": [
+    {
+      "name": "m04_frame",
+      "scad": "m04_frame.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_swingarm",
+      "scad": "m04_swingarm.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_battery",
+      "scad": "m04_battery.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_side_pod",
+      "scad": "m04_side_pod.scad",
+      "printable": true,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 0.14
+    },
+    {
+      "name": "m04_tank",
+      "scad": "m04_tank.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_seat",
+      "scad": "m04_seat.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_fork",
+      "scad": "m04_fork.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_shocks",
+      "scad": "m04_shocks.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_front_wheel",
+      "scad": "m04_front_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_rear_wheel",
+      "scad": "m04_rear_wheel.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_bars",
+      "scad": "m04_bars.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_lights",
+      "scad": "m04_lights.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    },
+    {
+      "name": "m04_fenders",
+      "scad": "m04_fenders.scad",
+      "printable": false,
+      "web_glb": true,
+      "mujoco_bundle": false,
+      "mass_kg": 4.5
+    }
+  ]
+}
