@@ -1,5 +1,4 @@
 import {
-  Activity,
   ChevronDown,
   ChevronUp,
   Download,
@@ -22,20 +21,6 @@ import type {
   CollisionFeedback,
   DragAxisMode,
 } from '../types/studio';
-
-interface OllamaWatchSummary {
-  running: boolean;
-  preferredModel: string | null;
-  availableModels: string[];
-  checkCount: number;
-  events: Array<{
-    id: string;
-    timestamp: string;
-    changedFiles: string[];
-    model: string | null;
-    explanation: string;
-  }>;
-}
 
 interface PartsExplorerDrawerProps {
   modelId: BikeModelId;
@@ -99,35 +84,11 @@ export function PartsExplorerDrawer({
   const [fixNote, setFixNote] = useState('');
   const [fixBusy, setFixBusy] = useState(false);
   const [fixStatusMsg, setFixStatusMsg] = useState<string | null>(null);
-  const [watchOpen, setWatchOpen] = useState(false);
-  const [watchStatus, setWatchStatus] = useState<OllamaWatchSummary | null>(null);
-  const [watchBusy, setWatchBusy] = useState(false);
 
   useEffect(() => {
     setFixStatusMsg(null);
     setFixNote('');
   }, [modelId, selectedPartId]);
-
-  useEffect(() => {
-    if (!debugEnabled || !watchOpen) return;
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const res = await fetch('/api/agent/watch-cron/status');
-        if (res.ok && !cancelled) {
-          setWatchStatus((await res.json()) as OllamaWatchSummary);
-        }
-      } catch {
-        // Ignore offline poll error
-      }
-    };
-    void poll();
-    const timer = window.setInterval(poll, 4000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [debugEnabled, watchOpen]);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(parts.map((p) => p.category)));
@@ -317,29 +278,19 @@ export function PartsExplorerDrawer({
                           setFixBusy(true);
                           setFixStatusMsg(null);
                           try {
-                            const res = await fetch('/api/agent/fix-requests', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({
-                                modelId,
-                                partId: selectedPart.id,
-                                partName: selectedPart.name,
-                                category: selectedPart.category,
-                                desc: selectedPart.desc,
-                                userNote: fixNote,
-                                twoSeaterMode,
-                                steerDeg,
-                                isMoved: selectedPart.isMoved,
-                                collidingWith: selectedPart.collidingWith,
-                              }),
-                            });
-                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                            const json = (await res.json()) as {
-                              record?: { id: string; promptForAgent?: string; relevantFindings?: string[] };
-                            };
-                            const promptText = json.record?.promptForAgent;
+                            const promptText = [
+                              `Fix ${selectedPart.name} (${selectedPart.id}) on ${modelId}`,
+                              `Category: ${selectedPart.category}`,
+                              `Issue: ${fixNote || selectedPart.desc}`,
+                              `State: twoSeater=${twoSeaterMode}, steerDeg=${steerDeg}, moved=${Boolean(selectedPart.isMoved)}`,
+                              selectedPart.collidingWith?.length
+                                ? `Colliding with: ${selectedPart.collidingWith.join(', ')}`
+                                : '',
+                            ]
+                              .filter(Boolean)
+                              .join('\n');
                             let copied = false;
-                            if (promptText && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                            if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
                               try {
                                 await navigator.clipboard.writeText(promptText);
                                 copied = true;
@@ -347,17 +298,13 @@ export function PartsExplorerDrawer({
                                 copied = false;
                               }
                             }
-                            const extra =
-                              json.record?.relevantFindings?.length
-                                ? ` · ${json.record.relevantFindings.length} finding(s)`
-                                : '';
                             setFixStatusMsg(
-                              `Sent to agent (.agent-fix-requests.json)${copied ? ' · Copied prompt' : ''}${extra}`
+                              copied ? 'Copied issue prompt to clipboard' : 'Prepared issue prompt'
                             );
                             setFixNote('');
                           } catch (err) {
                             setFixStatusMsg(
-                              `Fix dispatch error: ${err instanceof Error ? err.message : 'failed'}`
+                              `Error: ${err instanceof Error ? err.message : 'failed'}`
                             );
                           } finally {
                             setFixBusy(false);
@@ -632,96 +579,6 @@ export function PartsExplorerDrawer({
             )}
           </div>
 
-          {debugEnabled && (
-            <div
-              data-testid="debug-watch-cron-panel"
-              className="px-3.5 py-2 border-t border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02]"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => setWatchOpen((v) => !v)}
-                  className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:text-orange-500"
-                >
-                  <Activity className="w-3.5 h-3.5 text-orange-500" />
-                  <span>Debug · Ollama Diff Watch</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={watchBusy}
-                  onClick={async () => {
-                    setWatchBusy(true);
-                    try {
-                      const nextStart = !watchStatus?.running;
-                      const res = await fetch(
-                        nextStart ? '/api/agent/watch-cron/start' : '/api/agent/watch-cron/stop',
-                        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }
-                      );
-                      if (res.ok) {
-                        setWatchStatus((await res.json()) as OllamaWatchSummary);
-                        setWatchOpen(true);
-                      }
-                    } catch {
-                      // Ignore when running on static hosting without /api/*
-                    } finally {
-                      setWatchBusy(false);
-                    }
-                  }}
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                    watchStatus?.running
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {watchStatus?.running ? 'Cron Running' : 'Start Cron'}
-                </button>
-              </div>
-              {watchOpen && (
-                <div className="mt-2 space-y-1.5 text-[10px] text-slate-600 dark:text-slate-400">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="truncate font-mono">
-                      Model: {watchStatus?.preferredModel ?? watchStatus?.availableModels?.[0] ?? 'none'}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={watchBusy}
-                      onClick={async () => {
-                        setWatchBusy(true);
-                        try {
-                          const res = await fetch('/api/agent/watch-cron/check', { method: 'POST' });
-                          if (res.ok) {
-                            const j = (await res.json()) as { status?: OllamaWatchSummary };
-                            if (j.status) setWatchStatus(j.status);
-                          }
-                        } catch {
-                          // Ignore when running on static hosting without /api/*
-                        } finally {
-                          setWatchBusy(false);
-                        }
-                      }}
-                      className="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-600 dark:text-orange-300 font-semibold"
-                    >
-                      Check Now
-                    </button>
-                  </div>
-                  {watchStatus && watchStatus.events.length > 0 ? (
-                    <div className="p-1.5 rounded bg-white/80 dark:bg-black/25 border border-slate-200 dark:border-white/10 max-h-24 overflow-y-auto custom-scroll">
-                      <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                        {watchStatus.events[0].changedFiles.join(', ')}
-                      </div>
-                      <p className="mt-0.5 whitespace-pre-wrap leading-snug">
-                        {watchStatus.events[0].explanation}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="italic">
-                      Watching workspace changes ({watchStatus?.checkCount ?? 0} checks run)
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
         </aside>
       )}
     </div>

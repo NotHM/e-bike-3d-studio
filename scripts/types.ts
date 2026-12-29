@@ -1,4 +1,4 @@
-import type { BikeModelId } from '../../src/types/studio';
+import type { BikeModelId } from '../src/types/studio';
 
 export type AuditSeverity = 'critical' | 'warning' | 'info';
 

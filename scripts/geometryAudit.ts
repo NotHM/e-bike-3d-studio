@@ -1,18 +1,18 @@
 import * as THREE from 'three';
-import { MODEL_ORDER } from '../../src/data/models';
-import { buildAVReverseTrike } from '../../src/three/builders/buildAVReverseTrike';
-import { buildAWWCargoMoped } from '../../src/three/builders/buildAWWCargoMoped';
-import { buildBigniuChopper } from '../../src/three/builders/buildBigniuChopper';
-import { buildGekkoTrike } from '../../src/three/builders/buildGekkoTrike';
-import { buildMT1DirtBike } from '../../src/three/builders/buildMT1DirtBike';
-import { buildS7Moped } from '../../src/three/builders/buildS7Moped';
-import { buildStealthTrike } from '../../src/three/builders/buildStealthTrike';
-import { buildStructuralWheel00 } from '../../src/three/builders/buildStructuralWheel00';
-import { buildTamobykeT73 } from '../../src/three/builders/buildTamobykeT73';
-import { buildVergeTS } from '../../src/three/builders/buildVergeTS';
-import type { BuildContext, CompartmentTargetSpec, SteeringTargetSpec, Vec3Tuple } from '../../src/three/geometryHelpers';
-import { createStudioMaterials, disposeStudioMaterials } from '../../src/three/materials';
-import type { BikeModelId, MechanicalFitRule, PartCategory } from '../../src/types/studio';
+import { MODEL_ORDER } from '../src/data/models';
+import { buildAVReverseTrike } from '../src/three/builders/buildAVReverseTrike';
+import { buildAWWCargoMoped } from '../src/three/builders/buildAWWCargoMoped';
+import { buildBigniuChopper } from '../src/three/builders/buildBigniuChopper';
+import { buildGekkoTrike } from '../src/three/builders/buildGekkoTrike';
+import { buildMT1DirtBike } from '../src/three/builders/buildMT1DirtBike';
+import { buildS7Moped } from '../src/three/builders/buildS7Moped';
+import { buildStealthTrike } from '../src/three/builders/buildStealthTrike';
+import { buildStructuralWheel00 } from '../src/three/builders/buildStructuralWheel00';
+import { buildTamobykeT73 } from '../src/three/builders/buildTamobykeT73';
+import { buildVergeTS } from '../src/three/builders/buildVergeTS';
+import type { BuildContext, CompartmentTargetSpec, SteeringTargetSpec, Vec3Tuple } from '../src/three/geometryHelpers';
+import { createStudioMaterials, disposeStudioMaterials } from '../src/three/materials';
+import type { BikeModelId, MechanicalFitRule, PartCategory } from '../src/types/studio';
 import type { GeometryFinding, ModelAuditReport, PartAuditSummary } from './types';
 
 export interface AuditOptions {

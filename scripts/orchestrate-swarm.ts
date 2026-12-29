@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { auditAllBikeModels } from '../server/agent/geometryAudit';
+import { auditAllBikeModels } from './geometryAudit';
 import {
   HARDWARE_PROFILES,
   SWARM_AGENTS,

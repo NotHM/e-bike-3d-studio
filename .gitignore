@@ -6,7 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
-.agent-fix-requests.json
 .playwright-cli/
 hardware/tmp/
 hardware/out/
