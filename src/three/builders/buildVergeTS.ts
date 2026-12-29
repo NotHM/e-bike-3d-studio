@@ -12,7 +12,10 @@ import {
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
+  registerLabelAnchor,
   registerSteerableSubgroup,
+  registerSubgroupExplode,
+  smoothstep01,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
@@ -170,6 +173,18 @@ export function buildVergeTS(ctx: BuildContext): void {
       maxAngleDeg: 68,
       motionType: 'hinge',
     });
+    if (side > 0) {
+      registerLabelAnchor(ctx, {
+        id: 'm09_frame_carbon_panel',
+        partId: 'm09_frame',
+        label: 'Hinged Carbon Side Panel',
+        detail: 'Hexagonal 2×2 carbon-twill armor hatch opening 68° for battery access.',
+        category: 'Chassis',
+        targetObject: panelPivot,
+        localOffset: [-0.22, 0, 0.025],
+        leaderDir: [0.2, 0.3, 1],
+      });
+    }
 
     // Forward air-intake louver scoop along angled monocoque cheek
     const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.016), darkAlumMat);
@@ -232,13 +247,44 @@ export function buildVergeTS(ctx: BuildContext): void {
   tailMesh.castShadow = true;
   frameG.add(tailMesh);
 
+  registerLabelAnchor(ctx, {
+    id: 'm09_frame_monocoque',
+    partId: 'm09_frame',
+    label: 'Aluminum Monocoque Chassis',
+    detail: 'Structural cast chassis framing the belly battery bay and cooling scoops.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.1, 0.22, 0.14],
+    leaderDir: [0.3, -0.7, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_frame_neck',
+    partId: 'm09_frame',
+    label: 'Steering Headtube & Gusset',
+    detail: 'High-stiffness headtube anchoring the USD front fork.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.55, 0.76, 0],
+    leaderDir: [0.7, 0.7, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_frame_tail',
+    partId: 'm09_frame',
+    label: 'Cantilever Tail Subframe',
+    detail: 'Swept tail section carrying the rider saddle and ring taillight.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.54, 0.8, 0],
+    leaderDir: [-0.6, 0.8, 0],
+  });
+
   ctx.registerPart(
     'm09_frame',
     'Monocoque Chassis & Cantilever Tail',
     'Chassis',
     'Structural aluminum battery monocoque housing the 20.2 kWh pack with cooling intake scoops, billet rearset footpegs, trellis belly skid, steering neck, and cantilevered tail subframe.',
     frameG,
-    [0, 0.12, 0],
+    [0, 0.08, 0],
     {
       m09_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
       m09_tank: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
@@ -317,6 +363,27 @@ export function buildVergeTS(ctx: BuildContext): void {
   const bmsLed = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.006, 0.022), m.rgbLightStrip);
   bmsLed.position.set(0.05, 0.7, 0);
   batG.add(bmsLed);
+
+  registerLabelAnchor(ctx, {
+    id: 'm09_bat_cells',
+    partId: 'm09_battery',
+    label: '20.4 kWh Finned Cell Pack',
+    detail: 'High-voltage 400V cell array with vertical thermal cooling fins.',
+    category: 'Powertrain',
+    targetObject: batG,
+    localOffset: [0.14, 0.455, 0.115],
+    leaderDir: [0.2, 0.2, 1],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_bat_bms',
+    partId: 'm09_battery',
+    label: '400V BMS & Orange HV Busbars',
+    detail: 'Top BMS control module with laminated orange HV interconnect bus.',
+    category: 'Powertrain',
+    targetObject: batG,
+    localOffset: [0.14, 0.695, 0],
+    leaderDir: [0.2, 1, 0.2],
+  });
 
   ctx.registerPart(
     'm09_battery',
@@ -428,13 +495,34 @@ export function buildVergeTS(ctx: BuildContext): void {
     motionType: 'hinge',
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm09_tank_cowl',
+    partId: 'm09_tank',
+    label: 'Aerodynamic Spine Cowl',
+    detail: 'Tapered gloss-black upper spine fairing with carbon trim.',
+    category: 'Bodywork',
+    targetObject: tankG,
+    localOffset: [0.12, 0.94, 0.08],
+    leaderDir: [0.2, 0.9, 0.4],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_tank_ccs',
+    partId: 'm09_tank',
+    label: 'CCS Fast-Charge Hatch',
+    detail: 'Flush hinged Type-2 fast-charge cap opening 85°.',
+    category: 'Bodywork',
+    targetObject: chargeHatchPivot,
+    localOffset: [-0.033, 0.014, 0],
+    leaderDir: [0.6, 0.8, 0],
+  });
+
   ctx.registerPart(
     'm09_tank',
     'Sculpted Upper Spine & Charge Port',
     'Bodywork',
     'Aerodynamic tapered gloss-black upper spine cowl with brushed knee bevels and flush CCS Type-2 fast-charge hatch.',
     tankG,
-    [0.08, 0.34, 0]
+    [0.08, 0.38, 0]
   );
 
   // ===========================================================================
@@ -702,6 +790,27 @@ export function buildVergeTS(ctx: BuildContext): void {
   silverPlate.position.set(0.135, 0, 0);
   statorG.add(silverPlate);
 
+  registerLabelAnchor(ctx, {
+    id: 'm09_stator_fins',
+    partId: 'm09_stator',
+    label: 'Stationary Stator & 48 Cooling Fins',
+    detail: 'Inner bore cooling fins and aluminum stator housing.',
+    category: 'Powertrain',
+    targetObject: statorG,
+    localOffset: [0, 0.16, 0.05],
+    leaderDir: [0, 0.9, 0.4],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_stator_coils',
+    partId: 'm09_stator',
+    label: '36 Copper Stator Windings',
+    detail: 'Silicon-steel electromagnetic poles driving 1,000 Nm direct rim torque.',
+    category: 'Powertrain',
+    targetObject: statorG,
+    localOffset: [-0.21, 0, 0.04],
+    leaderDir: [-0.9, 0.2, 0.4],
+  });
+
   ctx.registerPart(
     'm09_stator',
     'Donut Stator, 36 Coils & Cooling Fins',
@@ -817,6 +926,17 @@ export function buildVergeTS(ctx: BuildContext): void {
   bearingG.add(rollersSpinGroup);
   ctx.addRearWheelSpin?.(rollersSpinGroup, 0.5);
 
+  registerLabelAnchor(ctx, {
+    id: 'm09_bearing_rollers',
+    partId: 'm09_bearing',
+    label: '44 Crossed Bearing Rollers',
+    detail: 'RU-series thin-section slewing bearing supporting radial & axial thrust.',
+    category: 'Drivetrain',
+    targetObject: bearingG,
+    localOffset: [0, 0.215, 0.014],
+    leaderDir: [0.1, 0.8, 0.6],
+  });
+
   ctx.registerPart(
     'm09_bearing',
     'Crossed-Roller Slewing Bearing',
@@ -888,6 +1008,17 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   ctx.addRearWheelSpin?.(rotorSpinGroup, 1.0);
 
+  registerLabelAnchor(ctx, {
+    id: 'm09_rotor_magnets',
+    partId: 'm09_rotor',
+    label: '48 Neodymium Arc Magnets',
+    detail: 'Alternating N/S permanent magnet ring inside the rotating rotor carrier.',
+    category: 'Powertrain',
+    targetObject: rotorG,
+    localOffset: [0, 0.235, 0.055],
+    leaderDir: [0.2, 0.7, 0.7],
+  });
+
   ctx.registerPart(
     'm09_rotor',
     'Rotor Carrier & 48 Magnets',
@@ -923,9 +1054,12 @@ export function buildVergeTS(ctx: BuildContext): void {
     curveSegments: 48,
   });
   rimGeo.translate(0, 0, -0.0925);
-  const rimCutMat = ctx.cutawayPlane ? hublessRimMat.clone() : hublessRimMat;
-  if (ctx.cutawayPlane) {
-    rimCutMat.clippingPlanes = [ctx.cutawayPlane];
+  const hublessClip = ctx.cutawayPlanes ?? (ctx.cutawayPlane ? [ctx.cutawayPlane] : []);
+  const hublessQuarter = Boolean(ctx.cutawayPlanes && ctx.cutawayPlanes.length >= 2);
+  const rimCutMat = hublessClip.length > 0 ? hublessRimMat.clone() : hublessRimMat;
+  if (hublessClip.length > 0) {
+    rimCutMat.clippingPlanes = hublessClip;
+    rimCutMat.clipIntersection = hublessQuarter;
     rimCutMat.clipShadows = true;
     rimCutMat.side = THREE.DoubleSide;
   }
@@ -946,9 +1080,10 @@ export function buildVergeTS(ctx: BuildContext): void {
   ];
   const tireGeo = new THREE.LatheGeometry(tirePoints, 48);
   tireGeo.rotateX(Math.PI / 2);
-  const tireCutMat = ctx.cutawayPlane ? m.tireRubber.clone() : m.tireRubber;
-  if (ctx.cutawayPlane) {
-    tireCutMat.clippingPlanes = [ctx.cutawayPlane];
+  const tireCutMat = hublessClip.length > 0 ? m.tireRubber.clone() : m.tireRubber;
+  if (hublessClip.length > 0) {
+    tireCutMat.clippingPlanes = hublessClip;
+    tireCutMat.clipIntersection = hublessQuarter;
     tireCutMat.clipShadows = true;
     tireCutMat.side = THREE.DoubleSide;
   }
@@ -962,8 +1097,30 @@ export function buildVergeTS(ctx: BuildContext): void {
       rimInnerR: 0.246,
       rimOuterR: 0.262,
       halfWidth: 0.092,
+      partId: 'm09_rear_wheel',
     });
   }
+
+  registerLabelAnchor(ctx, {
+    id: 'm09_rw_tire',
+    partId: 'm09_rear_wheel',
+    label: '200mm Hubless Sport Tire',
+    detail: 'Low-profile 200mm rear tire with chevron center tread.',
+    category: 'Wheels',
+    targetObject: rimTireSpinGroup,
+    localOffset: [0, 0.335, 0],
+    leaderDir: [-0.2, 0.9, 0.4],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_rw_rim',
+    partId: 'm09_rear_wheel',
+    label: 'Detachable Hubless Rim',
+    detail: 'CNC quick-detach outer rim bolting laterally to the rotor ring.',
+    category: 'Wheels',
+    targetObject: rimTireSpinGroup,
+    localOffset: [-0.255, 0, 0.088],
+    leaderDir: [-0.8, 0.1, 0.6],
+  });
 
   // Flush center-patch chevron tread ribs seated cleanly within curved tire crown (zero spikes)
   const treadCount = 28;
@@ -1170,20 +1327,40 @@ export function buildVergeTS(ctx: BuildContext): void {
     )
   );
 
-  wrapPartSteerPivot(
+  const forkSteer = wrapPartSteerPivot(
     ctx,
     forkG,
     [0, 0, 0],
     [0.55, 0.78, 0],
     [-Math.sin(forkRake), Math.cos(forkRake), 0]
   );
+  registerLabelAnchor(ctx, {
+    id: 'm09_fork_usd',
+    partId: 'm09_fork',
+    label: 'Gold USD Fork Stanchions',
+    detail: 'Anodized gold inverted front tubes with black dust wipers.',
+    category: 'Suspension',
+    targetObject: forkSteer,
+    localOffset: [0.62, 0.64, 0.1],
+    leaderDir: [0.6, 0.5, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_fork_calipers',
+    partId: 'm09_fork',
+    label: 'Dual Radial Brake Calipers',
+    detail: 'Twin front radial-mount 4-piston hydraulic calipers.',
+    category: 'Suspension',
+    targetObject: forkSteer,
+    localOffset: [frontAxle[0] - 0.085, frontAxle[1] + 0.085, 0.065],
+    leaderDir: [0.3, 0.4, 0.9],
+  });
   ctx.registerPart(
     'm09_fork',
     'Inverted Gold USD Front Forks',
     'Suspension',
     'Gold-anodized anodized inverted front forks with dust wipers, chrome sliders, forged triple clamps, and dual radial brake calipers.',
     forkG,
-    [0.34, 0.14, 0],
+    [0.36, 0.16, 0],
     {
       m09_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
       m09_bars: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
@@ -1192,7 +1369,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   );
 
   // ===========================================================================
-  // 14. FRONT WHEEL ASSEMBLY (SPLIT Y-SPOKES + DUAL DRILLED 3D BRAKE DISCS)
+  // 14. FRONT WHEEL ASSEMBLY (SPLIT Y-SPOKES + DUAL DRILLED 3D BRAKE DISCS + STAGE-2 AXIAL EXPLODE)
   // ===========================================================================
   const fwG = new THREE.Group();
   fwG.position.set(frontAxle[0], frontAxle[1], 0);
@@ -1200,18 +1377,25 @@ export function buildVergeTS(ctx: BuildContext): void {
   const fwSpin = new THREE.Group();
   fwG.add(fwSpin);
 
+  const fwTireG = new THREE.Group();
+  const fwRimG = new THREE.Group();
+  const fwHubG = new THREE.Group();
+  const fwDiscLeftG = new THREE.Group();
+  const fwDiscRightG = new THREE.Group();
+  fwSpin.add(fwTireG, fwRimG, fwHubG, fwDiscLeftG, fwDiscRightG);
+
   const fTire = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.065, 18, 44), m.tireRubber);
   fTire.castShadow = true;
   fTire.receiveShadow = true;
-  fwSpin.add(fTire);
+  fwTireG.add(fTire);
 
   const fRim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.014, 12, 36), m.matteBlack);
   fRim.castShadow = true;
-  fwSpin.add(fRim);
+  fwRimG.add(fRim);
 
   const fHub = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.165, 16), m.matteBlack);
   fHub.rotation.x = Math.PI / 2;
-  fwSpin.add(fHub);
+  fwHubG.add(fHub);
 
   // Split-5 twin cast Y-spokes for sportbike realism
   for (let i = 0; i < 5; i++) {
@@ -1222,14 +1406,86 @@ export function buildVergeTS(ctx: BuildContext): void {
       spoke.position.set(Math.cos(a) * 0.095, Math.sin(a) * 0.095, 0);
       spoke.rotation.z = a;
       spoke.castShadow = true;
-      fwSpin.add(spoke);
+      fwRimG.add(spoke);
     });
   }
 
-  [-0.055, 0.055].forEach((zPos) => {
-    const fDisc = createDiscBrake(0.145, m.steel, m.matteBlack);
-    fDisc.position.z = zPos;
-    fwSpin.add(fDisc);
+  const fDiscLeft = createDiscBrake(0.145, m.steel, m.matteBlack);
+  fDiscLeft.position.z = -0.055;
+  fwDiscLeftG.add(fDiscLeft);
+
+  const fDiscRight = createDiscBrake(0.145, m.steel, m.matteBlack);
+  fDiscRight.position.z = 0.055;
+  fwDiscRightG.add(fDiscRight);
+
+  // Stage-2 axial separation + golden dashed axle centerline on front sport wheel
+  registerSubgroupExplode(ctx, fwTireG, [0, 0, -0.22], 'detail');
+  registerSubgroupExplode(ctx, fwRimG, [0, 0, -0.07], 'detail');
+  registerSubgroupExplode(ctx, fwHubG, [0, 0, 0.04], 'detail');
+  registerSubgroupExplode(ctx, fwDiscLeftG, [0, 0, -0.34], 'detail');
+  registerSubgroupExplode(ctx, fwDiscRightG, [0, 0, 0.2], 'detail');
+
+  const fwAxisGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, -0.42),
+    new THREE.Vector3(0, 0, 0.34),
+  ]);
+  const fwAxisMat = new THREE.LineDashedMaterial({
+    color: 0xd99b26,
+    dashSize: 0.025,
+    gapSize: 0.016,
+    transparent: true,
+    opacity: 0,
+  });
+  const fwAxisLine = new THREE.Line(fwAxisGeo, fwAxisMat);
+  fwAxisLine.computeLineDistances();
+  fwAxisLine.visible = false;
+  fwAxisLine.userData.isNonSolidHelper = true;
+  fwSpin.add(fwAxisLine);
+  ctx.addExplodeCallback?.((r) => {
+    const f = smoothstep01(0.38, 1.0, r);
+    fwAxisLine.visible = f > 0.02;
+    fwAxisMat.opacity = f * 0.65;
+  });
+
+  registerLabelAnchor(ctx, {
+    id: 'm09_fw_tire',
+    partId: 'm09_front_wheel',
+    label: '120/70 Sport Tire',
+    detail: 'High-grip 17-inch street sport tire.',
+    category: 'Wheels',
+    targetObject: fwTireG,
+    localOffset: [0, 0.3, 0],
+    leaderDir: [0.3, 0.9, -0.3],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_fw_rim',
+    partId: 'm09_front_wheel',
+    label: 'Split-5 Y-Spoke Alloy Rim',
+    detail: 'Lightweight cast 10-leg Y-spoke sport wheel.',
+    category: 'Wheels',
+    targetObject: fwRimG,
+    localOffset: [0.16, 0.09, 0],
+    leaderDir: [0.8, 0.4, -0.3],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_fw_discs',
+    partId: 'm09_front_wheel',
+    label: 'Dual 320mm Floating Rotors',
+    detail: 'Twin drilled stainless front brake discs.',
+    category: 'Wheels',
+    targetObject: fwDiscRightG,
+    localOffset: [0.13, -0.05, 0.06],
+    leaderDir: [0.7, -0.3, 0.7],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_fw_hub',
+    partId: 'm09_front_wheel',
+    label: 'Front Axle & Hub',
+    detail: 'Hollow steel front axle and sealed bearing carrier.',
+    category: 'Wheels',
+    targetObject: fwHubG,
+    localOffset: [0, 0, 0.07],
+    leaderDir: [0.2, 0.2, 1],
   });
 
   ctx.addFrontWheelSpin
@@ -1249,7 +1505,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     'Wheels',
     'Split-5 cast alloy sport front wheel with 120/70 tire and dual ventilated 320mm floating steel brake rotors.',
     fwG,
-    [0.52, -0.04, 0]
+    [0.56, 0.0, 0]
   );
 
   // ===========================================================================
@@ -1327,34 +1583,57 @@ export function buildVergeTS(ctx: BuildContext): void {
     barPivot.add(mirrorGlass);
   });
 
-  wrapPartSteerPivot(
+  const barSteer = wrapPartSteerPivot(
     ctx,
     barG,
     [0, 0, 0],
     [0.55, 0.78, 0],
     [-Math.sin(forkRake), Math.cos(forkRake), 0]
   );
+  registerLabelAnchor(ctx, {
+    id: 'm09_bars_dash',
+    partId: 'm09_bars',
+    label: 'Streetfighter Bars & TFT Dash',
+    detail: 'Wide bar on billet risers with digital TFT telemetry screen.',
+    category: 'Cockpit',
+    targetObject: barSteer,
+    localOffset: [0.51, 0.91, 0],
+    leaderDir: [0.3, 1, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_bars_mirrors',
+    partId: 'm09_bars',
+    label: 'Low-Profile Stealth Mirrors',
+    detail: 'Tapered bar-mounted mirrors and CNC regen brake levers.',
+    category: 'Cockpit',
+    targetObject: barSteer,
+    localOffset: [0.46, 1.0, 0.29],
+    leaderDir: [0.1, 0.8, 0.6],
+  });
   ctx.registerPart(
     'm09_bars',
     'Streetfighter Bars, Dash & Utility Mirrors',
     'Cockpit',
     'Wide streetfighter bars on twin billet risers with digital TFT dash, CNC brake levers, grips, and tapered low-profile mirrors.',
     barG,
-    [0.16, 0.38, 0]
+    [0.16, 0.4, 0]
   );
 
   // ===========================================================================
-  // 16. FACETED LED HEADLIGHT COWL & FLUSH RING TAILLIGHT
+  // 16. FACETED LED HEADLIGHT COWL & FLUSH RING TAILLIGHT (split front/rear!)
   // ===========================================================================
   const lightG = new THREE.Group();
+  const hlExpG = new THREE.Group();
   const hlSteerG = new THREE.Group();
-  lightG.add(hlSteerG);
+  hlExpG.add(hlSteerG);
+  lightG.add(hlExpG);
   registerSteerableSubgroup(
     ctx,
     hlSteerG,
     [0.55, 0.78, 0],
     [-Math.sin(forkRake), Math.cos(forkRake), 0]
   );
+  registerSubgroupExplode(ctx, hlExpG, [0.4, 0.22, 0], 'macro');
 
   const hlMount = new THREE.Group();
   hlMount.position.set(0.55, 0.78, 0);
@@ -1414,13 +1693,17 @@ export function buildVergeTS(ctx: BuildContext): void {
   hlMount.add(cowlVisor);
 
   // Recessed black bezel + full 360° Red Circular Ring Taillight mounted cleanly at tail tip
+  const tlExpG = new THREE.Group();
+  lightG.add(tlExpG);
+  registerSubgroupExplode(ctx, tlExpG, [-0.4, 0.2, 0], 'macro');
+
   const tailBezel = new THREE.Mesh(
     new THREE.CylinderGeometry(0.044, 0.044, 0.018, 22),
     m.matteBlack
   );
   tailBezel.rotation.z = Math.PI / 2;
   tailBezel.position.set(-0.774, 0.865, 0);
-  lightG.add(tailBezel);
+  tlExpG.add(tailBezel);
 
   const tailLightMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
@@ -1431,10 +1714,41 @@ export function buildVergeTS(ctx: BuildContext): void {
   const tailLight = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0085, 12, 24), tailLightMat);
   tailLight.position.set(-0.784, 0.865, 0);
   tailLight.rotation.y = Math.PI / 2;
-  lightG.add(tailLight);
+  tlExpG.add(tailLight);
   ctx.addTaillightLens(tailLight);
 
   attachHeadlightBeam(ctx, hlSteerG, 0.705, 0.79, 0);
+
+  registerLabelAnchor(ctx, {
+    id: 'm09_lights_part',
+    partId: 'm09_lights',
+    tier: 'part',
+    label: 'Faceted LED Headlight & Ring Taillight',
+    category: 'Lighting',
+    targetObject: hlSteerG,
+    localOffset: [0.68, 0.77, 0],
+    leaderDir: [0.9, 0.4, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_lights_hl',
+    partId: 'm09_lights',
+    label: 'Faceted Carbon LED Mask',
+    detail: 'Twin projector optics behind a smoked polycarbonate visor.',
+    category: 'Lighting',
+    targetObject: hlSteerG,
+    localOffset: [0.68, 0.77, 0],
+    leaderDir: [0.9, 0.4, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_lights_tl',
+    partId: 'm09_lights',
+    label: '360° Ring LED Taillight',
+    detail: 'Flush circular rear brake ring inset in the cantilevered tail.',
+    category: 'Lighting',
+    targetObject: tlExpG,
+    localOffset: [-0.79, 0.865, 0],
+    leaderDir: [-0.9, 0.5, 0],
+  });
 
   ctx.registerPart(
     'm09_lights',
@@ -1442,16 +1756,19 @@ export function buildVergeTS(ctx: BuildContext): void {
     'Lighting',
     'Sculpted streetfighter LED projector mask with daytime running bar and flush 360° circular ring taillight on a recessed tail bezel.',
     lightG,
-    [0.36, 0.22, 0]
+    [0, 0, 0]
   );
 
   // ===========================================================================
-  // 17. RADIAL TIRE-HUGGER MUDGUARD, LICENSE PLATE & GROUNDED SIDE KICKSTAND
+  // 17. RADIAL TIRE-HUGGER MUDGUARD, LICENSE PLATE & GROUNDED SIDE KICKSTAND (split!)
   // ===========================================================================
   const accG = new THREE.Group();
+  const huggerExpG = new THREE.Group();
+  accG.add(huggerExpG);
+  registerSubgroupExplode(ctx, huggerExpG, [-0.36, 0.2, 0], 'macro');
 
   // Rear radial tire hugger hugging top-rear quadrant cleanly
-  accG.add(
+  huggerExpG.add(
     createFenderArc(
       rearCenter[0],
       rearCenter[1],
@@ -1466,7 +1783,7 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   // Twin billet hugger arms anchoring mudguard & license plate to left/right swingarm
   [-0.138, 0.138].forEach((z) => {
-    accG.add(
+    huggerExpG.add(
       createCurvedTube(
         [
           [-0.56, 0.34, z],
@@ -1486,23 +1803,57 @@ export function buildVergeTS(ctx: BuildContext): void {
   plate.position.set(-1.13, 0.48, 0);
   plate.rotation.z = 0.42;
   plate.castShadow = true;
-  accG.add(plate);
+  huggerExpG.add(plate);
 
   const reflectorMount = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.052, 0.088), m.matteBlack);
   reflectorMount.position.set(-1.104, 0.412, 0);
   reflectorMount.rotation.z = 0.42;
-  accG.add(reflectorMount);
+  huggerExpG.add(reflectorMount);
 
   const reflector = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.08), m.redReflector);
   reflector.position.set(-1.113, 0.408, 0);
   reflector.rotation.z = 0.42;
-  accG.add(reflector);
+  huggerExpG.add(reflector);
 
   // Grounded left-side kickstand anchored to left lower monocoque rail with foot pad at y=0.005
-  accG.add(createTubeBetween([-0.22, 0.23, -0.135], [-0.34, 0.012, -0.22], 0.012, m.matteBlack, 10));
+  const standExpG = new THREE.Group();
+  accG.add(standExpG);
+  registerSubgroupExplode(ctx, standExpG, [-0.08, -0.06, -0.24], 'macro');
+  standExpG.add(createTubeBetween([-0.22, 0.23, -0.135], [-0.34, 0.012, -0.22], 0.012, m.matteBlack, 10));
   const standFoot = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.01, 0.036), m.matteBlack);
   standFoot.position.set(-0.34, 0.005, -0.22);
-  accG.add(standFoot);
+  standExpG.add(standFoot);
+
+  registerLabelAnchor(ctx, {
+    id: 'm09_fenders_part',
+    partId: 'm09_fenders',
+    tier: 'part',
+    label: 'Tire Hugger, Plate Mount & Kickstand',
+    category: 'Accessories',
+    targetObject: huggerExpG,
+    localOffset: [-1.13, 0.48, 0],
+    leaderDir: [-1, 0.3, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_fenders_hugger',
+    partId: 'm09_fenders',
+    label: 'Radial Tire Hugger & Plate',
+    detail: 'Swingarm-mounted mudguard and twin-arm rear plate carrier.',
+    category: 'Accessories',
+    targetObject: huggerExpG,
+    localOffset: [-1.13, 0.48, 0],
+    leaderDir: [-1, 0.3, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm09_fenders_stand',
+    partId: 'm09_fenders',
+    label: 'Forged Side Kickstand',
+    detail: 'Left-side parking stand bolted to the monocoque belly rail.',
+    category: 'Accessories',
+    targetObject: standExpG,
+    localOffset: [-0.3, 0.1, -0.19],
+    leaderDir: [-0.2, -0.8, -0.6],
+  });
 
   ctx.registerPart(
     'm09_fenders',
@@ -1510,7 +1861,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     'Accessories',
     'Swingarm-mounted tire-hugging rear mudguard, twin-arm license plate bracket with reflector, and grounded forged steel kickstand.',
     accG,
-    [-0.28, -0.2, -0.22]
+    [0, 0, 0]
   );
 
   // ===========================================================================

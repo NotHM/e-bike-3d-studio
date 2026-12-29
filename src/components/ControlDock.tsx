@@ -14,11 +14,12 @@ import {
   Scissors,
   SlidersHorizontal,
   Sun,
+  Tag,
   Users,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CAMERA_PRESETS } from '../data/models';
-import type { CameraPreset } from '../types/studio';
+import type { CameraPreset, LabelMode } from '../types/studio';
 
 interface ControlDockProps {
   activeView: CameraPreset;
@@ -44,6 +45,8 @@ interface ControlDockProps {
   onToggleStructuralHub?: () => void;
   structuralCutaway?: boolean;
   onToggleStructuralCutaway?: () => void;
+  labelMode?: LabelMode;
+  onCycleLabelMode?: () => void;
   studioBright: boolean;
   onToggleStudioTheme: () => void;
   collapsed: boolean;
@@ -78,6 +81,8 @@ export function ControlDock({
   onToggleStructuralHub,
   structuralCutaway = false,
   onToggleStructuralCutaway,
+  labelMode = 'off',
+  onCycleLabelMode,
   studioBright,
   onToggleStudioTheme,
   collapsed,
@@ -384,6 +389,31 @@ export function ControlDock({
               >
                 <Scissors className="w-3.5 h-3.5" />
                 <span>Cutaway</span>
+              </button>
+            )}
+
+            {onCycleLabelMode && (
+              <button
+                type="button"
+                onClick={onCycleLabelMode}
+                aria-pressed={labelMode !== 'off'}
+                title="Cycle 3D part & wheel sub-part callout labels (Shortcut: L)"
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  labelMode === 'detailed'
+                    ? 'bg-violet-500 text-white'
+                    : labelMode === 'parts'
+                      ? 'bg-orange-500 text-white'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+              >
+                <Tag className="w-3.5 h-3.5" />
+                <span>
+                  {labelMode === 'detailed'
+                    ? 'All Labels'
+                    : labelMode === 'parts'
+                      ? 'Labels'
+                      : 'Labels'}
+                </span>
               </button>
             )}
 

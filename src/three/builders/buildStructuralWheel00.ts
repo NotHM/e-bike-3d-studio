@@ -1,17 +1,30 @@
 import * as THREE from 'three';
-import { registerCompartmentSubgroup, type BuildContext } from '../geometryHelpers';
+import {
+  registerCompartmentSubgroup,
+  registerLabelAnchor,
+  type BuildContext,
+  type WheelViewState,
+} from '../geometryHelpers';
 
 /**
- * High-fidelity 1:1 Three.js implementation of the CF/Si Structural Battery Hub Motor
- * matching `/Users/h/Downloads/interactive_3d_structural_battery_hub_motor.html` in SI meters
- * (scale S = 0.10478 maps HTML outerR 3.245 -> 0.340 m for exact y=0 floor grounding).
+ * High-fidelity SI-meter Three.js implementation of the CF/Si Structural Battery Hub Motor (`01 Wheel`).
+ * - Closed box-section 2×2 twill carbon-fiber monocoque rim sealing all internal solid-state battery layers by default.
+ * - 6 sculpted tapered filleted aero-blade CF spokes on unified `i * 60°` angles (aligned 1:1 with cathode collector tabs)
+ *   flowing smoothly from a molded hub-spider collar into the closed inner CF rim liner, with recessed internal copper busbars.
+ * - Brass Schrader valve centered cleanly at 270° (-Y) midway between the 240° and 300° spokes with rubber rim grommet.
+ * - Recessed dark-anodized LED channels with smoked-ruby COB diffusers strictly obeying the `Lights` toggle (zero glare when OFF).
+ * - Single continuous coaxial axle-exit waterproof Julet 9-pin motor/BMS harness (zero detached floating leads).
+ * - 90° quarter-section stepped cutaway & axial explode revealing internal battery stack, busbars, Halbach rotor, stator & BMS on demand.
  */
 export function buildStructuralWheel00(ctx: BuildContext): void {
   const { mat: m } = ctx;
 
-  const S = 0.34 / 3.245; // 1 HTML unit -> 0.104776 m (exact 0.340 m outer tire radius)
+  const S = 0.34 / 3.245; // Exact 0.340 m outer tire radius for y=0 studio grounding
   const cy = 0.34;
-  const clipPlanes = ctx.cutawayPlane ? [ctx.cutawayPlane] : [];
+  const outerClipPlanes = ctx.cutawayPlanes ?? (ctx.cutawayPlane ? [ctx.cutawayPlane] : []);
+  const useQuarterCut = Boolean(ctx.cutawayPlanes && ctx.cutawayPlanes.length >= 2);
+  const stepPlanesA = ctx.cutawaySteppedPlanes?.[0] ?? outerClipPlanes;
+  const stepPlanesB = ctx.cutawaySteppedPlanes?.[1] ?? outerClipPlanes;
 
   const makeRingLathe = (rIn: number, rOut: number, depth: number, segs = 56): THREE.LatheGeometry => {
     const hd = depth * 0.5;
@@ -28,95 +41,167 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     return geo;
   };
 
-  // Bright metallic-weave carbon-fiber & structural materials matching HTML viewer aesthetics
-  const makeCutMat = (params: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial =>
+  // Creates a sculpted continuous tapered aero-blade spoke profile along +X from hub collar into inner CF rim liner
+  const createSculptedSpokeGeo = (): THREE.ExtrudeGeometry => {
+    const r0 = 0.54 * S; // Deeply socketed inside hub-spider collar (0.68*S)
+    const r1 = 0.92 * S; // End of hub root fillet
+    const r2 = 2.04 * S; // Start of rim seat fillet
+    const r3 = 2.368 * S; // Deeply socketed into closed CF inner rim liner (2.335*S)
+    const wHub = 0.185 * S;
+    const wMidIn = 0.088 * S;
+    const wMidOut = 0.078 * S;
+    const wRim = 0.17 * S;
+
+    const shape = new THREE.Shape();
+    shape.moveTo(r0, -wHub);
+    shape.quadraticCurveTo(r0 + 0.14 * S, -wHub * 0.92, r1, -wMidIn);
+    shape.lineTo(r2, -wMidOut);
+    shape.quadraticCurveTo(r3 - 0.13 * S, -wRim * 0.88, r3, -wRim);
+    shape.lineTo(r3, wRim);
+    shape.quadraticCurveTo(r3 - 0.13 * S, wRim * 0.88, r2, wMidOut);
+    shape.lineTo(r1, wMidIn);
+    shape.quadraticCurveTo(r0 + 0.14 * S, wHub * 0.92, r0, wHub);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.21 * S,
+      bevelEnabled: true,
+      bevelThickness: 0.022 * S,
+      bevelSize: 0.018 * S,
+      bevelSegments: 2,
+      curveSegments: 10,
+    });
+    geo.translate(0, 0, -0.105 * S);
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  const makeCutMat = (
+    params: THREE.MeshStandardMaterialParameters,
+    planes: THREE.Plane[] = outerClipPlanes,
+    useIntersection = useQuarterCut
+  ): THREE.MeshStandardMaterial =>
     new THREE.MeshStandardMaterial({
       side: THREE.DoubleSide,
       clipShadows: true,
-      clippingPlanes: clipPlanes,
+      clippingPlanes: planes,
+      clipIntersection: useIntersection,
       ...params,
     });
 
+  // Sleek aerospace 2×2 twill carbon-fiber materials (exterior casing sliced cleanly in 90° quarter-section)
   const cfMat = m.carbonTwill.clone();
-  cfMat.color.setHex(0x9aa3b2);
-  cfMat.roughness = 0.34;
+  cfMat.color.setHex(0x8c96a6);
+  cfMat.roughness = 0.32;
   cfMat.metalness = 0.28;
   cfMat.clearcoat = 0.72;
   cfMat.side = THREE.DoubleSide;
   cfMat.clipShadows = true;
-  cfMat.clippingPlanes = clipPlanes;
+  cfMat.clippingPlanes = outerClipPlanes;
+  cfMat.clipIntersection = useQuarterCut;
 
   const cfDarkMat = m.carbonTwill.clone();
-  cfDarkMat.color.setHex(0x525a66);
-  cfDarkMat.roughness = 0.42;
+  cfDarkMat.color.setHex(0x4b5360);
+  cfDarkMat.roughness = 0.4;
   cfDarkMat.metalness = 0.3;
-  cfDarkMat.clearcoat = 0.45;
+  cfDarkMat.clearcoat = 0.48;
   cfDarkMat.side = THREE.DoubleSide;
   cfDarkMat.clipShadows = true;
-  cfDarkMat.clippingPlanes = clipPlanes;
+  cfDarkMat.clippingPlanes = outerClipPlanes;
+  cfDarkMat.clipIntersection = useQuarterCut;
 
-  const cuTrimMat = makeCutMat({ color: 0xd97736, roughness: 0.24, metalness: 0.88 });
-  const alMat = makeCutMat({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.86 });
+  // Unclipped metallic materials for internal conductors & exposed cutaway core detail
+  const cuInternalMat = new THREE.MeshStandardMaterial({
+    color: 0xd97736,
+    roughness: 0.24,
+    metalness: 0.88,
+    side: THREE.DoubleSide,
+  });
+  const cuAnodeTrimMat = makeCutMat({ color: 0xd97736, roughness: 0.24, metalness: 0.88 }, stepPlanesA);
+  const alMat = new THREE.MeshStandardMaterial({
+    color: 0xcbd5e1,
+    roughness: 0.25,
+    metalness: 0.86,
+    side: THREE.DoubleSide,
+  });
   const flangeMat = makeCutMat({ color: 0xdbeafe, roughness: 0.22, metalness: 0.88 });
   const boltMat = makeCutMat({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.92 });
   const tireRubberMat = makeCutMat({ color: 0x16191f, roughness: 0.86, metalness: 0.05 });
   const treadBlockMat = makeCutMat({ color: 0x111419, roughness: 0.92, metalness: 0.04 });
   const stripeMat = makeCutMat({ color: 0xf59e0b, roughness: 0.38, metalness: 0.22 });
   const valveMat = makeCutMat({ color: 0xd4af37, roughness: 0.28, metalness: 0.86 });
+  const grommetMat = makeCutMat({ color: 0x14161a, roughness: 0.72, metalness: 0.08 });
 
-  const siAnodeMat = makeCutMat({
-    color: 0xf59e0b,
-    roughness: 0.28,
-    metalness: 0.68,
-    bumpMap: m.carbonTwill.bumpMap,
-    bumpScale: 0.0012,
-  });
-  const elecMat = makeCutMat({
-    color: 0x0ea5e9,
-    roughness: 0.16,
-    metalness: 0.1,
-    transparent: true,
-    opacity: 0.84,
-    emissive: 0x0284c7,
-    emissiveIntensity: 0.18,
-  });
+  // Stepped internal solid-state battery materials (Anode steps past CF, Electrolyte steps past Anode, Cathode full)
+  const siAnodeMat = makeCutMat(
+    {
+      color: 0xf59e0b,
+      roughness: 0.28,
+      metalness: 0.68,
+      bumpMap: m.carbonTwill.bumpMap,
+      bumpScale: 0.0012,
+    },
+    stepPlanesA
+  );
+  const elecMat = makeCutMat(
+    {
+      color: 0x0ea5e9,
+      roughness: 0.16,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.86,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.16,
+    },
+    stepPlanesB
+  );
   const cathodeMat = m.carbonTwill.clone();
   cathodeMat.color.setHex(0x6366f1);
   cathodeMat.roughness = 0.34;
   cathodeMat.metalness = 0.42;
   cathodeMat.side = THREE.DoubleSide;
-  cathodeMat.clipShadows = true;
-  cathodeMat.clippingPlanes = clipPlanes;
 
-  const backIronMat = makeCutMat({ color: 0x475569, roughness: 0.35, metalness: 0.85 });
-  const magNorthMat = makeCutMat({ color: 0xf43f5e, roughness: 0.22, metalness: 0.76 });
-  const magSouthMat = makeCutMat({ color: 0x38bdf8, roughness: 0.22, metalness: 0.76 });
-  const steelCoreMat = makeCutMat({ color: 0x64748b, roughness: 0.32, metalness: 0.86 });
+  const backIronMat = makeCutMat({ color: 0x475569, roughness: 0.35, metalness: 0.85 }, stepPlanesA);
+  const magNorthMat = makeCutMat({ color: 0xf43f5e, roughness: 0.22, metalness: 0.76 }, stepPlanesB);
+  const magSouthMat = makeCutMat({ color: 0x38bdf8, roughness: 0.22, metalness: 0.76 }, stepPlanesB);
+  const steelCoreMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.86, side: THREE.DoubleSide });
   const pcbMat = m.bmsPcb.clone();
   pcbMat.side = THREE.DoubleSide;
-  pcbMat.clipShadows = true;
-  pcbMat.clippingPlanes = clipPlanes;
-  const icMat = makeCutMat({ color: 0x111827, roughness: 0.4, metalness: 0.3 });
-  const goldCapMat = makeCutMat({ color: 0xd4af37, roughness: 0.24, metalness: 0.88 });
-  const raceMat = makeCutMat({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.94 });
-  const sealMat = makeCutMat({ color: 0x0284c7, roughness: 0.45, metalness: 0.15 });
-  const axleMat = makeCutMat({ color: 0x94a3b8, roughness: 0.28, metalness: 0.9 });
-  const nutMat = makeCutMat({ color: 0x334155, roughness: 0.35, metalness: 0.82 });
-  const rubberJacketMat = makeCutMat({ color: 0x18181b, roughness: 0.65, metalness: 0.1 });
-  const redSealMat = makeCutMat({ color: 0xdc2626, roughness: 0.4, metalness: 0.1 });
-  const pinGoldMat = makeCutMat({ color: 0xfbbf24, roughness: 0.2, metalness: 0.95 });
+  const icMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide });
+  const goldCapMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.24, metalness: 0.88, side: THREE.DoubleSide });
+  const raceMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.94, side: THREE.DoubleSide });
+  const sealMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide });
+  const axleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.9, side: THREE.DoubleSide });
+  const nutMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.82, side: THREE.DoubleSide });
+  const rubberJacketMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.62, metalness: 0.12 });
+  const collarAlumMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3, metalness: 0.85 });
+  const redSealMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, metalness: 0.12 });
+  const pinGoldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.2, metalness: 0.95 });
 
-  // Pure unshaded crimson COB LED materials + additive halo matching HTML viewer
-  const ledTrackMat = makeCutMat({ color: 0x18181b, roughness: 0.55, metalness: 0.4 });
-  const ledCoreMat = new THREE.MeshBasicMaterial({ color: 0xffdfe2, side: THREE.DoubleSide });
-  const ledNeonMat = new THREE.MeshBasicMaterial({ color: 0xff1122, side: THREE.DoubleSide });
+  // Recessed smoked-ruby COB LED diffuser (dark stealth trim when OFF, crisp crimson COB when Lights = ON)
+  const ledTrackMat = makeCutMat({ color: 0x15181e, roughness: 0.48, metalness: 0.52 });
+  const ledDiffuserMat = makeCutMat({
+    color: 0x261216,
+    roughness: 0.24,
+    metalness: 0.16,
+    emissive: 0xff1628,
+    emissiveIntensity: 0.0,
+  });
+  const ledCoreMat = new THREE.MeshBasicMaterial({
+    color: 0xffdfe2,
+    side: THREE.DoubleSide,
+    clippingPlanes: outerClipPlanes,
+    clipIntersection: useQuarterCut,
+  });
   const ledGlowMat = new THREE.MeshBasicMaterial({
-    color: 0xff001e,
+    color: 0xff0f28,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
+    clippingPlanes: outerClipPlanes,
+    clipIntersection: useQuarterCut,
   });
 
   const dummy = new THREE.Object3D();
@@ -130,17 +215,27 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     return { partG, spinG };
   };
 
+  // Internal visibility groups toggled cleanly by WheelViewState (hidden by default when sealed!)
+  const rimInternalGroups: Array<{ partId: string; group: THREE.Object3D }> = [];
+  const hubInternalGroups: Array<{ partId: string; group: THREE.Object3D }> = [];
+  const spokeBusbarsGroup = new THREE.Group();
+  spokeBusbarsGroup.visible = false;
+
   // =========================================================================
-  // 1. 6-SPOKE CARBON-FIBER RIM FRAME, SCULPTED TWIN-RIB SPOKES & HUB BARREL
+  // 1. SEALED MONOCOQUE 6-SPOKE CARBON-FIBER RIM, FILLETED SPOKES & HUB BARREL
   // =========================================================================
   const wheelSpinRef: { group: THREE.Group | null } = { group: null };
   {
     const { partG, spinG } = makeSpinPart(true);
     wheelSpinRef.group = spinG;
 
-    // Outer Fat-Tire Rim Bead Flanges via LatheGeometry (2.575..2.70)
+    // Closed Box-Section Monocoque Carbon-Fiber Rim (outer tire beads + left/right CF sidewalls + inner CF liner)
+    // Completely seals the internal battery cavity (r = 2.388..2.570*S, z = ±0.39*S) at rest!
     const rimPoints = [
-      new THREE.Vector2(2.575 * S, -0.46 * S),
+      new THREE.Vector2(2.335 * S, -0.415 * S),
+      new THREE.Vector2(2.36 * S, -0.445 * S),
+      new THREE.Vector2(2.58 * S, -0.445 * S),
+      new THREE.Vector2(2.61 * S, -0.46 * S),
       new THREE.Vector2(2.7 * S, -0.46 * S),
       new THREE.Vector2(2.7 * S, -0.41 * S),
       new THREE.Vector2(2.61 * S, -0.4 * S),
@@ -150,8 +245,11 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       new THREE.Vector2(2.61 * S, 0.4 * S),
       new THREE.Vector2(2.7 * S, 0.41 * S),
       new THREE.Vector2(2.7 * S, 0.46 * S),
-      new THREE.Vector2(2.575 * S, 0.46 * S),
-      new THREE.Vector2(2.575 * S, -0.46 * S),
+      new THREE.Vector2(2.61 * S, 0.46 * S),
+      new THREE.Vector2(2.58 * S, 0.445 * S),
+      new THREE.Vector2(2.36 * S, 0.445 * S),
+      new THREE.Vector2(2.335 * S, 0.415 * S),
+      new THREE.Vector2(2.335 * S, -0.415 * S),
     ];
     const rimGeom = new THREE.LatheGeometry(rimPoints, 64);
     rimGeom.rotateX(Math.PI / 2);
@@ -161,73 +259,102 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     rimMesh.receiveShadow = true;
     spinG.add(rimMesh);
 
-    // Compact Hub Motor Barrel Housing (0.49..0.58, depth 1.06)
+    // Compact Hub Motor Barrel Housing (0.49..0.58, depth 1.06) + Molded Hub-Spider Collar Flange (0.56..0.67, depth 0.34)
     const barrel = new THREE.Mesh(makeRingLathe(0.49 * S, 0.58 * S, 1.06 * S, 56), cfDarkMat);
     barrel.castShadow = true;
     spinG.add(barrel);
 
-    // 6 Sculpted Twin-Rib Recessed Spokes with embedded copper busbars, hub roots, rim bosses & lugs
-    const webGeo = new THREE.BoxGeometry(0.15 * S, 1.82 * S, 0.08 * S);
-    const busGeo = new THREE.BoxGeometry(0.032 * S, 1.8 * S, 0.098 * S);
-    const ribGeo = new THREE.BoxGeometry(0.052 * S, 1.84 * S, 0.24 * S);
-    const rootGeo = new THREE.BoxGeometry(0.26 * S, 0.14 * S, 0.28 * S);
-    const bossGeo = new THREE.BoxGeometry(0.28 * S, 0.12 * S, 0.28 * S);
-    const lugGeo = new THREE.CylinderGeometry(0.055 * S, 0.055 * S, 1.08 * S, 14);
-    lugGeo.rotateX(Math.PI / 2);
+    const spiderProfile = [
+      new THREE.Vector2(0.56 * S, -0.185 * S),
+      new THREE.Vector2(0.645 * S, -0.155 * S),
+      new THREE.Vector2(0.675 * S, -0.115 * S),
+      new THREE.Vector2(0.675 * S, 0.115 * S),
+      new THREE.Vector2(0.645 * S, 0.155 * S),
+      new THREE.Vector2(0.56 * S, 0.185 * S),
+      new THREE.Vector2(0.56 * S, -0.185 * S),
+    ];
+    const spiderGeo = new THREE.LatheGeometry(spiderProfile, 56);
+    spiderGeo.rotateX(Math.PI / 2);
+    spiderGeo.computeVertexNormals();
+    const hubSpiderCollar = new THREE.Mesh(spiderGeo, cfMat);
+    hubSpiderCollar.castShadow = true;
+    spinG.add(hubSpiderCollar);
+
+    // 6 Sculpted Tapered Monocoque Carbon-Fiber Aero-Blade Spokes at UNIFIED i * 60° (0°, 60°, 120°, 180°, 240°, 300°)
+    // Zero hub gaps, smooth curved hub/rim fillets, axially inside [-0.132*S, +0.132*S] (clear of LED channels at ±0.355*S!)
+    const spokeGeo = createSculptedSpokeGeo();
+    const busGeo = new THREE.BoxGeometry(1.86 * S, 0.042 * S, 0.082 * S);
 
     for (let i = 0; i < 6; i++) {
-      const spokePivot = new THREE.Group();
-      spokePivot.rotation.z = (i / 6) * Math.PI * 2;
+      const a = (i / 6) * Math.PI * 2;
+      const spokeMesh = new THREE.Mesh(spokeGeo, cfMat);
+      spokeMesh.rotation.z = a;
+      spokeMesh.castShadow = true;
+      spokeMesh.receiveShadow = true;
+      spinG.add(spokeMesh);
 
-      const webMesh = new THREE.Mesh(webGeo, cfDarkMat);
-      webMesh.position.y = 1.48 * S;
-      spokePivot.add(webMesh);
-
-      const spokeBus = new THREE.Mesh(busGeo, cuTrimMat);
-      spokeBus.position.y = 1.48 * S;
-      spokeBus.userData.isNonSolidHelper = true;
-      spokePivot.add(spokeBus);
-
-      const leftRib = new THREE.Mesh(ribGeo, cfMat);
-      leftRib.position.set(-0.09 * S, 1.48 * S, 0);
-      leftRib.rotation.z = -0.022;
-      leftRib.castShadow = true;
-      spokePivot.add(leftRib);
-
-      const rightRib = new THREE.Mesh(ribGeo, cfMat);
-      rightRib.position.set(0.09 * S, 1.48 * S, 0);
-      rightRib.rotation.z = 0.022;
-      rightRib.castShadow = true;
-      spokePivot.add(rightRib);
-
-      const hubRoot = new THREE.Mesh(rootGeo, cfMat);
-      hubRoot.position.y = 0.62 * S;
-      spokePivot.add(hubRoot);
-
-      const rimBoss = new THREE.Mesh(bossGeo, cfMat);
-      rimBoss.position.y = 2.34 * S;
-      spokePivot.add(rimBoss);
-
-      const lugMesh = new THREE.Mesh(lugGeo, cfDarkMat);
-      lugMesh.position.set(0, 0.58 * S, 0);
-      lugMesh.userData.isNonSolidHelper = true;
-      spokePivot.add(lugMesh);
-
-      spinG.add(spokePivot);
+      // Internal recessed copper power busbar (enclosed inside CF spoke blade; visible ONLY on Cutaway or Explode!)
+      const busMesh = new THREE.Mesh(busGeo, cuInternalMat);
+      busMesh.position.set(Math.cos(a) * 1.46 * S, Math.sin(a) * 1.46 * S, 0);
+      busMesh.rotation.z = a;
+      busMesh.userData.isNonSolidHelper = true;
+      spokeBusbarsGroup.add(busMesh);
     }
+    spinG.add(spokeBusbarsGroup);
 
     ctx.registerPart(
       'w00_spokes_busbars',
-      '6-Spoke CF Wheel Frame & Busbars',
+      '6-Spoke Monocoque CF Rim & Busbars',
       'Chassis',
-      'Monocoque 6-spoke T800 2×2 twill carbon-fiber wheel chassis with recessed twin-rib spokes, embedded copper power busbars, outer rim bead flanges, and compact direct-drive hub barrel.',
+      'Sealed box-section T800 2×2 twill carbon-fiber wheel chassis with closed rim sidewalls, smoothly filleted 6-spoke aero blades, hub-spider collar, and recessed internal copper power busbars.',
       partG,
       [0, 0, 0]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_spokes_busbars_part',
+      partId: 'w00_spokes_busbars',
+      tier: 'part',
+      label: '6-Spoke CF Rim & Frame',
+      detail: 'Sealed T800 2×2 twill carbon wheel chassis with internal copper busbars',
+      category: 'Chassis',
+      targetObject: partG,
+      localOffset: [1.45 * S, 0.84 * S, 0],
+      leaderDir: [0.8, 0.6, 0],
+    });
+    registerLabelAnchor(ctx, {
+      id: 'w00_spokes_busbars_sub_rim',
+      partId: 'w00_spokes_busbars',
+      label: 'Sealed CF Rim Box-Section',
+      detail: 'Closed carbon-fiber rim cheeks & inner liner enclosing the battery stack',
+      category: 'Chassis',
+      targetObject: partG,
+      localOffset: [2.52 * S, 0.35 * S, 0.42 * S],
+      leaderDir: [1, 0.2, 0.3],
+    });
+    registerLabelAnchor(ctx, {
+      id: 'w00_spokes_busbars_sub_bus',
+      partId: 'w00_spokes_busbars',
+      label: 'Recessed Copper Spoke Busbars',
+      detail: 'Internal radial C110 copper conductors feeding hub BMS (visible on Cutaway/Explode)',
+      category: 'Powertrain',
+      targetObject: spokeBusbarsGroup,
+      localOffset: [1.45 * S, 0, 0],
+      leaderDir: [0.9, -0.3, 0.4],
+    });
+    registerLabelAnchor(ctx, {
+      id: 'w00_spokes_busbars_sub_hub',
+      partId: 'w00_spokes_busbars',
+      label: 'Compact CF Hub Barrel',
+      detail: 'Structural outer hub drum with molded spoke-spider flange',
+      category: 'Chassis',
+      targetObject: partG,
+      localOffset: [0.58 * S, -0.25 * S, 0],
+      leaderDir: [0.7, -0.6, 0],
+    });
   }
 
   // =========================================================================
-  // 2. 20" x 4.0" ALL-TERRAIN KNOBBY FAT TIRE + AMBER SIDEWALL PINSTRIPES
+  // 2. 20" x 4.0" ALL-TERRAIN KNOBBY FAT TIRE + CENTERED BRASS SCHRADER VALVE
   // =========================================================================
   {
     const { partG, spinG } = makeSpinPart();
@@ -261,7 +388,7 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       spinG.add(pin);
     });
 
-    // 40 stations of 3D knobby center & shoulder lugs (instanced for crisp 60fps performance)
+    // 40 stations of 3D knobby center & shoulder lugs (instanced)
     const centerLugGeo = new THREE.BoxGeometry(0.18 * S, 0.085 * S, 0.24 * S);
     const shoulderLugGeo = new THREE.BoxGeometry(0.16 * S, 0.085 * S, 0.16 * S);
     const centerInst = new THREE.InstancedMesh(centerLugGeo, treadBlockMat, 40);
@@ -300,99 +427,161 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     shoulderInst.computeBoundingSphere();
     spinG.add(centerInst, shoulderInst);
 
-    // Brass Schrader valve stem
-    const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.024 * S, 0.028 * S, 0.24 * S, 10), valveMat);
-    valve.position.set(0, -2.26 * S, 0);
+    // Brass Schrader valve stem + rubber grommet + knurled cap centered at 270° (-Y), 30° clear of 240° & 300° spokes!
+    const valveGrommet = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.044 * S, 0.048 * S, 0.048 * S, 12),
+      grommetMat
+    );
+    valveGrommet.position.set(0, -2.33 * S, 0);
+    valveGrommet.userData.isNonSolidHelper = true;
+    spinG.add(valveGrommet);
+
+    const valve = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.023 * S, 0.026 * S, 0.2 * S, 12),
+      valveMat
+    );
+    valve.position.set(0, -2.23 * S, 0);
     valve.userData.isNonSolidHelper = true;
     spinG.add(valve);
+
+    const valveCap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028 * S, 0.028 * S, 0.06 * S, 10),
+      grommetMat
+    );
+    valveCap.position.set(0, -2.11 * S, 0);
+    valveCap.userData.isNonSolidHelper = true;
+    spinG.add(valveCap);
 
     ctx.registerPart(
       'w00_tire_rim',
       '20" × 4.0" Knobby Fat Tire',
       'Wheels',
-      'Sculpted high-volume all-terrain fat-tire carcass with 40 chevron center & shoulder cornering tread blocks, amber sidewall pinstripes, and brass valve stem.',
+      'Sculpted high-volume all-terrain fat-tire carcass with 40 chevron center & shoulder cornering tread blocks, amber sidewall pinstripes, and centered brass Schrader valve stem.',
       partG,
-      [0, 0, 0]
+      [0, 0, -4.9 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_tire_rim_part',
+      partId: 'w00_tire_rim',
+      tier: 'part',
+      label: '20" × 4.0" Knobby Fat Tire',
+      detail: '40-station chevron tread carcass + amber sidewall pinstripe',
+      category: 'Wheels',
+      targetObject: partG,
+      localOffset: [0, 3.18 * S, 0],
+      leaderDir: [0, 1, -0.5],
+    });
+    registerLabelAnchor(ctx, {
+      id: 'w00_tire_rim_sub_valve',
+      partId: 'w00_tire_rim',
+      label: 'Brass Schrader Valve',
+      detail: 'Centered between bottom spokes with sealed rubber rim grommet',
+      category: 'Wheels',
+      targetObject: partG,
+      localOffset: [0, -2.22 * S, 0],
+      leaderDir: [0, -1, -0.3],
+    });
   }
 
   // =========================================================================
-  // 3. INNER RIM RED COB LED HALO RINGS + 3 REAL CRIMSON POINT LIGHTS
+  // 3. RECESSED INNER-RIM SMOKED COB LED CHANNELS (STRICT `Lights` TOGGLE)
   // =========================================================================
   const rimLedLights: THREE.PointLight[] = [];
   const rimLedHalos: THREE.Mesh[] = [];
+  const rimLedCores: THREE.Mesh[] = [];
   {
     const { partG, spinG } = makeSpinPart();
-    [-0.31 * S, 0.31 * S].forEach((zOff) => {
-      const track = new THREE.Mesh(makeRingLathe(2.355 * S, 2.388 * S, 0.075 * S, 64), ledTrackMat);
+    // Recessed cleanly along both outer inner-rim chamfers (z = ±0.355*S), ~20 mm clear of spoke blades!
+    [-0.355 * S, 0.355 * S].forEach((zOff) => {
+      const track = new THREE.Mesh(makeRingLathe(2.326 * S, 2.362 * S, 0.072 * S, 64), ledTrackMat);
       track.position.z = zOff;
       spinG.add(track);
 
-      const neonTube = new THREE.Mesh(new THREE.TorusGeometry(2.352 * S, 0.024 * S, 12, 72), ledNeonMat);
-      neonTube.position.z = zOff;
-      neonTube.userData.isNonSolidHelper = true;
-      spinG.add(neonTube);
+      const diffuser = new THREE.Mesh(new THREE.TorusGeometry(2.33 * S, 0.018 * S, 12, 72), ledDiffuserMat);
+      diffuser.position.z = zOff;
+      diffuser.userData.isNonSolidHelper = true;
+      spinG.add(diffuser);
 
-      const hotCore = new THREE.Mesh(new THREE.TorusGeometry(2.345 * S, 0.011 * S, 8, 72), ledCoreMat);
+      const hotCore = new THREE.Mesh(new THREE.TorusGeometry(2.326 * S, 0.008 * S, 8, 72), ledCoreMat);
       hotCore.position.z = zOff;
+      hotCore.visible = false;
       hotCore.userData.isNonSolidHelper = true;
       spinG.add(hotCore);
+      rimLedCores.push(hotCore);
 
-      const haloTube = new THREE.Mesh(new THREE.TorusGeometry(2.348 * S, 0.068 * S, 12, 72), ledGlowMat.clone());
+      const haloTube = new THREE.Mesh(new THREE.TorusGeometry(2.328 * S, 0.026 * S, 12, 72), ledGlowMat.clone());
       haloTube.position.z = zOff;
+      haloTube.visible = false;
       haloTube.userData.isNonSolidHelper = true;
       spinG.add(haloTube);
       rimLedHalos.push(haloTube);
     });
 
-    // Bridge left/right tracks cleanly across inner rim channel for solid connectivity
-    const trackBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.016 * S, 0.016 * S, 0.62 * S, 8), ledTrackMat);
+    // Bridge left/right tracks cleanly along inner rim channel for single-cluster topology
+    const trackBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.014 * S, 0.014 * S, 0.71 * S, 8), ledTrackMat);
     trackBridge.rotation.x = Math.PI / 2;
-    trackBridge.position.set(2.37 * S, 0, 0);
+    trackBridge.position.set(2.345 * S, 0, 0);
     spinG.add(trackBridge);
 
-    // 3 real crimson PointLights casting warm red glow onto the carbon-fiber spokes & hub barrel!
+    // 3 short-range localized crimson rim PointLights (strictly OFF when Lights = OFF!)
     [
-      [0, 1.95 * S, 0.42 * S],
-      [1.7 * S, -0.98 * S, 0.42 * S],
-      [-1.7 * S, -0.98 * S, -0.42 * S],
+      [0, 2.0 * S, 0.36 * S],
+      [1.73 * S, -1.0 * S, 0.36 * S],
+      [-1.73 * S, -1.0 * S, -0.36 * S],
     ].forEach(([lx, ly, lz]) => {
-      const pt = new THREE.PointLight(0xff1428, 1.35, 0.72, 1.6);
+      const pt = new THREE.PointLight(0xff182c, 0, 0.34, 2.2);
       pt.position.set(lx, ly, lz);
+      pt.visible = false;
       spinG.add(pt);
       rimLedLights.push(pt);
     });
 
     ctx.registerPart(
       'w00_led_halos',
-      'Inner Rim Red COB LED Halo Rings',
+      'Recessed Inner-Rim COB LED Channels',
       'Lighting',
-      'Dual continuous high-density red COB LED neon strips recessed into both inner rim channels with hot core filaments, additive halos, and dynamic crimson rim illumination.',
+      'Dual flush-recessed anodized aluminum inner-rim LED tracks with smoked-ruby polycarbonate COB diffusers that remain stealth dark when off and illuminate smoothly when Lights are toggled on.',
       partG,
       [0, 0, 0.88 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_led_halos_part',
+      partId: 'w00_led_halos',
+      tier: 'part',
+      label: 'Recessed COB LED Channels',
+      detail: 'Dual smoked-ruby inner-rim LED strips (toggle via Lights)',
+      category: 'Lighting',
+      targetObject: partG,
+      localOffset: [1.65 * S, -1.65 * S, 0.35 * S],
+      leaderDir: [0.7, -0.7, 0.3],
+    });
   }
 
   // =========================================================================
-  // 4. RIM-WALL SILICON-CARBON (Si/C) STRUCTURAL ANODE
+  // 4. RIM-WALL SILICON-CARBON (Si/C) STRUCTURAL ANODE (SEALED INSIDE BY DEFAULT)
   // =========================================================================
   {
     const { partG, spinG } = makeSpinPart();
-    spinG.add(new THREE.Mesh(makeRingLathe(2.515 * S, 2.57 * S, 0.78 * S, 64), siAnodeMat));
+    const visG = new THREE.Group();
+    visG.visible = false;
+    spinG.add(visG);
+    rimInternalGroups.push({ partId: 'w00_battery_anode', group: visG });
 
-    [-0.4 * S, 0.4 * S].forEach((tz) => {
-      const trim = new THREE.Mesh(makeRingLathe(2.52 * S, 2.565 * S, 0.02 * S, 56), cuTrimMat);
+    visG.add(new THREE.Mesh(makeRingLathe(2.515 * S, 2.57 * S, 0.76 * S, 64), siAnodeMat));
+
+    [-0.385 * S, 0.385 * S].forEach((tz) => {
+      const trim = new THREE.Mesh(makeRingLathe(2.52 * S, 2.565 * S, 0.02 * S, 56), cuAnodeTrimMat);
       trim.position.z = tz;
       trim.userData.isNonSolidHelper = true;
-      spinG.add(trim);
+      visG.add(trim);
     });
 
-    const grooveGeo = new THREE.BoxGeometry(0.02 * S, 0.03 * S, 0.8 * S);
-    const grooveInst = new THREE.InstancedMesh(grooveGeo, cuTrimMat, 24);
+    const grooveGeo = new THREE.BoxGeometry(0.02 * S, 0.03 * S, 0.76 * S);
+    const grooveInst = new THREE.InstancedMesh(grooveGeo, cuAnodeTrimMat, 24);
     grooveInst.userData.isNonSolidHelper = true;
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
-      dummy.position.set(Math.cos(a) * 2.57 * S, Math.sin(a) * 2.57 * S, 0);
+      dummy.position.set(Math.cos(a) * 2.568 * S, Math.sin(a) * 2.568 * S, 0);
       dummy.rotation.set(0, 0, a);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -400,53 +589,86 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     }
     grooveInst.instanceMatrix.needsUpdate = true;
     grooveInst.computeBoundingSphere();
-    spinG.add(grooveInst);
+    visG.add(grooveInst);
 
     ctx.registerPart(
       'w00_battery_anode',
       'Rim-Wall Si/C Structural Anode',
       'Powertrain',
-      'Large-diameter silicon-carbon structural anode laminated beneath the outer rim bed with 24 axial cooling/bus grooves and copper collector trim rings.',
+      'Large-diameter silicon-carbon structural anode sealed inside the carbon rim cavity with 24 axial cooling grooves and copper collector trim rings (revealed on Cutaway or Explode).',
       partG,
       [0, 0, -2.95 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_battery_anode_part',
+      partId: 'w00_battery_anode',
+      tier: 'part',
+      label: 'Si/C Structural Anode',
+      detail: 'Outer rim-wall silicon-carbon anode ring w/ cooling grooves',
+      category: 'Powertrain',
+      targetObject: visG,
+      localOffset: [-1.85 * S, 1.75 * S, 0],
+      leaderDir: [-0.8, 0.7, -0.4],
+    });
   }
 
   // =========================================================================
-  // 5. RIM-WALL SOLID-STATE POLYMER STRUCTURAL ELECTROLYTE
+  // 5. RIM-WALL SOLID-STATE POLYMER ELECTROLYTE (SEALED INSIDE BY DEFAULT)
   // =========================================================================
   {
     const { partG, spinG } = makeSpinPart();
-    spinG.add(new THREE.Mesh(makeRingLathe(2.454 * S, 2.512 * S, 0.76 * S, 64), elecMat));
+    const visG = new THREE.Group();
+    visG.visible = false;
+    spinG.add(visG);
+    rimInternalGroups.push({ partId: 'w00_electrolyte', group: visG });
+
+    visG.add(new THREE.Mesh(makeRingLathe(2.454 * S, 2.512 * S, 0.74 * S, 64), elecMat));
 
     ctx.registerPart(
       'w00_electrolyte',
       'Rim-Wall Solid-State Electrolyte',
       'Powertrain',
-      'High-surface-area translucent cyan solid polymer electrolyte forming the middle structural rim wall for peak Li+ flux and heat dissipation.',
+      'High-surface-area translucent cyan solid polymer electrolyte sealed inside the structural rim wall for peak Li+ flux and heat dissipation.',
       partG,
       [0, 0, -1.95 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_electrolyte_part',
+      partId: 'w00_electrolyte',
+      tier: 'part',
+      label: 'Solid-State Electrolyte',
+      detail: 'Translucent cyan Li+ ion-conducting polymer separator',
+      category: 'Powertrain',
+      targetObject: visG,
+      localOffset: [-2.42 * S, 0.55 * S, 0],
+      leaderDir: [-1, 0.2, -0.3],
+    });
   }
 
   // =========================================================================
-  // 6. RIM-WALL CARBON-FIBER STRUCTURAL CATHODE & 6 COLLECTOR TABS
+  // 6. RIM-WALL CF STRUCTURAL CATHODE & 6 SPOKE-ALIGNED COLLECTOR TABS (SEALED)
   // =========================================================================
   {
     const { partG, spinG } = makeSpinPart();
-    spinG.add(new THREE.Mesh(makeRingLathe(2.388 * S, 2.45 * S, 0.78 * S, 64), cathodeMat));
+    const visG = new THREE.Group();
+    visG.visible = false;
+    spinG.add(visG);
+    rimInternalGroups.push({ partId: 'w00_cathode', group: visG });
 
-    const alCollar = new THREE.Mesh(makeRingLathe(2.392 * S, 2.444 * S, 0.025 * S, 56), alMat);
-    alCollar.position.z = 0.4 * S;
+    visG.add(new THREE.Mesh(makeRingLathe(2.388 * S, 2.45 * S, 0.76 * S, 64), cathodeMat));
+
+    const alCollar = new THREE.Mesh(makeRingLathe(2.392 * S, 2.444 * S, 0.024 * S, 56), alMat);
+    alCollar.position.z = 0.382 * S;
     alCollar.userData.isNonSolidHelper = true;
-    spinG.add(alCollar);
+    visG.add(alCollar);
 
-    const tabGeo = new THREE.BoxGeometry(0.08 * S, 0.09 * S, 0.16 * S);
-    const tabInst = new THREE.InstancedMesh(tabGeo, cuTrimMat, 6);
+    // 6 radial copper collector tabs aligned EXACTLY at i * 60° (0° error with all 6 spokes!)
+    const tabGeo = new THREE.BoxGeometry(0.085 * S, 0.088 * S, 0.14 * S);
+    const tabInst = new THREE.InstancedMesh(tabGeo, cuInternalMat, 6);
     tabInst.userData.isNonSolidHelper = true;
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      dummy.position.set(Math.cos(a) * 2.365 * S, Math.sin(a) * 2.365 * S, 0);
+      dummy.position.set(Math.cos(a) * 2.382 * S, Math.sin(a) * 2.382 * S, 0);
       dummy.rotation.set(0, 0, a);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -454,24 +676,40 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     }
     tabInst.instanceMatrix.needsUpdate = true;
     tabInst.computeBoundingSphere();
-    spinG.add(tabInst);
+    visG.add(tabInst);
 
     ctx.registerPart(
       'w00_cathode',
       'Rim-Wall CF Structural Cathode',
       'Powertrain',
-      'Continuous filament-wound indigo carbon-fiber cathode forming the inner structural rim wall with an aluminum seating collar and 6 radial copper collector tabs.',
+      'Continuous filament-wound indigo carbon-fiber cathode sealed inside the inner rim liner with an aluminum seating collar and 6 spoke-aligned radial copper collector tabs.',
       partG,
       [0, 0, -0.98 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_cathode_part',
+      partId: 'w00_cathode',
+      tier: 'part',
+      label: 'CF Structural Cathode',
+      detail: 'Indigo filament-wound cathode + 6 spoke-aligned copper tabs',
+      category: 'Powertrain',
+      targetObject: visG,
+      localOffset: [-1.85 * S, -1.55 * S, 0],
+      leaderDir: [-0.8, -0.7, -0.2],
+    });
   }
 
   // =========================================================================
-  // 7. 24-POLE HALBACH NEODYMIUM MAGNET ROTOR RING
+  // 7. 24-POLE HALBACH NEODYMIUM MAGNET ROTOR RING (SEALED INSIDE HUB)
   // =========================================================================
   {
     const { partG, spinG } = makeSpinPart();
-    spinG.add(new THREE.Mesh(makeRingLathe(0.455 * S, 0.485 * S, 0.76 * S, 56), backIronMat));
+    const visG = new THREE.Group();
+    visG.visible = false;
+    spinG.add(visG);
+    hubInternalGroups.push({ partId: 'w00_halbach_rotor', group: visG });
+
+    visG.add(new THREE.Mesh(makeRingLathe(0.455 * S, 0.485 * S, 0.76 * S, 56), backIronMat));
 
     const magGeo = new THREE.BoxGeometry(0.042 * S, 0.088 * S, 0.7 * S);
     const magNInst = new THREE.InstancedMesh(magGeo, magNorthMat, 12);
@@ -491,7 +729,7 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     magSInst.instanceMatrix.needsUpdate = true;
     magNInst.computeBoundingSphere();
     magSInst.computeBoundingSphere();
-    spinG.add(magNInst, magSInst);
+    visG.add(magNInst, magSInst);
 
     ctx.registerPart(
       'w00_halbach_rotor',
@@ -501,24 +739,42 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       partG,
       [0, 0, 1.45 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_halbach_rotor_part',
+      partId: 'w00_halbach_rotor',
+      tier: 'part',
+      label: '24-Pole Halbach Rotor',
+      detail: 'Alternating N/S neodymium arc magnets inside hub back-iron',
+      category: 'Powertrain',
+      targetObject: visG,
+      localOffset: [0, 0.48 * S, 0],
+      leaderDir: [0, 1, 0.3],
+    });
   }
 
   // =========================================================================
-  // 8. 18-SLOT LAMINATED SILICON-STEEL STATOR CORE + T-TEETH & 3-PHASE COILS
+  // 8. 18-SLOT LAMINATED SILICON-STEEL STATOR CORE + 3-PHASE COILS (SEALED)
   // =========================================================================
-  const phaseMats = [0, 1, 2].map(() =>
-    makeCutMat({
-      color: 0xd97736,
-      roughness: 0.25,
-      metalness: 0.86,
-      emissive: 0xf97316,
-      emissiveIntensity: 0.08,
-    })
+  const phaseMats = [0, 1, 2].map(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: 0xd97736,
+        roughness: 0.25,
+        metalness: 0.86,
+        emissive: 0xf97316,
+        emissiveIntensity: 0.08,
+        side: THREE.DoubleSide,
+      })
   );
   {
     const partG = new THREE.Group();
     partG.position.set(0, cy, 0);
-    partG.add(new THREE.Mesh(makeRingLathe(0.14 * S, 0.24 * S, 0.66 * S, 44), steelCoreMat));
+    const visG = new THREE.Group();
+    visG.visible = false;
+    partG.add(visG);
+    hubInternalGroups.push({ partId: 'w00_stator_coils', group: visG });
+
+    visG.add(new THREE.Mesh(makeRingLathe(0.14 * S, 0.24 * S, 0.66 * S, 44), steelCoreMat));
 
     const stemGeo = new THREE.BoxGeometry(0.14 * S, 0.042 * S, 0.64 * S);
     const shoeGeo = new THREE.BoxGeometry(0.028 * S, 0.095 * S, 0.65 * S);
@@ -558,11 +814,11 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     shoeInst.instanceMatrix.needsUpdate = true;
     stemInst.computeBoundingSphere();
     shoeInst.computeBoundingSphere();
-    partG.add(stemInst, shoeInst);
+    visG.add(stemInst, shoeInst);
     phaseInsts.forEach((inst) => {
       inst.instanceMatrix.needsUpdate = true;
       inst.computeBoundingSphere();
-      partG.add(inst);
+      visG.add(inst);
     });
 
     ctx.registerPart(
@@ -573,15 +829,31 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       partG,
       [0, 0, 2.35 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_stator_coils_part',
+      partId: 'w00_stator_coils',
+      tier: 'part',
+      label: '18-Slot Copper Stator',
+      detail: '3-phase laminated silicon-steel electromagnetic core',
+      category: 'Powertrain',
+      targetObject: visG,
+      localOffset: [0.34 * S, 0.16 * S, 0],
+      leaderDir: [0.8, 0.5, 0.4],
+    });
   }
 
   // =========================================================================
-  // 9. INTEGRATED ANNULAR BMS PCB, 12 ICs, 12 GOLD CAPACITORS & 6 COPPER BUSBARS
+  // 9. INTEGRATED ANNULAR BMS PCB, 12 ICs & 6 COPPER BUSBARS (SEALED INSIDE HUB)
   // =========================================================================
   {
     const partG = new THREE.Group();
     partG.position.set(0, cy, 0.45 * S);
-    partG.add(new THREE.Mesh(makeRingLathe(0.22 * S, 0.49 * S, 0.035 * S, 56), pcbMat));
+    const visG = new THREE.Group();
+    visG.visible = false;
+    partG.add(visG);
+    hubInternalGroups.push({ partId: 'w00_bms_pcb', group: visG });
+
+    visG.add(new THREE.Mesh(makeRingLathe(0.22 * S, 0.49 * S, 0.035 * S, 56), pcbMat));
 
     const icGeo = new THREE.BoxGeometry(0.065 * S, 0.05 * S, 0.032 * S);
     const capGeo = new THREE.CylinderGeometry(0.018 * S, 0.018 * S, 0.035 * S, 10);
@@ -608,10 +880,10 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     capInst.instanceMatrix.needsUpdate = true;
     icInst.computeBoundingSphere();
     capInst.computeBoundingSphere();
-    partG.add(icInst, capInst);
+    visG.add(icInst, capInst);
 
     const barGeo = new THREE.BoxGeometry(0.24 * S, 0.045 * S, 0.035 * S);
-    const barInst = new THREE.InstancedMesh(barGeo, cuTrimMat, 6);
+    const barInst = new THREE.InstancedMesh(barGeo, cuInternalMat, 6);
     barInst.userData.isNonSolidHelper = true;
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
@@ -623,7 +895,7 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     }
     barInst.instanceMatrix.needsUpdate = true;
     barInst.computeBoundingSphere();
-    partG.add(barInst);
+    visG.add(barInst);
 
     ctx.registerPart(
       'w00_bms_pcb',
@@ -633,6 +905,17 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       partG,
       [0, 0, (3.35 - 0.45) * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_bms_pcb_part',
+      partId: 'w00_bms_pcb',
+      tier: 'part',
+      label: 'Annular Smart BMS PCB',
+      detail: '80A active cell balancing board w/ 12 ICs & 12 capacitors',
+      category: 'Powertrain',
+      targetObject: visG,
+      localOffset: [0, -0.46 * S, 0],
+      leaderDir: [0.2, -1, 0.5],
+    });
   }
 
   // =========================================================================
@@ -671,11 +954,22 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       partG,
       [0, 0, (-4.25 + 0.56) * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_hub_barrel_part',
+      partId: 'w00_hub_barrel',
+      tier: 'part',
+      label: 'Left CF Endcap & Ti Bolts',
+      detail: 'Non-drive carbon-fiber hub cover w/ 6 M5 titanium bolts',
+      category: 'Bodywork',
+      targetObject: partG,
+      localOffset: [-0.45 * S, -0.45 * S, 0],
+      leaderDir: [-0.7, -0.7, -0.7],
+    });
   }
 
   // =========================================================================
   // 11. DRIVE-SIDE (RIGHT) ENDCAP & SCALLOPED 6-BOLT ROTOR FLANGE
-  //     Also slides open via "Open Bays" / "Service Cover"!
+  //     Slides open via "Open Bays" to expose the internal BMS & stator!
   // =========================================================================
   {
     const { partG, spinG } = makeSpinPart();
@@ -735,29 +1029,44 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       partG,
       [0, 0, (4.35 - 0.56) * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_endcaps_part',
+      partId: 'w00_endcaps',
+      tier: 'part',
+      label: 'Right Endcap & Rotor Flange',
+      detail: 'Drive-side CF cover + scalloped 7075-T6 6-bolt flange',
+      category: 'Bodywork',
+      targetObject: capSlideGroup,
+      localOffset: [0.48 * S, 0.44 * S, 0.05 * S],
+      leaderDir: [0.7, 0.7, 0.7],
+    });
   }
 
   // =========================================================================
-  // 12. DUAL SEALED HYBRID CERAMIC HUB BEARINGS (6004-2RS)
+  // 12. DUAL SEALED HYBRID CERAMIC HUB BEARINGS (6004-2RS, SEALED INSIDE HUB)
   // =========================================================================
   {
     const partG = new THREE.Group();
     partG.position.set(0, cy, 0);
+    const visG = new THREE.Group();
+    visG.visible = false;
+    partG.add(visG);
+    hubInternalGroups.push({ partId: 'w00_brake_disc', group: visG });
+
     [-0.46 * S, 0.46 * S].forEach((zPos) => {
       const outer = new THREE.Mesh(makeRingLathe(0.18 * S, 0.22 * S, 0.11 * S, 36), raceMat);
       outer.position.z = zPos;
-      partG.add(outer);
+      visG.add(outer);
 
       const inner = new THREE.Mesh(makeRingLathe(0.125 * S, 0.15 * S, 0.11 * S, 36), raceMat);
       inner.position.z = zPos;
-      partG.add(inner);
+      visG.add(inner);
 
       const seal = new THREE.Mesh(makeRingLathe(0.15 * S, 0.18 * S, 0.09 * S, 36), sealMat);
       seal.position.z = zPos;
-      partG.add(seal);
+      visG.add(seal);
     });
-    // Inner spacer sleeve connects both bearings cleanly in one rigid cluster
-    partG.add(new THREE.Mesh(makeRingLathe(0.125 * S, 0.142 * S, 0.92 * S, 24), raceMat));
+    visG.add(new THREE.Mesh(makeRingLathe(0.125 * S, 0.142 * S, 0.92 * S, 24), raceMat));
 
     ctx.registerPart(
       'w00_brake_disc',
@@ -765,8 +1074,19 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       'Drivetrain',
       'Precision 6004-2RS hybrid Si3N4 ceramic deep-groove bearings with 440C steel races and sky-blue waterproof lip seals.',
       partG,
-      [0, 0, 0]
+      [0, 0, 4.7 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_brake_disc_part',
+      partId: 'w00_brake_disc',
+      tier: 'part',
+      label: 'Ceramic 6004-2RS Bearings',
+      detail: 'Hybrid Si3N4 ceramic deep-groove bearings w/ blue seals',
+      category: 'Drivetrain',
+      targetObject: visG,
+      localOffset: [0, -0.22 * S, 0.45 * S],
+      leaderDir: [0.3, -0.9, 0.6],
+    });
   }
 
   // =========================================================================
@@ -792,84 +1112,174 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       partG,
       [0, 0, 5.45 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_bearings_axle_part',
+      partId: 'w00_bearings_axle',
+      tier: 'part',
+      label: 'Hollow 4140 Torque Axle',
+      detail: 'Chromoly slotted torque shaft + M14×1.5 hex locknuts',
+      category: 'Drivetrain',
+      targetObject: partG,
+      localOffset: [0, 0.16 * S, 0],
+      leaderDir: [0.4, 0.8, 0.8],
+    });
   }
 
   // =========================================================================
-  // 14. WATERPROOF JULET 9-PIN HARNESS, STRAIN BOOT & COMPANION LEAD
+  // 14. SINGLE CONTINUOUS AXLE-EXIT WATERPROOF JULET 9-PIN HARNESS (NO FLOATING ROD!)
   // =========================================================================
   {
     const partG = new THREE.Group();
     partG.position.set(0, cy, 0);
 
-    // Strain relief boot exiting hollow axle
-    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * S, 0.11 * S, 0.22 * S, 16), rubberJacketMat);
+    // Keyed anti-rotation aluminum exit collar seated squarely over the right hollow axle bore
+    const exitCollar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.112 * S, 0.122 * S, 0.12 * S, 16),
+      collarAlumMat
+    );
+    exitCollar.rotation.x = Math.PI / 2;
+    exitCollar.position.set(0, 0, 0.98 * S);
+    partG.add(exitCollar);
+
+    // Stepped molded rubber strain-relief boot transitioning coaxially out of the axle bore
+    const boot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.068 * S, 0.102 * S, 0.2 * S, 16),
+      rubberJacketMat
+    );
     boot.rotation.x = Math.PI / 2;
-    boot.position.set(0, 0, 1.04 * S);
+    boot.position.set(0, 0, 1.12 * S);
     partG.add(boot);
 
-    // Sweeping main trunk cable
+    // 4 stepped flex-relief ribs along the boot collar
+    for (let r = 0; r < 4; r++) {
+      const rib = new THREE.Mesh(
+        new THREE.TorusGeometry((0.088 - r * 0.006) * S, 0.011 * S, 8, 16),
+        rubberJacketMat
+      );
+      rib.position.set(0, 0, (1.06 + r * 0.042) * S);
+      rib.userData.isNonSolidHelper = true;
+      partG.add(rib);
+    }
+
+    // Single smooth continuous sweeping 3-phase & BMS cable exiting cleanly downward-aft
     const mainCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.0, 0.0, 0.95 * S),
-      new THREE.Vector3(0.18 * S, 0.28 * S, 1.32 * S),
-      new THREE.Vector3(0.68 * S, 0.18 * S, 1.48 * S),
-      new THREE.Vector3(0.95 * S, -0.42 * S, 1.24 * S),
-      new THREE.Vector3(0.65 * S, -0.95 * S, 1.05 * S),
+      new THREE.Vector3(0.0, 0.0, 1.02 * S),
+      new THREE.Vector3(0.02 * S, -0.02 * S, 1.24 * S),
+      new THREE.Vector3(0.22 * S, -0.18 * S, 1.32 * S),
+      new THREE.Vector3(0.46 * S, -0.52 * S, 1.22 * S),
+      new THREE.Vector3(0.58 * S, -0.92 * S, 1.1 * S),
     ]);
-    partG.add(new THREE.Mesh(new THREE.TubeGeometry(mainCurve, 32, 0.042 * S, 10, false), rubberJacketMat));
+    const cableMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(mainCurve, 36, 0.038 * S, 12, false),
+      rubberJacketMat
+    );
+    cableMesh.castShadow = true;
+    partG.add(cableMesh);
 
-    // Inline waterproof Julet 9-pin plug w/ red O-ring seal
-    const plugMain = new THREE.Mesh(new THREE.CylinderGeometry(0.068 * S, 0.062 * S, 0.26 * S, 14), rubberJacketMat);
-    plugMain.position.set(0.6 * S, -1.04 * S, 1.02 * S);
-    plugMain.rotation.set(0.25, 0.1, 0.42);
-    partG.add(plugMain);
+    // Coaxial IP67 Waterproof Julet 9-Pin Connector oriented 100% tangent to the cable tip!
+    const endPt = mainCurve.getPointAt(1);
+    const endTan = mainCurve.getTangentAt(1).normalize();
+    const connectorG = new THREE.Group();
+    connectorG.position.copy(endPt);
+    connectorG.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), endTan);
 
-    const plugRing = new THREE.Mesh(new THREE.CylinderGeometry(0.072 * S, 0.072 * S, 0.032 * S, 14), redSealMat);
-    plugRing.position.set(0.56 * S, -1.12 * S, 1.0 * S);
-    plugRing.rotation.set(0.25, 0.1, 0.42);
+    // Tapered strain grip collar blending into cable jacket
+    const strainGrip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.062 * S, 0.04 * S, 0.14 * S, 14),
+      rubberJacketMat
+    );
+    strainGrip.position.y = -0.02 * S;
+    connectorG.add(strainGrip);
+
+    // Molded cylindrical Julet 9-pin barrel housing
+    const plugBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.068 * S, 0.068 * S, 0.24 * S, 16),
+      rubberJacketMat
+    );
+    plugBody.position.y = 0.14 * S;
+    connectorG.add(plugBody);
+
+    // Alignment key ridge along connector barrel
+    const alignRib = new THREE.Mesh(
+      new THREE.BoxGeometry(0.016 * S, 0.18 * S, 0.022 * S),
+      collarAlumMat
+    );
+    alignRib.position.set(0, 0.14 * S, 0.068 * S);
+    alignRib.userData.isNonSolidHelper = true;
+    connectorG.add(alignRib);
+
+    // Crimson silicone IP67 waterproof O-ring seal
+    const plugRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.072 * S, 0.072 * S, 0.034 * S, 16),
+      redSealMat
+    );
+    plugRing.position.y = 0.22 * S;
     plugRing.userData.isNonSolidHelper = true;
-    partG.add(plugRing);
+    connectorG.add(plugRing);
 
-    // Companion spare extension lead beside harness (marked non-solid helper so connectivity graph stays clean)
-    const extLead = new THREE.Group();
-    extLead.position.set(1.25 * S, -1.35 * S, 0.72 * S);
-    extLead.rotation.set(0.2, -0.35, 0.62);
-    const extWire = new THREE.Mesh(new THREE.CylinderGeometry(0.032 * S, 0.032 * S, 1.15 * S, 10), rubberJacketMat);
-    const extHead = new THREE.Mesh(new THREE.CylinderGeometry(0.068 * S, 0.068 * S, 0.24 * S, 14), rubberJacketMat);
-    extHead.position.y = 0.62 * S;
-    const extSeal = new THREE.Mesh(new THREE.CylinderGeometry(0.072 * S, 0.072 * S, 0.03 * S, 14), redSealMat);
-    extSeal.position.y = 0.68 * S;
-    const extPin = new THREE.Mesh(new THREE.CylinderGeometry(0.042 * S, 0.042 * S, 0.1 * S, 10), pinGoldMat);
-    extPin.position.y = -0.6 * S;
-    [extWire, extHead, extSeal, extPin].forEach((mesh) => {
-      mesh.userData.isNonSolidHelper = true;
-      extLead.add(mesh);
-    });
-    partG.add(extLead);
+    // Recessed gold 9-pin contact nose (3 heavy phase pins + 6 Hall/BMS signal pins)
+    const noseFace = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.056 * S, 0.058 * S, 0.045 * S, 14),
+      collarAlumMat
+    );
+    noseFace.position.y = 0.275 * S;
+    connectorG.add(noseFace);
+
+    const phasePinGeo = new THREE.CylinderGeometry(0.009 * S, 0.009 * S, 0.038 * S, 8);
+    const sigPinGeo = new THREE.CylinderGeometry(0.0045 * S, 0.0045 * S, 0.034 * S, 6);
+    for (let p = 0; p < 3; p++) {
+      const a = (p / 3) * Math.PI * 2;
+      const pin = new THREE.Mesh(phasePinGeo, pinGoldMat);
+      pin.position.set(Math.cos(a) * 0.028 * S, 0.305 * S, Math.sin(a) * 0.028 * S);
+      pin.userData.isNonSolidHelper = true;
+      connectorG.add(pin);
+    }
+    for (let s = 0; s < 6; s++) {
+      const a = (s / 6) * Math.PI * 2 + Math.PI / 6;
+      const pin = new THREE.Mesh(sigPinGeo, pinGoldMat);
+      pin.position.set(Math.cos(a) * 0.042 * S, 0.302 * S, Math.sin(a) * 0.042 * S);
+      pin.userData.isNonSolidHelper = true;
+      connectorG.add(pin);
+    }
+
+    partG.add(connectorG);
 
     ctx.registerPart(
       'w00_cassette',
-      'Waterproof Julet Phase & BMS Harness',
+      'Waterproof Julet 9-Pin Phase Harness',
       'Powertrain',
-      'Axle-exit strain-relief grommet, sweeping 9-pin motor/BMS trunk cable, and waterproof quick-disconnect extension pigtail with crimson O-ring seals and gold contacts.',
+      'Single continuous axle-exit 3-phase & BMS cable with aluminum torque collar, 4-rib rubber strain boot, and tangent-aligned IP67 waterproof Julet 9-pin gold-contact connector.',
       partG,
       [0, 0, 6.35 * S]
     );
+    registerLabelAnchor(ctx, {
+      id: 'w00_cassette_part',
+      partId: 'w00_cassette',
+      tier: 'part',
+      label: 'Julet 9-Pin Phase Harness',
+      detail: 'Coaxial axle-exit waterproof 3-phase & BMS connector',
+      category: 'Powertrain',
+      targetObject: partG,
+      localOffset: [0.48 * S, -0.6 * S, 1.2 * S],
+      leaderDir: [0.7, -0.6, 1],
+    });
   }
 
   // =========================================================================
-  // 18 ANIMATED 3-STAGE ENERGY-FLOW PULSES + EXPLODE GUIDE AXIS
+  // 18 ANIMATED 3-STAGE ENERGY-FLOW PULSES (HIDDEN BY DEFAULT UNTIL CUTAWAY/EXPLODE)
   // =========================================================================
   const orbCount = 18;
-  const orbGeo = new THREE.SphereGeometry(0.042 * S, 8, 8);
+  const orbGeo = new THREE.SphereGeometry(0.04 * S, 8, 8);
   const orbMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.9,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const orbInst = new THREE.InstancedMesh(orbGeo, orbMat, orbCount);
   orbInst.userData.isNonSolidHelper = true;
+  orbInst.visible = false;
   const amberCol = new THREE.Color(0xfbbf24);
   const cyanCol = new THREE.Color(0x38bdf8);
   const orbPhases: number[] = [];
@@ -884,15 +1294,14 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
   orbInst.instanceMatrix.needsUpdate = true;
   if (orbInst.instanceColor) orbInst.instanceColor.needsUpdate = true;
 
-  // Attach orbs to stationary stator group's parent coordinates via the spokes part? Better: put in a lightweight helper group on wheel root
   const fxGroup = new THREE.Group();
   fxGroup.position.set(0, cy, 0);
   fxGroup.add(orbInst);
 
-  // Subtle golden dashed centerline explode axis (visible when exploded > 0%)
+  // Golden dashed centerline explode axis (visible when exploded > 0%)
   const axisGeo = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(0, 0, -5.2 * S),
-    new THREE.Vector3(0, 0, 7.2 * S),
+    new THREE.Vector3(0, 0, -5.8 * S),
+    new THREE.Vector3(0, 0, 7.4 * S),
   ]);
   const axisMat = new THREE.LineDashedMaterial({
     color: 0xf59e0b,
@@ -905,30 +1314,119 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
   axisLine.computeLineDistances();
   fxGroup.add(axisLine);
 
-  // Attach fxGroup cleanly to the axle part so it gets disposed with the model (zero extra part count)
   if (wheelSpinRef.group?.parent?.parent) {
     wheelSpinRef.group.parent.parent.add(fxGroup);
   }
 
   let currentExplode = 0;
+  let currentCutaway = false;
+  let currentLightsOn = ctx.lightsOn;
+
+  const applyViewState = (state: WheelViewState) => {
+    currentExplode = state.explodeRatio;
+    currentCutaway = state.cutawayOn;
+    currentLightsOn = state.lightsOn;
+
+    const showRimInternals = state.cutawayOn || state.explodeRatio > 0.02;
+    const showHubInternals = state.cutawayOn || state.explodeRatio > 0.02 || state.compartmentOpen > 0.05;
+
+    for (const item of rimInternalGroups) {
+      item.group.visible = showRimInternals || state.selectedPartId === item.partId;
+    }
+    for (const item of hubInternalGroups) {
+      item.group.visible = showHubInternals || state.selectedPartId === item.partId;
+    }
+    spokeBusbarsGroup.visible = showRimInternals;
+    orbInst.visible = showRimInternals;
+    axisMat.opacity = Math.min(0.55, state.explodeRatio * 0.65);
+
+    // Strictly enforce Lights = OFF (dark stealth smoked diffuser, zero glow/PointLight!)
+    if (!state.lightsOn) {
+      ledDiffuserMat.emissiveIntensity = 0;
+      rimLedCores.forEach((c) => {
+        c.visible = false;
+      });
+      rimLedHalos.forEach((h) => {
+        h.visible = false;
+        (h.material as THREE.MeshBasicMaterial).opacity = 0;
+      });
+      rimLedLights.forEach((l) => {
+        l.intensity = 0;
+        l.visible = false;
+      });
+    } else {
+      ledDiffuserMat.emissiveIntensity = 1.65;
+      rimLedCores.forEach((c) => {
+        c.visible = true;
+      });
+      rimLedHalos.forEach((h) => {
+        h.visible = true;
+        (h.material as THREE.MeshBasicMaterial).opacity = 0.22;
+      });
+      rimLedLights.forEach((l) => {
+        l.visible = true;
+        l.intensity = 0.42;
+      });
+    }
+  };
+
+  ctx.addViewStateCallback?.(applyViewState);
   ctx.addExplodeCallback?.((r) => {
     currentExplode = r;
     axisMat.opacity = Math.min(0.55, r * 0.65);
+    const showInternals = currentCutaway || r > 0.02;
+    for (const item of rimInternalGroups) {
+      if (showInternals) item.group.visible = true;
+    }
+    for (const item of hubInternalGroups) {
+      if (showInternals) item.group.visible = true;
+    }
+    spokeBusbarsGroup.visible = showInternals;
+    orbInst.visible = showInternals;
+  });
+
+  // Apply initial sealed closed default state immediately
+  applyViewState({
+    cutawayOn: ctx.getCutawayOn?.() ?? false,
+    explodeRatio: 0,
+    compartmentOpen: 0,
+    lightsOn: ctx.getLightsOn?.() ?? ctx.lightsOn,
+    selectedPartId: null,
   });
 
   ctx.addAnimatedCallback?.((dt, elapsedSec, speedMph, maxSpeed) => {
     const speedRatio = maxSpeed > 0 ? Math.min(1, speedMph / maxSpeed) : 0;
-    const lightsOn = ctx.getLightsOn?.() ?? false;
+    const lightsOn = ctx.getLightsOn?.() ?? currentLightsOn;
 
-    // Breathing glow on inner-rim crimson COB LEDs & real crimson point lights
-    const ledPulse = 0.9 + Math.sin(elapsedSec * (lightsOn ? 3.8 : 2.2)) * 0.1;
-    const lightBoost = lightsOn ? 1.85 : 1.35;
-    rimLedLights.forEach((l) => {
-      l.intensity = lightBoost * ledPulse;
-    });
-    rimLedHalos.forEach((h) => {
-      (h.material as THREE.MeshBasicMaterial).opacity = (lightsOn ? 0.44 : 0.34) * ledPulse;
-    });
+    // Gentle breathing crimson glow ONLY when Lights = ON
+    if (lightsOn) {
+      const ledPulse = 0.92 + Math.sin(elapsedSec * 3.2) * 0.08;
+      ledDiffuserMat.emissiveIntensity = 1.65 * ledPulse;
+      rimLedLights.forEach((l) => {
+        l.visible = true;
+        l.intensity = 0.42 * ledPulse;
+      });
+      rimLedHalos.forEach((h) => {
+        h.visible = true;
+        (h.material as THREE.MeshBasicMaterial).opacity = 0.22 * ledPulse;
+      });
+      rimLedCores.forEach((c) => {
+        c.visible = true;
+      });
+    } else {
+      ledDiffuserMat.emissiveIntensity = 0;
+      rimLedLights.forEach((l) => {
+        l.intensity = 0;
+        l.visible = false;
+      });
+      rimLedHalos.forEach((h) => {
+        h.visible = false;
+        (h.material as THREE.MeshBasicMaterial).opacity = 0;
+      });
+      rimLedCores.forEach((c) => {
+        c.visible = false;
+      });
+    }
 
     // 3-phase electromagnetic stator coil wave
     for (let p = 0; p < 3; p++) {
@@ -936,7 +1434,9 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       phaseMats[p].emissiveIntensity = speedRatio > 0.02 ? 0.1 + speedRatio * wave * 0.72 : 0.06;
     }
 
-    // 3-Stage Energy-Flow Pulses: Rim-Wall Battery -> Spokes -> BMS -> Stator (even while exploded!)
+    // Animate energy-flow orbs ONLY when internal layers are visible (Cutaway or Explode > 2%)
+    if (!orbInst.visible) return;
+
     const wheelRotZ = wheelSpinRef.group ? wheelSpinRef.group.rotation.z : 0;
     const zAnode = -2.95 * S * currentExplode;
     const zCathode = -0.98 * S * currentExplode;
@@ -949,7 +1449,8 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       orbPhases[i] = (orbPhases[i] + flowStep) % 1.0;
       const t = orbPhases[i];
       const isAnodeStream = i % 2 === 0;
-      const spokeAngle = wheelRotZ + ((i % 6) / 6) * Math.PI * 2 + Math.PI / 2;
+      // Exact unified spoke angles: i * 60°
+      const spokeAngle = wheelRotZ + ((i % 6) / 6) * Math.PI * 2;
 
       let r: number;
       let z: number;

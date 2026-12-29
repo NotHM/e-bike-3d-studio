@@ -14,7 +14,9 @@ import {
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
+  registerLabelAnchor,
   registerSteerableSubgroup,
+  registerSubgroupExplode,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
@@ -120,13 +122,54 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   rCal.position.set(rearAxle[0] + 0.058, rearAxle[1] + 0.076, -0.072);
   frameG.add(rCal);
 
+  registerLabelAnchor(ctx, {
+    id: 'm06_frame_boom',
+    partId: 'm06_frame',
+    label: 'Twin Forward Boom Tubes',
+    detail: 'Triangulated steel boom extending from steering tower to front suspension bulkhead.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.58, 0.49, 0.044],
+    leaderDir: [0.5, 0.7, 0.5],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_frame_arch',
+    partId: 'm06_frame',
+    label: 'Sweeping Twin Top Arch',
+    detail: 'Hand-bent double-curve cruiser backbone rails.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.24, 0.68, 0.075],
+    leaderDir: [0, 0.9, 0.4],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_frame_shock',
+    partId: 'm06_frame',
+    label: 'Center Cradle Coil Shock',
+    detail: 'Mid-frame suspension damper braced behind the crank bay.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.18, 0.375, 0],
+    leaderDir: [0, -0.4, 0.9],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_frame_dropouts',
+    partId: 'm06_frame',
+    label: 'Rear Dropouts & Caliper',
+    detail: 'Welded axle plates and hydraulic rear disc brake caliper.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [rearAxle[0] + 0.04, rearAxle[1] + 0.06, -0.08],
+    leaderDir: [-0.5, 0.5, -0.7],
+  });
+
   ctx.registerPart(
     'm06_frame',
     'Stretched Double-Curve Cruiser Frame',
     'Chassis',
     'Hand-bent low-slung stretched tadpole cruiser frame with twin arched top rails, center shock truss, and rear dropouts.',
     frameG,
-    [0, 0.12, 0],
+    [0, 0.08, 0],
     {
       m06_front_suspension: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
       m06_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
@@ -288,13 +331,54 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   });
   suspG.add(createHardwareFasteners(suspBoltTransforms, 0.005, 0.0045, m.anodizedGunmetal));
 
+  registerLabelAnchor(ctx, {
+    id: 'm06_susp_bulkhead',
+    partId: 'm06_front_suspension',
+    label: 'CNC Billet Bulkhead',
+    detail: 'Lightened aluminum front truss bulkhead anchoring A-arms and shocks.',
+    category: 'Suspension',
+    targetObject: suspG,
+    localOffset: [frontX + 0.015, 0.29, 0],
+    leaderDir: [1, 0.3, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_susp_arms',
+    partId: 'm06_front_suspension',
+    label: 'Double-Wishbone A-Arms',
+    detail: 'Upper & lower tubular control arms with heim-joint rod ends.',
+    category: 'Suspension',
+    targetObject: suspG,
+    localOffset: [frontX, 0.33, 0.22],
+    leaderDir: [0.3, 0.4, 0.9],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_susp_shocks',
+    partId: 'm06_front_suspension',
+    label: 'Pushrod Coil Shocks',
+    detail: 'Dual horizontal bellcrank pushrod shocks spanning the upper bulkhead.',
+    category: 'Suspension',
+    targetObject: suspG,
+    localOffset: [frontX, 0.38, 0.12],
+    leaderDir: [0.3, 0.9, 0.3],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_susp_knuckles',
+    partId: 'm06_front_suspension',
+    label: 'Kingpin Knuckles & Tie-Rods',
+    detail: 'Steerable CNC billet uprights with inward calipers and tie-rod links.',
+    category: 'Suspension',
+    targetObject: suspG,
+    localOffset: [frontX, frontY, -0.355],
+    leaderDir: [0.3, 0.3, -0.9],
+  });
+
   ctx.registerPart(
     'm06_front_suspension',
     'Pushrod Double-Wishbone Front End',
     'Suspension',
     'Billet CNC aluminum front bulkhead with twin fabricated double-A-arms, pushrod rockers, dual horizontal coil shocks, and tie-rods.',
     suspG,
-    [0.42, 0.08, 0],
+    [0.44, 0.1, 0],
     {
       m06_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
       m06_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
@@ -318,6 +402,9 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
         discSide: isLeft ? -1 : 1,
         discR: 0.095,
         showReflector: false,
+        partId: isLeft ? 'm06_front_wheel_left' : 'm06_front_wheel_right',
+        labelCategory: 'Wheels',
+        ctx,
       },
       m
     );
@@ -353,7 +440,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       'Wheels',
       '20-inch wire-laced cruiser front wheel with wide street tire, CNC machined outer hub drum, and inward-mounted hydraulic disc rotor.',
       fwG,
-      [0.35, -0.02, side * 0.36]
+      [0.44, 0.02, side * 0.44]
     );
   });
 
@@ -372,6 +459,8 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       discR: 0.11,
       showReflector: false,
       structuralBatteryHub: true,
+      partId: 'm06_rear_wheel',
+      labelCategory: 'Wheels',
       ctx,
     },
     m
@@ -425,7 +514,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     'Wheels',
     'Oversized 26-inch wide street cruiser rear drive wheel powered by a 1500W direct-drive brushless rear hub motor, slotted billet torque arms, and 6-speed drive cassette.',
     rwG,
-    [-0.48, -0.02, 0],
+    [-0.56, 0.0, 0],
     {
       m06_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
@@ -571,13 +660,44 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     )
   );
 
+  registerLabelAnchor(ctx, {
+    id: 'm06_dt_jackshaft',
+    partId: 'm06_drivetrain',
+    label: 'Mid-Frame Jackshaft Diff',
+    detail: 'Gold-anodized coaxial freewheel overdrive differential.',
+    category: 'Powertrain',
+    targetObject: dtG,
+    localOffset: [diffX, diffY + 0.03, chainZ + 0.01],
+    leaderDir: [-0.2, 0.8, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_dt_crank',
+    partId: 'm06_drivetrain',
+    label: '42T Crankset & Pedals',
+    detail: 'Forward pedal crankset with ISO 12.7mm primary roller chain.',
+    category: 'Powertrain',
+    targetObject: dtG,
+    localOffset: [0.08, 0.23, 0.11],
+    leaderDir: [0.5, -0.6, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_dt_tensioner',
+    partId: 'm06_drivetrain',
+    label: 'Dual-Stage Chains & Idlers',
+    detail: 'Spring-loaded dual idler arm tensioning primary and rear chains.',
+    category: 'Powertrain',
+    targetObject: dtG,
+    localOffset: [-0.56, 0.37, diffOutZ],
+    leaderDir: [-0.4, -0.5, 0.8],
+  });
+
   ctx.registerPart(
     'm06_drivetrain',
     'Chain Differential & Dual Drive',
     'Powertrain',
     'CNC-machined mid-frame jackshaft chain differential with coaxial freewheel overdrive sprockets, dual tensioner idlers, and closed twin roller chains driving the rear cassette.',
     dtG,
-    [0, -0.22, 0.34]
+    [0, -0.12, 0.34]
   );
 
   // 5b. 52V 20Ah Cradle Cruiser Battery Pack nested in mid-front frame bay
@@ -690,6 +810,27 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   chargePort.rotation.x = Math.PI / 2;
   chargePort.position.set(0.025, 0.545, 0.047);
   batG.add(chargePort);
+
+  registerLabelAnchor(ctx, {
+    id: 'm06_bat_pack',
+    partId: 'm06_battery',
+    label: '52V 20Ah Cradle Pack',
+    detail: 'Contoured lithium pack nestled inside the curved cruiser bay.',
+    category: 'Powertrain',
+    targetObject: batG,
+    localOffset: [0.1, 0.6, 0.048],
+    leaderDir: [0.3, 0.4, 0.9],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_bat_hatch',
+    partId: 'm06_battery',
+    label: 'BMS Service Hatch',
+    detail: 'Hinged anodized gunmetal controller & BMS access door.',
+    category: 'Powertrain',
+    targetObject: sidePodPivot,
+    localOffset: [0, -0.055, 0.01],
+    leaderDir: [0.5, 0.6, 0.7],
+  });
 
   ctx.registerPart(
     'm06_battery',
@@ -805,13 +946,23 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     clamp.position.set(-0.46, 0.668, 0);
     seatG.add(clamp);
 
+    registerLabelAnchor(ctx, {
+      id: 'm06_seat_pan',
+      partId: 'm06_seat',
+      label: 'Brushed Bobber Pan Saddle',
+      detail: 'Cupped aluminum tractor-pan saddle on CNC rail clamp.',
+      category: 'Bodywork',
+      targetObject: seatG,
+      localOffset: [-0.47, 0.7, 0],
+      leaderDir: [-0.3, 1, 0.2],
+    });
     ctx.registerPart(
       'm06_seat',
       'Contoured Bobber Pan Saddle',
       'Bodywork',
       'Ergonomic lofted brushed-aluminum cupped tractor-pan bobber saddle with tapered nose and CNC rail clamp ahead of the 26-inch rear wheel.',
       seatG,
-      [-0.14, 0.32, 0]
+      [-0.14, 0.34, 0]
     );
   }
 
@@ -850,23 +1001,36 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     barG.add(lever);
   });
 
-  wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm06_bars_grips',
+    partId: 'm06_bars',
+    label: 'Swept Cruiser Bullhorns',
+    detail: 'Long-reach swept bars with knurled grips and billet levers.',
+    category: 'Cockpit',
+    targetObject: barSteer,
+    localOffset: [-0.1, 0.77, 0.22],
+    leaderDir: [0, 0.9, 0.5],
+  });
   ctx.registerPart(
     'm06_bars',
     'Low-Slung Swept Cruiser Bars',
     'Cockpit',
     'Long-reach rearward-swept custom cruiser handlebars mounted cleanly to the forward frame neck.',
     barG,
-    [0.08, 0.36, 0]
+    [0.08, 0.38, 0]
   );
 
-  // 8. Minimalist Bullet Headlamp & Tail Light
+  // 8. Minimalist Bullet Headlamp & Tail Light (split front/rear explodes!)
   const lightG = new THREE.Group();
-  lightG.add(createTubeBetween([0.31, 0.69, 0], [0.38, 0.69, 0], 0.009, m.frameBlack));
+  const hlExpG = new THREE.Group();
+  lightG.add(hlExpG);
+  registerSubgroupExplode(ctx, hlExpG, [0.36, 0.22, 0], 'macro');
+  hlExpG.add(createTubeBetween([0.31, 0.69, 0], [0.38, 0.69, 0], 0.009, m.frameBlack));
   const hlBody = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.055, 18), m.frameBlack);
   hlBody.rotation.z = Math.PI / 2;
   hlBody.position.set(0.4, 0.69, 0);
-  lightG.add(hlBody);
+  hlExpG.add(hlBody);
 
   const hlLensMat = new THREE.MeshStandardMaterial({
     color: 0xe0f2fe,
@@ -877,22 +1041,56 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.01, 18), hlLensMat);
   hlLens.rotation.z = Math.PI / 2;
   hlLens.position.set(0.43, 0.69, 0);
-  lightG.add(hlLens);
+  hlExpG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
 
+  const tlExpG = new THREE.Group();
+  lightG.add(tlExpG);
+  registerSubgroupExplode(ctx, tlExpG, [-0.38, 0.2, 0], 'macro');
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xdc2626,
     emissiveIntensity: 0.25,
     roughness: 0.2,
   });
-  lightG.add(createTubeBetween([-0.55, 0.54, 0], [-0.6, 0.54, 0], 0.008, m.frameBlack));
+  tlExpG.add(createTubeBetween([-0.55, 0.54, 0], [-0.6, 0.54, 0], 0.008, m.frameBlack));
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.02, 0.085), tlMat);
   tl.position.set(-0.61, 0.54, 0);
-  lightG.add(tl);
+  tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
-  attachHeadlightBeam(ctx, lightG, 0.44, 0.69, 0);
+  attachHeadlightBeam(ctx, hlExpG, 0.44, 0.69, 0);
+
+  registerLabelAnchor(ctx, {
+    id: 'm06_lights_part',
+    partId: 'm06_lights',
+    tier: 'part',
+    label: 'Bullet LED Headlight & Tail Strip',
+    category: 'Lighting',
+    targetObject: hlExpG,
+    localOffset: [0.42, 0.69, 0],
+    leaderDir: [0.9, 0.5, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_lights_hl',
+    partId: 'm06_lights',
+    label: 'Bullet LED Headlamp',
+    detail: 'Compact cylindrical LED headlight under the forward neck.',
+    category: 'Lighting',
+    targetObject: hlExpG,
+    localOffset: [0.42, 0.69, 0],
+    leaderDir: [0.9, 0.5, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm06_lights_tl',
+    partId: 'm06_lights',
+    label: 'Rear LED Tail Strip',
+    detail: 'Frame-mounted rear brake light bar.',
+    category: 'Lighting',
+    targetObject: tlExpG,
+    localOffset: [-0.62, 0.54, 0],
+    leaderDir: [-0.9, 0.5, 0],
+  });
 
   ctx.registerPart(
     'm06_lights',
@@ -900,6 +1098,6 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     'Lighting',
     'Minimalist matte-black bullet LED headlight tucked under the neck and compact rear frame-mounted tail lamp.',
     lightG,
-    [0.28, 0.22, 0]
+    [0, 0, 0]
   );
 }

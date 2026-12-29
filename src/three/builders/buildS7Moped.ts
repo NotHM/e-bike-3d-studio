@@ -15,7 +15,9 @@ import {
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
+  registerLabelAnchor,
   registerSteerableSubgroup,
+  registerSubgroupExplode,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
@@ -94,13 +96,44 @@ export function buildS7Moped(ctx: BuildContext): void {
   bb.position.set(-0.14, 0.33, 0);
   frameG.add(bb);
 
+  registerLabelAnchor(ctx, {
+    id: 'm03_frame_toprails',
+    partId: 'm03_frame',
+    label: 'Sloped Twin Top Rails',
+    detail: 'Rearward-sloping cafe-moped tubular rails with red stripe accent.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.05, 0.85, 0.08],
+    leaderDir: [0.2, 0.7, 0.7],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm03_frame_downtubes',
+    partId: 'm03_frame',
+    label: 'Twin Cradle Downtubes',
+    detail: 'Forward steel cradle framing the slotted center cargo basket.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.22, 0.56, 0.08],
+    leaderDir: [0.6, -0.2, 0.7],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm03_frame_bb',
+    partId: 'm03_frame',
+    label: 'Bottom Bracket Shell',
+    detail: 'Lower frame cross-brace and pedal BB housing.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.14, 0.33, 0],
+    leaderDir: [0, -0.9, 0.4],
+  });
+
   ctx.registerPart(
     'm03_frame',
     'Sloped Moped Tubular Frame',
     'Chassis',
     'Sleek cafe-moped tubular steel frame with signature rearward-sloping twin top rails and red racing stripe accent.',
     frameG,
-    [0, 0.12, 0],
+    [0, 0.08, 0],
     {
       m03_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
       m03_basket: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
@@ -253,13 +286,24 @@ export function buildS7Moped(ctx: BuildContext): void {
   visor.rotation.z = -0.34;
   phoneSub.add(visor);
 
+  registerLabelAnchor(ctx, {
+    id: 'm03_pod_mount',
+    partId: 'm03_phone_pod',
+    label: 'Hinged Pod & CNC Phone Mount',
+    detail: 'Sloped top-rail storage pod with ball-joint smartphone cradle & sun visor.',
+    category: 'Cockpit',
+    targetObject: podSub,
+    localOffset: [0, 0.08, 0],
+    leaderDir: [0.2, 1, 0.2],
+  });
+
   ctx.registerPart(
     'm03_phone_pod',
     'Smart Storage Pod & CNC Phone Mount',
     'Cockpit',
     'Flush-mounted chamfered gunmetal top-rail storage pod with billet rail clamps, articulated CNC ball-joint smartphone cradle, corner claws, and smoked glare visor.',
     podG,
-    [0.16, 0.36, 0]
+    [0.16, 0.4, 0]
   );
 
   // 4. Flush Under-Seat Wedge Battery (chamfered enclosure + louvers + billet rail clamps)
@@ -323,6 +367,17 @@ export function buildS7Moped(ctx: BuildContext): void {
       m.cncBillet
     )
   );
+
+  registerLabelAnchor(ctx, {
+    id: 'm03_bat_wedge',
+    partId: 'm03_battery',
+    label: 'Under-Seat Wedge Battery',
+    detail: 'Slide-out sloped lithium enclosure with cooling louvers & billet clamps.',
+    category: 'Powertrain',
+    targetObject: batG,
+    localOffset: [-0.23, 0.706, 0.055],
+    leaderDir: [-0.2, 0.3, 0.9],
+  });
 
   ctx.registerPart(
     'm03_battery',
@@ -409,13 +464,24 @@ export function buildS7Moped(ctx: BuildContext): void {
   floorPlate.position.set(0, -0.142, 0);
   bSub.add(floorPlate);
 
+  registerLabelAnchor(ctx, {
+    id: 'm03_basket_cage',
+    partId: 'm03_basket',
+    label: 'Slotted Center Cargo Basket',
+    detail: 'Laser-cut slotted steel basket with perforated floor pan.',
+    category: 'Accessories',
+    targetObject: basketG,
+    localOffset: [-0.04, 0.485, -0.08],
+    leaderDir: [0.1, -0.2, -1],
+  });
+
   ctx.registerPart(
     'm03_basket',
     'Center Slotted Cargo Basket',
     'Accessories',
     'Welded tubular frame center basket with laser-cut slotted steel side walls, perforated floor pan, and billet frame-rail mounts.',
     basketG,
-    [0.0, -0.04, -0.42]
+    [0.0, 0.0, -0.44]
   );
 
   // 6. Contoured Lofted Cafe Bench Seat
@@ -478,13 +544,23 @@ export function buildS7Moped(ctx: BuildContext): void {
     railPan.position.set(-0.01, 0.004, 0);
     stSub.add(railPan);
 
+    registerLabelAnchor(ctx, {
+      id: 'm03_seat_bench',
+      partId: 'm03_seat',
+      label: 'Contoured Cafe Bench Saddle',
+      detail: 'Stitched lofted moped saddle aligned flush along the sloped top rails.',
+      category: 'Bodywork',
+      targetObject: seatG,
+      localOffset: [-0.26, 0.84, 0],
+      leaderDir: [-0.2, 1, 0],
+    });
     ctx.registerPart(
       'm03_seat',
       'Contoured Cafe Bench Seat',
       'Bodywork',
       'Sculpted lofted stitched cafe-moped bench saddle seated flush on a molded pan along the sloping twin top rails (zero protruding ribs).',
       seatG,
-      [-0.18, 0.34, 0]
+      [-0.18, 0.38, 0]
     );
   }
 
@@ -550,14 +626,24 @@ export function buildS7Moped(ctx: BuildContext): void {
     )
   );
 
-  wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  const forkSteer = wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm03_fork_legs',
+    partId: 'm03_fork',
+    label: 'Dual-Crown Fork & Billet Collars',
+    detail: 'Blacked-out telescopic fork with billet wipers and front caliper.',
+    category: 'Suspension',
+    targetObject: forkSteer,
+    localOffset: [0.49, 0.65, 0.095],
+    leaderDir: [0.7, 0.4, 0.6],
+  });
   ctx.registerPart(
     'm03_fork',
     'Dual-Crown Front Fork',
     'Suspension',
     'Blacked-out dual-crown telescopic suspension fork with billet dust collars, machined axle lugs, routed hydraulic hose, and reflectors.',
     forkG,
-    [0.36, 0.12, 0],
+    [0.38, 0.14, 0],
     {
       m03_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
       m03_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
@@ -574,13 +660,23 @@ export function buildS7Moped(ctx: BuildContext): void {
     shockG.add(createTubeBetween([-0.49, 0.695, zSign * 0.094], [-0.49, 0.68, z], 0.01, m.frameBlack));
     shockG.add(createTubeBetween([-0.55, 0.38, z], [-0.55, 0.325, zSign * 0.114], 0.01, m.frameBlack));
   });
+  registerLabelAnchor(ctx, {
+    id: 'm03_shocks_coil',
+    partId: 'm03_shocks',
+    label: 'Billet-Collar Rear Shocks',
+    detail: 'Matched dual coil-over dampers with CNC billet sleeves.',
+    category: 'Suspension',
+    targetObject: shockG,
+    localOffset: [-0.52, 0.53, 0.11],
+    leaderDir: [-0.3, 0.4, 0.9],
+  });
   ctx.registerPart(
     'm03_shocks',
     'Billet-Collar Rear Coil Shocks',
     'Suspension',
     'Matched pair of rear hydraulic coil-over suspension units with CNC billet upper sleeves.',
     shockG,
-    [-0.28, 0.16, 0.18]
+    [-0.3, 0.18, 0.22]
   );
 
   // 9. Front Split-Spoke Fat Wheel
@@ -595,6 +691,9 @@ export function buildS7Moped(ctx: BuildContext): void {
       treadStyle: 'knobby',
       hasMotor: false,
       discSide: -1,
+      partId: 'm03_front_wheel',
+      labelCategory: 'Wheels',
+      ctx,
     },
     m
   );
@@ -607,7 +706,7 @@ export function buildS7Moped(ctx: BuildContext): void {
     'Wheels',
     '20×4.0" knobby fat wheel with machined silver rim pinstripe and 5-spoke split cast alloy construction.',
     fwG,
-    [0.48, -0.04, 0]
+    [0.54, 0.0, 0]
   );
 
   // 10. Rear Hub Motor Fat Wheel
@@ -623,6 +722,8 @@ export function buildS7Moped(ctx: BuildContext): void {
       hasMotor: true,
       discSide: -1,
       structuralBatteryHub: true,
+      partId: 'm03_rear_wheel',
+      labelCategory: 'Powertrain',
       ctx,
     },
     m
@@ -635,7 +736,7 @@ export function buildS7Moped(ctx: BuildContext): void {
     'Powertrain',
     'Brushless rear hub motor wheel with machined silver rim accent, 7-speed cassette, and disc rotor.',
     rwG,
-    [-0.48, -0.04, 0],
+    [-0.54, 0.0, 0],
     {
       m03_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
@@ -702,21 +803,34 @@ export function buildS7Moped(ctx: BuildContext): void {
   lcdFace.rotation.x = 0.35;
   barG.add(lcdFace);
 
-  wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm03_bars_cockpit',
+    partId: 'm03_bars',
+    label: 'Riser Bars & Digital Dash',
+    detail: 'Swept cafe handlebars with billet controls and center LCD.',
+    category: 'Cockpit',
+    targetObject: barSteer,
+    localOffset: [0.32, 1.24, 0],
+    leaderDir: [0.2, 1, 0],
+  });
   ctx.registerPart(
     'm03_bars',
     'Moped Riser Bars & Cockpit',
     'Cockpit',
     'Ergonomic swept riser handlebars with CNC stem, knurled grips, billet levers, routed cables, and center digital display.',
     barG,
-    [0.16, 0.42, 0]
+    [0.16, 0.44, 0]
   );
 
-  // 12. Y-DRL Halo LED Headlight & Tail Light
+  // 12. Y-DRL Halo LED Headlight & Tail Light (split front/rear!)
   const lightG = new THREE.Group();
+  const hlExpG = new THREE.Group();
   const hlSteerG = new THREE.Group();
-  lightG.add(hlSteerG);
+  hlExpG.add(hlSteerG);
+  lightG.add(hlExpG);
   registerSteerableSubgroup(ctx, hlSteerG, headPivot, headAxis);
+  registerSubgroupExplode(ctx, hlExpG, [0.46, 0.24, 0], 'macro');
 
   const hlHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.068, 0.095, 22), m.frameBlack);
   hlHousing.rotation.z = Math.PI / 2;
@@ -752,6 +866,9 @@ export function buildS7Moped(ctx: BuildContext): void {
     hlSteerG.add(yBar);
   }
 
+  const tlExpG = new THREE.Group();
+  lightG.add(tlExpG);
+  registerSubgroupExplode(ctx, tlExpG, [-0.44, 0.22, 0], 'macro');
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xdc2626,
@@ -760,10 +877,41 @@ export function buildS7Moped(ctx: BuildContext): void {
   });
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.026, 0.1), tlMat);
   tl.position.set(-0.56, 0.67, 0);
-  lightG.add(tl);
+  tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
   attachHeadlightBeam(ctx, hlSteerG, 0.57, 0.9, 0);
+
+  registerLabelAnchor(ctx, {
+    id: 'm03_lights_part',
+    partId: 'm03_lights',
+    tier: 'part',
+    label: 'Y-DRL LED Headlight & Tail Light',
+    category: 'Lighting',
+    targetObject: hlSteerG,
+    localOffset: [0.56, 0.9, 0],
+    leaderDir: [0.9, 0.4, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm03_lights_hl',
+    partId: 'm03_lights',
+    label: 'Y-DRL Halo LED Headlight',
+    detail: 'Round LED headlamp with 3-spoke Y-pattern DRL bezel.',
+    category: 'Lighting',
+    targetObject: hlSteerG,
+    localOffset: [0.56, 0.9, 0],
+    leaderDir: [0.9, 0.4, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm03_lights_tl',
+    partId: 'm03_lights',
+    label: 'Rear LED Tail Light',
+    detail: 'Under-frame integrated red brake/tail lamp.',
+    category: 'Lighting',
+    targetObject: tlExpG,
+    localOffset: [-0.56, 0.67, 0],
+    leaderDir: [-0.9, 0.4, 0],
+  });
 
   ctx.registerPart(
     'm03_lights',
@@ -771,25 +919,28 @@ export function buildS7Moped(ctx: BuildContext): void {
     'Lighting',
     'Modern round LED headlamp with frosted halo diffuser and signature 3-spoke Y-pattern daytime running light bezel on billet brackets.',
     lightG,
-    [0.46, 0.24, 0]
+    [0, 0, 0]
   );
 
   // 13. Drivetrain
-  const dtG = buildDrivetrainAssembly(ctx, [-0.14, 0.33, 0], [rearAxle[0], rearAxle[1], 0], 0.11);
+  const dtG = buildDrivetrainAssembly(ctx, [-0.14, 0.33, 0], [rearAxle[0], rearAxle[1], 0], 0.11, 'm03_drivetrain');
   ctx.registerPart(
     'm03_drivetrain',
     'Crankset & 7-Speed Drivetrain',
     'Drivetrain',
     'Alloy crankset with BB spindle, closed roller chain, protective chainring guard, rear derailleur, and platform pedals.',
     dtG,
-    [0, -0.22, 0.3]
+    [0, -0.14, 0.34]
   );
 
-  // 14. Watertight Extruded Fenders & Grounded Kickstand
+  // 14. Watertight Extruded Fenders & Grounded Kickstand (split front/rear/kickstand!)
   const accG = new THREE.Group();
+  const ffExpG = new THREE.Group();
   const frontFenderSteer = new THREE.Group();
-  accG.add(frontFenderSteer);
+  ffExpG.add(frontFenderSteer);
+  accG.add(ffExpG);
   registerSteerableSubgroup(ctx, frontFenderSteer, headPivot, headAxis);
+  registerSubgroupExplode(ctx, ffExpG, [0.46, 0.26, 0], 'macro');
   frontFenderSteer.add(
     createFenderArc(frontAxle[0], frontAxle[1], 0.354, 0.125, Math.PI * 0.42, Math.PI * 0.88, m.matteBlack)
   );
@@ -798,18 +949,67 @@ export function buildS7Moped(ctx: BuildContext): void {
       createTubeBetween([0.48, 0.65, z > 0 ? 0.092 : -0.092], [0.49, 0.67, z], 0.007, m.frameBlack)
     );
   });
-  accG.add(
+
+  const rfExpG = new THREE.Group();
+  accG.add(rfExpG);
+  registerSubgroupExplode(ctx, rfExpG, [-0.46, 0.26, 0], 'macro');
+  rfExpG.add(
     createFenderArc(rearAxle[0], rearAxle[1], 0.344, 0.125, Math.PI * 0.28, Math.PI * 0.94, m.matteBlack)
   );
   [-0.062, 0.062].forEach((z) => {
-    accG.add(
+    rfExpG.add(
       createTubeBetween([rearAxle[0], rearAxle[1], z > 0 ? 0.114 : -0.114], [-0.84, 0.53, z], 0.006, m.frameBlack)
     );
   });
-  accG.add(createTubeBetween([-0.24, 0.31, -0.094], [-0.42, 0.012, -0.22], 0.011, m.frameBlack));
+
+  const standExpG = new THREE.Group();
+  accG.add(standExpG);
+  registerSubgroupExplode(ctx, standExpG, [-0.08, -0.06, -0.24], 'macro');
+  standExpG.add(createTubeBetween([-0.24, 0.31, -0.094], [-0.42, 0.012, -0.22], 0.011, m.frameBlack));
   const foot = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.01, 0.036), m.matteBlack);
   foot.position.set(-0.42, 0.005, -0.22);
-  accG.add(foot);
+  standExpG.add(foot);
+
+  registerLabelAnchor(ctx, {
+    id: 'm03_fenders_part',
+    partId: 'm03_fenders',
+    tier: 'part',
+    label: 'Fenders & Side Kickstand',
+    category: 'Accessories',
+    targetObject: frontFenderSteer,
+    localOffset: [frontAxle[0] - 0.1, frontAxle[1] + 0.35, 0],
+    leaderDir: [0.6, 0.8, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm03_fenders_front',
+    partId: 'm03_fenders',
+    label: 'Front Fat-Tire Mudguard',
+    detail: 'Contoured watertight front steel fender.',
+    category: 'Accessories',
+    targetObject: frontFenderSteer,
+    localOffset: [frontAxle[0] - 0.1, frontAxle[1] + 0.35, 0],
+    leaderDir: [0.6, 0.8, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm03_fenders_rear',
+    partId: 'm03_fenders',
+    label: 'Rear Fat-Tire Mudguard',
+    detail: 'Wrap-around rear fender braced to swingarm dropouts.',
+    category: 'Accessories',
+    targetObject: rfExpG,
+    localOffset: [rearAxle[0] - 0.18, rearAxle[1] + 0.3, 0],
+    leaderDir: [-0.8, 0.6, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm03_fenders_stand',
+    partId: 'm03_fenders',
+    label: 'Left Parking Kickstand',
+    detail: 'Grounded left-side stand with broad foot pad.',
+    category: 'Accessories',
+    targetObject: standExpG,
+    localOffset: [-0.36, 0.12, -0.18],
+    leaderDir: [-0.2, -0.8, -0.6],
+  });
 
   ctx.registerPart(
     'm03_fenders',
@@ -817,6 +1017,6 @@ export function buildS7Moped(ctx: BuildContext): void {
     'Accessories',
     'Contoured matte-black watertight fat-tire front and rear mudguards with grounded left-side parking kickstand.',
     accG,
-    [0, -0.26, -0.28]
+    [0, 0, 0]
   );
 }

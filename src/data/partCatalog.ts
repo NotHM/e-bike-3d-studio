@@ -28,18 +28,18 @@ export const PART_CATALOG: Record<string, PartCatalogEntry> = {
   // 0. THE WHEEL — STANDALONE CF/Si STRUCTURAL BATTERY HUB MOTOR (14 SUB-PARTS)
   // =========================================================================
   w00_spokes_busbars: entry('w00_spokes_busbars', [
-    ['rim_frame', 'T800 2×2 Twill CF Outer Rim Bead & Hub Barrel', 'Monocoque 540mm carbon-fiber wheel chassis carrying radial tire loads and compact hub drum.', 245],
-    ['ribs', '6 Sculpted Twin-Rib Recessed CFRP Spokes', 'Flared twin-rib aerospace spoke structure with hub root gussets and rim bosses.', 195],
-    ['busbars', '6 Embedded Copper Rim-to-Hub Power Busbars', 'Routes high-current DC energy cleanly down each recessed spoke channel to the hub BMS.', 75],
+    ['rim_frame', 'Sealed T800 2×2 Twill CF Box-Section Rim & Hub Barrel', 'Closed-sidewall carbon-fiber monocoque rim casing sealing the solid-state battery stack and compact hub drum.', 245],
+    ['ribs', '6 Sculpted Filleted Monocoque CFRP Aero Spokes', 'Smoothly filleted tapered carbon-fiber blades flowing seamlessly from hub-spider collar into the inner rim liner.', 195],
+    ['busbars', '6 Recessed Internal Copper Rim-to-Hub Power Busbars', 'Enclosed high-current DC conductors routed inside each carbon spoke core to the hub BMS (revealed on Cutaway/Explode).', 75],
   ]),
   w00_tire_rim: entry('w00_tire_rim', [
     ['carcass', '20" × 4.0" All-Terrain Knobby Fat Tire', 'Dual-compound silica carcass with 40 chevron center & shoulder cornering tread blocks.', 82],
     ['pinstripes', 'Dual Amber Sidewall Accent Pinstripes', 'High-visibility amber sidewall rings framing the deep carbon rim bed.', 14],
-    ['valve', 'Brass Schrader Valve Stem', 'Corrosion-resistant brass valve stem anchored into the inner rim channel.', 8],
+    ['valve', 'Centered Brass Schrader Valve Stem & Grommet', 'Corrosion-resistant brass valve stem with rubber grommet centered midway between bottom spokes.', 8],
   ]),
   w00_led_halos: entry('w00_led_halos', [
-    ['tracks', 'Dual Inner-Rim Recessed LED Channels', 'CNC aluminum tracks seated at both inner rim faces for thermal dissipation.', 38],
-    ['cob_rings', '2×360° Crimson COB LED Neon Filaments & Bloom Halos', 'Continuous red COB strips with hot white core and crimson illumination across the spokes.', 54],
+    ['tracks', 'Dual Flush-Recessed Anodized Inner-Rim LED Tracks', 'CNC aluminum heatsink U-channels recessed cleanly along both inner rim edges clear of spokes.', 38],
+    ['cob_rings', 'Switchable Smoked-Ruby COB LED Diffuser Rings', 'Stealth dark smoked diffusers when off; crisp glare-free crimson COB rings when Lights are enabled.', 54],
   ]),
   w00_battery_anode: entry('w00_battery_anode', [
     ['laminate', 'Rim-Wall Si/C Structural Anode Ring', '3,580 mAh/g silicon-carbon composite anode laminated beneath the outer rim bed (~3.8× area).', 195],
@@ -83,8 +83,8 @@ export const PART_CATALOG: Record<string, PartCatalogEntry> = {
     ['nuts', 'Flanged M14 Anti-Rotation Locknuts', 'Locks the stationary stator & axle rigidly into frame dropouts.', 16],
   ]),
   w00_cassette: entry('w00_cassette', [
-    ['trunk', 'IP66 Waterproof 9-Pin Julet Trunk Cable & Boot', 'Axle-exit strain-relief grommet and sweeping TPE-jacketed 3-phase/BMS loom.', 34],
-    ['pigtail', 'Quick-Disconnect Extension Lead w/ Gold Contacts', 'Companion spare waterproof pigtail with crimson silicone O-ring seals.', 22],
+    ['trunk', 'Axle-Exit Aluminum Collar, 4-Rib Strain Boot & Trunk Cable', 'Keyed anti-rotation collar and sweeping TPE-jacketed 3-phase/BMS loom exiting the hollow chromoly axle.', 34],
+    ['pigtail', 'Coaxial IP67 Waterproof Julet 9-Pin Gold-Contact Connector', 'Tangent-aligned molded 9-pin connector with crimson silicone O-ring seal and 3 phase + 6 Hall/BMS gold pins.', 22],
   ]),
 
   // =========================================================================

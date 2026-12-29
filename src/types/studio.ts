@@ -15,6 +15,34 @@ export type BikeModelId =
 export type CameraPreset = 'hero' | 'side' | 'seat' | 'front' | 'rear' | 'top';
 export type WorkspaceMode = 'studio' | 'swarm';
 export type DragAxisMode = 'free' | 'x' | 'y' | 'z';
+export type LabelMode = 'off' | 'parts' | 'detailed';
+
+export interface ProjectedCallout {
+  id: string;
+  partId: string;
+  tier: 'part' | 'subpart';
+  label: string;
+  detail?: string;
+  priceUsd?: number;
+  category: PartCategory;
+  /** Exact 2D viewport pixel on the 3D surface feature */
+  anchorX: number;
+  anchorY: number;
+  /** Decluttered callout pill center coordinate */
+  labelX: number;
+  labelY: number;
+  /** Clean orthogonal elbow bend point for the SVG leader line */
+  elbowX: number;
+  elbowY: number;
+  /** Pill layout width/height in pixels */
+  width: number;
+  height: number;
+  /** Which side of the pill the leader connects to */
+  align: 'left' | 'right';
+  depth: number;
+  selected: boolean;
+  dimmed: boolean;
+}
 
 export type PartCategory =
   | 'Chassis'

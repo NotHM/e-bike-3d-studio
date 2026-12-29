@@ -39,6 +39,41 @@ export interface CompartmentTargetSpec {
   restPos: Vec3Tuple;
 }
 
+export interface LabelAnchorSpec {
+  id: string;
+  partId: string;
+  tier: 'part' | 'subpart';
+  label: string;
+  detail?: string;
+  category: PartCategory;
+  /** Live Object3D whose world matrix tracks explode, steering, folding & dragging. */
+  targetObject: THREE.Object3D;
+  /** Local-space point inside targetObject pointing cleanly to the exact surface feature. */
+  localOffset: Vec3Tuple;
+  /** Optional world-space preferred outward leader bias vector. */
+  leaderDir?: Vec3Tuple;
+}
+
+export interface SubgroupExplodeSpec {
+  group: THREE.Object3D;
+  offset: Vec3Tuple;
+  stage: 'macro' | 'detail';
+  restPos: Vec3Tuple;
+}
+
+export interface WheelViewState {
+  cutawayOn: boolean;
+  explodeRatio: number;
+  compartmentOpen: number;
+  lightsOn: boolean;
+  selectedPartId: string | null;
+}
+
+export function smoothstep01(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-5, edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 export interface BuildContext {
   mat: StudioMaterialLibrary;
   registerPart: (
@@ -60,6 +95,8 @@ export interface BuildContext {
   ) => void;
   addSteeringTarget?: (spec: SteeringTargetSpec) => void;
   addCompartmentTarget?: (spec: CompartmentTargetSpec) => void;
+  addLabelAnchor?: (spec: LabelAnchorSpec) => void;
+  addSubgroupExplode?: (spec: SubgroupExplodeSpec) => void;
   setCrankSpin: (g: THREE.Group) => void;
   addPedalCounter: (g: THREE.Group) => void;
   addHeadlightLens: (m: THREE.Mesh) => void;
@@ -70,8 +107,63 @@ export interface BuildContext {
   twoSeaterMode: boolean;
   structuralHubMode?: boolean;
   cutawayPlane?: THREE.Plane;
+  /** Two orthogonal planes for 90° upper-front quarter-section cutaway (use with clipIntersection: true). */
+  cutawayPlanes?: THREE.Plane[];
+  /** Stepped cutaway plane sets offset progressively inward for layered rim-battery cross-sections. */
+  cutawaySteppedPlanes?: [THREE.Plane[], THREE.Plane[]];
   getLightsOn?: () => boolean;
+  getCutawayOn?: () => boolean;
   addExplodeCallback?: (fn: (explodeRatio: number) => void) => void;
+  addViewStateCallback?: (fn: (state: WheelViewState) => void) => void;
+}
+
+/**
+ * Registers a live 3D technical callout label anchored directly to an Object3D so it
+ * tracks exploded views, steering, compartment folding, and manual part dragging automatically.
+ */
+export function registerLabelAnchor(
+  ctx: BuildContext | undefined,
+  opts: {
+    id: string;
+    partId: string;
+    tier?: 'part' | 'subpart';
+    label: string;
+    detail?: string;
+    category?: PartCategory;
+    targetObject: THREE.Object3D;
+    localOffset?: Vec3Tuple;
+    leaderDir?: Vec3Tuple;
+  }
+): void {
+  ctx?.addLabelAnchor?.({
+    id: opts.id,
+    partId: opts.partId,
+    tier: opts.tier ?? 'subpart',
+    label: opts.label,
+    detail: opts.detail,
+    category: opts.category ?? 'Chassis',
+    targetObject: opts.targetObject,
+    localOffset: opts.localOffset ?? [0, 0, 0],
+    leaderDir: opts.leaderDir,
+  });
+}
+
+/**
+ * Registers an internal subgroup to translate smoothly along `offset` during Stage 1 ('macro')
+ * or Stage 2 ('detail') of the exploded view without changing rest-pose (0%) geometry.
+ */
+export function registerSubgroupExplode(
+  ctx: BuildContext | undefined,
+  group: THREE.Object3D,
+  offset: Vec3Tuple,
+  stage: 'macro' | 'detail' = 'macro'
+): void {
+  ctx?.addSubgroupExplode?.({
+    group,
+    offset,
+    stage,
+    restPos: [group.position.x, group.position.y, group.position.z],
+  });
 }
 
 /**
@@ -379,6 +471,10 @@ export interface FatWheelOptions {
   structuralBatteryHub?: boolean;
   structuralBatteryMode?: 'hub_motor' | 'battery_only';
   wheelCenterWorld?: Vec3Tuple;
+  /** Optional owning part ID to automatically register axial wheel sub-part callout labels. */
+  partId?: string;
+  /** Optional label category override (defaults to Powertrain when motor/battery, else Wheels). */
+  labelCategory?: PartCategory;
   ctx?: BuildContext;
 }
 
@@ -401,9 +497,19 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     showReflector = true,
     showSidewallStripe = false,
     showCassette = true,
+    partId,
+    labelCategory,
+    ctx,
   } = opts;
 
   const spinG = new THREE.Group();
+  const tireLayerG = new THREE.Group();
+  const rimLayerG = new THREE.Group();
+  const spokeLayerG = new THREE.Group();
+  const hubLayerG = new THREE.Group();
+  const rotorLayerG = new THREE.Group();
+  const cassetteLayerG = new THREE.Group();
+  spinG.add(tireLayerG, rimLayerG, spokeLayerG, hubLayerG, rotorLayerG, cassetteLayerG);
   const majorR = outerR - tubeR;
 
   // Multi-point LatheGeometry tire carcass profile (bead hook, curved sidewall,
@@ -441,7 +547,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   const tire = new THREE.Mesh(tireGeo, m.tireRubber);
   tire.castShadow = true;
   tire.receiveShadow = true;
-  spinG.add(tire);
+  tireLayerG.add(tire);
 
   // Instanced staggered multi-row tread blocks seated cleanly into crown (isNonSolidHelper keeps voxelizer fast)
   const _treadDummy = new THREE.Object3D();
@@ -487,7 +593,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     }
     treadInst.instanceMatrix.needsUpdate = true;
     treadInst.computeBoundingSphere();
-    spinG.add(treadInst);
+    tireLayerG.add(treadInst);
   } else {
     // Street tire center slick rib + flush tangent chevron shoulder ribs
     const centerRib = new THREE.Mesh(
@@ -495,7 +601,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
       m.tireRubber
     );
     centerRib.userData.isNonSolidHelper = true;
-    spinG.add(centerRib);
+    tireLayerG.add(centerRib);
 
     const chevronCount = 32;
     const ribGeo = new THREE.BoxGeometry(0.0028, 0.0065, tireHalfW * 0.42);
@@ -521,7 +627,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     }
     ribInst.instanceMatrix.needsUpdate = true;
     ribInst.computeBoundingSphere();
-    spinG.add(ribInst);
+    tireLayerG.add(ribInst);
   }
 
   // Watertight LatheGeometry double-wall rim profile (replaces open cylinder)
@@ -541,7 +647,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   const rim = new THREE.Mesh(rimGeo, rimColorMat);
   rim.castShadow = true;
   rim.receiveShadow = true;
-  spinG.add(rim);
+  rimLayerG.add(rim);
 
   // Brass tire valve stem + knurled brass cap seated cleanly into rim inner bed
   const valveStem = new THREE.Mesh(
@@ -549,7 +655,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     m.copperAnodized
   );
   valveStem.position.set(0, -(rimInnerR - 0.007), 0);
-  spinG.add(valveStem);
+  rimLayerG.add(valveStem);
 
   const valveCap = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0048, 0.0048, 0.007, 10),
@@ -557,7 +663,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   );
   valveCap.position.set(0, -(rimInnerR - 0.017), 0);
   valveCap.userData.isNonSolidHelper = true;
-  spinG.add(valveCap);
+  rimLayerG.add(valveCap);
 
   if (spokeStyle === 'split5_silver' || showSidewallStripe) {
     const stripeR = showSidewallStripe ? majorR + tubeR * 0.28 : rimOuterR + 0.004;
@@ -568,7 +674,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
         m.silverAluminum
       );
       stripe.position.z = z;
-      spinG.add(stripe);
+      (showSidewallStripe ? tireLayerG : rimLayerG).add(stripe);
     });
   }
 
@@ -578,22 +684,22 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     coverGeo.rotateX(Math.PI / 2);
     const cover = new THREE.Mesh(coverGeo, m.matteBlack);
     cover.castShadow = true;
-    spinG.add(cover);
+    spokeLayerG.add(cover);
 
     // Machined center hub ring + 5 lug bolts
     const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.006, 8, 24), m.silverAluminum);
     capRing.position.z = 0.036;
-    spinG.add(capRing);
+    spokeLayerG.add(capRing);
     const capRingB = capRing.clone();
     capRingB.position.z = -0.036;
-    spinG.add(capRingB);
+    spokeLayerG.add(capRingB);
 
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.082, 8), m.chrome);
       lug.rotation.x = Math.PI / 2;
       lug.position.set(Math.cos(a) * 0.04, Math.sin(a) * 0.04, 0);
-      spinG.add(lug);
+      spokeLayerG.add(lug);
     }
   } else if (spokeStyle === 'wire') {
     const wireCount = 32;
@@ -608,7 +714,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
       );
       flangeRing.position.z = fz;
       flangeRing.userData.isNonSolidHelper = true;
-      spinG.add(flangeRing);
+      spokeLayerG.add(flangeRing);
     });
 
     // Instanced 3-cross tangent laced spokes + brass nipples
@@ -658,14 +764,14 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     nippleInst.instanceMatrix.needsUpdate = true;
     spokeInst.computeBoundingSphere();
     nippleInst.computeBoundingSphere();
-    spinG.add(spokeInst, nippleInst);
+    spokeLayerG.add(spokeInst, nippleInst);
 
     // One thin structural spoke reference mesh ensures rim stays in the same connectivity cluster
     // if spokeInst is marked isNonSolidHelper for fast collider voxelization.
     [-1, 1].forEach((side) => {
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + (side > 0 ? 0.2 : -0.2);
-        spinG.add(
+        spokeLayerG.add(
           createTubeBetween(
             [Math.cos(a) * hubFlangeR, Math.sin(a) * hubFlangeR, side * flangeZ],
             [Math.cos(a) * (rimInnerR + 0.004), Math.sin(a) * (rimInnerR + 0.004), 0],
@@ -686,7 +792,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
         sp.position.set(Math.cos(a) * rimInnerR * 0.5, Math.sin(a) * rimInnerR * 0.5, 0);
         sp.rotation.z = a;
         sp.castShadow = true;
-        spinG.add(sp);
+        spokeLayerG.add(sp);
       });
     }
   }
@@ -695,13 +801,13 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.118, 28), m.matteBlack);
     motor.rotation.x = Math.PI / 2;
     motor.castShadow = true;
-    spinG.add(motor);
+    hubLayerG.add(motor);
 
     // Side stator flange rings
     [-0.058, 0.058].forEach((z) => {
       const flange = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.006, 8, 28), m.silverAluminum);
       flange.position.z = z;
-      spinG.add(flange);
+      hubLayerG.add(flange);
     });
 
     // Toothed ISO 606 (12.70 mm pitch) cassette cogs tucked inside z = 0.064..0.092 (clears swingarm at z = ±0.108)
@@ -714,30 +820,30 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
         const cog = new THREE.Mesh(buildSprocketGeometry(rp, t, 0.0019), m.steel);
         cog.position.z = 0.061 + i * 0.0048;
         cog.userData.isNonSolidHelper = true;
-        spinG.add(cog);
+        cassetteLayerG.add(cog);
       }
     }
   } else {
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.12, 18), m.matteBlack);
     hub.rotation.x = Math.PI / 2;
-    spinG.add(hub);
+    hubLayerG.add(hub);
   }
 
   // Axle shaft + outer locknuts seated flush against dropout faces
   const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.195, 12), m.steel);
   axle.rotation.x = Math.PI / 2;
-  spinG.add(axle);
+  hubLayerG.add(axle);
 
   [-0.096, 0.096].forEach((z) => {
     const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.012, 6), m.chrome);
     nut.rotation.x = Math.PI / 2;
     nut.position.z = z;
-    spinG.add(nut);
+    hubLayerG.add(nut);
   });
 
   const rotor = createDiscBrake(discR, m.steel, m.matteBlack);
   rotor.position.z = discSide * 0.068;
-  spinG.add(rotor);
+  rotorLayerG.add(rotor);
 
   if (showReflector && spokeStyle !== 'aero_disc') {
     const reflAngle = spokeStyle === 'wire' ? Math.PI * 0.5 : 0.09;
@@ -759,7 +865,111 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
       reflGroup.add(reflBracket);
     }
 
-    spinG.add(reflGroup);
+    spokeLayerG.add(reflGroup);
+  }
+
+  // Stage-2 axial wheel-layer explode + golden dashed axle centerline (zero extra triangles!)
+  if (ctx) {
+    const outSign = discSide >= 0 ? -1 : 1;
+    const axisGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, -0.34),
+      new THREE.Vector3(0, 0, 0.34),
+    ]);
+    const axisMat = new THREE.LineDashedMaterial({
+      color: 0xf59e0b,
+      dashSize: 0.022,
+      gapSize: 0.016,
+      transparent: true,
+      opacity: 0,
+    });
+    const axisLine = new THREE.Line(axisGeo, axisMat);
+    axisLine.computeLineDistances();
+    axisLine.userData.isNonSolidHelper = true;
+    spinG.add(axisLine);
+
+    ctx.addExplodeCallback?.((r) => {
+      const r2 = smoothstep01(0.38, 1.0, r);
+      axisMat.opacity = Math.min(0.6, r2 * 0.68);
+      rotorLayerG.position.z = discSide * r2 * 0.2;
+      spokeLayerG.position.z = outSign * r2 * 0.09;
+      rimLayerG.position.z = outSign * r2 * 0.17;
+      tireLayerG.position.z = outSign * r2 * 0.26;
+      if (hasMotor && showCassette) {
+        cassetteLayerG.position.z = r2 * 0.2;
+      }
+    });
+
+    if (partId) {
+      const cat: PartCategory = labelCategory ?? (hasMotor ? 'Powertrain' : 'Wheels');
+      const spokeLabel =
+        spokeStyle === 'aero_disc'
+          ? 'Aero Disc Cover'
+          : spokeStyle === 'wire'
+            ? '32-Spoke Wire Web'
+            : 'Split-5 Mag Spokes';
+      registerLabelAnchor(ctx, {
+        id: `${partId}_lbl_tire`,
+        partId,
+        label: treadStyle === 'street' ? 'Street Tire' : 'Knobby Tire',
+        detail: `${Math.round(outerR * 2000)}mm OD pneumatic tire carcass`,
+        category: cat,
+        targetObject: tireLayerG,
+        localOffset: [0, outerR * 0.92, 0],
+        leaderDir: [0, 1, 0],
+      });
+      registerLabelAnchor(ctx, {
+        id: `${partId}_lbl_rim`,
+        partId,
+        label: 'Double-Wall Rim',
+        detail: 'Profiled alloy rim bed & brass valve stem',
+        category: cat,
+        targetObject: rimLayerG,
+        localOffset: [rimOuterR * 0.72, rimOuterR * 0.72, 0],
+        leaderDir: [0.6, 0.8, 0],
+      });
+      registerLabelAnchor(ctx, {
+        id: `${partId}_lbl_spokes`,
+        partId,
+        label: spokeLabel,
+        detail: 'Load-bearing radial/3-cross wheel web',
+        category: cat,
+        targetObject: spokeLayerG,
+        localOffset: [-rimInnerR * 0.55, rimInnerR * 0.45, 0],
+        leaderDir: [-0.7, 0.7, 0],
+      });
+      registerLabelAnchor(ctx, {
+        id: `${partId}_lbl_hub`,
+        partId,
+        label: hasMotor ? 'Hub Motor & Axle' : 'Wheel Hub & Axle',
+        detail: hasMotor ? 'Direct-drive hub motor shell & chromoly axle' : 'Sealed bearing hub shell & chromoly axle',
+        category: cat,
+        targetObject: hubLayerG,
+        localOffset: [0, 0, 0],
+        leaderDir: [0, -1, 0],
+      });
+      registerLabelAnchor(ctx, {
+        id: `${partId}_lbl_rotor`,
+        partId,
+        label: `${Math.round(discR * 2000)}mm Disc Rotor`,
+        detail: 'Ventilated stainless hydraulic brake rotor',
+        category: cat,
+        targetObject: rotorLayerG,
+        localOffset: [discR * 0.65, -discR * 0.65, discSide * 0.068],
+        leaderDir: [0.6, -0.8, discSide * 0.4],
+      });
+      if (hasMotor && showCassette) {
+        registerLabelAnchor(ctx, {
+          id: `${partId}_lbl_cassette`,
+          partId,
+          label: '7-Speed ISO Cassette',
+          detail: '12–28T 12.70mm-pitch hardened steel cogs',
+          category: cat,
+          targetObject: cassetteLayerG,
+          localOffset: [0.04, -0.04, 0.08],
+          leaderDir: [0.4, -0.6, 0.8],
+        });
+      }
+    }
   }
 
   return spinG;
@@ -891,7 +1101,8 @@ export function buildDrivetrainAssembly(
   ctx: BuildContext,
   bbPos: Vec3Tuple,
   rearAxlePos: Vec3Tuple,
-  ringR: number
+  ringR: number,
+  partId?: string
 ): THREE.Group {
   const { mat: m } = ctx;
   const dtG = new THREE.Group();
@@ -995,6 +1206,42 @@ export function buildDrivetrainAssembly(
   der.position.set(rx + 0.015, ry - 0.06, chainZ + 0.006);
   der.rotation.z = 0.22;
   dtG.add(der);
+
+  // Stage-2 detail separation + automatic sub-part labels for drivetrain
+  registerSubgroupExplode(ctx, chainLoop, [0, 0, 0.09], 'detail');
+  registerSubgroupExplode(ctx, der, [-0.04, -0.05, 0.14], 'detail');
+  if (partId) {
+    registerLabelAnchor(ctx, {
+      id: `${partId}_lbl_chainring`,
+      partId,
+      label: `${frontTeeth}T Chainring & Guard`,
+      detail: 'ISO 12.70mm alloy sprocket with bash ring',
+      category: 'Drivetrain',
+      targetObject: crankSpinGroup,
+      localOffset: [0, ringR * 0.9, chainZ],
+      leaderDir: [0.4, 0.6, 0.6],
+    });
+    registerLabelAnchor(ctx, {
+      id: `${partId}_lbl_chain`,
+      partId,
+      label: 'ISO 12.7mm Roller Chain',
+      detail: 'Animated precision roller chain loop',
+      category: 'Drivetrain',
+      targetObject: chainLoop,
+      localOffset: [(bx + rx) * 0.5, (by + ry) * 0.5 + 0.06, chainZ],
+      leaderDir: [0, 0.8, 0.6],
+    });
+    registerLabelAnchor(ctx, {
+      id: `${partId}_lbl_derailleur`,
+      partId,
+      label: 'Rear Derailleur',
+      detail: '7-speed chain tensioner & index cage',
+      category: 'Drivetrain',
+      targetObject: der,
+      localOffset: [0, -0.03, 0.01],
+      leaderDir: [-0.6, -0.8, 0.4],
+    });
+  }
 
   return dtG;
 }

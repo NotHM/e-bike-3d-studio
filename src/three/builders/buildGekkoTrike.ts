@@ -11,7 +11,9 @@ import {
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
+  registerLabelAnchor,
   registerSteerableSubgroup,
+  registerSubgroupExplode,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
@@ -185,13 +187,54 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.072, -0.068);
   frameG.add(rCal);
 
+  registerLabelAnchor(ctx, {
+    id: 'm08_frame_spine',
+    partId: 'm08_frame',
+    label: 'Hydroformed Lime Spine',
+    detail: 'Main central aluminum spine tube supporting rider and crank boom.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.1, 0.28, 0],
+    leaderDir: [0.2, -0.8, 0.5],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm08_frame_crossbeam',
+    partId: 'm08_frame',
+    label: 'Transverse Steering Beam',
+    detail: 'Curved front crossbeam out to left and right steering kingpins.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.34, 0.285, 0.2],
+    leaderDir: [0.4, 0.4, 0.8],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm08_frame_hinge',
+    partId: 'm08_frame',
+    label: 'Folding Hinge Gusset',
+    detail: 'Laser-cut reinforced folding pivot junction behind the seat.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.37, 0.42, 0.036],
+    leaderDir: [-0.2, 0.6, 0.8],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm08_frame_stays',
+    partId: 'm08_frame',
+    label: 'Rear Stay Triangle',
+    detail: 'Triangulated lime rear dropouts with hydraulic disc caliper.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.58, 0.44, 0.065],
+    leaderDir: [-0.6, 0.5, 0.6],
+  });
+
   ctx.registerPart(
     'm08_frame',
     'Hydroformed Lime Cross-Frame',
     'Chassis',
     'Iconic acid-lime folding hydroformed aluminum cross-frame with transverse steering beam and triangulated rear stays.',
     frameG,
-    [0, 0.12, 0],
+    [0, 0.08, 0],
     {
       m08_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
       m08_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
@@ -220,6 +263,9 @@ export function buildGekkoTrike(ctx: BuildContext): void {
         discR: 0.09,
         showReflector: false,
         showSidewallStripe: true,
+        partId: isLeft ? 'm08_front_wheel_left' : 'm08_front_wheel_right',
+        labelCategory: 'Wheels',
+        ctx,
       },
       m
     );
@@ -239,7 +285,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       'Wheels',
       '20-inch lightweight wire-spoked recumbent wheel with low-resistance reflective sidewall tire and disc rotor.',
       fwG,
-      [0.24, -0.02, side * 0.34]
+      [0.34, 0.02, side * 0.42]
     );
   });
 
@@ -259,6 +305,8 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       showReflector: false,
       showSidewallStripe: true,
       structuralBatteryHub: true,
+      partId: 'm08_rear_wheel',
+      labelCategory: 'Powertrain',
       ctx,
     },
     m
@@ -271,7 +319,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     'Powertrain',
     '26-inch wire-laced rear drive wheel with brushless hub motor, reflective street sidewall, and 10-speed cassette.',
     rwG,
-    [-0.48, -0.02, 0],
+    [-0.54, 0.0, 0],
     {
       m08_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
@@ -449,13 +497,23 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       );
     });
 
+    registerLabelAnchor(ctx, {
+      id: 'm08_seat_mesh',
+      partId: 'm08_seat',
+      label: 'Reclined Mesh Bucket Seat',
+      detail: 'Breathable S-curved recumbent seat with padded headrest & bolsters.',
+      category: 'Bodywork',
+      targetObject: seatG,
+      localOffset: [-0.36, 0.58, 0],
+      leaderDir: [-0.4, 0.9, 0.2],
+    });
     ctx.registerPart(
       'm08_seat',
       'Ergonomic Mesh Recumbent Seat',
       'Bodywork',
       'Reclined breathable mesh recumbent bucket seat with lightweight tubular rails and integrated lumbar support.',
       seatG,
-      [-0.16, 0.36, 0]
+      [-0.16, 0.38, 0]
     );
   }
 
@@ -522,13 +580,34 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     );
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm08_bars_sticks',
+    partId: 'm08_bars',
+    label: 'Side-Stick Steering Grips',
+    detail: 'Dual direct under-seat joysticks with vertical brake levers.',
+    category: 'Cockpit',
+    targetObject: barG,
+    localOffset: [0.02, 0.56, 0.27],
+    leaderDir: [0.2, 0.8, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm08_bars_tierods',
+    partId: 'm08_bars',
+    label: 'Steering Tie-Rod Linkage',
+    detail: 'Twin tie-rods linking cockpit pivots to left & right front kingpins.',
+    category: 'Cockpit',
+    targetObject: barG,
+    localOffset: [0.18, 0.26, -0.28],
+    leaderDir: [0.3, -0.3, -0.9],
+  });
+
   ctx.registerPart(
     'm08_bars',
     'Direct Side-Stick Steering Grips',
     'Cockpit',
     'Ergonomic dual side-stick recumbent steering joysticks with foam grips, vertical brake levers, and direct tie-rod linkage.',
     barG,
-    [0.08, 0.32, 0]
+    [0.08, 0.34, 0]
   );
 
   // 6. Telescoping Front Boom, Forward 5-Arm Crankset & Full-Length Chain Tubes
@@ -666,13 +745,44 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     )
   );
 
+  registerLabelAnchor(ctx, {
+    id: 'm08_dt_boom',
+    partId: 'm08_drivetrain',
+    label: 'Telescoping Front Boom',
+    detail: 'Length-adjustable anodized front boom for rider leg-length fit.',
+    category: 'Drivetrain',
+    targetObject: dtG,
+    localOffset: [0.75, 0.4, 0],
+    leaderDir: [0.6, 0.8, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm08_dt_crank',
+    partId: 'm08_drivetrain',
+    label: '48T Forward Crankset',
+    detail: '5-arm CNC spider crankset with bash guard and platform pedals.',
+    category: 'Drivetrain',
+    targetObject: dtG,
+    localOffset: [0.92, 0.44, 0.08],
+    leaderDir: [0.8, 0.4, 0.4],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm08_dt_chain',
+    partId: 'm08_drivetrain',
+    label: 'Long-Boom Roller Chain & Idler',
+    detail: 'ISO 12.7mm long chain loop guided over center idler to rear derailleur.',
+    category: 'Drivetrain',
+    targetObject: dtG,
+    localOffset: [0.24, 0.275, chainZ],
+    leaderDir: [0.1, -0.6, 0.8],
+  });
+
   ctx.registerPart(
     'm08_drivetrain',
     'Telescoping Boom & Long-Chain Drive',
     'Drivetrain',
     'Forward-mounted alloy crankset on telescoping derailleur boom with full-length enclosed chain guide tubes and 10-speed derailleur.',
     dtG,
-    [0.32, 0.02, 0.26]
+    [0.36, 0.04, 0.28]
   );
 
   // 7. Non-Chain Left-Side Rear-Stay Cradle Battery Pack & LED Lights
@@ -790,6 +900,17 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   chargePort.position.set(-0.78, 0.368, -0.205);
   batG.add(chargePort);
 
+  registerLabelAnchor(ctx, {
+    id: 'm08_bat_slide',
+    partId: 'm08_battery',
+    label: 'Side-Rail 48V 15Ah Pack',
+    detail: 'Slide-out lithium pack locked onto left non-chain rear stay rail.',
+    category: 'Powertrain',
+    targetObject: batSlideG,
+    localOffset: [-0.68, 0.4, -0.2],
+    leaderDir: [-0.3, 0.3, -0.9],
+  });
+
   ctx.registerPart(
     'm08_battery',
     'Side-Rail 48V 15Ah Lithium Pack',
@@ -818,16 +939,19 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   );
 
   const lightG = new THREE.Group();
-  lightG.add(createTubeBetween([0.84, 0.42, 0], [0.84, 0.485, 0], 0.007, m.frameBlack));
+  const hlExpG = new THREE.Group();
+  lightG.add(hlExpG);
+  registerSubgroupExplode(ctx, hlExpG, [0.38, 0.22, 0], 'macro');
+  hlExpG.add(createTubeBetween([0.84, 0.42, 0], [0.84, 0.485, 0], 0.007, m.frameBlack));
   const hlBody = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.048, 16), m.frameBlack);
   hlBody.rotation.z = Math.PI / 2;
   hlBody.position.set(0.86, 0.495, 0);
-  lightG.add(hlBody);
+  hlExpG.add(hlBody);
 
   const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.01, 16), m.ledDiffuser);
   hlLens.rotation.z = Math.PI / 2;
   hlLens.position.set(0.885, 0.495, 0);
-  lightG.add(hlLens);
+  hlExpG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
   const hlVisor = new THREE.Mesh(
     new THREE.TorusGeometry(0.025, 0.0035, 6, 16),
@@ -835,21 +959,55 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   );
   hlVisor.rotation.y = Math.PI / 2;
   hlVisor.position.set(0.89, 0.495, 0);
-  lightG.add(hlVisor);
+  hlExpG.add(hlVisor);
 
+  const tlExpG = new THREE.Group();
+  lightG.add(tlExpG);
+  registerSubgroupExplode(ctx, tlExpG, [-0.36, 0.24, 0], 'macro');
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xdc2626,
     emissiveIntensity: 0.25,
     roughness: 0.2,
   });
-  lightG.add(createTubeBetween([-0.48, 0.77, 0], [-0.52, 0.77, 0], 0.007, m.frameBlack));
+  tlExpG.add(createTubeBetween([-0.48, 0.77, 0], [-0.52, 0.77, 0], 0.007, m.frameBlack));
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.075), tlMat);
   tl.position.set(-0.53, 0.77, 0);
-  lightG.add(tl);
+  tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
-  attachHeadlightBeam(ctx, lightG, 0.89, 0.495, 0);
+  attachHeadlightBeam(ctx, hlExpG, 0.89, 0.495, 0);
+
+  registerLabelAnchor(ctx, {
+    id: 'm08_lights_part',
+    partId: 'm08_lights',
+    tier: 'part',
+    label: 'Boom LED Headlamp & Headrest Tail Lamp',
+    category: 'Lighting',
+    targetObject: hlExpG,
+    localOffset: [0.87, 0.5, 0],
+    leaderDir: [0.9, 0.5, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm08_lights_hl',
+    partId: 'm08_lights',
+    label: 'Boom LED Headlamp',
+    detail: 'Forward crank-boom LED projector with smoked visor.',
+    category: 'Lighting',
+    targetObject: hlExpG,
+    localOffset: [0.87, 0.5, 0],
+    leaderDir: [0.9, 0.5, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm08_lights_tl',
+    partId: 'm08_lights',
+    label: 'Headrest Tail Lamp',
+    detail: 'High-mounted red LED brake lamp behind headrest.',
+    category: 'Lighting',
+    targetObject: tlExpG,
+    localOffset: [-0.53, 0.77, 0],
+    leaderDir: [-0.9, 0.5, 0],
+  });
 
   ctx.registerPart(
     'm08_lights',
@@ -857,6 +1015,6 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     'Lighting',
     'Forward crank-boom LED headlamp and high-visibility headrest-mounted rear brake light.',
     lightG,
-    [0.24, 0.22, 0]
+    [0, 0, 0]
   );
 }

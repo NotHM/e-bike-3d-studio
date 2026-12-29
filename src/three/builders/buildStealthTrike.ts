@@ -15,7 +15,9 @@ import {
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
+  registerLabelAnchor,
   registerSteerableSubgroup,
+  registerSubgroupExplode,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
@@ -101,13 +103,44 @@ export function buildStealthTrike(ctx: BuildContext): void {
   standFoot.position.set(-0.4, 0.005, -0.2);
   frameG.add(standFoot);
 
+  registerLabelAnchor(ctx, {
+    id: 'm07_frame_carrier',
+    partId: 'm07_frame',
+    label: 'A-Arm Headstock Carrier',
+    detail: 'Bolted twin laser-cut gusset plates anchoring the front wishbones.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.54, 0.36, 0.072],
+    leaderDir: [0.6, 0.2, 0.8],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm07_frame_backbone',
+    partId: 'm07_frame',
+    label: 'Trail Twin Backbone Rails',
+    detail: 'Sloped steel backbone rails with vertical seatpost mast.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.1, 0.68, 0.052],
+    leaderDir: [0, 0.9, 0.4],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm07_frame_stand',
+    partId: 'm07_frame',
+    label: 'Grounded Side Kickstand',
+    detail: 'Steel side stand integrated below the bottom bracket.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.34, 0.12, -0.16],
+    leaderDir: [-0.3, -0.8, -0.5],
+  });
+
   ctx.registerPart(
     'm07_frame',
     'Headstock Carrier & Trail Frame',
     'Chassis',
     'Heavy-duty matte-black tubular frame with bolted central dual-A-arm carrier tower, battery cradle, and grounded kickstand.',
     frameG,
-    [0, 0.12, 0],
+    [0, 0.08, 0],
     {
       m07_front_suspension: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
       m07_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
@@ -242,13 +275,44 @@ export function buildStealthTrike(ctx: BuildContext): void {
     knuckleSteerG.add(fCal);
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm07_susp_arms',
+    partId: 'm07_front_suspension',
+    label: 'Dual-A-Arm Control Arms',
+    detail: 'Independent fabricated upper and lower trail wishbones with tie-rods.',
+    category: 'Suspension',
+    targetObject: suspG,
+    localOffset: [0.6, 0.38, 0.24],
+    leaderDir: [0.4, 0.5, 0.8],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm07_susp_shocks',
+    partId: 'm07_front_suspension',
+    label: 'Twin Diagonal Coil Shocks',
+    detail: 'Long-travel red-collar dampers braced to the central carrier tower.',
+    category: 'Suspension',
+    targetObject: suspG,
+    localOffset: [0.57, 0.37, -0.16],
+    leaderDir: [0.3, 0.8, -0.5],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm07_susp_knuckles',
+    partId: 'm07_front_suspension',
+    label: 'Red Anodized Steering Knuckles',
+    detail: 'Slotted CNC uprights carrying stub axles and inward calipers.',
+    category: 'Suspension',
+    targetObject: suspG,
+    localOffset: [frontX, frontY, 0.39],
+    leaderDir: [0.3, 0.3, 0.9],
+  });
+
   ctx.registerPart(
     'm07_front_suspension',
     'Dual-A-Arm Front End & Red Knuckles',
     'Suspension',
     'Long-travel independent double-A-arm front suspension with twin angled coil-overs, steel tie-rods, and red anodized uprights.',
     suspG,
-    [0.4, 0.08, 0],
+    [0.44, 0.1, 0],
     {
       m07_front_wheel_left: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
       m07_front_wheel_right: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
@@ -271,6 +335,9 @@ export function buildStealthTrike(ctx: BuildContext): void {
         discSide: isLeft ? -1 : 1,
         discR: 0.1,
         showReflector: false,
+        partId: isLeft ? 'm07_front_wheel_left' : 'm07_front_wheel_right',
+        labelCategory: 'Wheels',
+        ctx,
       },
       m
     );
@@ -290,7 +357,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
       'Wheels',
       '24-inch wire-spoked off-road knobby MTB wheel paired with inward-mounted hydraulic disc rotor.',
       fwG,
-      [0.34, -0.02, side * 0.36]
+      [0.42, 0.02, side * 0.44]
     );
   });
 
@@ -354,6 +421,8 @@ export function buildStealthTrike(ctx: BuildContext): void {
       discR: 0.1,
       showReflector: false,
       structuralBatteryHub: true,
+      partId: 'm07_rear_wheel',
+      labelCategory: 'Powertrain',
       ctx,
     },
     m
@@ -366,7 +435,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
     'Powertrain',
     '24-inch wire-laced rear brushless hub motor wrapped in aggressive trail knobby rubber.',
     rwG,
-    [-0.48, -0.02, 0],
+    [-0.54, 0.0, 0],
     {
       m07_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
@@ -475,6 +544,17 @@ export function buildStealthTrike(ctx: BuildContext): void {
     });
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm07_bat_hatch',
+    partId: 'm07_battery',
+    label: '48V Trail Battery & Service Hatch',
+    detail: 'Sloped backbone lithium pack with 70° hinged gunmetal hatch.',
+    category: 'Powertrain',
+    targetObject: batLidPivot,
+    localOffset: [0, -0.05, 0.01],
+    leaderDir: [0.2, 0.4, 0.9],
+  });
+
   ctx.registerPart(
     'm07_battery',
     '48V Trail Triangle Battery',
@@ -561,13 +641,23 @@ export function buildStealthTrike(ctx: BuildContext): void {
       seatG.add(createTubeBetween([-0.37, 0.764, z], [-0.21, 0.762, z], 0.004, m.steel, 8));
     });
 
+    registerLabelAnchor(ctx, {
+      id: 'm07_seat_mtb',
+      partId: 'm07_seat',
+      label: 'Tapered Trail MTB Saddle',
+      detail: 'Ergonomic matte-black trail saddle on twin steel rails.',
+      category: 'Bodywork',
+      targetObject: seatG,
+      localOffset: [-0.3, 0.81, 0],
+      leaderDir: [-0.2, 1, 0],
+    });
     ctx.registerPart(
       'm07_seat',
       'Contoured Trail MTB Saddle',
       'Bodywork',
       'Ergonomic tapered matte-black trail saddle (46mm nose to 148mm rear) on twin steel rails and CNC clamp.',
       seatG,
-      [-0.14, 0.34, 0]
+      [-0.14, 0.36, 0]
     );
   }
 
@@ -656,54 +746,101 @@ export function buildStealthTrike(ctx: BuildContext): void {
     barG.add(lever);
   });
 
-  wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm07_bars_riser',
+    partId: 'm07_bars',
+    label: 'MTB Riser Bars & Lock-On Grips',
+    detail: 'Wide riser handlebars with red lock-on collars and headstock guide.',
+    category: 'Cockpit',
+    targetObject: barSteer,
+    localOffset: [0.37, 1.03, 0.28],
+    leaderDir: [0.2, 0.8, 0.6],
+  });
   ctx.registerPart(
     'm07_bars',
     'MTB Riser Bars & Nose Fairing',
     'Cockpit',
     'Wide MTB riser handlebars with red anodized lock-on grip collars and forward headstock fairing plate.',
     barG,
-    [0.14, 0.4, 0]
+    [0.14, 0.42, 0]
   );
 
   // 8. Drivetrain & Lighting
-  const dtG = buildDrivetrainAssembly(ctx, [-0.18, 0.33, 0], [rearAxle[0], rearAxle[1], 0], 0.105);
+  const dtG = buildDrivetrainAssembly(ctx, [-0.18, 0.33, 0], [rearAxle[0], rearAxle[1], 0], 0.105, 'm07_drivetrain');
   ctx.registerPart(
     'm07_drivetrain',
     'Crankset & Chain Drivetrain',
     'Drivetrain',
     'Alloy trail crankset with closed roller chain, rear derailleur, and platform pedals.',
     dtG,
-    [0, -0.22, 0.32]
+    [0, -0.14, 0.34]
   );
 
   const lightG = new THREE.Group();
-  lightG.add(createTubeBetween([0.45, 0.82, 0], [0.51, 0.82, 0], 0.008, m.frameBlack));
+  const hlExpG = new THREE.Group();
+  lightG.add(hlExpG);
+  registerSubgroupExplode(ctx, hlExpG, [0.38, 0.22, 0], 'macro');
+  hlExpG.add(createTubeBetween([0.45, 0.82, 0], [0.51, 0.82, 0], 0.008, m.frameBlack));
   const hlBody = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.042, 0.105), m.frameBlack);
   hlBody.position.set(0.53, 0.82, 0);
-  lightG.add(hlBody);
+  hlExpG.add(hlBody);
 
   const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.092), m.ledDiffuser);
   hlLens.position.set(0.56, 0.82, 0);
-  lightG.add(hlLens);
+  hlExpG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
   const hlShield = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.038, 0.1), m.smokedPolycarbonate);
   hlShield.position.set(0.567, 0.82, 0);
-  lightG.add(hlShield);
+  hlExpG.add(hlShield);
 
+  const tlExpG = new THREE.Group();
+  lightG.add(tlExpG);
+  registerSubgroupExplode(ctx, tlExpG, [-0.36, 0.24, 0], 'macro');
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xdc2626,
     emissiveIntensity: 0.25,
     roughness: 0.2,
   });
-  lightG.add(createTubeBetween([-0.28, 0.72, 0], [-0.36, 0.72, 0], 0.007, m.frameBlack));
+  tlExpG.add(createTubeBetween([-0.28, 0.72, 0], [-0.36, 0.72, 0], 0.007, m.frameBlack));
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.022, 0.085), tlMat);
   tl.position.set(-0.37, 0.72, 0);
-  lightG.add(tl);
+  tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
-  attachHeadlightBeam(ctx, lightG, 0.57, 0.82, 0);
+  attachHeadlightBeam(ctx, hlExpG, 0.57, 0.82, 0);
+
+  registerLabelAnchor(ctx, {
+    id: 'm07_lights_part',
+    partId: 'm07_lights',
+    tier: 'part',
+    label: 'Trail LED Headlamp & Rear Lamp',
+    category: 'Lighting',
+    targetObject: hlExpG,
+    localOffset: [0.56, 0.82, 0],
+    leaderDir: [0.9, 0.4, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm07_lights_hl',
+    partId: 'm07_lights',
+    label: 'Trail LED Flood Headlamp',
+    detail: 'High-output forward bar LED lamp with smoked lens shield.',
+    category: 'Lighting',
+    targetObject: hlExpG,
+    localOffset: [0.56, 0.82, 0],
+    leaderDir: [0.9, 0.4, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm07_lights_tl',
+    partId: 'm07_lights',
+    label: 'Seatpost Rear Tail Lamp',
+    detail: 'Red LED brake light mounted behind the seat mast.',
+    category: 'Lighting',
+    targetObject: tlExpG,
+    localOffset: [-0.37, 0.72, 0],
+    leaderDir: [-0.9, 0.5, 0],
+  });
 
   ctx.registerPart(
     'm07_lights',
@@ -711,7 +848,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
     'Lighting',
     'Compact high-output bar-mounted LED flood headlamp and seatpost rear tail lamp.',
     lightG,
-    [0.36, 0.22, 0]
+    [0, 0, 0]
   );
 
   // 9. Rear MTB Mudguard
@@ -746,12 +883,23 @@ export function buildStealthTrike(ctx: BuildContext): void {
     );
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm07_fender_rear',
+    partId: 'm07_fenders',
+    label: 'Rear Trail Mudguard',
+    detail: 'High-clearance rear knobby fender on twin steel stays.',
+    category: 'Accessories',
+    targetObject: accG,
+    localOffset: [rearAxle[0], rearAxle[1] + 0.35, 0],
+    leaderDir: [-0.6, 0.8, 0],
+  });
+
   ctx.registerPart(
     'm07_fenders',
     'Rear Trail Mudguard',
     'Accessories',
     'High-clearance rear knobby mudguard anchored with twin steel stays to the rear swingarm.',
     accG,
-    [-0.18, -0.2, -0.24]
+    [-0.4, 0.24, 0]
   );
 }

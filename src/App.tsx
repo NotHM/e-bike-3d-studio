@@ -3,6 +3,7 @@ import { ControlDock } from './components/ControlDock';
 import { PartsExplorerDrawer } from './components/PartsExplorerDrawer';
 import { TelemetryHud } from './components/TelemetryHud';
 import { TopBar } from './components/TopBar';
+import { ViewportLabelsOverlay } from './components/ViewportLabelsOverlay';
 import { resolveModelId } from './data/models';
 import { EBikeSceneEngine } from './three/EBikeSceneEngine';
 import type {
@@ -11,6 +12,8 @@ import type {
   CameraPreset,
   CollisionFeedback,
   DragAxisMode,
+  LabelMode,
+  ProjectedCallout,
   SceneMetrics,
 } from './types/studio';
 
@@ -44,6 +47,9 @@ export default function App() {
   const [structuralHubMode, setStructuralHubMode] = useState<boolean>(true);
   const [structuralCutaway, setStructuralCutaway] = useState<boolean>(false);
   const [studioBright, setStudioBright] = useState<boolean>(false);
+  const [labelMode, setLabelMode] = useState<LabelMode>('off');
+  const [projectedLabels, setProjectedLabels] = useState<ProjectedCallout[]>([]);
+  const userDismissedAutoLabelsRef = useRef<boolean>(false);
   const [speedMph, setSpeedMph] = useState<number>(0);
   const [metrics, setMetrics] = useState<SceneMetrics | null>(null);
   const [contextLost, setContextLost] = useState<boolean>(false);
@@ -75,6 +81,7 @@ export default function App() {
         onPartSelected: (nextId) => setSelectedPartId(nextId),
         onSpeedChanged: (nextSpeed) => setSpeedMph(nextSpeed),
         onMetricsChanged: (nextMetrics) => setMetrics(nextMetrics),
+        onLabelsProjected: (nextLabels) => setProjectedLabels(nextLabels),
         onCollisionChanged: (feedback) => setCollisionFeedback(feedback),
         onAnyPartMovedChanged: (moved) => setHasAnyMovedPart(moved),
         onContextLost: (lost) => setContextLost(lost),
@@ -99,7 +106,7 @@ export default function App() {
     }
   }, [studioBright]);
 
-  // Keyboard shortcut 'H' to toggle UI panels in 3D Studio
+  // Keyboard shortcuts: 'H' toggles UI chrome, 'L' cycles 3D part & wheel labels
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -108,13 +115,27 @@ export default function App() {
       ) {
         return;
       }
-      if (e.key.toLowerCase() === 'h') {
+      const k = e.key.toLowerCase();
+      if (k === 'h') {
         setDockCollapsed((prev) => !prev);
+      } else if (k === 'l') {
+        setLabelMode((prev) => {
+          const next: LabelMode = prev === 'off' ? 'parts' : prev === 'parts' ? 'detailed' : 'off';
+          userDismissedAutoLabelsRef.current = next === 'off';
+          engineRef.current?.setLabelMode(next);
+          if (next === 'off') setProjectedLabels([]);
+          return next;
+        });
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // Keep 3D callout labels safely clear of the right-hand Parts Explorer Drawer when open
+  useEffect(() => {
+    engineRef.current?.setLabelsRightInset(partsDrawerOpen ? 336 : 16);
+  }, [partsDrawerOpen]);
 
   const handleSelectModel = useCallback((modelId: BikeModelId) => {
     setActiveModel(modelId);
@@ -133,6 +154,28 @@ export default function App() {
   const handleExplodeChange = useCallback((percent: number) => {
     setExplodePercent(percent);
     engineRef.current?.setExplodeAmount(percent);
+    // Smart Auto-Labels: turn on crisp part callouts automatically when exploding > 15%
+    if (percent > 15 && !userDismissedAutoLabelsRef.current) {
+      setLabelMode((prev) => {
+        if (prev === 'off') {
+          engineRef.current?.setLabelMode('parts');
+          return 'parts';
+        }
+        return prev;
+      });
+    } else if (percent === 0) {
+      userDismissedAutoLabelsRef.current = false;
+    }
+  }, []);
+
+  const handleCycleLabelMode = useCallback(() => {
+    setLabelMode((prev) => {
+      const next: LabelMode = prev === 'off' ? 'parts' : prev === 'parts' ? 'detailed' : 'off';
+      userDismissedAutoLabelsRef.current = next === 'off';
+      engineRef.current?.setLabelMode(next);
+      if (next === 'off') setProjectedLabels([]);
+      return next;
+    });
   }, []);
 
   const handleDragAxisChange = useCallback((mode: DragAxisMode) => {
@@ -273,6 +316,15 @@ export default function App() {
         )}
       </div>
 
+      <ViewportLabelsOverlay
+        callouts={projectedLabels}
+        labelMode={labelMode}
+        selectedPartName={parts.find((p) => p.id === selectedPartId)?.name ?? null}
+        studioBright={studioBright}
+        onSelectPart={(id) => handleSelectPart(id)}
+        onClearSelection={() => handleSelectPart(null)}
+      />
+
       <TelemetryHud
         modelId={activeModel}
         onSelectModel={handleSelectModel}
@@ -344,6 +396,8 @@ export default function App() {
         onToggleStructuralHub={handleToggleStructuralHub}
         structuralCutaway={structuralCutaway}
         onToggleStructuralCutaway={handleToggleStructuralCutaway}
+        labelMode={labelMode}
+        onCycleLabelMode={handleCycleLabelMode}
         studioBright={studioBright}
         onToggleStudioTheme={handleToggleStudioTheme}
         collapsed={dockCollapsed}

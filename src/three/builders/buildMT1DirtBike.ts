@@ -14,7 +14,9 @@ import {
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
+  registerLabelAnchor,
   registerSteerableSubgroup,
+  registerSubgroupExplode,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
@@ -175,13 +177,44 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   });
   frameG.add(createHardwareFasteners(frameBolts, 0.0045, 0.0038, m.cncBillet));
 
+  registerLabelAnchor(ctx, {
+    id: 'm04_frame_uloop',
+    partId: 'm04_frame',
+    label: 'U-Loop Perimeter Rails',
+    detail: 'Heavy-gauge steel perimeter frame enclosing the vertical battery bay.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.3, 0.52, 0.095],
+    leaderDir: [0.6, 0.1, 0.8],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm04_frame_truss',
+    partId: 'm04_frame',
+    label: 'Slotted Rear Truss Subframe',
+    detail: 'Laser-cut triangulated rear truss plates with grab loop.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.46, 0.72, 0.1],
+    leaderDir: [-0.5, 0.6, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm04_frame_pegs',
+    partId: 'm04_frame',
+    label: 'Knurled Billet MX Footpegs',
+    detail: 'Lower U-loop footpeg clevises with knurled moto pegs.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.05, 0.275, 0.16],
+    leaderDir: [0.2, -0.7, 0.7],
+  });
+
   ctx.registerPart(
     'm04_frame',
     'U-Loop Perimeter Frame & Model 04 Truss',
     'Chassis',
     'Heavy-gauge tubular perimeter U-loop steel frame with laser-cut slotted Model 04 rear truss plates, grab loop, billet footpeg clevises, and knurled MX pegs.',
     frameG,
-    [0, 0.12, 0],
+    [0, 0.08, 0],
     {
       m04_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
       m04_side_pod: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
@@ -313,6 +346,17 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     )
   );
 
+  registerLabelAnchor(ctx, {
+    id: 'm04_bat_tower',
+    partId: 'm04_battery',
+    label: 'Vertical Battery Tower & RGB Pipe',
+    detail: 'Anodized vertical lithium tower with frosted side RGB light pipe.',
+    category: 'Powertrain',
+    targetObject: batG,
+    localOffset: [0.25, 0.56, 0.078],
+    leaderDir: [0.4, 0.2, 0.9],
+  });
+
   ctx.registerPart(
     'm04_battery',
     'Rounded Battery Tower & RGB Pipe',
@@ -369,6 +413,17 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     motionType: 'hinge',
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm04_pod_door',
+    partId: 'm04_side_pod',
+    label: 'Hinged Side Storage & Speaker Pod',
+    detail: 'Upper U-loop audio & storage bay with 78° swing access door.',
+    category: 'Accessories',
+    targetObject: podDoorPivot,
+    localOffset: [-0.08, 0, 0.014],
+    leaderDir: [-0.1, 0.3, 1],
+  });
+
   ctx.registerPart(
     'm04_side_pod',
     'Side Storage & Speaker Module',
@@ -398,13 +453,24 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   keyCylinder.position.set(-0.13, 0.865, 0.102);
   tankG.add(keyCylinder);
 
+  registerLabelAnchor(ctx, {
+    id: 'm04_tank_cowl',
+    partId: 'm04_tank',
+    label: 'Top Fairing & Ignition Keylock',
+    detail: 'Contoured matte-black top cowl with recessed key cylinder.',
+    category: 'Bodywork',
+    targetObject: tankG,
+    localOffset: [0.05, 0.95, 0],
+    leaderDir: [0.2, 1, 0],
+  });
+
   ctx.registerPart(
     'm04_tank',
     'Contoured Top Fairing & Keylock',
     'Bodywork',
     'Lofted matte-black upper tank cowl with recessed chrome ignition key cylinder seated flush atop the perimeter rails.',
     tankG,
-    [0.12, 0.36, 0]
+    [0.12, 0.4, 0]
   );
 
   // 6. Sloped Moto Seat (or Extended 2-Seater with fixed swingarm-mounted passenger pegs)
@@ -464,13 +530,23 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     );
     sSub.add(seatHull);
 
+    registerLabelAnchor(ctx, {
+      id: 'm04_seat_mx',
+      partId: 'm04_seat',
+      label: 'Sloped Ribbed MX Saddle',
+      detail: 'Rearward-sloping stitched dirt-bike saddle over rear truss.',
+      category: 'Bodywork',
+      targetObject: seatG,
+      localOffset: [-0.44, 0.79, 0],
+      leaderDir: [-0.3, 1, 0],
+    });
     ctx.registerPart(
       'm04_seat',
       'Sloped Ribbed MX Saddle',
       'Bodywork',
       'Aggressive rearward-sloping lofted dirt-bike bench saddle seated flush on the rear truss subframe (zero protruding ribs).',
       seatG,
-      [-0.18, 0.36, 0]
+      [-0.18, 0.38, 0]
     );
   }
 
@@ -535,14 +611,24 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     )
   );
 
-  wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  const forkSteer = wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm04_fork_usd',
+    partId: 'm04_fork',
+    label: 'Inverted Billet USD Forks',
+    detail: 'CNC silver inverted uppers with dust seals & hydraulic front caliper.',
+    category: 'Suspension',
+    targetObject: forkSteer,
+    localOffset: [0.43, 0.82, 0.095],
+    leaderDir: [0.7, 0.4, 0.6],
+  });
   ctx.registerPart(
     'm04_fork',
     'Inverted USD Billet Fork',
     'Suspension',
     'Upside-down motocross front suspension fork with CNC billet silver uppers, machined axle lugs, routed hydraulic hose, and disc caliper.',
     forkG,
-    [0.36, 0.14, 0],
+    [0.38, 0.16, 0],
     {
       m04_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
       m04_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
@@ -561,13 +647,24 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   lowerClevis.position.set(-0.31, 0.315, 0);
   shockG.add(lowerClevis);
 
+  registerLabelAnchor(ctx, {
+    id: 'm04_shock_mono',
+    partId: 'm04_shocks',
+    label: 'Central Piggyback Monoshock',
+    detail: 'Vertical rear coil-over damper with external gas reservoir.',
+    category: 'Suspension',
+    targetObject: shockG,
+    localOffset: [-0.28, 0.53, 0.04],
+    leaderDir: [-0.2, 0.3, 0.9],
+  });
+
   ctx.registerPart(
     'm04_shocks',
     'Central Piggyback Monoshock',
     'Suspension',
     'Vertical central rear coil-over monoshock with anodized gunmetal piggyback reservoir and billet clevises.',
     shockG,
-    [-0.18, 0.1, 0.32]
+    [-0.18, 0.12, 0.34]
   );
 
   // 9. Front 16" Spoked MX Knobby Wheel
@@ -584,6 +681,9 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
       discSide: -1,
       discR: 0.125,
       showReflector: false,
+      partId: 'm04_front_wheel',
+      labelCategory: 'Wheels',
+      ctx,
     },
     m
   );
@@ -596,7 +696,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     'Wheels',
     'Large-diameter 16-inch wire-spoked dirt bike front wheel wrapped in deep knobby MX rubber with oversized rotor.',
     fwG,
-    [0.5, -0.04, 0]
+    [0.54, 0.0, 0]
   );
 
   // 10. Rear 12" Spoked MX Hub Motor Wheel
@@ -614,6 +714,8 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
       discR: 0.1,
       showReflector: false,
       structuralBatteryHub: true,
+      partId: 'm04_rear_wheel',
+      labelCategory: 'Powertrain',
       ctx,
     },
     m
@@ -626,7 +728,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     'Powertrain',
     'High-torque 12-inch rear brushless hub motor laced with chrome wire spokes and aggressive dirt-track tread.',
     rwG,
-    [-0.48, -0.04, 0]
+    [-0.52, 0.0, 0]
   );
 
   // 11. MX Riser Bars & Wide LCD Dash
@@ -690,21 +792,34 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   lcdFace.rotation.y = -Math.PI / 2;
   lcdBox.add(lcdFace);
 
-  wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm04_bars_dash',
+    partId: 'm04_bars',
+    label: 'MX Riser Bars & Wide LCD',
+    detail: 'Motocross bars with billet clamps and wide digital speedometer.',
+    category: 'Cockpit',
+    targetObject: barSteer,
+    localOffset: [0.38, 1.12, 0],
+    leaderDir: [0.3, 1, 0],
+  });
   ctx.registerPart(
     'm04_bars',
     'MX Riser Handlebars & Wide Dash',
     'Cockpit',
     'Motocross-geometry riser handlebars with billet clamps, knurled grips, hydraulic levers, routed cables, and wide-format digital dash.',
     barG,
-    [0.14, 0.42, 0]
+    [0.14, 0.44, 0]
   );
 
-  // 12. Rectangular High-Lumen LED Headlight & Under-Tail Light
+  // 12. Rectangular High-Lumen LED Headlight & Under-Tail Light (split front/rear!)
   const lightG = new THREE.Group();
+  const hlExpG = new THREE.Group();
   const hlSteerG = new THREE.Group();
-  lightG.add(hlSteerG);
+  hlExpG.add(hlSteerG);
+  lightG.add(hlExpG);
   registerSteerableSubgroup(ctx, hlSteerG, headPivot, headAxis);
+  registerSubgroupExplode(ctx, hlExpG, [0.46, 0.24, 0], 'macro');
 
   [-0.088, 0.088].forEach((z) => {
     hlSteerG.add(createTubeBetween([0.355, 0.98, z], [0.455, 0.985, z * 0.68], 0.008, m.cncBillet));
@@ -734,15 +849,18 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   hlDiff.rotation.z = -0.25;
   hlSteerG.add(hlDiff);
 
+  const tlExpG = new THREE.Group();
+  lightG.add(tlExpG);
+  registerSubgroupExplode(ctx, tlExpG, [-0.42, 0.22, 0], 'macro');
   [-0.042, 0.042].forEach((z) => {
-    lightG.add(createTubeBetween([-0.7, 0.67, z], [-0.73, 0.642, z], 0.007, m.frameBlack));
+    tlExpG.add(createTubeBetween([-0.7, 0.67, z], [-0.73, 0.642, z], 0.007, m.frameBlack));
   });
   const tlHousing = createChamferedEnclosure(0.062, 0.016, 0.122, 0.006, m.frameBlack, {
     bevel: 0.002,
   });
   tlHousing.position.set(-0.73, 0.645, 0);
   tlHousing.rotation.z = -0.22;
-  lightG.add(tlHousing);
+  tlExpG.add(tlHousing);
 
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
@@ -753,10 +871,41 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.025, 0.115), tlMat);
   tl.position.set(-0.73, 0.633, 0);
   tl.rotation.z = -0.22;
-  lightG.add(tl);
+  tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
   attachHeadlightBeam(ctx, hlSteerG, 0.52, 0.975, 0);
+
+  registerLabelAnchor(ctx, {
+    id: 'm04_lights_part',
+    partId: 'm04_lights',
+    tier: 'part',
+    label: 'Rectangular LED Headlamp & Tail Unit',
+    category: 'Lighting',
+    targetObject: hlSteerG,
+    localOffset: [0.5, 0.98, 0],
+    leaderDir: [0.9, 0.5, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm04_lights_hl',
+    partId: 'm04_lights',
+    label: 'Rectangular LED Headlamp',
+    detail: 'High-output projector headlamp with frosted diffuser.',
+    category: 'Lighting',
+    targetObject: hlSteerG,
+    localOffset: [0.5, 0.98, 0],
+    leaderDir: [0.9, 0.5, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm04_lights_tl',
+    partId: 'm04_lights',
+    label: 'Under-Tail LED Brake Light',
+    detail: 'Compact tail lamp tucked beneath the rear grab loop.',
+    category: 'Lighting',
+    targetObject: tlExpG,
+    localOffset: [-0.74, 0.64, 0],
+    leaderDir: [-0.9, 0.4, 0],
+  });
 
   ctx.registerPart(
     'm04_lights',
@@ -764,14 +913,17 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     'Lighting',
     'Compact high-output rectangular LED projector headlamp with frosted diffuser and under-tail integrated brake light.',
     lightG,
-    [0.44, 0.24, 0]
+    [0, 0, 0]
   );
 
-  // 13. Sculpted High-Mount MX Beak Fender, Rear Hugger & Grounded Kickstand
+  // 13. Sculpted High-Mount MX Beak Fender, Rear Hugger & Grounded Kickstand (split!)
   const accG = new THREE.Group();
+  const beakExpG = new THREE.Group();
   const beakSteerG = new THREE.Group();
-  accG.add(beakSteerG);
+  beakExpG.add(beakSteerG);
+  accG.add(beakExpG);
   registerSteerableSubgroup(ctx, beakSteerG, headPivot, headAxis);
+  registerSubgroupExplode(ctx, beakExpG, [0.46, 0.24, 0], 'macro');
 
   // Tapered sculpted motocross beak fender sweeping forward off lower triple clamp (x=0.43, y=0.79)
   const beakHull = createLoftedHull(
@@ -795,11 +947,14 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   beakSteerG.add(beakBracket);
 
   // Rear under-frame splash guard + twin swingarm hugger stays
-  accG.add(
+  const rfExpG = new THREE.Group();
+  accG.add(rfExpG);
+  registerSubgroupExplode(ctx, rfExpG, [-0.4, 0.24, 0], 'macro');
+  rfExpG.add(
     createFenderArc(rearAxle[0], rearAxle[1], 0.275, 0.125, Math.PI * 0.22, Math.PI * 0.56, m.matteBlack, 0.011)
   );
   [-1, 1].forEach((side) => {
-    accG.add(
+    rfExpG.add(
       createTubeBetween(
         [rearAxle[0] + 0.15, rearAxle[1] + 0.015, side * 0.098],
         [rearAxle[0] + 0.145, rearAxle[1] + 0.23, side * 0.068],
@@ -810,10 +965,54 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   });
 
   // Grounded kickstand
-  accG.add(createTubeBetween([-0.24, 0.28, -0.095], [-0.42, 0.012, -0.2], 0.011, m.frameBlack));
+  const standExpG = new THREE.Group();
+  accG.add(standExpG);
+  registerSubgroupExplode(ctx, standExpG, [-0.08, -0.06, -0.24], 'macro');
+  standExpG.add(createTubeBetween([-0.24, 0.28, -0.095], [-0.42, 0.012, -0.2], 0.011, m.frameBlack));
   const foot = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.01, 0.036), m.matteBlack);
   foot.position.set(-0.42, 0.005, -0.2);
-  accG.add(foot);
+  standExpG.add(foot);
+
+  registerLabelAnchor(ctx, {
+    id: 'm04_fenders_part',
+    partId: 'm04_fenders',
+    tier: 'part',
+    label: 'High MX Beak Fender & Kickstand',
+    category: 'Accessories',
+    targetObject: beakSteerG,
+    localOffset: [0.68, 0.81, 0],
+    leaderDir: [0.7, 0.7, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm04_fenders_beak',
+    partId: 'm04_fenders',
+    label: 'High-Mount MX Beak Fender',
+    detail: 'Tapered motocross front beak mounted to the lower crown.',
+    category: 'Accessories',
+    targetObject: beakSteerG,
+    localOffset: [0.68, 0.81, 0],
+    leaderDir: [0.7, 0.7, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm04_fenders_rear',
+    partId: 'm04_fenders',
+    label: 'Rear Wheel Hugger',
+    detail: 'Swingarm-mounted rear tire splash guard.',
+    category: 'Accessories',
+    targetObject: rfExpG,
+    localOffset: [rearAxle[0] + 0.14, rearAxle[1] + 0.25, 0],
+    leaderDir: [-0.7, 0.7, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm04_fenders_stand',
+    partId: 'm04_fenders',
+    label: 'Side Trail Kickstand',
+    detail: 'Grounded left-side parking stand.',
+    category: 'Accessories',
+    targetObject: standExpG,
+    localOffset: [-0.36, 0.12, -0.17],
+    leaderDir: [-0.2, -0.8, -0.6],
+  });
 
   ctx.registerPart(
     'm04_fenders',
@@ -821,6 +1020,6 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     'Accessories',
     'Sculpted high-clearance tapered motocross front beak fender on billet triple-clamp bracket, rear wheel hugger, and grounded kickstand.',
     accG,
-    [0.24, -0.2, -0.28]
+    [0, 0, 0]
   );
 }

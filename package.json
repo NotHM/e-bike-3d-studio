@@ -11,7 +11,7 @@
     "preview:watch": "npm run build && ENABLE_OLLAMA_WATCH=true NODE_ENV=production tsx server.ts",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:unit": "tsx --test src/logic/studioMath.test.ts src/logic/partPhysics.test.ts src/logic/swarmOrchestrator.test.ts server/agent/geometryAudit.test.ts server/agent/debugWatch.test.ts",
+    "test:unit": "tsx --test src/logic/studioMath.test.ts src/logic/partPhysics.test.ts src/logic/swarmOrchestrator.test.ts src/logic/labelLayout.test.ts server/agent/geometryAudit.test.ts server/agent/debugWatch.test.ts server/agent/explodedAndLabels.test.ts",
     "orchestrate": "tsx scripts/orchestrate-swarm.ts",
     "agent:audit": "tsx scripts/run-model-agent.ts"
   },

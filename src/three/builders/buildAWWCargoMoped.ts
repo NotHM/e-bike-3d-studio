@@ -14,7 +14,9 @@ import {
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
+  registerLabelAnchor,
   registerSteerableSubgroup,
+  registerSubgroupExplode,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
@@ -263,6 +265,37 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   });
   frameG.add(createTubeBetween([-0.36, 0.012, -0.1], [-0.36, 0.012, 0.1], 0.012, m.frameBlack));
 
+  registerLabelAnchor(ctx, {
+    id: 'm05_frame_cowl',
+    partId: 'm05_frame',
+    label: 'Front Steering Cowl',
+    detail: 'Swept charcoal structural steering column fairing.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.43, 0.68, 0.09],
+    leaderDir: [0.7, 0.4, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm05_frame_floor',
+    partId: 'm05_frame',
+    label: 'Step-Through Cargo Floor & Stand',
+    detail: 'Modular tie-down floorboard with dual-leg parking center stand.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.04, 0.28, 0.13],
+    leaderDir: [0.2, -0.8, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm05_frame_skirt',
+    partId: 'm05_frame',
+    label: 'Rear Electronics Skirt',
+    detail: 'Charcoal structural tail enclosure housing under-seat controller.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.38, 0.5, 0.11],
+    leaderDir: [-0.5, 0.2, 0.8],
+  });
+
   ctx.registerPart(
     'm05_frame',
     'Monocoque Chassis & Cargo Floor',
@@ -367,13 +400,24 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   socLens.position.set(0.135, 0.447, 0.042);
   batG.add(socLens);
 
+  registerLabelAnchor(ctx, {
+    id: 'm05_bat_dual',
+    partId: 'm05_battery',
+    label: 'Dual 48V 24Ah Cargo Modules',
+    detail: 'Removable dual-cell slide pack with carry handle & SOC LED gauge.',
+    category: 'Powertrain',
+    targetObject: batG,
+    localOffset: [0.08, 0.42, 0.082],
+    leaderDir: [0.2, 0.3, 0.9],
+  });
+
   ctx.registerPart(
     'm05_battery',
     'Dual-Cell 48V 24Ah Under-Floor Cargo Battery',
     'Powertrain',
     'Removable dual-module 48V 24Ah (1152Wh) anodized gunmetal cargo battery pack with cooling louvers, billet slide rail, HV harness, and frosted LED SOC gauge.',
     batG,
-    [0, -0.02, 0.44],
+    [0, 0.0, 0.46],
     {
       m05_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     },
@@ -559,13 +603,34 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     motionType: 'hinge',
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm05_body_arch',
+    partId: 'm05_body_shell',
+    label: 'Satin-White Monocoque Arch',
+    detail: 'Organic lofted composite upper cargo arch with perimeter gasket.',
+    category: 'Bodywork',
+    targetObject: bodyG,
+    localOffset: [0.28, 0.72, 0.12],
+    leaderDir: [0.5, 0.6, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm05_body_tray',
+    partId: 'm05_body_shell',
+    label: 'Coral Top Organizer & Hatch',
+    detail: 'Compartmentalized coral top tray under a 72° hinged lid.',
+    category: 'Bodywork',
+    targetObject: hatchPivot,
+    localOffset: [-0.108, 0.014, 0],
+    leaderDir: [0.2, 1, 0],
+  });
+
   ctx.registerPart(
     'm05_body_shell',
     'Satin-White Monocoque & Coral Organizer',
     'Bodywork',
     'Smooth organic lofted satin-white composite upper arch with recessed coral-red compartmentalized top organizer tray and hinged hatch lid.',
     bodyG,
-    [0.06, 0.36, 0]
+    [0.06, 0.4, 0]
   );
 
   // 3. Gull-Wing Modular Side Cargo Doors with Gasket Trim & Recessed Handles (ZERO BRAND BADGES)
@@ -648,6 +713,18 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       maxAngleDeg: 80,
       motionType: 'hinge',
     });
+    if (side > 0) {
+      registerLabelAnchor(ctx, {
+        id: 'm05_doors_gullwing',
+        partId: 'm05_cargo_doors',
+        label: 'Hinged Gull-Wing Cargo Door',
+        detail: 'Weather-sealed twin side doors opening 80° with recessed pulls.',
+        category: 'Bodywork',
+        targetObject: doorPivot,
+        localOffset: [0.1, 0.58, 0.15],
+        leaderDir: [0.2, 0.3, 1],
+      });
+    }
   });
   doorsG.add(createHardwareFasteners(doorBolts, 0.0038, 0.003, m.cncBillet));
 
@@ -758,13 +835,23 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       motionType: 'hinge',
     });
 
+    registerLabelAnchor(ctx, {
+      id: 'm05_seat_bay',
+      partId: 'm05_seat',
+      label: 'Hinged Two-Up Saddle & Bay',
+      detail: 'Level two-up vinyl saddle lifting 58° to reveal under-seat storage.',
+      category: 'Bodywork',
+      targetObject: seatPivot,
+      localOffset: [-0.34, 0.78, 0],
+      leaderDir: [-0.3, 1, 0],
+    });
     ctx.registerPart(
       'm05_seat',
       'Contoured Hinged Two-Up Saddle',
       'Bodywork',
       'Ergonomic stepped horizontal two-up saddle in matte light-gray vinyl on a hinged base pan revealing under-seat storage.',
       seatG,
-      [-0.18, 0.36, 0]
+      [-0.18, 0.38, 0]
     );
   }
 
@@ -882,14 +969,24 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     )
   );
 
-  wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  const forkSteer = wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm05_fork_legs',
+    partId: 'm05_fork',
+    label: 'Telescopic Scooter Fork & Caliper',
+    detail: 'Stiffened cargo fork with CNC crown and hydraulic front caliper.',
+    category: 'Suspension',
+    targetObject: forkSteer,
+    localOffset: [0.46, 0.65, 0.095],
+    leaderDir: [0.7, 0.4, 0.6],
+  });
   ctx.registerPart(
     'm05_fork',
     'Reinforced Front Scooter Fork',
     'Suspension',
     'Stiffened front telescopic scooter fork with CNC billet crown, dust seal collars, routed hydraulic hose, and caliper.',
     forkG,
-    [0.36, 0.12, 0],
+    [0.38, 0.14, 0],
     {
       m05_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
       m05_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
@@ -910,6 +1007,9 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       hasMotor: false,
       discSide: -1,
       discR: 0.105,
+      partId: 'm05_front_wheel',
+      labelCategory: 'Wheels',
+      ctx,
     },
     m
   );
@@ -922,7 +1022,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     'Wheels',
     'Solid-disc reinforced urban scooter wheel with wide street-tread tire and 5-bolt machined center hub.',
     fwG,
-    [0.48, -0.04, 0]
+    [0.52, 0.0, 0]
   );
 
   const rwG = new THREE.Group();
@@ -938,6 +1038,8 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       discSide: -1,
       discR: 0.105,
       structuralBatteryHub: true,
+      partId: 'm05_rear_wheel',
+      labelCategory: 'Powertrain',
       ctx,
     },
     m
@@ -950,7 +1052,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     'Powertrain',
     'High-torque direct-drive rear hub motor enclosed inside an aerodynamic solid-disc wheel.',
     rwG,
-    [-0.48, -0.04, 0]
+    [-0.52, 0.0, 0]
   );
 
   // 8. Swept Scooter Handlebars & Tall Smoked Polycarbonate Touring Windscreen
@@ -1055,22 +1157,35 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     )
   );
 
-  wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm05_bars_screen',
+    partId: 'm05_bars',
+    label: 'Smoked Touring Windscreen & Bars',
+    detail: 'Swept commuter handlebars with tall beveled polycarbonate windscreen.',
+    category: 'Cockpit',
+    targetObject: barSteer,
+    localOffset: [0.36, 1.18, 0],
+    leaderDir: [0.6, 0.8, 0],
+  });
   ctx.registerPart(
     'm05_bars',
     'Scooter Bars & Smoked Windscreen',
     'Cockpit',
     'Swept commuter handlebars with knurled grips, billet levers, master cylinders, and a beveled smoked polycarbonate windscreen on CNC brackets.',
     barG,
-    [0.14, 0.42, 0]
+    [0.14, 0.44, 0]
   );
 
-  // 9. Vertical Front LED Strip, Tail Light & Neutral License Plate
+  // 9. Vertical Front LED Strip, Tail Light & Neutral License Plate (split front/rear!)
   const lightG = new THREE.Group();
+  const hlExpG = new THREE.Group();
+  lightG.add(hlExpG);
+  registerSubgroupExplode(ctx, hlExpG, [0.42, 0.2, 0], 'macro');
   const hlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.156, 0.072), m.anodizedGunmetal);
   hlBezel.position.set(0.466, 0.74, 0);
   hlBezel.rotation.z = -0.22;
-  lightG.add(hlBezel);
+  hlExpG.add(hlBezel);
 
   const hlLensMat = new THREE.MeshStandardMaterial({
     color: 0xf8fafc,
@@ -1081,18 +1196,21 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.14, 0.058), hlLensMat);
   hlLens.position.set(0.474, 0.74, 0);
   hlLens.rotation.z = -0.22;
-  lightG.add(hlLens);
+  hlExpG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
 
   const hlDiff = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.144, 0.062), m.ledDiffuser);
   hlDiff.position.set(0.481, 0.74, 0);
   hlDiff.rotation.z = -0.22;
-  lightG.add(hlDiff);
+  hlExpG.add(hlDiff);
 
-  lightG.add(createTubeBetween([-0.82, 0.45, 0], [-0.88, 0.46, 0], 0.009, m.frameBlack));
+  const tlExpG = new THREE.Group();
+  lightG.add(tlExpG);
+  registerSubgroupExplode(ctx, tlExpG, [-0.42, 0.18, 0], 'macro');
+  tlExpG.add(createTubeBetween([-0.82, 0.45, 0], [-0.88, 0.46, 0], 0.009, m.frameBlack));
   const tagBack = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.022, 0.14), m.matteBlack);
   tagBack.position.set(-0.885, 0.455, 0);
-  lightG.add(tagBack);
+  tlExpG.add(tagBack);
 
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
@@ -1102,15 +1220,46 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   });
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, 0.125), tlMat);
   tl.position.set(-0.892, 0.462, 0);
-  lightG.add(tl);
+  tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.1, 0.14), m.neutralPlateDark);
   plate.position.set(-0.9, 0.4, 0);
   plate.rotation.z = -0.34;
-  lightG.add(plate);
+  tlExpG.add(plate);
 
-  attachHeadlightBeam(ctx, lightG, 0.49, 0.74, 0);
+  attachHeadlightBeam(ctx, hlExpG, 0.49, 0.74, 0);
+
+  registerLabelAnchor(ctx, {
+    id: 'm05_lights_part',
+    partId: 'm05_lights',
+    tier: 'part',
+    label: 'Vertical LED Lighting & Neutral Plate',
+    category: 'Lighting',
+    targetObject: hlExpG,
+    localOffset: [0.48, 0.74, 0],
+    leaderDir: [0.9, 0.3, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm05_lights_hl',
+    partId: 'm05_lights',
+    label: 'Vertical LED Headlamp Blade',
+    detail: 'Flush cowl LED strip with frosted diffuser lens.',
+    category: 'Lighting',
+    targetObject: hlExpG,
+    localOffset: [0.48, 0.74, 0],
+    leaderDir: [0.9, 0.3, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm05_lights_tl',
+    partId: 'm05_lights',
+    label: 'Rear Brake Bar & Tag Plate',
+    detail: 'Integrated LED tail bar above the angled neutral rear tag.',
+    category: 'Lighting',
+    targetObject: tlExpG,
+    localOffset: [-0.9, 0.45, 0],
+    leaderDir: [-1, 0.2, 0],
+  });
 
   ctx.registerPart(
     'm05_lights',
@@ -1118,11 +1267,14 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     'Lighting',
     'Flush vertical front LED headlamp blade with frosted diffuser, rear brake bar, and signature Neutral rear tag bracket.',
     lightG,
-    [0.42, 0.2, 0]
+    [0, 0, 0]
   );
 
-  // 10. Laser-Cut Perforated Rear Cargo Rack, Side MOLLE Plates & Fenders
+  // 10. Laser-Cut Perforated Rear Cargo Rack, Side MOLLE Plates & Fenders (split front fender vs rear rack!)
   const rackG = new THREE.Group();
+  const rearRackExpG = new THREE.Group();
+  rackG.add(rearRackExpG);
+  registerSubgroupExplode(ctx, rearRackExpG, [-0.42, 0.22, 0], 'macro');
   const deckHoles: Array<Array<[number, number]>> = [];
   for (let row = -1; row <= 1; row++) {
     for (let col = -1; col <= 1; col++) {
@@ -1146,13 +1298,13 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   );
   deckPlate.rotation.x = Math.PI / 2;
   deckPlate.position.set(-0.77, 0.682, 0);
-  rackG.add(deckPlate);
+  rearRackExpG.add(deckPlate);
 
   // Structural rear rack brackets & diagonal chassis struts under rear deck
   const rackBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.095, 0.095].forEach((z) => {
-    rackG.add(createTubeBetween([-0.54, 0.68, z], [-0.77, 0.68, z], 0.009, m.frameBlack));
-    rackG.add(createTubeBetween([-0.46, 0.56, z], [-0.74, 0.675, z], 0.008, m.frameBlack));
+    rearRackExpG.add(createTubeBetween([-0.54, 0.68, z], [-0.77, 0.68, z], 0.009, m.frameBlack));
+    rearRackExpG.add(createTubeBetween([-0.46, 0.56, z], [-0.74, 0.675, z], 0.008, m.frameBlack));
     rackBolts.push(
       { pos: [-0.67, 0.69, z], dir: [0, 1, 0] },
       { pos: [-0.85, 0.69, z], dir: [0, 1, 0] }
@@ -1181,22 +1333,25 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     );
     sidePlate.position.set(-0.61, 0.6, z);
     sidePlate.rotation.z = 0.08;
-    rackG.add(sidePlate);
+    rearRackExpG.add(sidePlate);
 
     const railZ = z > 0 ? 0.095 : -0.095;
-    rackG.add(createTubeBetween([-0.68, 0.675, railZ], [-0.67, 0.61, z], 0.007, m.frameBlack));
-    rackG.add(createTubeBetween([-0.49, 0.57, railZ], [-0.55, 0.57, z], 0.007, m.frameBlack));
+    rearRackExpG.add(createTubeBetween([-0.68, 0.675, railZ], [-0.67, 0.61, z], 0.007, m.frameBlack));
+    rearRackExpG.add(createTubeBetween([-0.49, 0.57, railZ], [-0.55, 0.57, z], 0.007, m.frameBlack));
   });
-  rackG.add(createHardwareFasteners(rackBolts, 0.004, 0.0035, m.cncBillet));
+  rearRackExpG.add(createHardwareFasteners(rackBolts, 0.004, 0.0035, m.cncBillet));
 
   // Watertight front & rear mudguards with mounting stays
+  const ffExpG = new THREE.Group();
   const frontFenderSteer = new THREE.Group();
-  rackG.add(frontFenderSteer);
+  ffExpG.add(frontFenderSteer);
+  rackG.add(ffExpG);
   registerSteerableSubgroup(ctx, frontFenderSteer, headPivot, headAxis);
+  registerSubgroupExplode(ctx, ffExpG, [0.44, 0.24, 0], 'macro');
   frontFenderSteer.add(
     createFenderArc(frontAxle[0], frontAxle[1], 0.305, 0.135, Math.PI * 0.35, Math.PI * 0.88, m.matteBlack)
   );
-  rackG.add(
+  rearRackExpG.add(
     createFenderArc(rearAxle[0], rearAxle[1], 0.305, 0.135, Math.PI * 0.24, Math.PI * 0.92, m.matteBlack)
   );
   [-1, 1].forEach((side) => {
@@ -1208,7 +1363,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
         m.matteBlack
       )
     );
-    rackG.add(
+    rearRackExpG.add(
       createTubeBetween(
         [rearAxle[0] + 0.14, rearAxle[1] + 0.015, side * 0.112],
         [rearAxle[0] + 0.14, rearAxle[1] + 0.27, side * 0.068],
@@ -1218,12 +1373,43 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     );
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm05_rack_part',
+    partId: 'm05_cargo_rack',
+    tier: 'part',
+    label: 'Laser-Cut Rear Rack & MOLLE Plates',
+    category: 'Accessories',
+    targetObject: rearRackExpG,
+    localOffset: [-0.77, 0.69, 0],
+    leaderDir: [-0.8, 0.6, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm05_rack_deck',
+    partId: 'm05_cargo_rack',
+    label: 'Slotted Rear Cargo Deck & MOLLE Wings',
+    detail: 'Perforated rear utility rack with side MOLLE pannier plates.',
+    category: 'Accessories',
+    targetObject: rearRackExpG,
+    localOffset: [-0.77, 0.69, 0],
+    leaderDir: [-0.8, 0.6, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm05_rack_front_fender',
+    partId: 'm05_cargo_rack',
+    label: 'Front Scooter Mudguard',
+    detail: 'Wrap-around urban front tire fender.',
+    category: 'Accessories',
+    targetObject: frontFenderSteer,
+    localOffset: [frontAxle[0] - 0.06, frontAxle[1] + 0.3, 0],
+    leaderDir: [0.6, 0.8, 0],
+  });
+
   ctx.registerPart(
     'm05_cargo_rack',
     'Laser-Cut Rear Rack & MOLLE Plates',
     'Accessories',
     'Cantilevered laser-cut slotted rear cargo deck, matching side MOLLE pannier plates with billet hardware, and wrap-around urban mudguards.',
     rackG,
-    [-0.36, 0.18, 0]
+    [0, 0, 0]
   );
 }

@@ -373,75 +373,119 @@ module structural_battery_hub_wheel(
             ]);
         }
 
-        // 2. Double-wall alloy rim bed
+        // 2. Closed box-section monocoque CF rim sealing the rim-wall battery cavity
+        liner_r = cath_in - 4.2;
+        cheek_z = hw * (battery_only ? 0.99 : 0.96);
         color([0.16, 0.18, 0.22])
-        rotate_extrude($fn = FN_FINE) {
-            polygon([
-                [rim_outer_r + 3, -hw],
-                [rim_inner_r,     -hw * 0.78],
-                [rim_inner_r,      hw * 0.78],
-                [rim_outer_r + 3,  hw],
-                [rim_outer_r + 7,  hw * 0.92],
-                [rim_outer_r - 3,  hw * 0.65],
-                [rim_outer_r - 3, -hw * 0.65],
-                [rim_outer_r + 7, -hw * 0.92]
-            ]);
+        difference() {
+            rotate_extrude($fn = FN_FINE) {
+                polygon([
+                    [liner_r,         -cheek_z * 0.92],
+                    [liner_r + 2.8,   -cheek_z],
+                    [rim_outer_r + 3, -hw],
+                    [rim_outer_r + 7, -hw * 0.92],
+                    [rim_outer_r - 3, -hw * 0.65],
+                    [rim_outer_r - 3,  hw * 0.65],
+                    [rim_outer_r + 7,  hw * 0.92],
+                    [rim_outer_r + 3,  hw],
+                    [liner_r + 2.8,    cheek_z],
+                    [liner_r,          cheek_z * 0.92]
+                ]);
+            }
+            // Internal sealed cavity housing the 3-layer solid-state battery stack
+            rotate_extrude($fn = FN_FINE) {
+                polygon([
+                    [cath_in - 0.5,   -rim_axial * 0.52],
+                    [anode_out + 1.0, -rim_axial * 0.52],
+                    [anode_out + 1.0,  rim_axial * 0.52],
+                    [cath_in - 0.5,    rim_axial * 0.52]
+                ]);
+            }
         }
 
-        // 3a. Rim-wall Si/C structural anode ring
-        color([0.96, 0.62, 0.04])
-        translate([0, 0, ex * 75])
-        linear_extrude(height = rim_axial, center = true)
-            difference() {
-                circle(r = anode_out, $fn = FN_FINE);
-                circle(r = anode_in,  $fn = FN_FINE);
-            }
-
-        // 3b. Solid-state polymer electrolyte ring
-        color([0.05, 0.65, 0.91])
-        translate([0, 0, ex * 135])
-        linear_extrude(height = rim_axial * 0.96, center = true)
-            difference() {
-                circle(r = elec_out, $fn = FN_FINE);
-                circle(r = elec_in,  $fn = FN_FINE);
-            }
-
-        // 3c. CF structural cathode ring + 6 copper collector tabs
-        color([0.39, 0.40, 0.95])
-        translate([0, 0, -ex * 65]) {
-            linear_extrude(height = rim_axial, center = true)
+        // 3a. Rim-wall Si/C structural anode ring (sealed inside rim cavity unless exploded/cutaway)
+        if (ex > 0.01 || CUTAWAY == 1) {
+            color([0.96, 0.62, 0.04])
+            translate([0, 0, ex * 75])
+            linear_extrude(height = rim_axial * 0.96, center = true)
                 difference() {
-                    circle(r = cath_out, $fn = FN_FINE);
-                    circle(r = cath_in,  $fn = FN_FINE);
+                    circle(r = anode_out, $fn = FN_FINE);
+                    circle(r = anode_in,  $fn = FN_FINE);
                 }
-            color([0.92, 0.49, 0.22])
-            for (i = [0 : 5])
-                rotate([0, 0, i * 60])
-                    translate([cath_in - 1, 0, 0])
-                        cube([10, 12, hw * 0.56], center = true);
+
+            // 3b. Solid-state polymer electrolyte ring
+            color([0.05, 0.65, 0.91])
+            translate([0, 0, ex * 135])
+            linear_extrude(height = rim_axial * 0.92, center = true)
+                difference() {
+                    circle(r = elec_out, $fn = FN_FINE);
+                    circle(r = elec_in,  $fn = FN_FINE);
+                }
+
+            // 3c. CF structural cathode ring + 6 spoke-aligned copper collector tabs
+            color([0.39, 0.40, 0.95])
+            translate([0, 0, -ex * 65]) {
+                linear_extrude(height = rim_axial * 0.96, center = true)
+                    difference() {
+                        circle(r = cath_out, $fn = FN_FINE);
+                        circle(r = cath_in,  $fn = FN_FINE);
+                    }
+                color([0.92, 0.49, 0.22])
+                for (i = [0 : 5])
+                    rotate([0, 0, i * 60])
+                        translate([cath_in - 1, 0, 0])
+                            cube([9, 10, hw * 0.48], center = true);
+            }
         }
 
-        // 4. Dual inner-rim red COB LED halo rings
+        // 4. Dual recessed inner-rim smoked COB LED channels (axially clear of spokes!)
         for (sz = [-1, 1]) {
-            color([0.96, 0.14, 0.20])
-            translate([0, 0, sz * (rim_axial * 0.44 + ex * 150)])
+            color([0.22, 0.10, 0.12])
+            translate([0, 0, sz * (cheek_z * 0.80 + ex * 150)])
                 rotate_extrude($fn = FN_FINE)
-                    translate([led_r, 0, 0])
-                        circle(r = 3.4, $fn = 12);
+                    translate([liner_r - 1.2, 0, 0])
+                        circle(r = 2.6, $fn = 12);
         }
 
-        // 5. 6-spoke twin-rib carbon-fiber wheel + embedded copper busbars
-        spoke_len = max(24, (cath_in + 6) - (hub_outer_r - 5));
-        spoke_mid = (hub_outer_r + cath_in) * 0.5;
+        // 5. 6 sculpted filleted monocoque carbon-fiber aero spokes + hub-spider collar
+        r0 = hub_outer_r - 4.0;
+        r3 = liner_r + 2.5;
+        sp_span = max(24, r3 - r0);
+        r1 = r0 + sp_span * 0.22;
+        r2 = r3 - sp_span * 0.20;
+        spoke_mid = (r0 + r3) * 0.5;
+        sp_thick = battery_only ? 24 : 18;
+
+        color([0.14, 0.16, 0.20])
+        linear_extrude(height = sp_thick + 3, center = true)
+            difference() {
+                circle(r = hub_outer_r + 7.5, $fn = FN_MED);
+                circle(r = hub_outer_r - 4.5, $fn = FN_MED);
+            }
+
         for (i = [0 : 5]) {
             rotate([0, 0, i * 60]) {
                 color([0.14, 0.16, 0.20])
-                for (lat = [-11, 11])
-                    translate([spoke_mid, lat, 0])
-                        rounded_box([spoke_len, 9, battery_only ? 22 : 16], r = 2, segs = 2);
-                color([0.92, 0.49, 0.22])
-                translate([spoke_mid, 0, 0])
-                    cube([spoke_len, battery_only ? 8 : 5.5, battery_only ? 24 : 18], center = true);
+                linear_extrude(height = sp_thick, center = true)
+                    polygon([
+                        [r0, -17],
+                        [r0 + sp_span * 0.09, -13],
+                        [r1, -8.5],
+                        [r2, -7.8],
+                        [r3 - sp_span * 0.08, -12.5],
+                        [r3, -15.5],
+                        [r3,  15.5],
+                        [r3 - sp_span * 0.08,  12.5],
+                        [r2,  7.8],
+                        [r1,  8.5],
+                        [r0 + sp_span * 0.09,  13],
+                        [r0,  17]
+                    ]);
+                if (ex > 0.01 || CUTAWAY == 1) {
+                    color([0.92, 0.49, 0.22])
+                    translate([spoke_mid, 0, 0])
+                        cube([sp_span, battery_only ? 6.5 : 4.8, sp_thick * 0.48], center = true);
+                }
             }
         }
 

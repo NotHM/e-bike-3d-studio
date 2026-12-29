@@ -5,6 +5,7 @@ import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CAMERA_PRESETS, MODEL_META } from '../data/models';
 import { getPartCatalogEntry } from '../data/partCatalog';
+import { layoutCalloutLabels, type RawProjectedAnchor } from '../logic/labelLayout';
 import {
   computeUnionBox,
   mergeClosestColliderBoxes,
@@ -26,9 +27,11 @@ import type {
   CameraPreset,
   CollisionFeedback,
   DragAxisMode,
+  LabelMode,
   LocalBoxBounds,
   MechanicalFitRule,
   PartCategory,
+  ProjectedCallout,
   RegisteredPart,
   SceneMetrics,
 } from '../types/studio';
@@ -42,12 +45,16 @@ import { buildStealthTrike } from './builders/buildStealthTrike';
 import { buildStructuralWheel00 } from './builders/buildStructuralWheel00';
 import { buildTamobykeT73 } from './builders/buildTamobykeT73';
 import { buildVergeTS } from './builders/buildVergeTS';
-import type {
-  BuildContext,
-  CompartmentTargetSpec,
-  PartCostAndSubcomponents,
-  SteeringTargetSpec,
-  Vec3Tuple,
+import {
+  smoothstep01,
+  type BuildContext,
+  type CompartmentTargetSpec,
+  type LabelAnchorSpec,
+  type PartCostAndSubcomponents,
+  type SteeringTargetSpec,
+  type SubgroupExplodeSpec,
+  type Vec3Tuple,
+  type WheelViewState,
 } from './geometryHelpers';
 import {
   createStudioMaterials,
@@ -69,6 +76,24 @@ const _vC = new THREE.Vector3();
 const _steerAxis = new THREE.Vector3();
 const _steerPivot = new THREE.Vector3();
 const _steerQuat = new THREE.Quaternion();
+const _projWorld = new THREE.Vector3();
+const _projNdc = new THREE.Vector3();
+const _projDirWorld = new THREE.Vector3();
+const _projBiasNdc = new THREE.Vector3();
+const _guideColor = new THREE.Color();
+
+const CATEGORY_GUIDE_HEX: Record<PartCategory, number> = {
+  Chassis: 0xf97316,
+  Bodywork: 0x10b981,
+  'Custom 2-Seater': 0x14b8a6,
+  Powertrain: 0x38bdf8,
+  Suspension: 0x60a5fa,
+  Wheels: 0xf59e0b,
+  Cockpit: 0xa78bfa,
+  Lighting: 0xfbbf24,
+  Drivetrain: 0xf43f5e,
+  Accessories: 0x94a3b8,
+};
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -92,6 +117,7 @@ export interface EngineCallbacks {
   onPartSelected: (partId: string | null) => void;
   onSpeedChanged: (speedMph: number) => void;
   onMetricsChanged: (metrics: SceneMetrics) => void;
+  onLabelsProjected?: (callouts: ProjectedCallout[]) => void;
   onCompartmentsChanged?: (compartments: BikeCompartmentMeta[]) => void;
   onCollisionChanged?: (feedback: CollisionFeedback) => void;
   onAnyPartMovedChanged?: (hasMoved: boolean) => void;
@@ -112,7 +138,7 @@ export class EBikeSceneEngine {
   private floorMesh: THREE.Mesh;
   private gridHelper: THREE.GridHelper;
   private guideLines: THREE.LineSegments;
-  private guideLinesMat: THREE.LineBasicMaterial;
+  private guideLinesMat: THREE.LineDashedMaterial;
   private gltfLoader = new GLTFLoader();
   private loadGeneration = 0;
 
@@ -126,6 +152,13 @@ export class EBikeSceneEngine {
     (dt: number, elapsedSec: number, speedMph: number, maxSpeed: number) => void
   > = [];
   private explodeCallbacks: Array<(ratio: number) => void> = [];
+  private viewStateCallbacks: Array<(state: WheelViewState) => void> = [];
+  private subgroupExplodes: SubgroupExplodeSpec[] = [];
+  private labelAnchors: LabelAnchorSpec[] = [];
+  private labelMode: LabelMode = 'off';
+  private labelsRightInset = 16;
+  private labelsDirty = true;
+  private lastProjectedSignature = '';
   private elapsedSimSec = 0;
   private crankSpinGroup: THREE.Group | null = null;
   private pedalCounterGroups: THREE.Group[] = [];
@@ -160,6 +193,18 @@ export class EBikeSceneEngine {
   private structuralHubMode = true;
   private structuralCutaway = false;
   private structuralCutawayPlane = new THREE.Plane(new THREE.Vector3(-0.7, -0.7, 0).normalize(), 0.255);
+  private structuralCutawayPlanes: [THREE.Plane, THREE.Plane] = [
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0),
+    new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.34),
+  ];
+  private structuralSteppedPlanesA: [THREE.Plane, THREE.Plane] = [
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.025),
+    new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.365),
+  ];
+  private structuralSteppedPlanesB: [THREE.Plane, THREE.Plane] = [
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.05),
+    new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.39),
+  ];
   private studioBright = false;
   private collisionEnabled = true;
   private dragAxisMode: DragAxisMode = 'free';
@@ -296,11 +341,13 @@ export class EBikeSceneEngine {
     });
     this.scene.add(this.gridHelper);
 
-    // Assembly alignment guide lines for exploded / moved parts
-    this.guideLinesMat = new THREE.LineBasicMaterial({
-      color: 0xf97316,
+    // Category-colored dashed assembly guide lines for exploded / moved parts
+    this.guideLinesMat = new THREE.LineDashedMaterial({
+      vertexColors: true,
+      dashSize: 0.045,
+      gapSize: 0.028,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.65,
     });
     this.guideLines = new THREE.LineSegments(new THREE.BufferGeometry(), this.guideLinesMat);
     this.guideLines.visible = false;
@@ -378,7 +425,11 @@ export class EBikeSceneEngine {
 
     const pickables: THREE.Mesh[] = [];
     this.partRegistry.forEach((p) => {
-      if (p.visible) pickables.push(...p.meshes);
+      if (p.visible) {
+        for (const m of p.meshes) {
+          if (this.isObjectVisibleInHierarchy(m)) pickables.push(m);
+        }
+      }
     });
     const hits = this.raycaster.intersectObjects(pickables, false);
     if (hits.length === 0 || !hits[0].object.userData.partId) return false;
@@ -547,6 +598,8 @@ export class EBikeSceneEngine {
         (m.material as THREE.MeshStandardMaterial).wireframe = this.wireframeMode;
       });
     });
+
+    this.emitViewState();
   }
 
   private checkAnyMovedChanged(): void {
@@ -620,6 +673,7 @@ export class EBikeSceneEngine {
   private handleWheel = (e: WheelEvent) => {
     e.preventDefault();
     this.cam.goalRadius = clampRadius(this.cam.goalRadius + e.deltaY * 0.0022);
+    this.labelsDirty = true;
     this.requestRender();
   };
 
@@ -880,6 +934,11 @@ export class EBikeSceneEngine {
     this.extraRearSpinGroups = [];
     this.animatedCallbacks = [];
     this.explodeCallbacks = [];
+    this.viewStateCallbacks = [];
+    this.subgroupExplodes = [];
+    this.labelAnchors = [];
+    this.labelsDirty = true;
+    this.lastProjectedSignature = '';
     this.crankSpinGroup = null;
     this.pedalCounterGroups = [];
     this.headlightBeam = null;
@@ -896,9 +955,15 @@ export class EBikeSceneEngine {
       twoSeaterMode: this.twoSeaterMode,
       structuralHubMode: this.structuralHubMode,
       cutawayPlane: this.structuralCutawayPlane,
+      cutawayPlanes: this.structuralCutawayPlanes,
+      cutawaySteppedPlanes: [this.structuralSteppedPlanesA, this.structuralSteppedPlanesB],
       getLightsOn: () => this.lightsOn,
+      getCutawayOn: () => this.structuralCutaway,
       addExplodeCallback: (fn) => {
         this.explodeCallbacks.push(fn);
+      },
+      addViewStateCallback: (fn) => {
+        this.viewStateCallbacks.push(fn);
       },
       registerPart: (
         id: string,
@@ -971,6 +1036,12 @@ export class EBikeSceneEngine {
           currentRatio: this.compartmentGlobalGoal,
         });
       },
+      addLabelAnchor: (spec) => {
+        this.labelAnchors.push(spec);
+      },
+      addSubgroupExplode: (spec) => {
+        this.subgroupExplodes.push(spec);
+      },
       setCrankSpin: (g) => {
         this.crankSpinGroup = g;
       },
@@ -1004,16 +1075,14 @@ export class EBikeSceneEngine {
     else buildGekkoTrike(ctx);
 
     // Preserve active explode offset, steering angle & compartment state immediately on rebuild
-    this.partRegistry.forEach((p) => {
-      p.group.position.copy(p.basePos).addScaledVector(p.explodeVec, this.explodeCurrent);
-    });
-    this.explodeCallbacks.forEach((cb) => cb(this.explodeCurrent));
+    this.applyExplodePose(this.explodeCurrent);
     this.applySteeringPose(this.steerCurrentRad);
     this.applyCompartmentPoses();
 
     this.applyLightState();
     this.applyWireframeState();
     this.syncCutawayPlaneToWheel();
+    this.emitViewState();
     this.setCameraPreset(this.activePreset, false);
     this.updateGuideLines();
     this.emitParts();
@@ -1146,12 +1215,77 @@ export class EBikeSceneEngine {
     }
   }
 
+  private applyExplodePose(ratio: number, dampManualDt = 0): void {
+    const isWheelOnly = this.modelId === 'wheel_00';
+    const macroRatio = isWheelOnly ? ratio : smoothstep01(0.0, 0.58, ratio);
+    const detailRatio = isWheelOnly ? ratio : smoothstep01(0.38, 1.0, ratio);
+
+    if (this.bikeRoot) {
+      this.bikeRoot.position.y = isWheelOnly ? 0 : 0.34 * macroRatio;
+    }
+    const baseShadow = this.studioBright ? 0.35 : 0.55;
+    this.contactShadowMat.opacity = baseShadow * (1 - 0.58 * macroRatio);
+
+    this.partRegistry.forEach((p) => {
+      if (this.explodeGoal === 0 && dampManualDt > 0) {
+        p.manualOffset.lerp(_zeroVec, Math.min(1, dampManualDt * 12));
+      }
+      p.group.position
+        .copy(p.basePos)
+        .addScaledVector(p.explodeVec, macroRatio)
+        .add(p.manualOffset);
+    });
+
+    for (const sub of this.subgroupExplodes) {
+      const f = sub.stage === 'macro' ? macroRatio : detailRatio;
+      sub.group.position.set(
+        sub.restPos[0] + sub.offset[0] * f,
+        sub.restPos[1] + sub.offset[1] * f,
+        sub.restPos[2] + sub.offset[2] * f
+      );
+    }
+
+    this.explodeCallbacks.forEach((cb) => cb(ratio));
+    this.syncCutawayPlaneToWheel();
+    this.emitViewState();
+    this.labelsDirty = true;
+  }
+
+  private isObjectVisibleInHierarchy(obj: THREE.Object3D): boolean {
+    let cur: THREE.Object3D | null = obj;
+    while (cur && cur !== this.scene) {
+      if (!cur.visible) return false;
+      cur = cur.parent;
+    }
+    return true;
+  }
+
+  private emitViewState(): void {
+    if (this.viewStateCallbacks.length === 0) return;
+    let maxCompOpen = 0;
+    for (const c of this.compartmentTargets) {
+      if (c.currentRatio > maxCompOpen) maxCompOpen = c.currentRatio;
+    }
+    const state: WheelViewState = {
+      cutawayOn: this.structuralCutaway,
+      explodeRatio: this.explodeCurrent,
+      compartmentOpen: maxCompOpen,
+      lightsOn: this.lightsOn,
+      selectedPartId: this.selectedPartId,
+    };
+    for (const cb of this.viewStateCallbacks) {
+      cb(state);
+    }
+  }
+
   private updateGuideLines(): void {
     const show = this.explodeCurrent > 0.015 || this.partRegistry.some((p) => p.manualOffset.length() > 0.01);
     this.guideLines.visible = show;
     if (!show) return;
 
+    const liftY = this.bikeRoot ? this.bikeRoot.position.y : 0;
     const positions: number[] = [];
+    const colors: number[] = [];
     for (const p of this.partRegistry) {
       if (!p.visible) continue;
       const cx = (p.localUnionBox.min[0] + p.localUnionBox.max[0]) * 0.5;
@@ -1159,20 +1293,31 @@ export class EBikeSceneEngine {
       const cz = (p.localUnionBox.min[2] + p.localUnionBox.max[2]) * 0.5;
 
       const homeX = p.basePos.x + cx;
-      const homeY = p.basePos.y + cy;
+      const homeY = p.basePos.y + cy + liftY;
       const homeZ = p.basePos.z + cz;
       const curX = p.group.position.x + cx;
-      const curY = p.group.position.y + cy;
+      const curY = p.group.position.y + cy + liftY;
       const curZ = p.group.position.z + cz;
 
       if (Math.hypot(curX - homeX, curY - homeY, curZ - homeZ) > 0.02) {
         positions.push(homeX, homeY, homeZ, curX, curY, curZ);
+        _guideColor.setHex(CATEGORY_GUIDE_HEX[p.category] ?? 0xf97316);
+        colors.push(
+          _guideColor.r,
+          _guideColor.g,
+          _guideColor.b,
+          _guideColor.r,
+          _guideColor.g,
+          _guideColor.b
+        );
       }
     }
     this.guideLines.geometry.dispose();
     const nextGeo = new THREE.BufferGeometry();
     nextGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    nextGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     this.guideLines.geometry = nextGeo;
+    this.guideLines.computeLineDistances();
   }
 
   private emitParts(): void {
@@ -1262,6 +1407,8 @@ export class EBikeSceneEngine {
           .add(_vA.set(spec.restPos[0], spec.restPos[1], spec.restPos[2]));
       }
     }
+    this.emitViewState();
+    this.labelsDirty = true;
   }
 
   private emitMetrics(): void {
@@ -1321,8 +1468,207 @@ export class EBikeSceneEngine {
       });
     });
 
+    this.emitViewState();
+
     this.callbacks.onPartSelected(this.selectedPartId);
+    this.labelsDirty = true;
     this.requestRender();
+  }
+
+  public setLabelMode(mode: LabelMode): void {
+    if (this.labelMode === mode) return;
+    this.labelMode = mode;
+    this.labelsDirty = true;
+    this.lastProjectedSignature = '';
+    if (mode === 'off') {
+      this.callbacks.onLabelsProjected?.([]);
+    }
+    this.requestRender();
+  }
+
+  public setLabelsRightInset(insetPx: number): void {
+    const next = Math.max(16, Math.round(insetPx));
+    if (this.labelsRightInset === next) return;
+    this.labelsRightInset = next;
+    this.labelsDirty = true;
+    this.lastProjectedSignature = '';
+    this.requestRender();
+  }
+
+  private emitProjectedLabels(): void {
+    if (!this.callbacks.onLabelsProjected) return;
+    if (this.labelMode === 'off') return;
+
+    const width = this.renderer.domElement.clientWidth;
+    const height = this.renderer.domElement.clientHeight;
+    if (width < 120 || height < 120) return;
+
+    const partById = new Map<string, RegisteredPart>();
+    for (const p of this.partRegistry) {
+      partById.set(p.id, p);
+    }
+
+    // Track which parts already registered explicit 'part' or 'subpart' anchors
+    const hasExplicitPartAnchor = new Set<string>();
+    const subpartsByPart = new Map<string, LabelAnchorSpec[]>();
+    for (const a of this.labelAnchors) {
+      if (a.tier === 'part') hasExplicitPartAnchor.add(a.partId);
+      else {
+        const list = subpartsByPart.get(a.partId) ?? [];
+        list.push(a);
+        subpartsByPart.set(a.partId, list);
+      }
+    }
+
+    const candidates: Array<{
+      id: string;
+      partId: string;
+      tier: 'part' | 'subpart';
+      label: string;
+      detail?: string;
+      priceUsd?: number;
+      category: PartCategory;
+      targetObject: THREE.Object3D;
+      localOffset: Vec3Tuple;
+      leaderDir?: Vec3Tuple;
+    }> = [];
+
+    const selectedSubs = this.selectedPartId ? subpartsByPart.get(this.selectedPartId) : undefined;
+    const focusSubpartsOnly =
+      this.labelMode === 'parts' && Boolean(this.selectedPartId && selectedSubs && selectedSubs.length > 0);
+
+    // 1. Add top-level part anchors (explicit or auto-centroid fallback)
+    if (!focusSubpartsOnly) {
+      for (const p of this.partRegistry) {
+        if (!p.visible) continue;
+        // In detailed mode, replace parent pill with its granular sub-part pills when available
+        if (this.labelMode === 'detailed' && (subpartsByPart.get(p.id)?.length ?? 0) > 0) {
+          continue;
+        }
+        if (hasExplicitPartAnchor.has(p.id)) {
+          const explicit = this.labelAnchors.find((a) => a.partId === p.id && a.tier === 'part');
+          if (explicit) {
+            candidates.push({
+              ...explicit,
+              priceUsd: p.priceUsd,
+              detail: explicit.detail ?? p.desc,
+            });
+          }
+        } else {
+          const cx = (p.localUnionBox.min[0] + p.localUnionBox.max[0]) * 0.5;
+          const cy = (p.localUnionBox.min[1] + p.localUnionBox.max[1]) * 0.5;
+          const cz = (p.localUnionBox.min[2] + p.localUnionBox.max[2]) * 0.5;
+          candidates.push({
+            id: `${p.id}_auto_part`,
+            partId: p.id,
+            tier: 'part',
+            label: p.name,
+            detail: p.desc,
+            priceUsd: p.priceUsd,
+            category: p.category,
+            targetObject: p.group,
+            localOffset: [cx, cy, cz],
+          });
+        }
+      }
+    }
+
+    // 2. Add granular sub-part anchors (for selected part in 'parts' mode, or all parts in 'detailed' mode)
+    if (focusSubpartsOnly && selectedSubs) {
+      const selPart = partById.get(this.selectedPartId!);
+      if (selPart?.visible) {
+        for (const a of selectedSubs) {
+          candidates.push({
+            ...a,
+            priceUsd: selPart.priceUsd,
+          });
+        }
+      }
+    } else if (this.labelMode === 'detailed') {
+      for (const a of this.labelAnchors) {
+        if (a.tier !== 'subpart') continue;
+        const owner = partById.get(a.partId);
+        if (!owner?.visible) continue;
+        candidates.push({
+          ...a,
+          priceUsd: owner.priceUsd,
+        });
+      }
+    }
+
+    this.scene.updateMatrixWorld(true);
+    const rawProjected: RawProjectedAnchor[] = [];
+
+    for (const c of candidates) {
+      if (!this.isObjectVisibleInHierarchy(c.targetObject)) continue;
+      _projWorld.set(c.localOffset[0], c.localOffset[1], c.localOffset[2]);
+      c.targetObject.localToWorld(_projWorld);
+      _projNdc.copy(_projWorld).project(this.camera);
+
+      // Cull points behind the camera or well outside frustum
+      if (_projNdc.z < -1 || _projNdc.z > 1) continue;
+      const sx = (_projNdc.x * 0.5 + 0.5) * width;
+      const sy = (-_projNdc.y * 0.5 + 0.5) * height;
+      if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) continue;
+
+      let biasX: number | undefined;
+      let biasY: number | undefined;
+      if (c.leaderDir) {
+        _projDirWorld
+          .copy(_projWorld)
+          .add(_vC.set(c.leaderDir[0] * 0.12, c.leaderDir[1] * 0.12, c.leaderDir[2] * 0.12));
+        _projBiasNdc.copy(_projDirWorld).project(this.camera);
+        biasX = (_projBiasNdc.x * 0.5 + 0.5) * width - sx;
+        biasY = (-_projBiasNdc.y * 0.5 + 0.5) * height - sy;
+      }
+
+      const isSelected = Boolean(this.selectedPartId && c.partId === this.selectedPartId);
+      const isDimmed = Boolean(this.selectedPartId && c.partId !== this.selectedPartId);
+
+      rawProjected.push({
+        id: c.id,
+        partId: c.partId,
+        tier: c.tier,
+        label: c.label,
+        detail: c.detail,
+        priceUsd: c.priceUsd,
+        category: c.category,
+        anchorX: sx,
+        anchorY: sy,
+        biasX,
+        biasY,
+        depth: _projNdc.z,
+        selected: isSelected,
+        dimmed: isDimmed,
+      });
+    }
+
+    // On narrow mobile screens in detailed mode, keep the closest/selected 20 callouts crisp
+    const maxLabels = width < 640 ? 20 : 48;
+    let activeRaw = rawProjected;
+    if (activeRaw.length > maxLabels) {
+      activeRaw = [...activeRaw]
+        .sort((a, b) => Number(b.selected) - Number(a.selected) || a.depth - b.depth)
+        .slice(0, maxLabels);
+    }
+
+    const laidOut = layoutCalloutLabels(activeRaw, {
+      width,
+      height,
+      marginTop: 18,
+      marginBottom: 82,
+      marginLeft: 16,
+      marginRight: this.labelsRightInset,
+    });
+
+    const sig = laidOut
+      .map((l) => `${l.id}:${Math.round(l.anchorX)},${Math.round(l.anchorY)},${Math.round(l.labelX)},${Math.round(l.labelY)},${l.selected ? 1 : 0}`)
+      .join('|');
+    if (sig !== this.lastProjectedSignature) {
+      this.lastProjectedSignature = sig;
+      this.callbacks.onLabelsProjected(laidOut);
+    }
+    this.labelsDirty = false;
   }
 
   public togglePartVisibility(partId: string): void {
@@ -1332,11 +1678,21 @@ export class EBikeSceneEngine {
     part.group.visible = part.visible;
     this.updateGuideLines();
     this.emitParts();
+    this.labelsDirty = true;
     this.requestRender();
   }
 
   public setExplodeAmount(percent: number): void {
+    const prevGoal = this.explodeGoal;
     this.explodeGoal = Math.max(0, Math.min(1, percent / 100));
+    const delta = this.explodeGoal - prevGoal;
+    if (Math.abs(delta) > 1e-4) {
+      const zoomSpan = this.modelId === 'wheel_00' ? 0.55 : 0.92;
+      this.cam.goalRadius = clampRadius(this.cam.goalRadius + delta * zoomSpan);
+      if (this.modelId !== 'wheel_00') {
+        this.cam.goalTarget.y += delta * 0.24;
+      }
+    }
     if (this.explodeGoal === 0) {
       // Assembling to 0% smoothly clears manual drag offsets back into mechanical sockets
       this.partRegistry.forEach((p) => {
@@ -1348,6 +1704,7 @@ export class EBikeSceneEngine {
       this.checkAnyMovedChanged();
       this.emitParts();
     }
+    this.labelsDirty = true;
     this.requestRender();
   }
 
@@ -1384,6 +1741,7 @@ export class EBikeSceneEngine {
         .negate()
         .add(_steerPivot);
     }
+    this.labelsDirty = true;
   }
 
   public nudgePart(partId: string, dx: number, dy: number, dz: number): void {
@@ -1406,9 +1764,7 @@ export class EBikeSceneEngine {
     part.manualOffset.set(0, 0, 0);
     part.isMoved = false;
     part.collidingWith = [];
-    part.group.position
-      .copy(part.basePos)
-      .addScaledVector(part.explodeVec, this.explodeCurrent);
+    this.applyExplodePose(this.explodeCurrent);
     this.updateGuideLines();
     this.emitCollisionFeedback(part.id, [], [], false);
     this.checkAnyMovedChanged();
@@ -1421,10 +1777,8 @@ export class EBikeSceneEngine {
       p.manualOffset.set(0, 0, 0);
       p.isMoved = false;
       p.collidingWith = [];
-      p.group.position
-        .copy(p.basePos)
-        .addScaledVector(p.explodeVec, this.explodeCurrent);
     });
+    this.applyExplodePose(this.explodeCurrent);
     this.updateGuideLines();
     this.emitCollisionFeedback(null, [], [], false);
     this.checkAnyMovedChanged();
@@ -1433,16 +1787,54 @@ export class EBikeSceneEngine {
   }
 
   private syncCutawayPlaneToWheel(): void {
-    const n = new THREE.Vector3(-0.7, -0.7, 0).normalize();
-    if (this.modelId === 'wheel_00') {
-      this.structuralCutawayPlane.setFromNormalAndCoplanarPoint(n, new THREE.Vector3(0.015, 0.355, 0));
-      return;
+    const nDiag = new THREE.Vector3(-0.7, -0.7, 0).normalize();
+    const nX = new THREE.Vector3(-1, 0, 0);
+    const nY = new THREE.Vector3(0, -1, 0);
+    const liftY = this.bikeRoot ? this.bikeRoot.position.y : 0;
+
+    let cx = 0;
+    let cy = 0.34;
+    if (this.modelId !== 'wheel_00') {
+      const rw = this.partRegistry.find((p) => p.id.endsWith('_rear_wheel'));
+      if (rw) {
+        cx = rw.group.position.x;
+        cy = rw.group.position.y + liftY;
+      } else {
+        cx = -0.62;
+        cy = 0.34 + liftY;
+      }
     }
-    const rw = this.partRegistry.find((p) => p.id.endsWith('_rear_wheel'));
-    const pt = rw
-      ? new THREE.Vector3(rw.basePos.x + 0.015, rw.basePos.y + 0.015, 0)
-      : new THREE.Vector3(-0.62, 0.355, 0);
-    this.structuralCutawayPlane.setFromNormalAndCoplanarPoint(n, pt);
+
+    this.structuralCutawayPlane.setFromNormalAndCoplanarPoint(
+      nDiag,
+      new THREE.Vector3(cx + 0.015, cy + 0.015, 0)
+    );
+    // 90° upper-front quarter-section cutout (x > cx - 0.008 && y > cy - 0.008)
+    this.structuralCutawayPlanes[0].setFromNormalAndCoplanarPoint(
+      nX,
+      new THREE.Vector3(cx - 0.008, cy, 0)
+    );
+    this.structuralCutawayPlanes[1].setFromNormalAndCoplanarPoint(
+      nY,
+      new THREE.Vector3(cx, cy - 0.008, 0)
+    );
+    // Stepped inner planes so Anode (+26mm) & Electrolyte (+52mm) step cleanly inside the cut CF casing
+    this.structuralSteppedPlanesA[0].setFromNormalAndCoplanarPoint(
+      nX,
+      new THREE.Vector3(cx + 0.022, cy, 0)
+    );
+    this.structuralSteppedPlanesA[1].setFromNormalAndCoplanarPoint(
+      nY,
+      new THREE.Vector3(cx, cy + 0.022, 0)
+    );
+    this.structuralSteppedPlanesB[0].setFromNormalAndCoplanarPoint(
+      nX,
+      new THREE.Vector3(cx + 0.052, cy, 0)
+    );
+    this.structuralSteppedPlanesB[1].setFromNormalAndCoplanarPoint(
+      nY,
+      new THREE.Vector3(cx, cy + 0.052, 0)
+    );
   }
 
   public setCameraPreset(presetId: CameraPreset, snapImmediate = false): void {
@@ -1471,6 +1863,7 @@ export class EBikeSceneEngine {
   public setLights(on: boolean): void {
     this.lightsOn = on;
     this.applyLightState();
+    this.emitViewState();
     this.requestRender();
   }
 
@@ -1494,6 +1887,9 @@ export class EBikeSceneEngine {
     if (this.structuralCutaway === on) return;
     this.structuralCutaway = on;
     this.renderer.localClippingEnabled = on;
+    this.syncCutawayPlaneToWheel();
+    this.emitViewState();
+    this.labelsDirty = true;
     this.requestRender();
   }
 
@@ -1556,7 +1952,11 @@ export class EBikeSceneEngine {
 
     const pickables: THREE.Mesh[] = [];
     this.partRegistry.forEach((p) => {
-      if (p.visible) pickables.push(...p.meshes);
+      if (p.visible) {
+        for (const m of p.meshes) {
+          if (this.isObjectVisibleInHierarchy(m)) pickables.push(m);
+        }
+      }
     });
     const hits = this.raycaster.intersectObjects(pickables, false);
     if (hits.length > 0 && hits[0].object.userData.partId) {
@@ -1601,7 +2001,7 @@ export class EBikeSceneEngine {
     }
     this.updateCameraTransform();
 
-    // Exploded View Interpolation (preserves manualOffset while exploded, damps to 0 at 0%)
+    // Exploded View Interpolation (2-stage macro + axial detail, smooth floor-lift)
     if (Math.abs(this.explodeGoal - this.explodeCurrent) > 0.0008) {
       this.explodeCurrent = dampScalar(this.explodeCurrent, this.explodeGoal, 11, dt);
       if (Math.abs(this.explodeGoal - this.explodeCurrent) <= 0.0015) {
@@ -1609,16 +2009,7 @@ export class EBikeSceneEngine {
       } else {
         needsMoreFrames = true;
       }
-      this.partRegistry.forEach((p) => {
-        if (this.explodeGoal === 0) {
-          p.manualOffset.lerp(_zeroVec, Math.min(1, dt * 12));
-        }
-        p.group.position
-          .copy(p.basePos)
-          .addScaledVector(p.explodeVec, this.explodeCurrent)
-          .add(p.manualOffset);
-      });
-      this.explodeCallbacks.forEach((cb) => cb(this.explodeCurrent));
+      this.applyExplodePose(this.explodeCurrent, dt);
       this.updateGuideLines();
     }
 
@@ -1733,6 +2124,9 @@ export class EBikeSceneEngine {
 
       const keepAnimating = this.stepSimulation(dt);
       this.renderer.render(this.scene, this.camera);
+      if (this.labelMode !== 'off' && (this.labelsDirty || keepAnimating || this.isDraggingCamera || Boolean(this.draggingPartId))) {
+        this.emitProjectedLabels();
+      }
 
       const done = () => {
         this.renderBusy = false;

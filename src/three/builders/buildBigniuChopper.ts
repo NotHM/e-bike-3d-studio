@@ -15,7 +15,9 @@ import {
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
+  registerLabelAnchor,
   registerSteerableSubgroup,
+  registerSubgroupExplode,
   wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
@@ -97,13 +99,54 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   bb.position.set(0.04, 0.26, 0);
   frameG.add(bb);
 
+  registerLabelAnchor(ctx, {
+    id: 'm02_frame_headtube',
+    partId: 'm02_frame',
+    label: 'Raked Headtube',
+    detail: 'Steerer neck welded into the sweeping chopper frame.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.39, 0.87, 0],
+    leaderDir: [0.6, 0.8, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_frame_downtube',
+    partId: 'm02_frame',
+    label: 'Curved Open Downtube',
+    detail: 'Hydroformed sweeping cruiser downtube forming the open battery-free cradle.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.34, 0.5, 0],
+    leaderDir: [0.7, -0.3, 0.5],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_frame_backbone',
+    partId: 'm02_frame',
+    label: 'Twin Backbone Rails',
+    detail: 'Parallel contoured upper frame rails supporting tank and overhanging saddle.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [-0.08, 0.71, 0.088],
+    leaderDir: [0, 0.5, 0.9],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_frame_bb',
+    partId: 'm02_frame',
+    label: 'Bottom Bracket Shell',
+    detail: 'Precision threaded BB housing at the low cruiser cradle apex.',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.04, 0.26, 0],
+    leaderDir: [0.2, -0.9, 0.4],
+  });
+
   ctx.registerPart(
     'm02_frame',
     'Open-Cradle Sweeping Chopper Frame',
     'Chassis',
     'Hydroformed matte-black open-triangle cruiser-chopper chassis with curved downtube and twin-rail spine (battery integrated inside the rear structural hub wheel).',
     frameG,
-    [0, 0.1, 0],
+    [0, 0.06, 0],
     {
       m02_tank: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       m02_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
@@ -159,13 +202,34 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     )
   );
 
+  registerLabelAnchor(ctx, {
+    id: 'm02_swingarm_arms',
+    partId: 'm02_swingarm',
+    label: 'Contoured Swingarm',
+    detail: 'Curved dual rear arms linking frame pivot to rear dropouts.',
+    category: 'Chassis',
+    targetObject: swingG,
+    localOffset: [-0.46, 0.27, 0.114],
+    leaderDir: [-0.4, -0.6, 0.7],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_swingarm_caliper',
+    partId: 'm02_swingarm',
+    label: 'Rear Hydraulic Caliper',
+    detail: 'Left-side dual-piston rear brake caliper with routed hose.',
+    category: 'Chassis',
+    targetObject: swingG,
+    localOffset: [rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.072],
+    leaderDir: [-0.3, 0.4, -0.9],
+  });
+
   ctx.registerPart(
     'm02_swingarm',
     'Curved Chopper Swingarm',
     'Chassis',
     'Contoured matte-black rear swingarm with routed hydraulic brake line linking the low cruiser cradle to the rear hub motor axle.',
     swingG,
-    [-0.28, -0.1, 0],
+    [-0.3, -0.12, 0],
     {
       m02_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
       m02_shocks: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
@@ -225,13 +289,34 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     motionType: 'hinge',
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm02_tank_shell',
+    partId: 'm02_tank',
+    label: 'Candy-Red Teardrop Shell',
+    detail: 'Lofted metallic candy-red teardrop chopper tank seated flush on twin rails.',
+    category: 'Bodywork',
+    targetObject: tankG,
+    localOffset: [0.08, 0.85, 0.11],
+    leaderDir: [0.2, 0.7, 0.7],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_tank_filler',
+    partId: 'm02_tank',
+    label: 'Hinged Chrome Filler Hatch',
+    detail: 'Articulated billet-collared filler cap opening 65°.',
+    category: 'Bodywork',
+    targetObject: tankHatchPivot,
+    localOffset: [0.196, 0.96, 0],
+    leaderDir: [0.3, 1, 0],
+  });
+
   ctx.registerPart(
     'm02_tank',
     'Candy-Red Neutral Teardrop Tank',
     'Bodywork',
     'Sculpted lofted metallic candy-red teardrop chopper tank with billet-collared chrome filler cap and conformal Neutral decals.',
     tankG,
-    [0.16, 0.36, 0]
+    [0.16, 0.42, 0]
   );
 
   // 4 & 5. Extended Overhanging Chopper Saddle (Past Rear Wheel Above Fender) & Handlebar-Height MOLLE Sissy Bar
@@ -305,6 +390,27 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   seatG.add(createTubeBetween([-0.82, 0.712, -0.088], [-0.82, 0.712, 0.088], 0.011, m.frameBlack, 8));
   seatG.add(createTubeBetween([-1.02, 0.742, -0.088], [-1.02, 0.742, 0.088], 0.012, m.frameBlack, 8));
 
+  registerLabelAnchor(ctx, {
+    id: 'm02_seat_cushion',
+    partId: 'm02_seat',
+    label: 'Overhanging Quilted Saddle',
+    detail: 'Diamond-quilted cruiser saddle overhanging past the rear wheel above the fender.',
+    category: 'Bodywork',
+    targetObject: seatG,
+    localOffset: [-0.66, 0.765, 0],
+    leaderDir: [0, 1, 0.3],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_seat_rails',
+    partId: 'm02_seat',
+    label: 'Cantilever Seat Rails',
+    detail: 'Twin tubular under-seat truss rails clearing the candy-red rear fender.',
+    category: 'Bodywork',
+    targetObject: seatG,
+    localOffset: [-0.88, 0.71, 0.088],
+    leaderDir: [-0.4, -0.3, 0.9],
+  });
+
   ctx.registerPart(
     'm02_seat',
     ctx.twoSeaterMode
@@ -313,7 +419,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     'Bodywork',
     'Extended diamond-quilted King-and-Queen cruiser saddle cantilevered cleanly past the rear wheel above the candy-red fender with twin under-seat support rails and contrast piping.',
     seatG,
-    [-0.18, 0.34, 0],
+    [-0.16, 0.4, 0],
     {
       m02_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
     }
@@ -536,13 +642,44 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     motionType: 'hinge',
   });
 
+  registerLabelAnchor(ctx, {
+    id: 'm02_sissybar_cushion',
+    partId: 'm02_sissybar',
+    label: 'Fold-Down Tall Backrest',
+    detail: 'Handlebar-height (1.34m) quilted rider backrest folding 96° flat.',
+    category: 'Accessories',
+    targetObject: sissyFoldPivot,
+    localOffset: [-1.09, 1.24, 0],
+    leaderDir: [-0.5, 0.9, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_sissybar_molle',
+    partId: 'm02_sissybar',
+    label: 'PALS Plate & 32× MOLLE Loops',
+    detail: 'Laser-cut 4×6 PALS grid with 24 rear and 8 side 3D webbing loops.',
+    category: 'Accessories',
+    targetObject: sissyRackG,
+    localOffset: [-0.02, 0.02, 0],
+    leaderDir: [-1, 0.2, 0.3],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_sissybar_hinge',
+    partId: 'm02_sissybar',
+    label: 'CNC Folding Hinge & Lock Pin',
+    detail: 'Billet dual-ear clevis hinge with spring-loaded quick-release red pull pin.',
+    category: 'Accessories',
+    targetObject: sissyG,
+    localOffset: [-1.0, foldPivotY, 0.115],
+    leaderDir: [-0.3, -0.4, 0.9],
+  });
+
   ctx.registerPart(
     'm02_sissybar',
     'Fold-Down Handlebar-Height MOLLE Backrest',
     'Accessories',
     'Handlebar-height (1.34m) folding tubular chopper backrest on CNC billet locking hinges with diamond-quilted cushion, laser-cut PALS/MOLLE plate, and 32 3D webbing loops—folds 96° forward into a flat tactical cargo deck.',
     sissyG,
-    [-0.46, 0.28, 0]
+    [-0.52, 0.34, 0]
   );
 
   // 7. Long Raked Dual-Crown Chopper Fork with Billet Clamps & Hydraulic Hose
@@ -602,14 +739,44 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     )
   );
 
-  wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  const forkSteer = wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm02_fork_clamps',
+    partId: 'm02_fork',
+    label: 'Billet Triple Clamps',
+    detail: 'Upper & lower forged steering crowns clamping the raked stanchions.',
+    category: 'Suspension',
+    targetObject: forkSteer,
+    localOffset: [0.48, 0.78, 0.11],
+    leaderDir: [0.4, 0.6, 0.7],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_fork_legs',
+    partId: 'm02_fork',
+    label: 'Long-Rake Chopper Legs',
+    detail: 'Extended telescopic sliders with chrome dust seals and machined axle lugs.',
+    category: 'Suspension',
+    targetObject: forkSteer,
+    localOffset: [0.64, 0.51, 0.094],
+    leaderDir: [0.7, 0.2, 0.7],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_fork_caliper',
+    partId: 'm02_fork',
+    label: 'Front Brake Caliper',
+    detail: 'Hydraulic front disc caliper with braided hose along left leg.',
+    category: 'Suspension',
+    targetObject: forkSteer,
+    localOffset: [frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072],
+    leaderDir: [0.2, 0.4, -0.9],
+  });
   ctx.registerPart(
     'm02_fork',
     'Long-Rake Chopper Fork',
     'Suspension',
     'Extended-rake dual-crown chopper fork with chrome dust seals, machined axle lugs, routed hydraulic hose, and chrome fasteners.',
     forkG,
-    [0.42, 0.14, 0],
+    [0.44, 0.18, 0],
     {
       m02_front_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
       m02_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
@@ -626,13 +793,23 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     shockG.add(createTubeBetween([-0.58, 0.635, zSign * 0.088], [-0.58, 0.625, z], 0.01, m.frameBlack));
     shockG.add(createTubeBetween([-0.62, 0.34, z], [-0.62, 0.315, zSign * 0.114], 0.01, m.frameBlack));
   });
+  registerLabelAnchor(ctx, {
+    id: 'm02_shocks_res',
+    partId: 'm02_shocks',
+    label: 'Copper Piggyback Shocks',
+    detail: 'Dual coil-over rear dampers with anodized copper gas reservoirs.',
+    category: 'Suspension',
+    targetObject: shockG,
+    localOffset: [-0.6, 0.52, 0.108],
+    leaderDir: [-0.3, 0.4, 0.9],
+  });
   ctx.registerPart(
     'm02_shocks',
     'Copper Piggyback Rear Shocks',
     'Suspension',
     'Dual heavy-duty chopper coil-over shocks with anodized copper external piggyback gas reservoirs.',
     shockG,
-    [-0.28, 0.14, 0.22]
+    [-0.32, 0.18, 0.26]
   );
 
   // 9. Front All-Battery Structural Wheel (Thick 3-Layer Rim Battery + Pure 28-Cell Battery Hub Core, Zero Motor!)
@@ -652,6 +829,8 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       structuralBatteryHub: true,
       structuralBatteryMode: 'battery_only',
       wheelCenterWorld: frontAxle,
+      partId: 'm02_front_wheel',
+      labelCategory: 'Powertrain',
       ctx,
     },
     m
@@ -665,7 +844,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     'Powertrain',
     'Pure battery-only 20×4.0" structural front wheel featuring a 2.2× thicker 3-layer rim battery stack (Si/C anode, solid electrolyte, CF cathode) and an enlarged 28-cell lithium hub battery drum with copper busbars and annular BMS (zero motor).',
     fwG,
-    [0.5, -0.04, 0]
+    [0.56, 0.0, 0]
   );
 
   // 10. Rear 24-Spoke Red-Rim Hub Motor Wheel
@@ -681,6 +860,8 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       hasMotor: true,
       discSide: -1,
       structuralBatteryHub: true,
+      partId: 'm02_rear_wheel',
+      labelCategory: 'Powertrain',
       ctx,
     },
     m
@@ -693,7 +874,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     'Powertrain',
     'High-output rear hub motor laced to a candy-red wide cruiser rim with sculpted street-tread fat tire.',
     rwG,
-    [-0.5, -0.04, 0],
+    [-0.56, 0.0, 0],
     {
       m02_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
     }
@@ -782,7 +963,27 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     )
   );
 
-  wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  registerLabelAnchor(ctx, {
+    id: 'm02_bars_grips',
+    partId: 'm02_bars',
+    label: 'Ape-Hanger Bars & Controls',
+    detail: 'High-rise cruiser bars with knurled grips and billet levers.',
+    category: 'Cockpit',
+    targetObject: barSteer,
+    localOffset: [0.16, 1.32, 0.32],
+    leaderDir: [0.1, 0.9, 0.5],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_bars_flyscreen',
+    partId: 'm02_bars',
+    label: 'Smoked Polycarbonate Flyscreen',
+    detail: 'Fork-raked tinted aero flyscreen on billet clamps.',
+    category: 'Cockpit',
+    targetObject: barSteer,
+    localOffset: [0.46, 1.12, 0],
+    leaderDir: [0.8, 0.6, 0],
+  });
   ctx.registerPart(
     'm02_bars',
     'Ape-Hanger Bars & Raked Flyscreen',
@@ -792,11 +993,14 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     [0.16, 0.44, 0]
   );
 
-  // 12. Chrome-Caged Halo LED Headlight & Front Leather Fork Bag
+  // 12. Chrome-Caged Halo LED Headlight & Front Leather Fork Bag (split front/rear explodes!)
   const lightG = new THREE.Group();
+  const hlExpG = new THREE.Group();
   const hlSteerG = new THREE.Group();
-  lightG.add(hlSteerG);
+  hlExpG.add(hlSteerG);
+  lightG.add(hlExpG);
   registerSteerableSubgroup(ctx, hlSteerG, headPivot, headAxis);
+  registerSubgroupExplode(ctx, hlExpG, [0.48, 0.22, 0], 'macro');
 
   const hlHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.058, 0.1, 20), m.chrome);
   hlHousing.rotation.z = Math.PI / 2;
@@ -839,6 +1043,10 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     hlSteerG.add(createTubeBetween([0.47, 0.765, z * 1.2], [0.53, 0.765, z], 0.007, m.matteBlack));
   });
 
+  const tlExpG = new THREE.Group();
+  lightG.add(tlExpG);
+  registerSubgroupExplode(ctx, tlExpG, [-0.46, 0.16, 0], 'macro');
+
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xdc2626,
@@ -847,11 +1055,52 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   });
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.07), tlMat);
   tl.position.set(-0.92, 0.56, 0);
-  lightG.add(tl);
+  tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
-  lightG.add(createTubeBetween([-0.89, 0.56, 0], [-0.92, 0.56, 0], 0.009, m.matteBlack));
+  tlExpG.add(createTubeBetween([-0.89, 0.56, 0], [-0.92, 0.56, 0], 0.009, m.matteBlack));
   attachHeadlightBeam(ctx, hlSteerG, 0.57, 0.9, 0);
+
+  registerLabelAnchor(ctx, {
+    id: 'm02_lights_part',
+    partId: 'm02_lights',
+    tier: 'part',
+    label: 'Chrome Halo Headlight & Fork Bag',
+    category: 'Lighting',
+    targetObject: hlSteerG,
+    localOffset: [0.56, 0.9, 0],
+    leaderDir: [0.9, 0.5, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_lights_hl',
+    partId: 'm02_lights',
+    label: 'Chrome Halo LED Headlight',
+    detail: 'Deep chrome bezel with frosted DRL halo ring and wire cage.',
+    category: 'Lighting',
+    targetObject: hlSteerG,
+    localOffset: [0.56, 0.9, 0],
+    leaderDir: [0.9, 0.5, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_lights_roll',
+    partId: 'm02_lights',
+    label: 'Leather Fork Tool Roll',
+    detail: 'Twin-buckle stitched leather tool roll under the lower crown.',
+    category: 'Lighting',
+    targetObject: hlSteerG,
+    localOffset: [0.535, 0.765, 0.09],
+    leaderDir: [0.8, -0.1, 0.6],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_lights_tl',
+    partId: 'm02_lights',
+    label: 'Rear LED Tail Lamp',
+    detail: 'Fender-mounted red LED brake/tail lamp.',
+    category: 'Lighting',
+    targetObject: tlExpG,
+    localOffset: [-0.93, 0.56, 0],
+    leaderDir: [-1, 0.2, 0],
+  });
 
   ctx.registerPart(
     'm02_lights',
@@ -859,25 +1108,28 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     'Lighting',
     'Deep chrome-bezel LED headlight with frosted halo DRL diffuser on billet mounts above a twin-buckle leather fork tool roll.',
     lightG,
-    [0.46, 0.22, 0]
+    [0, 0, 0]
   );
 
   // 13. Drivetrain & Pedals
-  const dtG = buildDrivetrainAssembly(ctx, [0.04, 0.26, 0], [rearAxle[0], rearAxle[1], 0], 0.105);
+  const dtG = buildDrivetrainAssembly(ctx, [0.04, 0.26, 0], [rearAxle[0], rearAxle[1], 0], 0.105, 'm02_drivetrain');
   ctx.registerPart(
     'm02_drivetrain',
     'Cruiser Crankset & Chain Drive',
     'Drivetrain',
     'Forward-positioned cruiser crankset with BB spindle, closed roller chain, alloy pedals, and rear derailleur.',
     dtG,
-    [0, -0.22, 0.3]
+    [0, -0.14, 0.34]
   );
 
-  // 14. Candy-Red Watertight Fenders & Grounded Kickstand
+  // 14. Candy-Red Watertight Fenders & Grounded Kickstand (split front/rear/kickstand explodes!)
   const accG = new THREE.Group();
+  const ffExpG = new THREE.Group();
   const frontFenderSteer = new THREE.Group();
-  accG.add(frontFenderSteer);
+  ffExpG.add(frontFenderSteer);
+  accG.add(ffExpG);
   registerSteerableSubgroup(ctx, frontFenderSteer, headPivot, headAxis);
+  registerSubgroupExplode(ctx, ffExpG, [0.48, 0.26, 0], 'macro');
   frontFenderSteer.add(
     createFenderArc(frontAxle[0], frontAxle[1], 0.354, 0.13, Math.PI * 0.45, Math.PI * 0.85, m.candyRed)
   );
@@ -892,19 +1144,66 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     );
   });
 
-  accG.add(
+  const rfExpG = new THREE.Group();
+  accG.add(rfExpG);
+  registerSubgroupExplode(ctx, rfExpG, [-0.46, 0.26, 0], 'macro');
+  rfExpG.add(
     createFenderArc(rearAxle[0], rearAxle[1], 0.344, 0.135, Math.PI * 0.22, Math.PI * 0.92, m.candyRed)
   );
   [-0.068, 0.068].forEach((z) => {
-    accG.add(
+    rfExpG.add(
       createTubeBetween([rearAxle[0], rearAxle[1], z > 0 ? 0.114 : -0.114], [-0.86, 0.58, z], 0.006, m.frameBlack)
     );
   });
 
-  accG.add(createTubeBetween([-0.24, 0.25, -0.09], [-0.36, 0.012, -0.22], 0.011, m.frameBlack));
+  const standExpG = new THREE.Group();
+  accG.add(standExpG);
+  registerSubgroupExplode(ctx, standExpG, [-0.08, -0.06, -0.24], 'macro');
+  standExpG.add(createTubeBetween([-0.24, 0.25, -0.09], [-0.36, 0.012, -0.22], 0.011, m.frameBlack));
   const foot = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.01, 0.036), m.matteBlack);
   foot.position.set(-0.36, 0.005, -0.22);
-  accG.add(foot);
+  standExpG.add(foot);
+
+  registerLabelAnchor(ctx, {
+    id: 'm02_fenders_part',
+    partId: 'm02_fenders',
+    tier: 'part',
+    label: 'Candy-Red Fenders & Kickstand',
+    category: 'Accessories',
+    targetObject: frontFenderSteer,
+    localOffset: [frontAxle[0] - 0.1, frontAxle[1] + 0.35, 0],
+    leaderDir: [0.6, 0.8, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_fenders_front',
+    partId: 'm02_fenders',
+    label: 'Front Candy-Red Fender',
+    detail: 'Color-matched full-width cruiser front mudguard.',
+    category: 'Accessories',
+    targetObject: frontFenderSteer,
+    localOffset: [frontAxle[0] - 0.1, frontAxle[1] + 0.35, 0],
+    leaderDir: [0.6, 0.8, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_fenders_rear',
+    partId: 'm02_fenders',
+    label: 'Rear Candy-Red Fender',
+    detail: 'Wrap-around rear cruiser fender tucked beneath overhanging saddle.',
+    category: 'Accessories',
+    targetObject: rfExpG,
+    localOffset: [rearAxle[0] - 0.18, rearAxle[1] + 0.31, 0],
+    leaderDir: [-0.8, 0.6, 0],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'm02_fenders_stand',
+    partId: 'm02_fenders',
+    label: 'Steel Side Kickstand',
+    detail: 'Grounded left-side parking stand with flat footplate.',
+    category: 'Accessories',
+    targetObject: standExpG,
+    localOffset: [-0.32, 0.1, -0.18],
+    leaderDir: [-0.2, -0.8, -0.6],
+  });
 
   ctx.registerPart(
     'm02_fenders',
@@ -912,6 +1211,6 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     'Accessories',
     'Color-matched glossy candy-red watertight cruiser mudguards and grounded steel kickstand.',
     accG,
-    [0, -0.26, -0.28]
+    [0, 0, 0]
   );
 }
