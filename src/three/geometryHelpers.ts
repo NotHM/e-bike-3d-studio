@@ -435,24 +435,75 @@ export function createDiscBrake(
 }
 
 /**
- * Watertight hydraulic disc brake caliper body with twin pistons and banjo bolt.
+ * Watertight slotted twin-piston hydraulic disc brake caliper with symmetric slim opposed
+ * halves straddling a central 6mm rotor throat (total width 27mm, inboard protrusion <= 13.5mm),
+ * upper radial bridge, opposed low-profile piston caps, stainless banjo bolt, and bleed nipple.
  */
 export function createHydraulicCaliper(
   mat: THREE.Material,
   boltMat: THREE.Material
 ): THREE.Group {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.044, 0.036), mat);
-  body.castShadow = true;
-  g.add(body);
 
-  const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.042, 14), boltMat);
-  piston.rotation.x = Math.PI / 2;
-  g.add(piston);
+  // Convex chamfered caliper-half profile in XY, extruded 9mm thick and centered at z = 0
+  const halfShape = new THREE.Shape();
+  halfShape.moveTo(-0.023, -0.017);
+  halfShape.lineTo(0.023, -0.017);
+  halfShape.lineTo(0.029, -0.008);
+  halfShape.lineTo(0.029, 0.008);
+  halfShape.lineTo(0.022, 0.019);
+  halfShape.lineTo(-0.022, 0.019);
+  halfShape.lineTo(-0.029, 0.008);
+  halfShape.lineTo(-0.029, -0.008);
+  halfShape.closePath();
 
-  const banjo = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.016, 8), boltMat);
-  banjo.position.set(0.02, 0.026, 0);
+  const halfGeo = new THREE.ExtrudeGeometry(halfShape, {
+    depth: 0.009,
+    bevelEnabled: false,
+    curveSegments: 1,
+  });
+  halfGeo.translate(0, 0, -0.0045);
+
+  const padGeo = new THREE.BoxGeometry(0.032, 0.022, 0.001);
+  const pistonGeo = new THREE.CylinderGeometry(0.0098, 0.0112, 0.002, 10);
+
+  // Symmetric slim opposed caliper halves at z = ±0.0085 (body ±0.0040..±0.0130),
+  // brake pads at z = ±0.0035 (leaving a 6mm central rotor throat z = -0.003..+0.003),
+  // and low-profile opposed piston caps extending strictly to |z| = 0.0135 (total width 27mm).
+  [-1, 1].forEach((side) => {
+    const half = new THREE.Mesh(halfGeo, mat);
+    half.position.z = side * 0.0085;
+    half.castShadow = true;
+    half.receiveShadow = true;
+    g.add(half);
+
+    const pad = new THREE.Mesh(padGeo, boltMat);
+    pad.position.set(0, -0.0025, side * 0.0035);
+    g.add(pad);
+
+    const pistonCap = new THREE.Mesh(pistonGeo, boltMat);
+    pistonCap.rotation.x = side * (Math.PI / 2);
+    pistonCap.position.set(0, -0.002, side * 0.0125);
+    g.add(pistonCap);
+  });
+
+  // Upper radial bridge connecting both halves cleanly outside the rotor perimeter (y = +0.017)
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.007, 0.026), mat);
+  bridge.position.set(0, 0.017, 0);
+  bridge.castShadow = true;
+  bridge.receiveShadow = true;
+  g.add(bridge);
+
+  // Compact stainless hex banjo bolt on top of upper bridge
+  const banjo = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.011, 6), boltMat);
+  banjo.position.set(0.013, 0.0245, 0);
   g.add(banjo);
+
+  // Compact tapered stainless hydraulic bleed nipple on top of upper bridge
+  const bleedNipple = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0034, 0.009, 6), boltMat);
+  bleedNipple.position.set(-0.012, 0.024, 0);
+  g.add(bleedNipple);
+
   return g;
 }
 
@@ -842,7 +893,8 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   });
 
   const rotor = createDiscBrake(discR, m.steel, m.matteBlack);
-  rotor.position.z = discSide * 0.068;
+  const rotorBaseZ = discSide * 0.072;
+  rotor.position.z = rotorBaseZ;
   rotorLayerG.add(rotor);
 
   if (showReflector && spokeStyle !== 'aero_disc') {
@@ -954,7 +1006,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
         detail: 'Ventilated stainless hydraulic brake rotor',
         category: cat,
         targetObject: rotorLayerG,
-        localOffset: [discR * 0.65, -discR * 0.65, discSide * 0.068],
+        localOffset: [discR * 0.65, -discR * 0.65, rotorBaseZ],
         leaderDir: [0.6, -0.8, discSide * 0.4],
       });
       if (hasMotor && showCassette) {

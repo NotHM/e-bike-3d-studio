@@ -7,8 +7,8 @@ module part_m02_sissybar() {
 
     // Stationary under-seat truss & CNC billet folding hinge clevises w/ red quick-release lock pins
     for (s = [-1, 1]) {
-        tube_between([-640, s * 88, 640], [-1000, s * 92, 740], r = 11);
-        tube_between([-1000, s * 92, 740], [-1000, s * 92, fold_z], r = 14);
+        tube_between([-640, s * 88, 696], [-1000, s * 92, 746], r = 11);
+        tube_between([-1000, s * 92, 746], [-1000, s * 92, fold_z], r = 14);
         color([0.78, 0.82, 0.88])
             translate([-1000, s * 92, fold_z])
                 chamfered_box([36, 32, 42], bevel = 3, r = 8, segs = 2);
@@ -16,7 +16,7 @@ module part_m02_sissybar() {
             translate([-986, s * 118, fold_z - 18])
                 rotate([90, 0, 0])
                     cylinder(r = 9, h = 22, center = true, $fn = FN_LOW);
-        translate([-640, s * 88, 640]) rotate([90, 0, 0]) shcs_bolt(d = 6, shank_len = 14);
+        translate([-640, s * 88, 696]) rotate([90, 0, 0]) shcs_bolt(d = 6, shank_len = 14);
     }
     color([0.92, 0.94, 0.97])
         tube_between([-1000, -114, fold_z], [-1000, 114, fold_z], r = 8.5);

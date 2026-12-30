@@ -81,18 +81,18 @@ export function buildBigniuChopper(ctx: BuildContext): void {
         [
           [0.37, 0.86, z * 0.32],
           [0.06, 0.74, z * 0.92],
-          [-0.24, 0.67, z],
-          [-0.64, 0.64, z],
+          [-0.24, 0.68, z],
+          [-0.64, 0.692, z],
         ],
         0.017,
         m.frameBlack,
-        18,
+        16,
         8
       )
     );
-    frameG.add(createTubeBetween([-0.24, 0.25, z * 0.96], [-0.24, 0.67, z], 0.015, m.frameBlack));
+    frameG.add(createTubeBetween([-0.24, 0.25, z * 0.96], [-0.24, 0.68, z], 0.015, m.frameBlack, 10, false));
   });
-  frameG.add(createTubeBetween([-0.64, 0.64, -0.088], [-0.64, 0.64, 0.088], 0.016, m.frameBlack));
+  frameG.add(createTubeBetween([-0.64, 0.692, -0.088], [-0.64, 0.692, 0.088], 0.015, m.frameBlack, 10, false));
 
   const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.136, 18), m.frameBlack);
   bb.rotation.x = Math.PI / 2;
@@ -184,8 +184,21 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     swingG.add(drop);
   });
   const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  rCal.position.set(rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.072);
+  rCal.position.set(rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.074);
+  rCal.rotation.z = Math.atan2(0.08, 0.058) - Math.PI / 2;
   swingG.add(rCal);
+
+  // CNC billet IS rear caliper mounting bracket anchoring caliper cleanly to left swingarm
+  swingG.add(
+    createTubeBetween(
+      [rearAxle[0] + 0.018, rearAxle[1] - 0.002, -0.114],
+      [rearAxle[0] + 0.058, rearAxle[1] + 0.076, -0.085],
+      0.0075,
+      m.cncBillet,
+      8,
+      false
+    )
+  );
 
   swingG.add(
     createCableHarness(
@@ -193,7 +206,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
         [-0.24, 0.27, -0.105],
         [-0.44, 0.295, -0.116],
         [-0.58, 0.35, -0.1],
-        [rearAxle[0] + 0.055, rearAxle[1] + 0.082, -0.074],
+        [rearAxle[0] + 0.068, rearAxle[1] + 0.096, -0.074],
       ],
       0.0036,
       m.matteBlack,
@@ -219,7 +232,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     detail: 'Left-side dual-piston rear brake caliper with routed hose.',
     category: 'Chassis',
     targetObject: swingG,
-    localOffset: [rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.072],
+    localOffset: [rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.074],
     leaderDir: [-0.3, 0.4, -0.9],
   });
 
@@ -262,9 +275,9 @@ export function buildBigniuChopper(ctx: BuildContext): void {
 
   // Tank saddle mounting tabs anchored at exact twin-rail centerlines (front x=0.24, mid x=-0.08, tail x=-0.175)
   [-1, 1].forEach((side) => {
-    tankG.add(createTubeBetween([0.24, 0.807, side * 0.053], [0.24, 0.828, side * 0.049], 0.0075, m.frameBlack));
-    tankG.add(createTubeBetween([-0.08, 0.701, side * 0.087], [-0.08, 0.728, side * 0.08], 0.0075, m.frameBlack));
-    tankG.add(createTubeBetween([-0.175, 0.681, side * 0.088], [-0.175, 0.704, side * 0.06], 0.007, m.frameBlack));
+    tankG.add(createTubeBetween([0.24, 0.807, side * 0.053], [0.24, 0.828, side * 0.049], 0.0075, m.frameBlack, 8, false));
+    tankG.add(createTubeBetween([-0.08, 0.704, side * 0.087], [-0.08, 0.728, side * 0.08], 0.0075, m.frameBlack, 8, false));
+    tankG.add(createTubeBetween([-0.175, 0.687, side * 0.088], [-0.175, 0.704, side * 0.06], 0.007, m.frameBlack, 8, false));
   });
 
   // Knurled chrome filler cap seated flush on peak tank crown (slope ~ -0.04 rad)
@@ -336,59 +349,71 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   );
   seatG.add(sMesh);
 
-  // Candy-red perimeter contrast piping sweeping all the way past the rear wheel
-  [-1, 1].forEach((side) => {
-    seatG.add(
-      createCurvedTube(
-        [
-          [-1.045, 0.748, side * 0.098],
-          [-0.95, 0.736, side * 0.112],
-          [-0.81, 0.72, side * 0.12],
-          [-0.66, 0.704, side * 0.124],
-          [-0.52, 0.678, side * 0.132],
-          [-0.35, 0.674, side * 0.122],
-          [-0.225, 0.69, side * 0.078],
-        ],
-        0.0045,
-        m.candyRed,
-        22,
-        6
-      )
-    );
+  // Candy-red perimeter contrast piping seated flush onto the lofted saddle outer contour (wraps cleanly around rear tail)
+  seatG.add(
+    createCurvedTube(
+      [
+        [-0.228, 0.692, -0.077],
+        [-0.36, 0.68, -0.119],
+        [-0.44, 0.682, -0.124],
+        [-0.52, 0.686, -0.126],
+        [-0.66, 0.71, -0.12],
+        [-0.82, 0.724, -0.116],
+        [-0.96, 0.74, -0.108],
+        [-1.055, 0.753, -0.095],
+        [-1.058, 0.753, -0.07],
+        [-1.059, 0.753, 0],
+        [-1.058, 0.753, 0.07],
+        [-1.055, 0.753, 0.095],
+        [-0.96, 0.74, 0.108],
+        [-0.82, 0.724, 0.116],
+        [-0.66, 0.71, 0.12],
+        [-0.52, 0.686, 0.126],
+        [-0.44, 0.682, 0.124],
+        [-0.36, 0.68, 0.119],
+        [-0.228, 0.692, 0.077],
+      ],
+      0.0045,
+      m.candyRed,
+      44,
+      6
+    )
+  );
 
-    // Twin cantilevered matte-black under-seat support rails sweeping cleanly above the candy-red fender
+  [-1, 1].forEach((side) => {
+    // Twin cantilevered matte-black under-seat support rails sweeping cleanly above rear crossbar & candy-red fender
     seatG.add(
       createCurvedTube(
         [
-          [-0.32, 0.67, side * 0.088],
-          [-0.5, 0.656, side * 0.088],
-          [-0.64, 0.654, side * 0.088],
-          [-0.82, 0.712, side * 0.088],
-          [-1.02, 0.742, side * 0.088],
+          [-0.32, 0.684, side * 0.088],
+          [-0.5, 0.69, side * 0.088],
+          [-0.64, 0.698, side * 0.088],
+          [-0.82, 0.718, side * 0.088],
+          [-1.02, 0.746, side * 0.088],
         ],
         0.0125,
         m.frameBlack,
-        20,
+        18,
         8
       )
     );
 
-    // Gusset posts anchoring cantilevered seat rails solidly onto main frame rails
-    seatG.add(createTubeBetween([-0.64, 0.64, side * 0.088], [-0.64, 0.696, side * 0.088], 0.011, m.frameBlack, 8));
-    seatG.add(createTubeBetween([-0.5, 0.652, side * 0.088], [-0.5, 0.678, side * 0.088], 0.01, m.frameBlack, 8));
+    // Gusset posts anchoring cantilevered seat rails solidly onto raised main frame rails
+    seatG.add(createTubeBetween([-0.64, 0.692, side * 0.088], [-0.64, 0.71, side * 0.088], 0.011, m.frameBlack, 8, false));
+    seatG.add(createTubeBetween([-0.5, 0.684, side * 0.088], [-0.5, 0.698, side * 0.088], 0.01, m.frameBlack, 8, false));
 
-    // In 2P Extended mode, add fold-out rear passenger footpegs anchored to rear frame mounts
+    // In 2P Extended mode, add fold-out rear passenger footpegs anchored cleanly from raised rear frame rail to rear dropout
     if (ctx.twoSeaterMode) {
-      seatG.add(createTubeBetween([-0.64, 0.64, side * 0.088], [-0.64, 0.34, side * 0.115], 0.01, m.frameBlack, 8));
+      seatG.add(createTubeBetween([-0.64, 0.692, side * 0.088], [-0.65, 0.34, side * 0.116], 0.01, m.frameBlack, 8, false));
       const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.076, 12), m.knurledGrip);
       peg.rotation.x = Math.PI / 2;
-      peg.position.set(-0.64, 0.34, side * 0.145);
+      peg.position.set(-0.65, 0.34, side * 0.146);
       seatG.add(peg);
     }
   });
   // Transverse structural cross-braces under overhanging seat tail
-  seatG.add(createTubeBetween([-0.82, 0.712, -0.088], [-0.82, 0.712, 0.088], 0.011, m.frameBlack, 8));
-  seatG.add(createTubeBetween([-1.02, 0.742, -0.088], [-1.02, 0.742, 0.088], 0.012, m.frameBlack, 8));
+  seatG.add(createTubeBetween([-0.82, 0.718, -0.088], [-0.82, 0.718, 0.088], 0.011, m.frameBlack, 8, false));
+  seatG.add(createTubeBetween([-1.02, 0.746, -0.088], [-1.02, 0.746, 0.088], 0.012, m.frameBlack, 8, false));
 
   registerLabelAnchor(ctx, {
     id: 'm02_seat_cushion',
@@ -433,9 +458,9 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   // Stationary CNC billet folding hinge brackets & quick-release lock pins anchored solidly to rear frame & seat rail
   [-1, 1].forEach((side) => {
     const zSide = side * 0.092;
-    // Lower under-seat truss from rear frame crossbar to hinge pedestal
-    sissyG.add(createTubeBetween([-0.64, 0.64, side * 0.088], [-1.0, 0.74, zSide], 0.011, m.frameBlack, 10));
-    sissyG.add(createTubeBetween([-1.0, 0.74, zSide], [-1.0, foldPivotY, zSide], 0.014, m.anodizedGunmetal, 10));
+    // Lower under-seat truss from raised rear frame crossbar cleanly above fender to hinge pedestal
+    sissyG.add(createTubeBetween([-0.64, 0.696, side * 0.088], [-1.0, 0.746, zSide], 0.011, m.frameBlack, 8, false));
+    sissyG.add(createTubeBetween([-1.0, 0.746, zSide], [-1.0, foldPivotY, zSide], 0.014, m.anodizedGunmetal, 10, false));
 
     // Machined billet dual-ear folding hinge clevis block
     const clevis = createChamferedEnclosure(0.036, 0.042, 0.032, 0.008, m.cncBillet, { bevel: 0.003 });
@@ -479,15 +504,15 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       ],
       0.013,
       m.frameBlack,
-      44,
-      10
+      34,
+      8
     )
   );
 
   // Structural horizontal tie bars spanning left-to-right folding uprights
   [0.85, 1.04, 1.24].forEach((hy) => {
     const hx = -1.0 - ((hy - foldPivotY) / (1.34 - foldPivotY)) * 0.14;
-    sissyFoldPivot.add(createTubeBetween([hx, hy, -0.088], [hx, hy, 0.088], 0.009, m.frameBlack, 8));
+    sissyFoldPivot.add(createTubeBetween([hx, hy, -0.088], [hx, hy, 0.088], 0.009, m.frameBlack, 8, false));
   });
 
   // Coplanar tall backrest assembly aligned precisely along the 12.8° sissybar rake
@@ -682,20 +707,20 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     [-0.52, 0.34, 0]
   );
 
-  // 7. Long Raked Dual-Crown Chopper Fork with Billet Clamps & Hydraulic Hose
+  // 7. Long Raked Dual-Crown Chopper Fork with Billet Clamps & Hydraulic Hose (widened ±0.106m stance)
   const forkG = new THREE.Group();
   const forkAngle = Math.atan2(frontAxle[0] - 0.35, 1.0 - frontAxle[1]);
-  forkG.add(createTubeBetween([0.34, 0.99, 0], [0.43, 0.77, 0], 0.016, m.steel, 12));
+  forkG.add(createTubeBetween([0.34, 0.99, 0], [0.43, 0.77, 0], 0.016, m.steel, 10, false));
   const forkBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
-  [-0.094, 0.094].forEach((z) => {
+  [-0.106, 0.106].forEach((z) => {
     const side = z > 0 ? 1 : -1;
-    forkG.add(createTubeBetween([0.35, 1.0, z], [0.55, 0.67, z], 0.018, m.frameBlack, 14));
-    forkG.add(createTubeBetween([0.53, 0.7, z], [frontAxle[0], frontAxle[1], z], 0.023, m.matteBlack, 14));
+    forkG.add(createTubeBetween([0.35, 1.0, z], [0.55, 0.67, z], 0.018, m.frameBlack, 12));
+    forkG.add(createTubeBetween([0.53, 0.7, z], [frontAxle[0], frontAxle[1], z], 0.023, m.matteBlack, 12));
     const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.02, 12), m.chrome);
     wiper.position.set(0.535, 0.695, z);
     wiper.rotation.z = forkAngle;
     forkG.add(wiper);
-    const forkEnd = createChamferedEnclosure(0.04, 0.048, 0.016, 0.008, m.cncBillet, {
+    const forkEnd = createChamferedEnclosure(0.04, 0.048, 0.018, 0.008, m.cncBillet, {
       bevel: 0.003,
     });
     forkEnd.position.set(frontAxle[0], frontAxle[1], z);
@@ -707,7 +732,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   });
   [0.97, 0.78].forEach((y, idx) => {
     const x = idx === 0 ? 0.37 : 0.48;
-    const clamp = createChamferedEnclosure(0.08, 0.024, 0.23, 0.01, m.matteBlack, {
+    const clamp = createChamferedEnclosure(0.08, 0.024, 0.252, 0.01, m.matteBlack, {
       bevel: 0.003,
     });
     clamp.position.set(x, y, 0);
@@ -717,23 +742,36 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   forkG.add(createHardwareFasteners(forkBolts, 0.0042, 0.004, m.chrome));
 
   const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  fCal.position.set(frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072);
+  fCal.position.set(frontAxle[0] - 0.064, frontAxle[1] + 0.092, -0.074);
+  fCal.rotation.z = Math.atan2(0.092, -0.064) - Math.PI / 2;
   forkG.add(fCal);
 
-  // Front hydraulic brake hose routed cleanly down left fork leg
+  // CNC billet post-mount front caliper bracket anchoring caliper cleanly to left fork slider
+  forkG.add(
+    createTubeBetween(
+      [frontAxle[0] - 0.059, frontAxle[1] + 0.095, -0.106],
+      [frontAxle[0] - 0.064, frontAxle[1] + 0.092, -0.084],
+      0.0075,
+      m.cncBillet,
+      8,
+      false
+    )
+  );
+
+  // Front hydraulic brake hose routed cleanly down widened left fork leg
   forkG.add(
     createCableHarness(
       [
-        [0.34, 0.98, -0.114],
-        [0.48, 0.76, -0.118],
-        [0.6, 0.56, -0.116],
-        [frontAxle[0] - 0.07, frontAxle[1] + 0.08, -0.074],
+        [0.34, 0.98, -0.126],
+        [0.48, 0.76, -0.131],
+        [0.6, 0.56, -0.13],
+        [frontAxle[0] - 0.074, frontAxle[1] + 0.11, -0.074],
       ],
       0.0036,
       m.matteBlack,
       [
-        [0.48, 0.76, -0.118],
-        [0.6, 0.56, -0.116],
+        [0.48, 0.76, -0.131],
+        [0.6, 0.56, -0.13],
       ],
       m.chrome
     )
@@ -747,7 +785,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     detail: 'Upper & lower forged steering crowns clamping the raked stanchions.',
     category: 'Suspension',
     targetObject: forkSteer,
-    localOffset: [0.48, 0.78, 0.11],
+    localOffset: [0.48, 0.78, 0.126],
     leaderDir: [0.4, 0.6, 0.7],
   });
   registerLabelAnchor(ctx, {
@@ -757,7 +795,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     detail: 'Extended telescopic sliders with chrome dust seals and machined axle lugs.',
     category: 'Suspension',
     targetObject: forkSteer,
-    localOffset: [0.64, 0.51, 0.094],
+    localOffset: [0.64, 0.51, 0.106],
     leaderDir: [0.7, 0.2, 0.7],
   });
   registerLabelAnchor(ctx, {
@@ -767,7 +805,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     detail: 'Hydraulic front disc caliper with braided hose along left leg.',
     category: 'Suspension',
     targetObject: forkSteer,
-    localOffset: [frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072],
+    localOffset: [frontAxle[0] - 0.064, frontAxle[1] + 0.092, -0.074],
     leaderDir: [0.2, 0.4, -0.9],
   });
   ctx.registerPart(
@@ -785,13 +823,13 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     }
   );
 
-  // 8. Copper Piggyback Rear Shocks
+  // 8. Copper Piggyback Rear Shocks (outboard z = ±0.122 with forward +X gas reservoirs & billet standoffs)
   const shockG = new THREE.Group();
-  [-0.108, 0.108].forEach((z) => {
-    shockG.add(createCoilShock([-0.58, 0.625, z], [-0.62, 0.34, z], m.copperAnodized, m, true));
+  [-0.122, 0.122].forEach((z) => {
+    shockG.add(createCoilShock([-0.56, 0.68, z], [-0.6, 0.33, z], m.copperAnodized, m, true));
     const zSign = z > 0 ? 1 : -1;
-    shockG.add(createTubeBetween([-0.58, 0.635, zSign * 0.088], [-0.58, 0.625, z], 0.01, m.frameBlack));
-    shockG.add(createTubeBetween([-0.62, 0.34, z], [-0.62, 0.315, zSign * 0.114], 0.01, m.frameBlack));
+    shockG.add(createTubeBetween([-0.56, 0.686, zSign * 0.088], [-0.56, 0.68, z], 0.0095, m.cncBillet, 8, false));
+    shockG.add(createTubeBetween([-0.6, 0.304, zSign * 0.114], [-0.6, 0.33, z], 0.0095, m.cncBillet, 8, false));
   });
   registerLabelAnchor(ctx, {
     id: 'm02_shocks_res',
@@ -800,7 +838,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     detail: 'Dual coil-over rear dampers with anodized copper gas reservoirs.',
     category: 'Suspension',
     targetObject: shockG,
-    localOffset: [-0.6, 0.52, 0.108],
+    localOffset: [-0.58, 0.52, 0.122],
     leaderDir: [-0.3, 0.4, 0.9],
   });
   ctx.registerPart(
@@ -825,7 +863,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       hasMotor: false,
       showCassette: false,
       discSide: -1,
-      discR: 0.11,
+      discR: 0.125,
       structuralBatteryHub: true,
       structuralBatteryMode: 'battery_only',
       wheelCenterWorld: frontAxle,
@@ -1039,13 +1077,26 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   hlSteerG.add(frontBag);
 
   [-0.075, 0.075].forEach((z) => {
-    hlSteerG.add(createTubeBetween([0.41, 0.9, z * 1.2], [0.5, 0.9, z], 0.008, m.cncBillet));
-    hlSteerG.add(createTubeBetween([0.47, 0.765, z * 1.2], [0.53, 0.765, z], 0.007, m.matteBlack));
+    hlSteerG.add(createTubeBetween([0.41, 0.9, z * 1.4], [0.5, 0.9, z], 0.008, m.cncBillet, 8, false));
+    hlSteerG.add(createTubeBetween([0.485, 0.765, z * 1.4], [0.53, 0.765, z], 0.007, m.matteBlack, 8, false));
   });
 
   const tlExpG = new THREE.Group();
   lightG.add(tlExpG);
   registerSubgroupExplode(ctx, tlExpG, [-0.46, 0.16, 0], 'macro');
+
+  // Rear LED taillight mounted flush on outer rear fender surface (angle = 0.80*PI, r = 0.354, tangent-aligned, zero penetration)
+  const tlAngle = Math.PI * 0.8;
+  const tlX = rearAxle[0] + Math.cos(tlAngle) * 0.354;
+  const tlY = rearAxle[1] + Math.sin(tlAngle) * 0.354;
+  const tlGroup = new THREE.Group();
+  tlGroup.position.set(tlX, tlY, 0);
+  tlGroup.rotation.z = tlAngle;
+  tlExpG.add(tlGroup);
+
+  const tlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.032, 0.072), m.matteBlack);
+  tlBezel.position.set(0.0015, 0, 0); // inner face sits flush at r = 0.3505 on outer fender surface (0mm penetration, 0mm gap)
+  tlGroup.add(tlBezel);
 
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
@@ -1053,12 +1104,11 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     emissiveIntensity: 0.25,
     roughness: 0.2,
   });
-  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.07), tlMat);
-  tl.position.set(-0.92, 0.56, 0);
-  tlExpG.add(tl);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.026, 0.064), tlMat);
+  tl.position.set(0.013, 0, 0);
+  tlGroup.add(tl);
   ctx.addTaillightLens(tl);
 
-  tlExpG.add(createTubeBetween([-0.89, 0.56, 0], [-0.92, 0.56, 0], 0.009, m.matteBlack));
   attachHeadlightBeam(ctx, hlSteerG, 0.57, 0.9, 0);
 
   registerLabelAnchor(ctx, {
@@ -1098,7 +1148,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     detail: 'Fender-mounted red LED brake/tail lamp.',
     category: 'Lighting',
     targetObject: tlExpG,
-    localOffset: [-0.93, 0.56, 0],
+    localOffset: [tlX - 0.016, tlY + 0.012, 0],
     leaderDir: [-1, 0.2, 0],
   });
 
@@ -1131,29 +1181,76 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   registerSteerableSubgroup(ctx, frontFenderSteer, headPivot, headAxis);
   registerSubgroupExplode(ctx, ffExpG, [0.48, 0.26, 0], 'macro');
   frontFenderSteer.add(
-    createFenderArc(frontAxle[0], frontAxle[1], 0.354, 0.13, Math.PI * 0.45, Math.PI * 0.85, m.candyRed)
+    createFenderArc(frontAxle[0], frontAxle[1], 0.354, 0.136, Math.PI * 0.45, Math.PI * 0.85, m.candyRed)
   );
-  [-0.068, 0.068].forEach((z) => {
+  const fLipA = Math.PI * 0.82;
+  const fLipX = frontAxle[0] + Math.cos(fLipA) * 0.354;
+  const fLipY = frontAxle[1] + Math.sin(fLipA) * 0.354;
+  const fShldX = frontAxle[0] + Math.cos(fLipA) * 0.366;
+  const fShldY = frontAxle[1] + Math.sin(fLipA) * 0.366;
+  [-1, 1].forEach((side) => {
+    // Horizontal billet fork-bridge tabs spanning flush between widened fork slider wall (±0.083) and fender edge (±0.068)
+    const fBridgeTab = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, 0.0165), m.cncBillet);
+    fBridgeTab.position.set(0.573, 0.63, side * 0.0742);
+    frontFenderSteer.add(fBridgeTab);
+
+    // Lower outboard-bowed tubular stays from axle lug rear eyelet to rear fender lip (0.82*PI), clear of slider, tire, rotor & caliper
     frontFenderSteer.add(
-      createTubeBetween(
-        [frontAxle[0] - 0.04, frontAxle[1] + 0.08, z > 0 ? 0.094 : -0.094],
-        [frontAxle[0] - 0.15, frontAxle[1] + 0.32, z],
-        0.006,
-        m.frameBlack
+      createCurvedTube(
+        [
+          [0.734, 0.311, side * 0.106],
+          [0.605, 0.398, side * 0.114],
+          [fShldX, fShldY, side * 0.108],
+          [fLipX, fLipY, side * 0.068],
+        ],
+        0.0055,
+        m.frameBlack,
+        14,
+        6
       )
     );
+    const fEyelet = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 8), m.cncBillet);
+    fEyelet.rotation.x = Math.PI / 2;
+    fEyelet.position.set(fLipX, fLipY, side * 0.069);
+    frontFenderSteer.add(fEyelet);
   });
 
   const rfExpG = new THREE.Group();
   accG.add(rfExpG);
   registerSubgroupExplode(ctx, rfExpG, [-0.46, 0.26, 0], 'macro');
   rfExpG.add(
-    createFenderArc(rearAxle[0], rearAxle[1], 0.344, 0.135, Math.PI * 0.22, Math.PI * 0.92, m.candyRed)
+    createFenderArc(rearAxle[0], rearAxle[1], 0.342, 0.14, Math.PI * 0.32, Math.PI * 0.9, m.candyRed)
   );
-  [-0.068, 0.068].forEach((z) => {
+  const rStayA = Math.PI * 0.78;
+  const rLipX = rearAxle[0] + Math.cos(rStayA) * 0.342;
+  const rLipY = rearAxle[1] + Math.sin(rStayA) * 0.342;
+  const rShldX = rearAxle[0] + Math.cos(rStayA) * 0.36;
+  const rShldY = rearAxle[1] + Math.sin(rStayA) * 0.36;
+  [-1, 1].forEach((side) => {
+    // Billet crown mounting tabs connecting rear crossbar underside (y=0.677) flush onto rear fender crown (y=0.668)
+    const rCrownTab = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.0085, 0.012), m.cncBillet);
+    rCrownTab.position.set(-0.64, 0.6722, side * 0.044);
+    rfExpG.add(rCrownTab);
+
+    // 4-point outboard-bowed tubular rear stays clearing tire sidewall, spokes & rotor, bolting flush onto fender edge (0.78*PI)
     rfExpG.add(
-      createTubeBetween([rearAxle[0], rearAxle[1], z > 0 ? 0.114 : -0.114], [-0.86, 0.58, z], 0.006, m.frameBlack)
+      createCurvedTube(
+        [
+          [rearAxle[0], rearAxle[1], side * 0.114],
+          [-0.79, 0.425, side * 0.112],
+          [rShldX, rShldY, side * 0.108],
+          [rLipX, rLipY, side * 0.068],
+        ],
+        0.0055,
+        m.frameBlack,
+        14,
+        6
+      )
     );
+    const rEyelet = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 8), m.cncBillet);
+    rEyelet.rotation.x = Math.PI / 2;
+    rEyelet.position.set(rLipX, rLipY, side * 0.07);
+    rfExpG.add(rEyelet);
   });
 
   const standExpG = new THREE.Group();

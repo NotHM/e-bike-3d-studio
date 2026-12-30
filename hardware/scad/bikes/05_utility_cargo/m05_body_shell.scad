@@ -13,14 +13,14 @@ module part_m05_body_shell() {
         // Flat printable organizer bay resting cleanly on Z = 0
         translate([0, 0, 18]) m05_organizer_tray();
     } else {
-        // Smooth organic composite monocoque arch
+        // Smooth organic composite monocoque arch (front leg shifted back to x_max <= 338 mm, seated onto lower pan)
         spine = [
-            [315, 305], [322, 560], [310, 785], [210, 858], [60, 852], [-70, 815], [-190, 675]
+            [282, 296], [285, 560], [282, 785], [200, 858], [60, 852], [-70, 815], [-190, 675]
         ];
         for (i = [0 : len(spine) - 2])
             hull() {
-                translate([spine[i][0], 0, spine[i][1]]) rounded_box([84, 228, 84], r = 24, segs = 3);
-                translate([spine[i+1][0], 0, spine[i+1][1]]) rounded_box([84, 228, 84], r = 24, segs = 3);
+                translate([spine[i][0], 0, spine[i][1]]) rounded_box([80, 224, 80], r = 24, segs = 3);
+                translate([spine[i+1][0], 0, spine[i+1][1]]) rounded_box([80, 224, 80], r = 24, segs = 3);
             }
         // Hollow top organizer tray + hinged lid
         translate([125, 0, 892]) rotate([0, 2.3, 0]) {

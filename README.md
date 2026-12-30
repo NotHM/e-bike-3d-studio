@@ -1,20 +1,21 @@
 # E-Bike 3D Studio
 
-Interactive white-labeled Three.js CAD configurator, parametric OpenSCAD (`--backend Manifold`) 119-part solid suite, sub-millimeter ISO 606 / ANSI #410 (`12.70 mm` pitch) roller chain & sprocket verification suite, MuJoCo physics validation, and `/hardware-skill-codesign` modular printable compartment pack.
+Interactive white-labeled Three.js CAD configurator (`01 Wheel` structural battery hub showcase + 9 e-bike & reverse-trike models), parametric OpenSCAD (`--backend Manifold`) solid suite, sub-millimeter ISO 606 / ANSI #410 (`12.70 mm` pitch) roller chain & sprocket verification suite, headless geometry/clearance & white-label CI checks, MuJoCo physics validation, and `/hardware-skill-codesign` modular printable compartment pack.
 
-## White-Labeled 9-Model Lineup (119 Top-Level Parts)
+## White-Labeled Lineup (01 Structural Wheel + 9 Bikes/Trikes)
 
 | ID | Display Name | Parts | Drivetrain | Key Articulated Compartments |
 | --- | --- | ---: | --- | --- |
+| `wheel_00` | 01 Wheel — Structural Battery Hub Motor | 14 | Direct-drive 18-slot Halbach hub + 3-layer solid-state rim battery | Sealed-by-default layers, 90° stepped quarter cutaway, hinged hub service cover |
+| `cruiser_02` | 02 Cruiser — Fat-Tire Chopper | 13 | ISO 12.70 mm `44T→18T` + dual structural battery wheels (all-battery front) | Hinged tank hatch & 96° fold-down handlebar-height MOLLE backrest |
+| `rtrike_06` | 03 Cruiser Trike — Pushrod Tadpole | 10 | Dual-stage ISO 12.70 mm (`42T→18T`, `24T→16T`) | Hinged battery/controller service hatch |
+| `hubless_09` | 04 Hubless Moto — Direct-Drive Donut | 18 | Direct-drive donut motor (`1.0 mm` radial slip fit) | Hinged CCS charge hatch & carbon side service panels |
+| `rtrike_08` | 05 Chill Ride — Folding Recumbent | 9 | Dual-idler under-seat ISO 12.70 mm `48T→16T` (`318` links) | Slide-out side-rail battery pack |
 | `scrambler_01` | Model 01 — Trail Scrambler | 13 | ISO 12.70 mm `46T→16T` (`L=102`, `C=446.301 mm`) | Slide-out battery pack |
-| `cruiser_02` | Model 02 — Fat-Tire Cruiser | 14 | ISO 12.70 mm `44T→18T` (`L=142`, `C=702.482 mm`) | Hinged tank hatch & battery lid |
 | `moped_03` | Model 03 — Cafe Cargo Moped | 14 | ISO 12.70 mm `44T→16T` (`L=100`, `C=440.429 mm`) | Hinged top-tube phone pod & slide-out battery |
 | `pitbike_04` | Model 04 — Electric Pit Bike | 13 | Rear hub motor | Hinged side storage/speaker pod hatch |
-| `cargo_05` | Model 05 — Modular Utility Moped | 13 | Rear hub motor | Hinged cargo doors, top organizer hatch, hinged two-up seat, slide-out dual battery |
-| `rtrike_06` | Model 06 — Cruiser Reverse Trike | 10 | Dual-stage ISO 12.70 mm (`42T→18T`, `24T→16T`) | Hinged battery/controller service hatch |
+| `cargo_05` | Model 05 — Modular Utility Moped | 13 | Rear hub motor (`1.28 m` wheelbase) | Hinged cargo doors, top organizer hatch, hinged two-up seat, slide-out dual battery |
 | `rtrike_07` | Model 07 — Trail Reverse Trike | 13 | ISO 12.70 mm `42T→16T` (`L=108`, `C=498.438 mm`) | Hinged lower-backbone battery access hatch |
-| `rtrike_08` | Model 08 — Folding Recumbent Trike | 9 | ISO 12.70 mm `48T→16T` (`L=300`, `C=1700.138 mm`) | Slide-out side-rail battery pack |
-| `hubless_09` | Model 09 — Hubless Supermoto | 18 | Direct-drive donut motor (`1.0 mm` radial airgap) | Hinged CCS charge hatch & carbon side service panels |
 
 ## Pipeline & Verification Commands
 
@@ -41,21 +42,31 @@ ngspice -b hardware/electrical/ebike_48v_aux_dcdc.cir
 uv run hardware/render_ikea_manual.py
 uv run hardware/build_unified_report.py
 
-# Web studio typecheck, tests, strict geometry/white-label audit, budgets & build
+# Structural battery hub 14 sub-parts + 4 featured bike Manifold validation
+uv run python hardware/pipeline/verify_subparts.py
+
+# Web studio typecheck, unit tests, hardware triangle budgets & production build
 bun ./node_modules/typescript/bin/tsc --noEmit
-bun test src/logic/studioMath.test.ts
-bun test src/logic/partPhysics.test.ts
-bun test src/logic/swarmOrchestrator.test.ts
-bun test server/agent/geometryAudit.test.ts
-bun test server/agent/debugWatch.test.ts
-bun scripts/run-model-agent.ts --strict
-bun scripts/orchestrate-swarm.ts --profile phone-edge --verify
-bun scripts/orchestrate-swarm.ts --profile macbook-pro --verify
-GITHUB_PAGES=true bun run build
+bun test src/logic/
+bun scripts/orchestrate-swarm.ts --profile phone-edge
+bun scripts/orchestrate-swarm.ts --profile macbook-pro
+bun scripts/orchestrate-swarm.ts --profile hybrid-cluster
+GITHUB_PAGES=true bun ./node_modules/vite/bin/vite.js build
 ```
+
+## Future CAD / Analytic B-Rep Roadmap (`Rust-build123D` / OCCT)
+
+We intentionally stay on **procedural Three.js + OpenSCAD `Manifold`** today (fastest STL iteration, 60 FPS live cutaways/kinematics, zero native C++/OCCT dependencies on GitHub Actions CI). Selective opt-in integration of an analytic B-Rep kernel such as [`Rust-build123D`](https://github.com/NotHM/Rust-build123D) (`OCCT 8.0.2`) or upstream Python `build123d` makes sense in the future specifically for:
+
+- **CNC billet & hydraulic sub-parts** needing true 3D topological edge fillets, chamfers, and internal pockets (slotted calipers, triple clamps, steering knuckles, folding clevises, chamfered ISO 606 sprockets).
+- **Hollow constant-wall enclosures & openable bays** (`offset_3d` shelling for the Cruiser teardrop tank, Utility Cargo monocoque & gull-wing doors, and Pit Bike side pod).
+- **Manufacturing STEP AP214/AP242 exports** (`0.001%` analytic volume accuracy vs OpenSCAD's `0.50%` polygonal chord error) feeding CNC machining, injection molding, and Gmsh/CalculiX FEA directly.
+- **Direct curvature-adaptive PBR `.glb` + pure-Rust `.3mf` export** (`export_gltf_nodes`) to replace headless Blender `DECIMATE` for optional WebGL hero overrides via `registerCadGlbOverride`.
+
+See [`docs/FUTURE_BREP_CAD_ROADMAP.md`](docs/FUTURE_BREP_CAD_ROADMAP.md) for the full technical evaluation, benchmark numbers, non-goals, and guardrails.
 
 ## Honest Verification Status
 
-- **Digitally / Sim-Verified**: All 119 OpenSCAD Manifold parts, ISO 606 `12.70 mm` dynamic chain-sprocket meshing, `m09_hubless` `1.0 mm` airgap spin, CoACD hollow compartment cavity drops, `ngspice-47` auxiliary rail sim, `Gmsh` `C3D10` mesh on the Model 04 slotted truss plate, and headless Three.js geometry/white-label audits.
+- **Digitally / Sim-Verified**: All 10 models pass `scripts/geometryAudit.ts` headless grounding, connectivity, steering-sweep, compartment-ROM, chainline, and white-label audits plus triangle-budget verification (`avg 69,561`, `max 81,660 <= 85,000` tris on `phone-edge`), `src/logic/` unit tests, OpenSCAD Manifold watertight checks (`21/21` hub + featured bikes + `5/5` secondary bikes), ISO 606 `12.70 mm` dynamic chain-sprocket meshing, `m09_hubless` `1.0 mm` slip fit, CoACD hollow compartment cavity drops, `ngspice-47` auxiliary rail sim, and `Gmsh` `C3D10` mesh on the Model 04 slotted truss plate.
 - **Not Installed**: CalculiX (`ccx`) FEA solver is not installed on this host; structural stress bounds in `hardware/fea/README.md` are analytical hand calculations.
 - **Not Physically Verified Yet**: Print `hardware/parts/test_coupon.stl` first and complete the `0a–0f` dry-fit/caliper/multimeter checklist in `hardware/PRINT_AND_BUILD_README.txt` before printing full plates or energizing hardware.

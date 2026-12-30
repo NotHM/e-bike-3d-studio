@@ -104,7 +104,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   cage.position.set(0.02, 0.415, 0);
   frameG.add(cage);
 
-  // Rear hydraulic brake hose routed along left cradle rail with billet P-clamps
+  // Rear hydraulic brake hose routed along left cradle rail with billet P-clamps to rear caliper banjo
   frameG.add(
     createCableHarness(
       [
@@ -112,8 +112,8 @@ export function buildTamobykeT73(ctx: BuildContext): void {
         [0.24, 0.79, -0.106],
         [-0.04, 0.56, -0.108],
         [-0.26, 0.46, -0.108],
-        [-0.44, 0.41, -0.106],
-        [rearAxle[0] + 0.052, rearAxle[1] + 0.085, -0.072],
+        [-0.44, 0.43, -0.106],
+        [rearAxle[0] + 0.079, rearAxle[1] + 0.102, -0.074],
       ],
       0.0038,
       m.matteBlack,
@@ -224,9 +224,27 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     dropout.position.set(rearAxle[0], rearAxle[1], z);
     swingG.add(dropout);
   });
+  // Rear hydraulic caliper aligned at z = -0.074 on outer rotor track (r = discR * 0.90 = 0.099m)
+  const rCalAngle = 1.01;
+  const rCalR = 0.11 * 0.9;
   const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
-  rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.085, -0.072);
+  rCal.position.set(
+    rearAxle[0] + Math.cos(rCalAngle) * rCalR,
+    rearAxle[1] + Math.sin(rCalAngle) * rCalR,
+    -0.074
+  );
+  rCal.rotation.z = rCalAngle - Math.PI / 2;
   swingG.add(rCal);
+  // CNC billet post-mount rear caliper adapter bolting caliper outboard onto left swingarm arm
+  swingG.add(
+    createTubeBetween(
+      [-0.545, 0.365, -0.111],
+      [rearAxle[0] + Math.cos(rCalAngle) * rCalR, rearAxle[1] + Math.sin(rCalAngle) * rCalR - 0.004, -0.085],
+      0.007,
+      m.anodizedGunmetal,
+      10
+    )
+  );
 
   registerLabelAnchor(ctx, {
     id: 'm01_swingarm_arms',
@@ -493,27 +511,28 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     );
   }
 
-  // 6. Dual-Crown Front Suspension Fork (legs at z = +-0.092 to clear hub nuts cleanly)
+  // 6. Dual-Crown Front Suspension Fork (widened sliders at z = +-0.104, 0.248m triple clamps)
   const forkG = new THREE.Group();
-  const forkAngle = Math.atan2(frontAxle[0] - 0.38, 0.98 - frontAxle[1]);
+  const forkHalfW = 0.104;
+  const forkAngle = Math.atan2(frontAxle[0] - 0.38, 1.0 - frontAxle[1]);
   // Steerer tube inside headtube
   forkG.add(createTubeBetween([0.36, 1.0, 0], [0.43, 0.74, 0], 0.015, m.steel, 12));
-  [-0.092, 0.092].forEach((z) => {
-    forkG.add(createTubeBetween([0.38, 1.0, z], [0.51, 0.64, z], 0.016, m.chrome, 14));
-    const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.022, 0.022, 14), m.matteBlack);
-    wiper.position.set(0.505, 0.655, z);
+  [-forkHalfW, forkHalfW].forEach((z) => {
+    forkG.add(createTubeBetween([0.38, 1.0, z], [0.5, 0.665, z], 0.016, m.chrome, 14));
+    const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.0235, 0.0225, 0.022, 14), m.matteBlack);
+    wiper.position.set(0.485, 0.706, z);
     wiper.rotation.z = forkAngle;
     forkG.add(wiper);
     forkG.add(
-      createTubeBetween([0.5, 0.67, z], [frontAxle[0], frontAxle[1], z], 0.022, m.frameBlack, 14)
+      createTubeBetween([0.488, 0.699, z], [frontAxle[0], frontAxle[1], z], 0.022, m.frameBlack, 14)
     );
-    const forkEnd = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.046, 0.014), m.matteBlack);
+    const forkEnd = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.048, 0.016), m.matteBlack);
     forkEnd.position.set(frontAxle[0], frontAxle[1], z);
     forkG.add(forkEnd);
   });
   [0.97, 0.77].forEach((y, idx) => {
     const x = idx === 0 ? 0.39 : 0.46;
-    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.022, 0.22), m.anodizedGunmetal);
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.022, 0.248), m.anodizedGunmetal);
     clamp.position.set(x, y, 0);
     clamp.rotation.z = forkAngle;
     forkG.add(clamp);
@@ -524,7 +543,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     { x: 0.39, y: 0.97 },
     { x: 0.46, y: 0.77 },
   ].forEach(({ x, y }) => {
-    [-0.11, 0.11].forEach((z) => {
+    [-0.124, 0.124].forEach((z) => {
       clampBolts.push({ pos: [x + 0.028, y, z], dir: [0, 0, z > 0 ? 1 : -1] });
       clampBolts.push({ pos: [x - 0.024, y, z], dir: [0, 0, z > 0 ? 1 : -1] });
     });
@@ -532,25 +551,59 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   });
   forkG.add(createHardwareFasteners(clampBolts, 0.0046, 0.0045, m.cncBillet));
 
-  forkG.add(createTubeBetween([0.52, 0.62, -0.092], [0.52, 0.62, 0.092], 0.014, m.frameBlack));
-  const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
-  fCal.position.set(frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072);
-  forkG.add(fCal);
+  // Raised tubular fork arch bridge at [0.495, 0.688, +-0.104] (r = 0.379m, 49mm above tire crown)
+  forkG.add(
+    createTubeBetween([0.495, 0.688, -forkHalfW], [0.495, 0.688, forkHalfW], 0.011, m.frameBlack, 12)
+  );
+  // Downward CNC billet fork arch clevis ear (mates flush against front fender crown billet pad)
+  const archEarTilt = Math.atan2(0.505 - 0.495, 0.688 - 0.665);
+  const archCollar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.013, 0.013, 0.032, 12),
+    m.anodizedGunmetal
+  );
+  archCollar.rotation.x = Math.PI / 2;
+  archCollar.position.set(0.495, 0.688, 0);
+  forkG.add(archCollar);
+  const archEar = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.013, 0.028), m.cncBillet);
+  archEar.position.set(0.4976, 0.682, 0);
+  archEar.rotation.z = archEarTilt;
+  forkG.add(archEar);
 
-  // Front hydraulic brake hose routed cleanly down left fork leg (steers with forkG)
+  // Front hydraulic caliper aligned at z = -0.074 on outer rotor track (r = discR * 0.90 = 0.099m)
+  const fCalAngle = Math.PI * 0.75;
+  const fCalR = 0.11 * 0.9;
+  const fCalX = frontAxle[0] + Math.cos(fCalAngle) * fCalR;
+  const fCalY = frontAxle[1] + Math.sin(fCalAngle) * fCalR;
+  const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
+  fCal.position.set(fCalX, fCalY, -0.074);
+  fCal.rotation.z = fCalAngle - Math.PI / 2;
+  forkG.add(fCal);
+  // CNC billet post-mount caliper bracket bolting front caliper cleanly onto widened left slider
+  forkG.add(
+    createTubeBetween(
+      [0.592, 0.408, -forkHalfW],
+      [fCalX + 0.008, fCalY + 0.005, -0.085],
+      0.007,
+      m.anodizedGunmetal,
+      10
+    )
+  );
+
+  // Front hydraulic brake hose routed cleanly down outboard side of widened left fork leg (steers with forkG)
   forkG.add(
     createCableHarness(
       [
-        [0.37, 0.99, -0.098],
-        [0.44, 0.82, -0.116],
-        [0.51, 0.62, -0.116],
-        [frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072],
+        [0.37, 0.99, -0.112],
+        [0.44, 0.82, -0.128],
+        [0.515, 0.62, -0.128],
+        [0.565, 0.46, -0.122],
+        [fCalX - 0.011, fCalY + 0.03, -0.074],
       ],
       0.0036,
       m.matteBlack,
       [
-        [0.44, 0.82, -0.116],
-        [0.51, 0.62, -0.116],
+        [0.44, 0.82, -0.128],
+        [0.515, 0.62, -0.128],
       ],
       m.cncBillet
     )
@@ -561,10 +614,10 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     id: 'm01_fork_legs',
     partId: 'm01_fork',
     label: 'Dual-Crown Fork & Clamps',
-    detail: 'Chrome stanchions, lower sliders, triple clamps & front brake caliper.',
+    detail: 'Widened chrome stanchions, lower sliders, raised arch bridge & front brake caliper.',
     category: 'Suspension',
     targetObject: forkSteer,
-    localOffset: [0.51, 0.65, 0.095],
+    localOffset: [0.51, 0.65, forkHalfW],
     leaderDir: [0.7, 0.4, 0.6],
   });
   ctx.registerPart(
@@ -808,8 +861,8 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     bar.position.set(0.625, 0.85 + i * 0.026, 0);
     hlSteerG.add(bar);
   }
-  [-0.09, 0.09].forEach((z) => {
-    hlSteerG.add(createTubeBetween([0.44, 0.85, z], [0.54, 0.85, z * 0.82], 0.008, m.frameBlack));
+  [-forkHalfW, forkHalfW].forEach((z) => {
+    hlSteerG.add(createTubeBetween([0.434, 0.85, z], [0.54, 0.85, z * 0.65], 0.008, m.frameBlack));
   });
 
   const tlExpG = new THREE.Group();
@@ -892,15 +945,18 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     createFenderArc(
       frontAxle[0],
       frontAxle[1],
-      0.354,
-      0.125,
-      Math.PI * 0.42,
-      Math.PI * 0.88,
+      0.356,
+      0.136,
+      Math.PI * 0.36,
+      Math.PI * 0.68,
       m.matteBlack
     )
   );
-  // Fender stay connecting to fork brace
-  frontFenderSteer.add(createTubeBetween([0.52, 0.62, 0], [0.49, 0.66, 0], 0.009, m.frameBlack));
+  // CNC billet front fender crown mounting pad anchoring cleanly to fork arch clevis ear at [0.495, 0.688, 0] -> [0.505, 0.665, 0]
+  const fCrownPad = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.011, 0.028), m.cncBillet);
+  fCrownPad.position.set(0.5024, 0.6708, 0);
+  fCrownPad.rotation.z = archEarTilt;
+  frontFenderSteer.add(fCrownPad);
 
   const rfExpG = new THREE.Group();
   accG.add(rfExpG);
@@ -909,16 +965,32 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     createFenderArc(
       rearAxle[0],
       rearAxle[1],
-      0.354,
-      0.125,
+      0.356,
+      0.136,
       Math.PI * 0.28,
       Math.PI * 0.94,
       m.matteBlack
     )
   );
-  // Rear fender stays anchoring mudguard cleanly to swingarm dropouts
-  [-0.064, 0.064].forEach((z) => {
-    rfExpG.add(createTubeBetween([rearAxle[0], rearAxle[1], z > 0 ? 0.114 : -0.114], [-0.88, 0.56, z], 0.006, m.frameBlack));
+  // 4-point outboard-bowed rear fender clearance stays clearing tire sidewall (+-0.112) until r = 0.362m, then bolting flush onto fender edge (+-0.068)
+  const stayAng = Math.PI * 0.77;
+  const stayCos = Math.cos(stayAng);
+  const staySin = Math.sin(stayAng);
+  [-1, 1].forEach((s) => {
+    rfExpG.add(
+      createCurvedTube(
+        [
+          [rearAxle[0], rearAxle[1], s * 0.114],
+          [rearAxle[0] + 0.21 * stayCos, rearAxle[1] + 0.21 * staySin, s * 0.115],
+          [rearAxle[0] + 0.362 * stayCos, rearAxle[1] + 0.362 * staySin, s * 0.112],
+          [rearAxle[0] + 0.356 * stayCos, rearAxle[1] + 0.356 * staySin, s * 0.068],
+        ],
+        0.006,
+        m.frameBlack,
+        20,
+        8
+      )
+    );
   });
 
   // Kickstand seated cleanly on ground plane y = 0.004

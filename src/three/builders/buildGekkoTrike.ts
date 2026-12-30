@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import {
   attachHeadlightBeam,
   buildExtendedTwoSeater,
+  buildSprocketGeometry,
   createCableHarness,
   createCurvedTube,
   createFatWheel,
   createHardwareFasteners,
   createHydraulicCaliper,
-  createRollerChainLoop,
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
@@ -19,11 +19,248 @@ import {
   type Vec3Tuple,
 } from '../geometryHelpers';
 
+interface ChainPulleySpec {
+  cx: number;
+  cy: number;
+  r: number;
+  /** -1 = CW wrap (chain rides over/outside), +1 = CCW wrap (chain deflects under/inside) */
+  dir: 1 | -1;
+  spinMesh?: THREE.Object3D;
+}
+
+interface ChainArcSeg {
+  type: 'arc';
+  cx: number;
+  cy: number;
+  r: number;
+  a0: number;
+  sweep: number;
+  s0: number;
+  len: number;
+}
+
+interface ChainLineSeg {
+  type: 'line';
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  angle: number;
+  s0: number;
+  len: number;
+}
+
+type ChainPathSeg = ChainArcSeg | ChainLineSeg;
+
+/**
+ * Exact multi-pulley tangent ISO 606 (12.70 mm pitch) closed-loop roller chain
+ * for dual-idler under-seat recumbent drivetrains. Every straight run is solved
+ * analytically tangent to both adjacent pitch circles with zero CatmullRom drift.
+ */
+function createRecumbentMultiIdlerChainLoop(
+  pulleys: ChainPulleySpec[],
+  z: number,
+  plateMat: THREE.Material,
+  rollerMat: THREE.Material,
+  rearWheelRadius: number,
+  animatedCtx?: BuildContext
+): THREE.Group {
+  const g = new THREE.Group();
+  const n = pulleys.length;
+  const isoPitch = 0.0127;
+  const twoPi = Math.PI * 2;
+
+  // Solve exact tangent angle & entry/exit contact points between consecutive pulleys
+  const tanAngles: number[] = [];
+  const pOut: Array<[number, number]> = [];
+  const pIn: Array<[number, number]> = [];
+
+  for (let i = 0; i < n; i++) {
+    const a = pulleys[i];
+    const b = pulleys[(i + 1) % n];
+    const dx = b.cx - a.cx;
+    const dy = b.cy - a.cy;
+    const dist = Math.hypot(dx, dy);
+    const phi = Math.atan2(dy, dx);
+    const sinArg = Math.max(-0.98, Math.min(0.98, (a.dir * a.r - b.dir * b.r) / Math.max(1e-5, dist)));
+    const alpha = phi + Math.asin(sinArg);
+    tanAngles.push(alpha);
+
+    const nA = alpha - a.dir * (Math.PI * 0.5);
+    const nB = alpha - b.dir * (Math.PI * 0.5);
+    pOut.push([a.cx + Math.cos(nA) * a.r, a.cy + Math.sin(nA) * a.r]);
+    pIn.push([b.cx + Math.cos(nB) * b.r, b.cy + Math.sin(nB) * b.r]);
+  }
+
+  // Build piecewise exact arc + straight-line segments around the full closed loop
+  const segments: ChainPathSeg[] = [];
+  let totalLen = 0;
+  for (let i = 0; i < n; i++) {
+    const p = pulleys[i];
+    const prevIdx = (i - 1 + n) % n;
+    const aIn = tanAngles[prevIdx] - p.dir * (Math.PI * 0.5);
+    const aOut = tanAngles[i] - p.dir * (Math.PI * 0.5);
+    let sweep: number;
+    if (p.dir === 1) {
+      sweep = ((aOut - aIn) % twoPi + twoPi) % twoPi;
+    } else {
+      sweep = -(((aIn - aOut) % twoPi + twoPi) % twoPi);
+    }
+    const arcLen = p.r * Math.abs(sweep);
+    if (arcLen > 1e-5) {
+      segments.push({
+        type: 'arc',
+        cx: p.cx,
+        cy: p.cy,
+        r: p.r,
+        a0: aIn,
+        sweep,
+        s0: totalLen,
+        len: arcLen,
+      });
+      totalLen += arcLen;
+    }
+
+    const [x0, y0] = pOut[i];
+    const [x1, y1] = pIn[i];
+    const lineLen = Math.hypot(x1 - x0, y1 - y0);
+    if (lineLen > 1e-5) {
+      segments.push({
+        type: 'line',
+        x0,
+        y0,
+        x1,
+        y1,
+        angle: tanAngles[i],
+        s0: totalLen,
+        len: lineLen,
+      });
+      totalLen += lineLen;
+    }
+  }
+
+  const sampleAt = (sRaw: number, out: { x: number; y: number; angle: number }) => {
+    const s = ((sRaw % totalLen) + totalLen) % totalLen;
+    let seg = segments[segments.length - 1];
+    for (let k = 0; k < segments.length; k++) {
+      if (s <= segments[k].s0 + segments[k].len) {
+        seg = segments[k];
+        break;
+      }
+    }
+    const f = Math.max(0, Math.min(1, (s - seg.s0) / Math.max(1e-6, seg.len)));
+    if (seg.type === 'arc') {
+      const a = seg.a0 + seg.sweep * f;
+      out.x = seg.cx + Math.cos(a) * seg.r;
+      out.y = seg.cy + Math.sin(a) * seg.r;
+      out.angle = a + (seg.sweep >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+    } else {
+      out.x = seg.x0 + (seg.x1 - seg.x0) * f;
+      out.y = seg.y0 + (seg.y1 - seg.y0) * f;
+      out.angle = seg.angle;
+    }
+  };
+
+  // Sample exact piecewise path for continuous inner structural core tube
+  const corePts: THREE.Vector3[] = [];
+  const tmpSample = { x: 0, y: 0, angle: 0 };
+  for (const seg of segments) {
+    if (seg.type === 'arc') {
+      const steps = Math.max(3, Math.ceil((Math.abs(seg.sweep) * 18) / Math.PI));
+      for (let k = 0; k < steps; k++) {
+        const a = seg.a0 + seg.sweep * (k / steps);
+        corePts.push(new THREE.Vector3(seg.cx + Math.cos(a) * seg.r, seg.cy + Math.sin(a) * seg.r, z));
+      }
+    } else {
+      const steps = Math.max(2, Math.ceil(seg.len / 0.14));
+      for (let k = 0; k < steps; k++) {
+        const f = k / steps;
+        corePts.push(
+          new THREE.Vector3(
+            seg.x0 + (seg.x1 - seg.x0) * f,
+            seg.y0 + (seg.y1 - seg.y0) * f,
+            z
+          )
+        );
+      }
+    }
+  }
+  const coreCurve = new THREE.CatmullRomCurve3(corePts, true, 'chordal', 0.05);
+  const coreTube = new THREE.Mesh(
+    new THREE.TubeGeometry(coreCurve, 72, 0.0022, 4, true),
+    plateMat
+  );
+  coreTube.castShadow = true;
+  g.add(coreTube);
+
+  // Even integer ISO 12.70 mm roller link count (lean instanced geometry)
+  const linkCount = Math.max(48, Math.min(320, 2 * Math.round(totalLen / (2 * isoPitch))));
+  const plateGeo = new THREE.BoxGeometry(isoPitch * 0.94, 0.0098, 0.0012);
+  const plateInst = new THREE.InstancedMesh(plateGeo, rollerMat, linkCount * 2);
+  plateInst.userData.isNonSolidHelper = true;
+
+  const rollerGeo = new THREE.CylinderGeometry(0.00388, 0.00388, 0.0038, 4, 1, true);
+  rollerGeo.rotateX(Math.PI / 2);
+  const rollerInst = new THREE.InstancedMesh(rollerGeo, plateMat, linkCount);
+  rollerInst.userData.isNonSolidHelper = true;
+
+  const dummy = new THREE.Object3D();
+
+  const updateChainLinks = (phaseS: number) => {
+    let pIdx = 0;
+    for (let i = 0; i < linkCount; i++) {
+      const s = (i / linkCount) * totalLen + phaseS;
+      sampleAt(s, tmpSample);
+      const zOffset = i % 2 === 0 ? 0.0028 : 0.0041;
+
+      dummy.position.set(tmpSample.x, tmpSample.y, z);
+      dummy.rotation.set(0, 0, tmpSample.angle);
+      dummy.updateMatrix();
+      rollerInst.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(tmpSample.x, tmpSample.y, z + zOffset);
+      dummy.updateMatrix();
+      plateInst.setMatrixAt(pIdx++, dummy.matrix);
+
+      dummy.position.set(tmpSample.x, tmpSample.y, z - zOffset);
+      dummy.updateMatrix();
+      plateInst.setMatrixAt(pIdx++, dummy.matrix);
+    }
+    plateInst.instanceMatrix.needsUpdate = true;
+    rollerInst.instanceMatrix.needsUpdate = true;
+  };
+
+  updateChainLinks(0);
+  plateInst.computeBoundingSphere();
+  rollerInst.computeBoundingSphere();
+  g.add(plateInst, rollerInst);
+
+  if (animatedCtx?.addAnimatedCallback) {
+    let chainPhaseS = 0;
+    animatedCtx.addAnimatedCallback((dt, _elapsed, speedMph) => {
+      if (speedMph <= 0.05) return;
+      const wheelDeltaRad = -speedMph * 0.51 * dt;
+      const linearTravel = -wheelDeltaRad * rearWheelRadius;
+      chainPhaseS = (chainPhaseS + linearTravel) % totalLen;
+      updateChainLinks(chainPhaseS);
+      for (const p of pulleys) {
+        if (p.spinMesh) {
+          p.spinMesh.rotation.z += p.dir * (linearTravel / p.r);
+        }
+      }
+    });
+  }
+
+  return g;
+}
+
 export function buildGekkoTrike(ctx: BuildContext): void {
   const { mat: m } = ctx;
   const frontX = 0.36;
   const frontY = 0.26;
-  const trackHalf = 0.4;
+  const trackHalf = 0.445;
+  const kingpinHalf = 0.345;
+  const rearDropHalf = 0.108;
   const rearAxle: Vec3Tuple = [-0.78, 0.33, 0];
 
   // 1. Acid-Lime Hydroformed Aluminum Cross-Frame
@@ -44,24 +281,36 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     )
   );
 
-  // Transverse hydroformed front crossbeam out to steering kingpins
+  // Rearward-bowed transverse hydroformed front crossbeam + forward kingpin clevis arms
+  // Clears both 20" front wheels & 180mm inward rotors cleanly at 0° AND ±25° steering lock
   frameG.add(
     createCurvedTube(
       [
-        [frontX, 0.265, -0.34],
-        [0.32, 0.3, 0],
-        [frontX, 0.265, 0.34],
+        [frontX - 0.045, 0.265, -0.32],
+        [0.305, 0.295, 0],
+        [frontX - 0.045, 0.265, 0.32],
       ],
-      0.022,
+      0.021,
       m.limeAnodized,
       22,
       12
     )
   );
 
-  // Steerable kingpin knuckles, stub axles & inward disc calipers
+  // Forward kingpin clevis arms, steerable kingpin knuckles, Ackermann arms, stub axles & slotted disc calipers
   [-1, 1].forEach((side) => {
-    const zKing = side * 0.34;
+    const zKing = side * kingpinHalf;
+    // Short forward-outward machined clevis arm from bowed crossbeam to kingpin pivot
+    frameG.add(
+      createTubeBetween(
+        [frontX - 0.045, 0.265, side * 0.32],
+        [frontX, 0.265, zKing],
+        0.013,
+        m.limeAnodized,
+        8
+      )
+    );
+
     const knuckleSteerG = new THREE.Group();
     frameG.add(knuckleSteerG);
     registerSteerableSubgroup(
@@ -71,35 +320,64 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       [-0.015, 0.1, 0],
       0.85
     );
+    // Kingpin steering barrel (100mm inboard of wheel center, cleanly clearing 60mm tire & 180mm rotor)
     knuckleSteerG.add(
       createTubeBetween(
         [frontX, 0.22, zKing],
         [frontX - 0.015, 0.32, zKing],
-        0.014,
-        m.matteBlack
+        0.013,
+        m.matteBlack,
+        10
       )
     );
+    // Stub axle out to front wheel hub
     knuckleSteerG.add(
       createTubeBetween(
         [frontX, frontY, zKing],
         [frontX, frontY, side * trackHalf],
         0.012,
-        m.matteBlack
+        m.matteBlack,
+        10
       )
     );
+    // Rearward-inward Ackermann steering arm connecting kingpin to tie-rod heim joint
+    knuckleSteerG.add(
+      createTubeBetween(
+        [frontX, 0.25, zKing],
+        [frontX - 0.055, 0.25, side * 0.335],
+        0.008,
+        m.matteBlack,
+        8,
+        false
+      )
+    );
+    // CNC inboard brake caliper bracket arm from kingpin barrel to caliper mount ears (stays inboard of rotor)
+    knuckleSteerG.add(
+      createTubeBetween(
+        [frontX - 0.009, frontY + 0.048, zKing],
+        [frontX - 0.054, frontY + 0.058, side * (trackHalf - 0.082)],
+        0.006,
+        m.matteBlack,
+        8,
+        false
+      )
+    );
+    // Slotted twin-piston hydraulic caliper straddling inward 180mm rotor at z = ±(trackHalf - 0.072), r = 0.083m
     const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
-    fCal.position.set(frontX - 0.052, frontY + 0.058, side * 0.352);
+    fCal.position.set(frontX - 0.058, frontY + 0.0595, side * (trackHalf - 0.072));
+    fCal.rotation.z = Math.atan2(0.0595, -0.058) - Math.PI / 2;
     knuckleSteerG.add(fCal);
   });
 
-  // Acid-lime rear triangle stays + folding hinge bridge
+  // Widened acid-lime rear triangle stays (±0.108m dropouts) + chainstay yoke & folding hinge bridge
+  frameG.add(createTubeBetween([-0.32, 0.34, -0.072], [-0.32, 0.34, 0.072], 0.016, m.limeAnodized, 10));
   [-1, 1].forEach((side) => {
-    const zDrop = side * 0.075;
+    const zDrop = side * rearDropHalf;
     frameG.add(
-      createTubeBetween([-0.32, 0.34, side * 0.03], [rearAxle[0], rearAxle[1], zDrop], 0.016, m.limeAnodized)
+      createTubeBetween([-0.32, 0.34, side * 0.072], [rearAxle[0], rearAxle[1], zDrop], 0.016, m.limeAnodized, 10)
     );
     frameG.add(
-      createTubeBetween([-0.42, 0.56, side * 0.055], [rearAxle[0], rearAxle[1], zDrop], 0.013, m.limeAnodized)
+      createTubeBetween([-0.42, 0.56, side * 0.055], [rearAxle[0], rearAxle[1], zDrop], 0.013, m.limeAnodized, 10)
     );
     const drop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.044, 0.012), m.limeAnodized);
     drop.position.set(rearAxle[0], rearAxle[1], zDrop);
@@ -131,10 +409,10 @@ export function buildGekkoTrike(ctx: BuildContext): void {
         [0.008, 0.01],
       ],
     ],
-    0.095,
+    0.092,
     m.limeAnodized
   );
-  frontGusset.position.set(0.325, 0.295, 0);
+  frontGusset.position.set(0.31, 0.295, 0);
   frameG.add(frontGusset);
 
   const rearGusset = createTrussPlateWithCutouts(
@@ -164,8 +442,8 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       [
         { pos: [-0.37, 0.42, 0.034], dir: [0, 0, 1] },
         { pos: [-0.37, 0.42, -0.034], dir: [0, 0, -1] },
-        { pos: [0.325, 0.295, 0.05], dir: [0, 0, 1] },
-        { pos: [0.325, 0.295, -0.05], dir: [0, 0, -1] },
+        { pos: [0.31, 0.295, 0.048], dir: [0, 0, 1] },
+        { pos: [0.31, 0.295, -0.048], dir: [0, 0, -1] },
       ],
       0.0052,
       0.0048,
@@ -183,8 +461,20 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     frameG.add(decal);
   });
 
+  // Rear IS-mount brake caliper bracket + slotted hydraulic caliper aligned cleanly to z = -0.072
+  frameG.add(
+    createTubeBetween(
+      [-0.715, 0.372, -0.098],
+      [rearAxle[0] + 0.052, rearAxle[1] + 0.071, -0.082],
+      0.006,
+      m.matteBlack,
+      8,
+      false
+    )
+  );
   const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
-  rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.072, -0.068);
+  rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.071, -0.072);
+  rCal.rotation.z = Math.atan2(0.071, 0.052) - Math.PI / 2;
   frameG.add(rCal);
 
   registerLabelAnchor(ctx, {
@@ -275,7 +565,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       ctx,
       fwG,
       [frontX, frontY, side * trackHalf],
-      [frontX, frontY, side * 0.34],
+      [frontX, frontY, side * kingpinHalf],
       [-0.015, 0.1, 0],
       0.85
     );
@@ -329,8 +619,8 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   if (ctx.twoSeaterMode) {
     buildExtendedTwoSeater(ctx, {
       id: 'm08_seat',
-      ox: -0.24,
-      oy: 0.42,
+      ox: -0.2,
+      oy: 0.455,
       riderLen: 0.24,
       passLen: 0.56,
       stepY: 0.3,
@@ -341,43 +631,55 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       cowlMat: m.matteBlack,
       supportMounts: [
         [
-          [-0.24, 0.3, -0.08],
-          [-0.24, 0.42, -0.08],
+          [-0.2, 0.295, -0.09],
+          [-0.2, 0.295, 0.09],
         ],
         [
-          [-0.24, 0.3, 0.08],
-          [-0.24, 0.42, 0.08],
+          [-0.2, 0.295, -0.09],
+          [-0.2, 0.445, -0.09],
         ],
         [
-          [-0.78, 0.33, -0.075],
-          [-0.76, 0.71, -0.085],
+          [-0.2, 0.295, 0.09],
+          [-0.2, 0.445, 0.09],
         ],
         [
-          [-0.78, 0.33, 0.075],
-          [-0.76, 0.71, 0.085],
+          [-0.78, 0.33, -0.112],
+          [-0.78, 0.742, -0.112],
+        ],
+        [
+          [-0.78, 0.33, 0.112],
+          [-0.78, 0.742, 0.112],
+        ],
+        [
+          [-0.78, 0.742, -0.112],
+          [-0.78, 0.742, -0.09],
+        ],
+        [
+          [-0.78, 0.742, 0.112],
+          [-0.78, 0.742, 0.09],
         ],
         [
           [-0.42, 0.56, -0.055],
-          [-0.68, 0.71, -0.085],
+          [-0.72, 0.742, -0.09],
         ],
         [
           [-0.42, 0.56, 0.055],
-          [-0.68, 0.71, 0.085],
+          [-0.72, 0.742, 0.09],
         ],
         [
-          [-0.52, 0.592, -0.09],
-          [-0.52, 0.706, -0.09],
+          [-0.42, 0.56, -0.055],
+          [-0.48, 0.741, -0.09],
         ],
         [
-          [-0.52, 0.592, 0.09],
-          [-0.52, 0.706, 0.09],
+          [-0.42, 0.56, 0.055],
+          [-0.48, 0.741, 0.09],
         ],
         [
-          [-0.5, 0.336, -0.056],
+          [-0.5, 0.336, -0.086],
           [-0.5, 0.34, -0.135],
         ],
         [
-          [-0.5, 0.336, 0.056],
+          [-0.5, 0.336, 0.086],
           [-0.5, 0.34, 0.135],
         ],
       ],
@@ -524,15 +826,33 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   barG.add(createTubeBetween([-0.02, 0.275, 0], [-0.02, 0.295, 0], 0.012, m.frameBlack));
 
   [-1, 1].forEach((side) => {
-    // Steering tie-rod forward from cockpit pivot to front kingpin arm
+    // Bellcrank pivot tab & direct steering tie-rod routed cleanly behind kingpin Ackermann arm
+    barG.add(
+      createTubeBetween(
+        [-0.02, 0.275, side * 0.22],
+        [0.0, 0.275, side * 0.22],
+        0.008,
+        m.frameBlack,
+        8,
+        false
+      )
+    );
     barG.add(
       createTubeBetween(
         [0.0, 0.275, side * 0.22],
-        [frontX - 0.04, 0.25, side * 0.34],
+        [frontX - 0.055, 0.25, side * 0.335],
         0.007,
-        m.matteBlack
+        m.matteBlack,
+        8,
+        false
       )
     );
+    const heimCollar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.01, 0.01, 0.012, 8),
+      m.cncBillet
+    );
+    heimCollar.position.set(frontX - 0.055, 0.25, side * 0.335);
+    barG.add(heimCollar);
     // Upright joystick handlebar rising beside rider hips (pivots cleanly on side-stick bearing)
     const joySteerG = new THREE.Group();
     barG.add(joySteerG);
@@ -635,9 +955,16 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   spindle.rotation.x = Math.PI / 2;
   crankSpin.add(spindle);
 
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.005, 24), m.matteBlack);
-  ring.rotation.x = Math.PI / 2;
+  // Exact ISO 606 48T toothed front chainring mounted on crankSpin
+  const isoPitch = 0.0127;
+  const gFrontR = isoPitch / (2 * Math.sin(Math.PI / 48));
+  const gRearR = isoPitch / (2 * Math.sin(Math.PI / 16));
+  const gIdlerR = isoPitch / (2 * Math.sin(Math.PI / 10)); // 10T toothed power idler (~20.55 mm pitch R)
+  const gJockeyR = isoPitch / (2 * Math.sin(Math.PI / 8)); // 8T derailleur/return jockey (~16.59 mm pitch R)
+
+  const ring = new THREE.Mesh(buildSprocketGeometry(gFrontR, 48, 0.0032), m.matteBlack);
   ring.position.z = chainZ;
+  ring.castShadow = true;
   crankSpin.add(ring);
 
   // 5-arm cutout crank spider & chainring bolts (matching Recumbent photo)
@@ -695,33 +1022,163 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     ctx.addPedalCounter(pPivot);
   });
 
-  // Real toothed ISO 606 12.70 mm long-boom roller chain loop (48T front -> 16T rear) with idler pulley
-  const isoPitch = 0.0127;
-  const gFrontR = isoPitch / (2 * Math.sin(Math.PI / 48));
-  const gRearR = isoPitch / (2 * Math.sin(Math.PI / 16));
+  // Real dual-idler under-seat ISO 606 (12.70 mm pitch) recumbent roller chain routing
+  // Routes power run cleanly BELOW transverse crossbeam, steering bridge & seat pan,
+  // and routes return run cleanly below power run via flanged guide pulley + PTFE sleeves.
+  const frontIdlerPos: [number, number] = [0.34, 0.245];
+  const midIdlerPos: [number, number] = [-0.18, 0.235];
+  const retPulleyPos: [number, number] = [0.24, 0.192];
+  const derTopPos: [number, number] = [rearAxle[0] + 0.012, rearAxle[1] - 0.058];
+  const derBotPos: [number, number] = [rearAxle[0] + 0.028, rearAxle[1] - 0.116];
+
+  // Rear 16T toothed active cassette sprocket
+  const rearSprocket = new THREE.Mesh(buildSprocketGeometry(gRearR, 16, 0.0028), m.matteBlack);
+  rearSprocket.position.set(rearAxle[0], rearAxle[1], chainZ);
+  rearSprocket.castShadow = true;
+  rearSprocket.userData.isNonSolidHelper = true;
+  dtG.add(rearSprocket);
+
+  // Helper to mount a CNC machined toothed power idler + keeper flanges + billet spine bracket
+  const mountPowerIdler = (
+    ix: number,
+    iy: number,
+    spineY: number
+  ): THREE.Group => {
+    const idlerSpin = new THREE.Group();
+    idlerSpin.position.set(ix, iy, chainZ);
+    const toothWheel = new THREE.Mesh(buildSprocketGeometry(gIdlerR, 10, 0.003), m.matteBlack);
+    toothWheel.castShadow = true;
+    idlerSpin.add(toothWheel);
+    // Dual anodized aluminum chain-keeper side flanges
+    [-0.0055, 0.0055].forEach((fz) => {
+      const flange = new THREE.Mesh(
+        new THREE.CylinderGeometry(gIdlerR + 0.0045, gIdlerR + 0.0045, 0.002, 12),
+        m.cncBillet
+      );
+      flange.rotation.x = Math.PI / 2;
+      flange.position.z = fz;
+      idlerSpin.add(flange);
+    });
+    dtG.add(idlerSpin);
+
+    // Lean CNC billet bracket: spine collar lug + inboard drop arm (z=0.040) + hardened axle stub
+    const spineLug = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, 0.046), m.cncBillet);
+    spineLug.position.set(ix, spineY, 0.02);
+    dtG.add(spineLug);
+    const dropH = Math.abs(spineY - iy) + 0.018;
+    const dropArm = new THREE.Mesh(new THREE.BoxGeometry(0.018, dropH, 0.012), m.cncBillet);
+    dropArm.position.set(ix, (spineY + iy) * 0.5, 0.04);
+    dtG.add(dropArm);
+    const stubAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, chainZ - 0.034 + 0.012, 8), m.steel);
+    stubAxle.rotation.x = Math.PI / 2;
+    stubAxle.position.set(ix, iy, (0.04 + chainZ + 0.01) * 0.5);
+    dtG.add(stubAxle);
+    return idlerSpin;
+  };
+
+  const frontIdlerSpin = mountPowerIdler(frontIdlerPos[0], frontIdlerPos[1], 0.3);
+  const midIdlerSpin = mountPowerIdler(midIdlerPos[0], midIdlerPos[1], 0.275);
+
+  // Lower return chain guide pulley + CNC billet drop-hanger bracket (passes inboard at z=0.040, zero power-chain clash)
+  const retPulleySpin = new THREE.Group();
+  retPulleySpin.position.set(retPulleyPos[0], retPulleyPos[1], chainZ);
+  const retRollerWheel = new THREE.Mesh(buildSprocketGeometry(gJockeyR, 8, 0.003), m.matteBlack);
+  retPulleySpin.add(retRollerWheel);
+  [-0.005, 0.005].forEach((fz) => {
+    const fl = new THREE.Mesh(
+      new THREE.CylinderGeometry(gJockeyR + 0.0035, gJockeyR + 0.0035, 0.0018, 12),
+      m.anodizedGunmetal
+    );
+    fl.rotation.x = Math.PI / 2;
+    fl.position.z = fz;
+    retPulleySpin.add(fl);
+  });
+  dtG.add(retPulleySpin);
+  const retLug = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.016, 0.046), m.cncBillet);
+  retLug.position.set(retPulleyPos[0], 0.286, 0.02);
+  dtG.add(retLug);
+  const retDrop = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.286 - retPulleyPos[1] + 0.016, 0.01), m.cncBillet);
+  retDrop.position.set(retPulleyPos[0], (0.286 + retPulleyPos[1]) * 0.5, 0.04);
+  dtG.add(retDrop);
+  const retAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, chainZ - 0.034 + 0.01, 8), m.steel);
+  retAxle.rotation.x = Math.PI / 2;
+  retAxle.position.set(retPulleyPos[0], retPulleyPos[1], (0.04 + chainZ + 0.009) * 0.5);
+  dtG.add(retAxle);
+
+  // Low-friction PTFE return chain guide tubes (anchored cleanly via inboard billet guide clips, clear of power run)
+  // Rear return sleeve along lower return run from x=-0.42 to x=0.18
   dtG.add(
-    createRollerChainLoop(
-      [0.92, 0.44, 0],
-      [rearAxle[0], rearAxle[1], 0],
-      gFrontR,
-      gRearR,
+    createTubeBetween(
+      [-0.42, 0.188, chainZ],
+      [0.18, 0.176, chainZ],
+      0.0082,
+      m.matteBlack,
+      8,
+      false
+    )
+  );
+  // CNC inboard guide clips anchoring rear PTFE sleeve to mid-idler hanger (passes strictly inboard of power run)
+  const rearClipV = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.06, 0.008), m.cncBillet);
+  rearClipV.position.set(midIdlerPos[0], 0.209, 0.04);
+  dtG.add(rearClipV);
+  const rearClipH = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, chainZ - 0.035), m.cncBillet);
+  rearClipH.position.set(midIdlerPos[0], 0.183, (0.04 + chainZ) * 0.5);
+  dtG.add(rearClipH);
+
+  // Forward return sleeve from return pulley toward crank bottom
+  dtG.add(
+    createTubeBetween(
+      [0.36, 0.205, chainZ],
+      [0.72, 0.292, chainZ],
+      0.0082,
+      m.matteBlack,
+      8,
+      false
+    )
+  );
+  const fwdClipV = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.048, 0.008), m.cncBillet);
+  fwdClipV.position.set(0.35, 0.225, 0.04);
+  dtG.add(fwdClipV);
+  const fwdClipH = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.01, chainZ - 0.035), m.cncBillet);
+  fwdClipH.position.set(0.36, 0.205, (0.04 + chainZ) * 0.5);
+  dtG.add(fwdClipH);
+
+  // Rear 10-speed derailleur hanger, parallelogram body, outer cage & twin toothed jockey pulleys
+  dtG.add(createTubeBetween([rearAxle[0], rearAxle[1], rearDropHalf], [rearAxle[0] + 0.008, rearAxle[1] - 0.032, 0.095], 0.007, m.cncBillet, 6, false));
+  dtG.add(createTubeBetween([rearAxle[0] + 0.008, rearAxle[1] - 0.032, 0.095], [derTopPos[0], derTopPos[1], chainZ + 0.012], 0.008, m.matteBlack, 6, false));
+  const derCage = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.072, 0.008), m.matteBlack);
+  derCage.position.set((derTopPos[0] + derBotPos[0]) * 0.5, (derTopPos[1] + derBotPos[1]) * 0.5, chainZ + 0.01);
+  derCage.rotation.z = 0.27;
+  dtG.add(derCage);
+
+  const derTopSpin = new THREE.Mesh(buildSprocketGeometry(gJockeyR, 8, 0.0028), m.matteBlack);
+  derTopSpin.position.set(derTopPos[0], derTopPos[1], chainZ);
+  dtG.add(derTopSpin);
+
+  const derBotSpin = new THREE.Mesh(buildSprocketGeometry(gJockeyR, 8, 0.0028), m.matteBlack);
+  derBotSpin.position.set(derBotPos[0], derBotPos[1], chainZ);
+  dtG.add(derBotSpin);
+
+  // Closed-loop segmented tangent ISO 606 roller chain around all 6 pulleys:
+  // Crank (CW) -> Return Pulley (CW) -> Derailleur Tension (CW) -> Derailleur Guide (CCW) -> Rear 16T (CW) -> Mid Under-Seat Idler (CCW) -> Front Under-Crossbeam Idler (CCW) -> Crank
+  dtG.add(
+    createRecumbentMultiIdlerChainLoop(
+      [
+        { cx: 0.92, cy: 0.44, r: gFrontR, dir: -1 },
+        { cx: retPulleyPos[0], cy: retPulleyPos[1], r: gJockeyR, dir: -1, spinMesh: retPulleySpin },
+        { cx: derBotPos[0], cy: derBotPos[1], r: gJockeyR, dir: -1, spinMesh: derBotSpin },
+        { cx: derTopPos[0], cy: derTopPos[1], r: gJockeyR, dir: 1, spinMesh: derTopSpin },
+        { cx: rearAxle[0], cy: rearAxle[1], r: gRearR, dir: -1, spinMesh: rearSprocket },
+        { cx: midIdlerPos[0], cy: midIdlerPos[1], r: gIdlerR, dir: 1, spinMesh: midIdlerSpin },
+        { cx: frontIdlerPos[0], cy: frontIdlerPos[1], r: gIdlerR, dir: 1, spinMesh: frontIdlerSpin },
+      ],
       chainZ,
       m.matteBlack,
       m.steel,
-      { skipFrontSprocket: true, animatedCtx: ctx, frontTeeth: 48, rearTeeth: 16 }
+      gRearR,
+      ctx
     )
   );
-  // Chain idler pulley & rear derailleur
-  const idler = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 14), m.matteBlack);
-  idler.rotation.x = Math.PI / 2;
-  idler.position.set(0.24, 0.275, chainZ);
-  dtG.add(idler);
-  dtG.add(createTubeBetween([0.24, 0.29, 0.01], [0.24, 0.275, chainZ], 0.007, m.frameBlack));
-
-  const der = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.085, 0.02), m.matteBlack);
-  der.position.set(rearAxle[0] + 0.014, rearAxle[1] - 0.055, chainZ + 0.006);
-  der.rotation.z = 0.22;
-  dtG.add(der);
 
   // Routed boom cable harness (derailleur housing + power loom along boom -> spine -> rear derailleur)
   dtG.add(
@@ -768,11 +1225,11 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   registerLabelAnchor(ctx, {
     id: 'm08_dt_chain',
     partId: 'm08_drivetrain',
-    label: 'Long-Boom Roller Chain & Idler',
-    detail: 'ISO 12.7mm long chain loop guided over center idler to rear derailleur.',
+    label: 'Dual-Idler Under-Seat Chain Drive',
+    detail: 'ISO 12.7mm roller chain routed cleanly below crossbeam and seat via twin toothed billet idlers and PTFE return sleeves.',
     category: 'Drivetrain',
     targetObject: dtG,
-    localOffset: [0.24, 0.275, chainZ],
+    localOffset: [0.34, 0.245, chainZ],
     leaderDir: [0.1, -0.6, 0.8],
   });
 
@@ -788,14 +1245,14 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   // 7. Non-Chain Left-Side Rear-Stay Cradle Battery Pack & LED Lights
   const batG = new THREE.Group();
 
-  // CNC billet outer-face frame clamps & standoffs gripping left (-Z) acid-lime rear stays (zero wheel/rotor/2P-seat overlap)
-  // Lower stay [-0.32, 0.34, -0.030] -> [-0.78, 0.33, -0.075] (r=0.016); upper stay [-0.42, 0.56, -0.055] -> [-0.78, 0.33, -0.075] (r=0.013)
+  // CNC billet outer-face frame clamps & standoffs gripping widened left (-Z) acid-lime lower stay (zero air gap, zero tire/rotor/2P-seat overlap)
+  // Widened lower stay: [-0.32, 0.34, -0.072] -> [-0.78, 0.33, -0.108] (r=0.016)
   const lowerClampXs = [
-    { x: -0.555, yLow: 0.335, zLow: -0.053 },
-    { x: -0.635, yLow: 0.333, zLow: -0.061 },
+    { x: -0.555, yLow: 0.3349, zLow: -0.0904 },
+    { x: -0.635, yLow: 0.3332, zLow: -0.0967 },
   ];
   lowerClampXs.forEach(({ x, yLow, zLow }) => {
-    // Half-saddle clamp hugging outer (-Z) side of lower stay (~5mm seat overlap, <15mm socket limit)
+    // Half-saddle clamp hugging outer (-Z) side of widened lower stay (~6mm seat overlap, <15mm socket limit, 0mm air gap)
     const clampPad = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.026, 0.016), m.frameBlack);
     clampPad.position.set(x, yLow, zLow - 0.018);
     batG.add(clampPad);
@@ -814,8 +1271,8 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   });
 
   // Diagonal X-brace stabilizing struts between the two lower-stay clamps & outer carrier rail (y <= 0.398)
-  batG.add(createTubeBetween([-0.555, 0.335, -0.075], [-0.635, 0.388, -0.132], 0.009, m.silverAluminum, 10));
-  batG.add(createTubeBetween([-0.635, 0.333, -0.083], [-0.555, 0.388, -0.132], 0.009, m.silverAluminum, 10));
+  batG.add(createTubeBetween([-0.555, 0.335, -0.112], [-0.635, 0.388, -0.132], 0.009, m.silverAluminum, 10));
+  batG.add(createTubeBetween([-0.635, 0.333, -0.118], [-0.555, 0.388, -0.132], 0.009, m.silverAluminum, 10));
 
   // Machined aluminum side-rail carrier plate & lower support tray outside 2P seat (-0.124) and axle nut (-0.102)
   const railPlate = new THREE.Mesh(new THREE.BoxGeometry(0.282, 0.086, 0.01), m.silverAluminum);
@@ -970,9 +1427,14 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     emissiveIntensity: 0.25,
     roughness: 0.2,
   });
-  tlExpG.add(createTubeBetween([-0.48, 0.77, 0], [-0.52, 0.77, 0], 0.007, m.frameBlack));
+  const tlAnchor: Vec3Tuple = ctx.twoSeaterMode ? [-0.945, 0.815, 0] : [-0.53, 0.77, 0];
+  if (ctx.twoSeaterMode) {
+    tlExpG.add(createTubeBetween([-0.89, 0.815, 0], [-0.935, 0.815, 0], 0.007, m.frameBlack, 8, false));
+  } else {
+    tlExpG.add(createTubeBetween([-0.48, 0.77, 0], [-0.52, 0.77, 0], 0.007, m.frameBlack, 8, false));
+  }
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.075), tlMat);
-  tl.position.set(-0.53, 0.77, 0);
+  tl.position.set(tlAnchor[0], tlAnchor[1], tlAnchor[2]);
   tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
@@ -1005,7 +1467,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     detail: 'High-mounted red LED brake lamp behind headrest.',
     category: 'Lighting',
     targetObject: tlExpG,
-    localOffset: [-0.53, 0.77, 0],
+    localOffset: tlAnchor,
     leaderDir: [-0.9, 0.5, 0],
   });
 

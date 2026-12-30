@@ -146,9 +146,10 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     )
   );
 
-  // Cross-braces
+  // Cross-braces (including welded upper monoshock cross-bridge between rear frame masts)
   frameG.add(createTubeBetween([0.22, 0.87, -0.095], [0.22, 0.87, 0.095], 0.014, m.frameBlack));
   frameG.add(createTubeBetween([-0.24, 0.82, -0.095], [-0.24, 0.82, 0.095], 0.014, m.frameBlack));
+  frameG.add(createTubeBetween([-0.237, 0.73, -0.095], [-0.237, 0.73, 0.095], 0.014, m.frameBlack, 10));
   frameG.add(createTubeBetween([-0.22, 0.28, -0.095], [-0.22, 0.28, 0.095], 0.016, m.frameBlack));
 
   // Knurled billet moto footpegs on bottom frame loop
@@ -239,21 +240,47 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     drop.position.set(rearAxle[0], rearAxle[1], z);
     swingG.add(drop);
   });
+
+  // Sturdy welded swingarm cross-bridge & arched monoshock mount ahead of rear tire (>= 22mm tire air gap)
+  swingG.add(createTubeBetween([-0.264, 0.276, -0.095], [-0.264, 0.276, 0.095], 0.013, m.frameBlack, 10));
+  [-1, 1].forEach((side) => {
+    swingG.add(
+      createTubeBetween(
+        [-0.268, 0.276, side * 0.095],
+        [-0.275, 0.308, side * 0.026],
+        0.013,
+        m.frameBlack,
+        10
+      )
+    );
+  });
+  swingG.add(createTubeBetween([-0.275, 0.308, -0.028], [-0.275, 0.308, 0.028], 0.013, m.frameBlack, 10));
+
+  // Rear hydraulic caliper aligned to discR = 0.10 (r = 0.090) at z = -0.074 with CNC billet mount stay
   const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  rCal.position.set(rearAxle[0] + 0.05, rearAxle[1] + 0.072, -0.072);
+  rCal.position.set(rearAxle[0] + 0.054, rearAxle[1] + 0.072, -0.074);
   swingG.add(rCal);
+  swingG.add(
+    createTubeBetween(
+      [rearAxle[0] + 0.054, rearAxle[1] + 0.008, -0.104],
+      [rearAxle[0] + 0.054, rearAxle[1] + 0.064, -0.085],
+      0.0065,
+      m.cncBillet,
+      8
+    )
+  );
 
   swingG.add(
     createCableHarness(
       [
         [-0.22, 0.295, -0.098],
-        [-0.36, 0.282, -0.108],
-        [-0.46, 0.305, -0.094],
-        [rearAxle[0] + 0.048, rearAxle[1] + 0.076, -0.074],
+        [-0.35, 0.282, -0.114],
+        [-0.45, 0.302, -0.108],
+        [rearAxle[0] + 0.074, rearAxle[1] + 0.096, -0.074],
       ],
       0.0036,
       m.matteBlack,
-      [[-0.36, 0.282, -0.108]],
+      [[-0.35, 0.282, -0.114]],
       m.cncBillet
     )
   );
@@ -556,9 +583,9 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   forkG.add(createTubeBetween([0.33, 1.0, 0], [0.4, 0.77, 0], 0.015, m.steel, 12));
 
   const forkBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
-  [-0.09, 0.09].forEach((z) => {
+  [-0.102, 0.102].forEach((z) => {
     const side = z > 0 ? 1 : -1;
-    // Brushed billet aluminum inverted upper tubes (distinctive silver USD look in photo)
+    // Brushed billet aluminum inverted upper tubes (widened ±0.102 USD stance)
     forkG.add(createTubeBetween([0.34, 1.02, z], [0.49, 0.67, z], 0.022, m.cncBillet, 16));
     const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.022, 14), m.matteBlack);
     wiper.position.set(0.485, 0.68, z);
@@ -579,7 +606,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   });
   [0.98, 0.79].forEach((y, idx) => {
     const x = idx === 0 ? 0.35 : 0.43;
-    const clamp = createChamferedEnclosure(0.076, 0.024, 0.222, 0.01, m.matteBlack, {
+    const clamp = createChamferedEnclosure(0.076, 0.024, 0.246, 0.01, m.matteBlack, {
       bevel: 0.003,
     });
     clamp.position.set(x, y, 0);
@@ -588,24 +615,34 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   });
   forkG.add(createHardwareFasteners(forkBolts, 0.004, 0.0038, m.steel));
 
+  // Front hydraulic caliper aligned to discR = 0.125 (r = 0.112) at z = -0.074 with CNC billet radial bracket
   const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  fCal.position.set(frontAxle[0] - 0.075, frontAxle[1] + 0.072, -0.07);
+  fCal.position.set(frontAxle[0] - 0.0784, frontAxle[1] + 0.08, -0.074);
   forkG.add(fCal);
+  forkG.add(
+    createTubeBetween(
+      [0.604, 0.42, -0.102],
+      [frontAxle[0] - 0.068, frontAxle[1] + 0.08, -0.085],
+      0.0065,
+      m.cncBillet,
+      8
+    )
+  );
 
-  // Front hydraulic brake hose routed cleanly down left USD leg with billet P-clamps
+  // Front hydraulic brake hose routed cleanly down widened left USD leg with billet P-clamps
   forkG.add(
     createCableHarness(
       [
-        [0.33, 1.0, -0.112],
-        [0.42, 0.78, -0.115],
-        [0.52, 0.56, -0.114],
-        [frontAxle[0] - 0.072, frontAxle[1] + 0.078, -0.072],
+        [0.33, 1.0, -0.124],
+        [0.42, 0.78, -0.128],
+        [0.52, 0.56, -0.124],
+        [frontAxle[0] - 0.058, frontAxle[1] + 0.104, -0.074],
       ],
       0.0036,
       m.matteBlack,
       [
-        [0.42, 0.78, -0.115],
-        [0.52, 0.56, -0.114],
+        [0.42, 0.78, -0.128],
+        [0.52, 0.56, -0.124],
       ],
       m.cncBillet
     )
@@ -619,7 +656,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     detail: 'CNC silver inverted uppers with dust seals & hydraulic front caliper.',
     category: 'Suspension',
     targetObject: forkSteer,
-    localOffset: [0.43, 0.82, 0.095],
+    localOffset: [0.43, 0.82, 0.108],
     leaderDir: [0.7, 0.4, 0.6],
   });
   ctx.registerPart(
@@ -637,14 +674,14 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     }
   );
 
-  // 8. Central Piggyback Monoshock
+  // 8. Central Piggyback Monoshock (anchored cleanly to rear frame mast cross-bridge & welded swingarm bridge)
   const shockG = new THREE.Group();
-  shockG.add(createCoilShock([-0.26, 0.73, 0], [-0.31, 0.33, 0], m.anodizedGunmetal, m, true));
-  const upperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.032, 0.055), m.cncBillet);
-  upperClevis.position.set(-0.25, 0.73, 0);
+  shockG.add(createCoilShock([-0.245, 0.73, 0], [-0.275, 0.32, 0], m.anodizedGunmetal, m, true));
+  const upperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.032, 0.052), m.cncBillet);
+  upperClevis.position.set(-0.245, 0.73, 0);
   shockG.add(upperClevis);
-  const lowerClevis = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.032, 0.055), m.cncBillet);
-  lowerClevis.position.set(-0.31, 0.315, 0);
+  const lowerClevis = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.052), m.cncBillet);
+  lowerClevis.position.set(-0.275, 0.315, 0);
   shockG.add(lowerClevis);
 
   registerLabelAnchor(ctx, {
@@ -654,7 +691,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     detail: 'Vertical rear coil-over damper with external gas reservoir.',
     category: 'Suspension',
     targetObject: shockG,
-    localOffset: [-0.28, 0.53, 0.04],
+    localOffset: [-0.26, 0.53, 0.04],
     leaderDir: [-0.2, 0.3, 0.9],
   });
 
@@ -821,8 +858,8 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   registerSteerableSubgroup(ctx, hlSteerG, headPivot, headAxis);
   registerSubgroupExplode(ctx, hlExpG, [0.46, 0.24, 0], 'macro');
 
-  [-0.088, 0.088].forEach((z) => {
-    hlSteerG.add(createTubeBetween([0.355, 0.98, z], [0.455, 0.985, z * 0.68], 0.008, m.cncBillet));
+  [-0.1, 0.1].forEach((z) => {
+    hlSteerG.add(createTubeBetween([0.355, 0.98, z], [0.455, 0.985, z * 0.6], 0.008, m.cncBillet));
   });
 
   const hlHousing = createChamferedEnclosure(0.075, 0.056, 0.136, 0.01, m.frameBlack, {
@@ -925,41 +962,51 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   registerSteerableSubgroup(ctx, beakSteerG, headPivot, headAxis);
   registerSubgroupExplode(ctx, beakExpG, [0.46, 0.24, 0], 'macro');
 
-  // Tapered sculpted motocross beak fender sweeping forward off lower triple clamp (x=0.43, y=0.79)
+  // Tapered sculpted motocross beak fender starting cleanly forward of lower triple clamp (x=0.460 -> 0.86, y=0.782 -> 0.752)
   const beakHull = createLoftedHull(
     [
-      { x: 0.42, points: roundedSectionYZ(0.768, 0, 0.012, 0.068, 0.008, 2) },
-      { x: 0.52, points: roundedSectionYZ(0.795, 0, 0.011, 0.072, 0.008, 2) },
-      { x: 0.64, points: roundedSectionYZ(0.805, 0, 0.009, 0.066, 0.006, 2) },
-      { x: 0.76, points: roundedSectionYZ(0.785, 0, 0.007, 0.05, 0.005, 2) },
-      { x: 0.85, points: roundedSectionYZ(0.752, 0, 0.005, 0.03, 0.004, 2) },
+      { x: 0.46, points: roundedSectionYZ(0.782, 0, 0.007, 0.056, 0.005, 2) },
+      { x: 0.54, points: roundedSectionYZ(0.8, 0, 0.01, 0.068, 0.007, 2) },
+      { x: 0.66, points: roundedSectionYZ(0.802, 0, 0.009, 0.064, 0.006, 2) },
+      { x: 0.77, points: roundedSectionYZ(0.782, 0, 0.007, 0.048, 0.005, 2) },
+      { x: 0.86, points: roundedSectionYZ(0.752, 0, 0.005, 0.028, 0.004, 2) },
     ],
     true,
     m.matteBlack
   );
   beakSteerG.add(beakHull);
 
-  const beakBracket = createChamferedEnclosure(0.056, 0.044, 0.112, 0.008, m.cncBillet, {
-    bevel: 0.003,
+  // Forward-cantilevered CNC billet bracket flush on lower triple clamp front face ([0.470, 0.789, ±0.032]) to beak underside ([0.484, 0.781, ±0.032])
+  [-0.032, 0.032].forEach((z) => {
+    beakSteerG.add(createTubeBetween([0.47, 0.789, z], [0.484, 0.781, z], 0.006, m.cncBillet, 8));
   });
-  beakBracket.position.set(0.442, 0.774, 0);
-  beakBracket.rotation.z = 0.35;
-  beakSteerG.add(beakBracket);
+  const beakMountPad = createChamferedEnclosure(0.036, 0.01, 0.084, 0.004, m.cncBillet, {
+    bevel: 0.002,
+  });
+  beakMountPad.position.set(0.478, 0.779, 0);
+  beakSteerG.add(beakMountPad);
 
-  // Rear under-frame splash guard + twin swingarm hugger stays
+  // Rear wheel hugger (radius=0.276, width=0.128) + stays routed off TOP face of swingarm (y=0.278), bowed outboard (±0.106) then turning inward outside r=0.278
   const rfExpG = new THREE.Group();
   accG.add(rfExpG);
   registerSubgroupExplode(ctx, rfExpG, [-0.4, 0.24, 0], 'macro');
   rfExpG.add(
-    createFenderArc(rearAxle[0], rearAxle[1], 0.275, 0.125, Math.PI * 0.22, Math.PI * 0.56, m.matteBlack, 0.011)
+    createFenderArc(rearAxle[0], rearAxle[1], 0.276, 0.128, Math.PI * 0.22, Math.PI * 0.56, m.matteBlack, 0.011)
   );
   [-1, 1].forEach((side) => {
     rfExpG.add(
-      createTubeBetween(
-        [rearAxle[0] + 0.15, rearAxle[1] + 0.015, side * 0.098],
-        [rearAxle[0] + 0.145, rearAxle[1] + 0.23, side * 0.068],
-        0.007,
-        m.matteBlack
+      createCurvedTube(
+        [
+          [-0.41, 0.278, side * 0.101],
+          [-0.395, 0.392, side * 0.106],
+          [-0.402, 0.49, side * 0.104],
+          [-0.403, 0.489, side * 0.082],
+          [-0.402, 0.483, side * 0.058],
+        ],
+        0.0065,
+        m.matteBlack,
+        16,
+        8
       )
     );
   });

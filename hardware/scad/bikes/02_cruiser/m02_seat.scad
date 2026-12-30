@@ -24,20 +24,20 @@ module part_m02_seat() {
         }
     }
 
-    // Twin cantilevered under-seat support rails & gusset posts clearing the fender cleanly
+    // Twin cantilevered under-seat support rails & gusset posts clearing raised crossbar & rear fender cleanly
     for (s = [-1, 1]) {
         curved_tube([
-            [-320,  s * 88, 670],
-            [-500,  s * 88, 656],
-            [-640,  s * 88, 654],
-            [-820,  s * 88, 712],
-            [-1020, s * 88, 742]
+            [-320,  s * 88, 684],
+            [-500,  s * 88, 690],
+            [-640,  s * 88, 698],
+            [-820,  s * 88, 718],
+            [-1020, s * 88, 746]
         ], r = 12.5);
-        tube_between([-640, s * 88, 640], [-640, s * 88, 696], r = 11);
-        tube_between([-500, s * 88, 652], [-500, s * 88, 678], r = 10);
+        tube_between([-640, s * 88, 692], [-640, s * 88, 710], r = 11);
+        tube_between([-500, s * 88, 684], [-500, s * 88, 698], r = 10);
     }
-    tube_between([-820,  -88, 712], [-820,  88, 712], r = 11);
-    tube_between([-1020, -88, 742], [-1020, 88, 742], r = 12);
+    tube_between([-820,  -88, 718], [-820,  88, 718], r = 11);
+    tube_between([-1020, -88, 746], [-1020, 88, 746], r = 12);
 }
 
 if (is_undef(SUPPRESS_TOPLEVEL)) part_m02_seat();

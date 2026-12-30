@@ -27,7 +27,8 @@ export function buildStealthTrike(ctx: BuildContext): void {
   const { mat: m } = ctx;
   const frontX = 0.64;
   const frontY = 0.32;
-  const trackHalf = 0.46;
+  const trackHalf = 0.49;
+  const knuckleZ = 0.385;
   const rearAxle: Vec3Tuple = [-0.68, 0.32, 0];
   const headPivot: Vec3Tuple = [0.42, 0.94, 0];
   const headAxis: Vec3Tuple = [-0.06, 0.7, 0];
@@ -154,9 +155,13 @@ export function buildStealthTrike(ctx: BuildContext): void {
 
   // 2. Dual-A-Arm Front Suspension with Red Anodized Uprights & Twin Angled Shocks
   const suspG = new THREE.Group();
+  const frontCalDX = -0.072;
+  const frontCalDY = 0.054;
+  const frontCalRotZ = Math.atan2(frontCalDY, frontCalDX) - Math.PI / 2;
   [-1, 1].forEach((side) => {
     const zIn = side * 0.068;
-    const zOut = side * 0.39;
+    const zOut = side * knuckleZ;
+    const calZ = side * (trackHalf - 0.072);
 
     // Lower & upper fabricated A-arms
     suspG.add(createTubeBetween([0.58, 0.25, zIn], [frontX, 0.24, zOut], 0.012, m.matteBlack));
@@ -204,15 +209,15 @@ export function buildStealthTrike(ctx: BuildContext): void {
       createCableHarness(
         [
           [0.55, 0.38, side * 0.072],
-          [0.58, 0.39, side * 0.21],
-          [0.605, 0.385, side * 0.34],
-          [frontX - 0.056, frontY + 0.072, side * 0.402],
+          [0.575, 0.395, side * 0.21],
+          [0.585, 0.405, side * 0.34],
+          [frontX - 0.084, frontY + 0.079, calZ],
         ],
         0.0034,
         m.matteBlack,
         [
-          [0.58, 0.39, side * 0.21],
-          [0.605, 0.385, side * 0.34],
+          [0.575, 0.395, side * 0.21],
+          [0.585, 0.405, side * 0.34],
         ],
         m.cncBillet
       )
@@ -244,6 +249,17 @@ export function buildStealthTrike(ctx: BuildContext): void {
     knuckle.position.set(frontX, frontY, zOut);
     knuckleSteerG.add(knuckle);
 
+    // CNC billet steering arm tab connecting knuckle to tie-rod end
+    knuckleSteerG.add(
+      createTubeBetween(
+        [frontX - 0.022, 0.29, zOut],
+        [frontX - 0.05, 0.29, zOut],
+        0.008,
+        m.redAnodized,
+        8
+      )
+    );
+
     // SHCS kingpin & pinch bolts on red anodized upright
     knuckleSteerG.add(
       createHardwareFasteners(
@@ -259,19 +275,42 @@ export function buildStealthTrike(ctx: BuildContext): void {
       )
     );
 
-    // Stub axle into wheel hub
+    // Stub axle spindle engaging wheel axle/locknut cleanly inboard of disc rotor
     knuckleSteerG.add(
       createTubeBetween(
         [frontX, frontY, zOut],
-        [frontX, frontY, side * trackHalf],
+        [frontX, frontY, side * (trackHalf - 0.078)],
         0.012,
-        m.steel
+        m.steel,
+        12,
+        false
       )
     );
 
-    // Hydraulic front caliper
+    // CNC caliper post-mount ears clearing rotor while anchoring inward caliper to knuckle
+    knuckleSteerG.add(
+      createTubeBetween(
+        [frontX - 0.02, frontY + 0.056, zOut],
+        [frontX - 0.056, frontY + 0.068, side * (trackHalf - 0.086)],
+        0.0065,
+        m.redAnodized,
+        8
+      )
+    );
+    knuckleSteerG.add(
+      createTubeBetween(
+        [frontX - 0.02, frontY + 0.024, zOut],
+        [frontX - 0.072, frontY + 0.042, side * (trackHalf - 0.086)],
+        0.0065,
+        m.redAnodized,
+        8
+      )
+    );
+
+    // Hydraulic front caliper at r = 0.090m, z = side * (trackHalf - 0.072) straddling discR = 0.10m rotor
     const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
-    fCal.position.set(frontX - 0.056, frontY + 0.072, side * 0.405);
+    fCal.position.set(frontX + frontCalDX, frontY + frontCalDY, calZ);
+    fCal.rotation.z = frontCalRotZ;
     knuckleSteerG.add(fCal);
   });
 
@@ -302,7 +341,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
     detail: 'Slotted CNC uprights carrying stub axles and inward calipers.',
     category: 'Suspension',
     targetObject: suspG,
-    localOffset: [frontX, frontY, 0.39],
+    localOffset: [frontX, frontY, knuckleZ],
     leaderDir: [0.3, 0.3, 0.9],
   });
 
@@ -347,7 +386,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
       ctx,
       fwG,
       [frontX, frontY, side * trackHalf],
-      [frontX, frontY, side * 0.39],
+      [frontX, frontY, side * knuckleZ],
       [0, 1, 0],
       0.85
     );
@@ -379,8 +418,24 @@ export function buildStealthTrike(ctx: BuildContext): void {
     drop.position.set(rearAxle[0], rearAxle[1], z);
     swingG.add(drop);
   });
+  // Upper swingarm crossbar cleanly ahead of rear tire for front fender bridge mount
+  swingG.add(createTubeBetween([-0.352, 0.492, -0.078], [-0.352, 0.492, 0.078], 0.011, m.frameBlack, 10));
+
+  // Rear hydraulic caliper aligned dead-center on rotor plane z = -0.072, r = 0.090m on discR = 0.10m rotor
+  const rearCalDX = 0.045;
+  const rearCalDY = 0.078;
+  swingG.add(
+    createTubeBetween(
+      [rearAxle[0] + rearCalDX, rearAxle[1] + 0.024, -0.109],
+      [rearAxle[0] + rearCalDX, rearAxle[1] + 0.069, -0.083],
+      0.0065,
+      m.frameBlack,
+      8
+    )
+  );
   const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
-  rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.078, -0.072);
+  rCal.position.set(rearAxle[0] + rearCalDX, rearAxle[1] + rearCalDY, -0.072);
+  rCal.rotation.z = Math.atan2(rearCalDY, rearCalDX) - Math.PI / 2;
   swingG.add(rCal);
 
   ctx.registerPart(
@@ -580,20 +635,20 @@ export function buildStealthTrike(ctx: BuildContext): void {
       cowlMat: m.matteBlack,
       supportMounts: [
         [
-          [-0.48, 0.44, -0.09],
-          [-0.78, 0.785, -0.09],
+          [-0.5, 0.415, -0.104],
+          [-0.78, 0.785, -0.104],
         ],
         [
-          [-0.48, 0.44, 0.09],
-          [-0.78, 0.785, 0.09],
+          [-0.5, 0.415, 0.104],
+          [-0.78, 0.785, 0.104],
         ],
         [
-          [-0.36, 0.72, -0.09],
-          [-0.68, 0.785, -0.09],
+          [-0.36, 0.728, -0.104],
+          [-0.68, 0.785, -0.104],
         ],
         [
-          [-0.36, 0.72, 0.09],
-          [-0.68, 0.785, 0.09],
+          [-0.36, 0.728, 0.104],
+          [-0.68, 0.785, 0.104],
         ],
       ],
       pegPos: [-0.46, 0.34, 0.13],
@@ -853,32 +908,54 @@ export function buildStealthTrike(ctx: BuildContext): void {
 
   // 9. Rear MTB Mudguard
   const accG = new THREE.Group();
+  const rearFenderR = 0.348;
   accG.add(
     createFenderArc(
       rearAxle[0],
       rearAxle[1],
-      0.345,
-      0.11,
-      Math.PI * 0.28,
-      Math.PI * 0.72,
+      rearFenderR,
+      0.118,
+      Math.PI * 0.26,
+      Math.PI * 0.73,
       m.matteBlack
     )
   );
-  [-0.052, 0.052].forEach((z) => {
+  // Outboard-bowed rear stays from forged dropout eyelets bowing past knobby tire to 0.70*PI fender lip
+  const rearStayAngle = Math.PI * 0.7;
+  const rearLipX = rearAxle[0] + Math.cos(rearStayAngle) * rearFenderR;
+  const rearLipY = rearAxle[1] + Math.sin(rearStayAngle) * rearFenderR;
+  [-1, 1].forEach((side) => {
     accG.add(
-      createTubeBetween(
-        [rearAxle[0], rearAxle[1] + 0.01, z > 0 ? 0.114 : -0.114],
-        [rearAxle[0] - 0.11, rearAxle[1] + 0.315, z],
-        0.006,
-        m.frameBlack
+      createCurvedTube(
+        [
+          [rearAxle[0] - 0.02, rearAxle[1] + 0.016, side * 0.114],
+          [rearAxle[0] - 0.088, rearAxle[1] + 0.105, side * 0.112],
+          [rearAxle[0] - 0.168, rearAxle[1] + 0.215, side * 0.106],
+          [rearAxle[0] - 0.212, rearAxle[1] + 0.278, side * 0.088],
+          [rearLipX, rearLipY, side * 0.055],
+        ],
+        0.0055,
+        m.frameBlack,
+        16,
+        8
       )
     );
+  });
+  // Front bridge tab anchored cleanly to upper swingarm crossbar (zero upper-strut crossing)
+  const frontLipX = rearAxle[0] + Math.cos(Math.PI * 0.26) * rearFenderR;
+  const frontLipY = rearAxle[1] + Math.sin(Math.PI * 0.26) * rearFenderR;
+  [-0.018, 0.018].forEach((bz) => {
     accG.add(
-      createTubeBetween(
-        [rearAxle[0] + 0.12, rearAxle[1] + 0.05, z > 0 ? 0.114 : -0.114],
-        [rearAxle[0] + 0.12, rearAxle[1] + 0.31, z],
-        0.006,
-        m.frameBlack
+      createCurvedTube(
+        [
+          [-0.358, 0.498, bz],
+          [-0.398, 0.542, bz],
+          [frontLipX, frontLipY, bz],
+        ],
+        0.005,
+        m.frameBlack,
+        8,
+        8
       )
     );
   });

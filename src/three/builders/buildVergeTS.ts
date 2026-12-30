@@ -41,7 +41,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     clearcoat: 0.65,
     clearcoatRoughness: 0.14,
   });
-  const ohlinsGold = new THREE.MeshStandardMaterial({
+  const anodizedGold = new THREE.MeshStandardMaterial({
     color: 0xeab308,
     metalness: 0.85,
     roughness: 0.22,
@@ -90,9 +90,9 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   const bodyShape = new THREE.Shape();
   bodyShape.moveTo(-0.34, 0.22);
-  bodyShape.lineTo(0.42, 0.22);
-  bodyShape.lineTo(0.56, 0.58);
-  bodyShape.lineTo(0.32, 0.84);
+  bodyShape.lineTo(0.37, 0.22);
+  bodyShape.lineTo(0.455, 0.56);
+  bodyShape.lineTo(0.29, 0.84);
   bodyShape.lineTo(-0.18, 0.78);
   bodyShape.lineTo(-0.38, 0.46);
   bodyShape.closePath();
@@ -188,7 +188,7 @@ export function buildVergeTS(ctx: BuildContext): void {
 
     // Forward air-intake louver scoop along angled monocoque cheek
     const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.016), darkAlumMat);
-    scoop.position.set(0.42, 0.55, side * 0.168);
+    scoop.position.set(0.37, 0.55, side * 0.168);
     scoop.rotation.z = -0.38;
     frameG.add(scoop);
 
@@ -218,8 +218,8 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   // Forward steering headtube & structural neck gusset bridging monocoque to fork steerer
   frameG.add(createTubeBetween([0.515, 0.855, 0], [0.605, 0.655, 0], 0.032, darkAlumMat, 16));
-  frameG.add(createTubeBetween([0.36, 0.78, 0], [0.535, 0.81, 0], 0.026, m.matteBlack, 12));
-  frameG.add(createTubeBetween([0.46, 0.62, 0], [0.58, 0.69, 0], 0.028, m.matteBlack, 12));
+  frameG.add(createTubeBetween([0.34, 0.78, 0], [0.535, 0.81, 0], 0.026, m.matteBlack, 12));
+  frameG.add(createTubeBetween([0.40, 0.60, 0], [0.58, 0.69, 0], 0.028, m.matteBlack, 12));
 
   // Upper shock clevis bracket tucked cleanly inside rear frame pocket below tail
   const shockUpperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.048, 0.072), darkAlumMat);
@@ -305,9 +305,9 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   const batPackShape = new THREE.Shape();
   batPackShape.moveTo(-0.115, 0.23);
-  batPackShape.lineTo(0.38, 0.23);
-  batPackShape.lineTo(0.468, 0.52);
-  batPackShape.lineTo(0.305, 0.678);
+  batPackShape.lineTo(0.34, 0.23);
+  batPackShape.lineTo(0.405, 0.50);
+  batPackShape.lineTo(0.275, 0.678);
   batPackShape.lineTo(-0.115, 0.678);
   batPackShape.closePath();
 
@@ -325,25 +325,25 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   // Lower monocoque belly mounting rails resting flush on bellyFrame (y = 0.2175, frameGap = 0)
   [-0.088, 0.088].forEach((zPos) => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.018, 0.024), machinedAlumMat);
-    rail.position.set(0.125, 0.223, zPos);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.018, 0.024), machinedAlumMat);
+    rail.position.set(0.11, 0.223, zPos);
     batG.add(rail);
   });
 
   // Lateral finned aluminum thermal dissipation plates & orange HV busbars (contained strictly inside z=+-0.116)
   [-1, 1].forEach((side) => {
-    const thermalPlate = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.008), darkAlumMat);
-    thermalPlate.position.set(0.14, 0.455, side * 0.103);
+    const thermalPlate = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.34, 0.008), darkAlumMat);
+    thermalPlate.position.set(0.125, 0.455, side * 0.103);
     batG.add(thermalPlate);
 
     for (let i = 0; i < 10; i++) {
       const fin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.31, 0.012), machinedAlumMat);
-      fin.position.set(-0.03 + i * 0.038, 0.455, side * 0.11);
+      fin.position.set(-0.035 + i * 0.035, 0.455, side * 0.11);
       batG.add(fin);
     }
 
-    const hvBusbar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.018, 0.01), orangeCableMat);
-    hvBusbar.position.set(0.135, 0.642, side * 0.107);
+    const hvBusbar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.018, 0.01), orangeCableMat);
+    hvBusbar.position.set(0.12, 0.642, side * 0.107);
     batG.add(hvBusbar);
 
     const busRiser = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.056, 0.012), orangeCableMat);
@@ -526,7 +526,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   );
 
   // ===========================================================================
-  // 3. CONTOURED SPORT SADDLE (OR CUSTOM BOSOZOKU 2-SEATER)
+  // 3. CONTOURED SPORT SADDLE (OR EXTENDED 2-SEATER)
   // ===========================================================================
   if (ctx.twoSeaterMode) {
     buildExtendedTwoSeater(ctx, {
@@ -705,10 +705,10 @@ export function buildVergeTS(ctx: BuildContext): void {
   );
 
   // ===========================================================================
-  // 5. REAR MONOSHOCK WITH ÖHLINS GOLD PIGGYBACK RESERVOIR (recessed cleanly)
+  // 5. REAR MONOSHOCK WITH ANODIZED GOLD PIGGYBACK RESERVOIR (recessed cleanly)
   // ===========================================================================
   const shockG = new THREE.Group();
-  shockG.add(createCoilShock([-0.39, 0.56, 0], [-0.32, 0.355, 0], ohlinsGold, m, true));
+  shockG.add(createCoilShock([-0.39, 0.56, 0], [-0.32, 0.355, 0], anodizedGold, m, true));
 
   ctx.registerPart(
     'm09_shocks',
@@ -781,13 +781,13 @@ export function buildVergeTS(ctx: BuildContext): void {
     statorG.add(toothGroup);
   }
 
-  // Forward Stator Terminal Block (receives 3-phase high-voltage orange cables)
-  const terminalBlock = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.13), darkAlumMat);
-  terminalBlock.position.set(0.195, 0, 0);
+  // Forward Stator Terminal Block (outer X = 0.218m <= 0.224m, corner R = 0.2202m clearing 0.2245m magnet airgap & z <= 0.053m clearing bearing)
+  const terminalBlock = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.062, 0.106), darkAlumMat);
+  terminalBlock.position.set(0.184, 0, 0);
   statorG.add(terminalBlock);
 
-  const silverPlate = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.058, 0.1), machinedAlumMat);
-  silverPlate.position.set(0.135, 0, 0);
+  const silverPlate = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.052, 0.096), machinedAlumMat);
+  silverPlate.position.set(0.146, 0, 0);
   statorG.add(silverPlate);
 
   registerLabelAnchor(ctx, {
@@ -840,9 +840,10 @@ export function buildVergeTS(ctx: BuildContext): void {
   const yOffsets = [0.022, 0.0, -0.022];
   yOffsets.forEach((yo, idx) => {
     const pts: Vec3Tuple[] = [
-      [0.24, yo, 0.055],
-      [0.36, yo - 0.015, 0.095],
-      [0.49, yo + 0.055, 0.11],
+      [0.162, yo, 0.048],
+      [0.162, yo, 0.126],
+      [0.34, yo + 0.042, 0.132],
+      [0.49, yo + 0.065, 0.105],
       [0.6, yo + 0.14, 0.075],
     ];
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
@@ -853,8 +854,8 @@ export function buildVergeTS(ctx: BuildContext): void {
         orangeCableMat,
         idx === 1
           ? [
-              [0.36, yo - 0.015, 0.095],
-              [0.49, yo + 0.055, 0.11],
+              [0.34, yo + 0.042, 0.132],
+              [0.49, yo + 0.065, 0.105],
             ]
           : undefined,
         machinedAlumMat
@@ -959,7 +960,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   rotorG.add(rotorSpinGroup);
 
   const rotorShape = new THREE.Shape();
-  rotorShape.absarc(0, 0, 0.246, 0, Math.PI * 2, false);
+  rotorShape.absarc(0, 0, 0.2455, 0, Math.PI * 2, false);
   const rotorHole = new THREE.Path();
   rotorHole.absarc(0, 0, 0.236, 0, Math.PI * 2, true);
   rotorShape.holes.push(rotorHole);
@@ -972,7 +973,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   rotorSpinGroup.add(new THREE.Mesh(rotorGeo, m.steel));
 
   const flangeShape = new THREE.Shape();
-  flangeShape.absarc(0, 0, 0.246, 0, Math.PI * 2, false);
+  flangeShape.absarc(0, 0, 0.2455, 0, Math.PI * 2, false);
   const flangeHole = new THREE.Path();
   flangeHole.absarc(0, 0, 0.22, 0, Math.PI * 2, true);
   flangeShape.holes.push(flangeHole);
@@ -995,14 +996,14 @@ export function buildVergeTS(ctx: BuildContext): void {
     rotorSpinGroup.add(mag);
   }
 
-  // 12 Lateral Rim Mounting Bolts
+  // 12 Lateral Rim Mounting Bolts (r = 0.239m cleanly outside 0.232m bearing outer race and inside 0.2455m flange)
   const boltCount = 12;
-  const boltGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.012, 6);
+  const boltGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 6);
   boltGeo.rotateX(Math.PI / 2);
   for (let i = 0; i < boltCount; i++) {
     const angle = (i / boltCount) * Math.PI * 2;
     const bolt = new THREE.Mesh(boltGeo, machinedAlumMat);
-    bolt.position.set(Math.cos(angle) * 0.235, Math.sin(angle) * 0.235, 0.065);
+    bolt.position.set(Math.cos(angle) * 0.239, Math.sin(angle) * 0.239, 0.065);
     rotorSpinGroup.add(bolt);
   }
 
@@ -1040,16 +1041,17 @@ export function buildVergeTS(ctx: BuildContext): void {
   const rimTireSpinGroup = new THREE.Group();
   rimTireG.add(rimTireSpinGroup);
 
+  // ExtrudeGeometry expands walls by bevelSize (0.002), yielding exact bore R = 0.2465m (1mm slip fit over 0.2455m rotor) & outer R = 0.264m
   const rimShape = new THREE.Shape();
-  rimShape.absarc(0, 0, 0.264, 0, Math.PI * 2, false);
+  rimShape.absarc(0, 0, 0.262, 0, Math.PI * 2, false);
   const rimHole = new THREE.Path();
-  rimHole.absarc(0, 0, 0.246, 0, Math.PI * 2, true);
+  rimHole.absarc(0, 0, 0.2485, 0, Math.PI * 2, true);
   rimShape.holes.push(rimHole);
   const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
     depth: 0.185,
     bevelEnabled: true,
-    bevelThickness: 0.006,
-    bevelSize: 0.005,
+    bevelThickness: 0.004,
+    bevelSize: 0.002,
     bevelSegments: 2,
     curveSegments: 48,
   });
@@ -1094,7 +1096,7 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   if (ctx.structuralHubMode !== false) {
     attachHublessStructuralRimBattery(rimTireSpinGroup, ctx, {
-      rimInnerR: 0.246,
+      rimInnerR: 0.2465,
       rimOuterR: 0.262,
       halfWidth: 0.092,
       partId: 'm09_rear_wheel',
@@ -1162,7 +1164,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   const lobes = 24;
   for (let i = 0; i <= waveSegs; i++) {
     const a = (i / waveSegs) * Math.PI * 2;
-    const rOuter = 0.244 + Math.sin(a * lobes) * 0.006;
+    const rOuter = 0.238 + Math.sin(a * lobes) * 0.005;
     const x = Math.cos(a) * rOuter;
     const y = Math.sin(a) * rOuter;
     if (i === 0) waveShape.moveTo(x, y);
@@ -1171,7 +1173,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   const waveInner = new THREE.Path();
   for (let i = waveSegs; i >= 0; i--) {
     const a = (i / waveSegs) * Math.PI * 2;
-    const rInner = 0.204 + Math.cos(a * lobes) * 0.006;
+    const rInner = 0.204 + Math.cos(a * lobes) * 0.004;
     const x = Math.cos(a) * rInner;
     const y = Math.sin(a) * rInner;
     if (i === waveSegs) waveInner.moveTo(x, y);
@@ -1182,7 +1184,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
     const hole = new THREE.Path();
-    hole.absarc(Math.cos(a) * 0.223, Math.sin(a) * 0.223, 0.006, 0, Math.PI * 2, true);
+    hole.absarc(Math.cos(a) * 0.220, Math.sin(a) * 0.220, 0.0055, 0, Math.PI * 2, true);
     waveShape.holes.push(hole);
   }
 
@@ -1190,12 +1192,13 @@ export function buildVergeTS(ctx: BuildContext): void {
   discGeo.translate(0, 0, -0.003);
   brakeDiscSpinGroup.add(new THREE.Mesh(discGeo, m.steel));
 
-  const bobbinGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.012, 8);
+  // 12 floating carrier bobbins seated on wave lobe peaks (r = 0.2405 ± 0.004 => 0.2445m, clearing 0.2465m 48-gon rim bore & -0.0866m LED ring)
+  const bobbinGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.008, 8);
   bobbinGeo.rotateX(Math.PI / 2);
   for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
+    const a = (i / 12) * Math.PI * 2 + Math.PI / 48;
     const bobbin = new THREE.Mesh(bobbinGeo, machinedAlumMat);
-    bobbin.position.set(Math.cos(a) * 0.245, Math.sin(a) * 0.245, 0);
+    bobbin.position.set(Math.cos(a) * 0.2405, Math.sin(a) * 0.2405, 0);
     brakeDiscSpinGroup.add(bobbin);
   }
 
@@ -1216,19 +1219,41 @@ export function buildVergeTS(ctx: BuildContext): void {
   const caliperG = new THREE.Group();
   caliperG.position.set(rearCenter[0], rearCenter[1], rearCenter[2]);
 
-  const caliperBody = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.088, 0.044), m.matteBlack);
-  caliperBody.position.set(-0.205, 0.075, -0.082);
-  caliperBody.rotation.z = -0.35;
-  caliperBody.castShadow = true;
-  caliperG.add(caliperBody);
+  // Slotted 4-piston radial body at r = 0.218m ([-0.200, 0.086, -0.082]) straddling the 6mm wave disc (7mm slot, zero rim overlap)
+  const rearCalPivot = new THREE.Group();
+  rearCalPivot.position.set(-0.200, 0.086, -0.082);
+  rearCalPivot.rotation.z = Math.atan2(0.086, -0.200);
+  caliperG.add(rearCalPivot);
 
-  const caliperAccent = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.045, 0.048), m.orangeAccent);
-  caliperAccent.position.set(-0.205, 0.075, -0.082);
-  caliperAccent.rotation.z = -0.35;
-  caliperG.add(caliperAccent);
+  const rearCheekGeo = new THREE.BoxGeometry(0.047, 0.070, 0.015);
+  const rearPistonGeo = new THREE.CylinderGeometry(0.010, 0.010, 0.004, 10);
+  rearPistonGeo.rotateX(Math.PI / 2);
+  const rearAccentGeo = new THREE.BoxGeometry(0.015, 0.044, 0.004);
+  [-1, 1].forEach((sz) => {
+    const cheek = new THREE.Mesh(rearCheekGeo, m.matteBlack);
+    cheek.position.set(-0.0095, 0, sz * 0.011);
+    cheek.castShadow = true;
+    rearCalPivot.add(cheek);
+
+    const accent = new THREE.Mesh(rearAccentGeo, m.orangeAccent);
+    accent.position.set(-0.004, 0, sz * 0.0195);
+    rearCalPivot.add(accent);
+
+    [-0.017, 0.017].forEach((py) => {
+      const piston = new THREE.Mesh(rearPistonGeo, machinedAlumMat);
+      piston.position.set(-0.004, py, sz * 0.0195);
+      rearCalPivot.add(piston);
+    });
+  });
+
+  // Inner caliper structural bridge joining opposed halves cleanly inside inner wave radius (< 0.199m)
+  const rearBridge = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.064, 0.037), m.matteBlack);
+  rearBridge.position.set(-0.0275, 0, 0);
+  rearBridge.castShadow = true;
+  rearCalPivot.add(rearBridge);
 
   caliperG.add(
-    createTubeBetween([-0.158, 0.058, -0.058], [-0.205, 0.075, -0.068], 0.012, darkAlumMat, 10)
+    createTubeBetween([-0.156, 0.067, -0.058], [-0.172, 0.074, -0.080], 0.010, darkAlumMat, 10)
   );
 
   ctx.registerPart(
@@ -1255,7 +1280,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   [-0.1, 0.1].forEach((zPos) => {
     const upperTube = new THREE.Mesh(
       new THREE.CylinderGeometry(0.026, 0.024, 0.44, 16),
-      ohlinsGold
+      anodizedGold
     );
     upperTube.position.set(0, -0.14, zPos);
     upperTube.castShadow = true;
@@ -1279,15 +1304,59 @@ export function buildVergeTS(ctx: BuildContext): void {
 
     forkG.add(createTubeBetween([0.758, 0.31, zPos], [frontAxle[0], frontAxle[1], zPos], 0.018, darkAlumMat, 10));
 
-    const fCal = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.072, 0.036), m.matteBlack);
-    fCal.position.set(frontAxle[0] - 0.085, frontAxle[1] + 0.085, zPos * 0.65);
-    fCal.rotation.z = 0.42;
-    forkG.add(fCal);
+    // Slotted 4-piston radial-mount front caliper straddling the 290mm rotor at z = ±0.064, r = 0.132m (6mm rotor slot, slim inboard pad cheek |z| >= 0.0565m)
+    const side = zPos > 0 ? 1 : -1;
+    const fCalG = new THREE.Group();
+    fCalG.position.set(frontAxle[0] - 0.093, frontAxle[1] + 0.093, side * 0.064);
+    fCalG.rotation.z = Math.PI * 0.75;
+    forkG.add(fCalG);
+
+    // Outboard piston cheek (z_local = +side * [0.003..0.017]) & slim inboard pad cheek (z_local = -side * [0.003..0.0075] => |z| >= 0.0565m)
+    const outCheek = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.062, 0.014), m.matteBlack);
+    outCheek.position.set(0.001, 0, side * 0.010);
+    outCheek.castShadow = true;
+    fCalG.add(outCheek);
+
+    const inCheek = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.062, 0.0045), m.matteBlack);
+    inCheek.position.set(0.001, 0, -side * 0.00525);
+    inCheek.castShadow = true;
+    fCalG.add(inCheek);
+
+    // Outer radial bridge straddling above the 0.145m rotor outer edge (r = 0.1470..0.1535m, |z| = 0.0565..0.081m)
+    const calBridge = new THREE.Mesh(new THREE.BoxGeometry(0.0065, 0.062, 0.0245), m.matteBlack);
+    calBridge.position.set(0.01875, 0, side * 0.00475);
+    calBridge.castShadow = true;
+    fCalG.add(calBridge);
+
+    // 4-piston radial caliper machined piston caps (twin outboard bores + slim flush inboard pad pin bosses at |z| >= 0.0565m)
+    const fPistonOutGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.0035, 10);
+    fPistonOutGeo.rotateX(Math.PI / 2);
+    const fPistonInGeo = new THREE.CylinderGeometry(0.0075, 0.0075, 0.002, 10);
+    fPistonInGeo.rotateX(Math.PI / 2);
+    [-0.0155, 0.0155].forEach((py) => {
+      const pOut = new THREE.Mesh(fPistonOutGeo, machinedAlumMat);
+      pOut.position.set(-0.002, py, side * 0.018);
+      fCalG.add(pOut);
+      const pIn = new THREE.Mesh(fPistonInGeo, machinedAlumMat);
+      pIn.position.set(-0.002, py, -side * 0.0064);
+      fCalG.add(pIn);
+    });
+
+    // Twin radial-mount standoffs staying strictly outboard of the rotor plane (|z| >= 0.068)
     forkG.add(
       createTubeBetween(
-        [frontAxle[0] - 0.04, frontAxle[1] + 0.03, zPos],
-        [frontAxle[0] - 0.085, frontAxle[1] + 0.085, zPos * 0.65],
-        0.011,
+        [0.718, 0.404, side * 0.096],
+        [0.708, 0.424, side * 0.075],
+        0.0075,
+        darkAlumMat,
+        8
+      )
+    );
+    forkG.add(
+      createTubeBetween(
+        [0.752, 0.326, side * 0.096],
+        [0.698, 0.382, side * 0.075],
+        0.0075,
         darkAlumMat,
         8
       )
@@ -1351,7 +1420,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     detail: 'Twin front radial-mount 4-piston hydraulic calipers.',
     category: 'Suspension',
     targetObject: forkSteer,
-    localOffset: [frontAxle[0] - 0.085, frontAxle[1] + 0.085, 0.065],
+    localOffset: [frontAxle[0] - 0.093, frontAxle[1] + 0.093, 0.064],
     leaderDir: [0.3, 0.4, 0.9],
   });
   ctx.registerPart(
@@ -1411,11 +1480,11 @@ export function buildVergeTS(ctx: BuildContext): void {
   }
 
   const fDiscLeft = createDiscBrake(0.145, m.steel, m.matteBlack);
-  fDiscLeft.position.z = -0.055;
+  fDiscLeft.position.z = -0.064;
   fwDiscLeftG.add(fDiscLeft);
 
   const fDiscRight = createDiscBrake(0.145, m.steel, m.matteBlack);
-  fDiscRight.position.z = 0.055;
+  fDiscRight.position.z = 0.064;
   fwDiscRightG.add(fDiscRight);
 
   // Stage-2 axial separation + golden dashed axle centerline on front sport wheel
@@ -1470,11 +1539,11 @@ export function buildVergeTS(ctx: BuildContext): void {
   registerLabelAnchor(ctx, {
     id: 'm09_fw_discs',
     partId: 'm09_front_wheel',
-    label: 'Dual 320mm Floating Rotors',
+    label: 'Dual 290mm Floating Rotors',
     detail: 'Twin drilled stainless front brake discs.',
     category: 'Wheels',
     targetObject: fwDiscRightG,
-    localOffset: [0.13, -0.05, 0.06],
+    localOffset: [0.13, -0.05, 0.064],
     leaderDir: [0.7, -0.3, 0.7],
   });
   registerLabelAnchor(ctx, {
@@ -1767,13 +1836,13 @@ export function buildVergeTS(ctx: BuildContext): void {
   accG.add(huggerExpG);
   registerSubgroupExplode(ctx, huggerExpG, [-0.36, 0.2, 0], 'macro');
 
-  // Rear radial tire hugger hugging top-rear quadrant cleanly
+  // Rear radial tire hugger hugging top-rear quadrant cleanly (24mm radial gap over 348mm tire, 215mm wide)
   huggerExpG.add(
     createFenderArc(
       rearCenter[0],
       rearCenter[1],
-      0.362,
-      0.16,
+      0.372,
+      0.215,
       Math.PI * 0.65,
       Math.PI * 1.05,
       glossBodyMat,
@@ -1781,37 +1850,51 @@ export function buildVergeTS(ctx: BuildContext): void {
     )
   );
 
-  // Twin billet hugger arms anchoring mudguard & license plate to left/right swingarm
-  [-0.138, 0.138].forEach((z) => {
+  // Twin billet hugger arms routing outboard (z = ±0.144 -> ±0.148) clear of ±0.118m sidewalls, turning inward only behind x = -1.125
+  [-1, 1].forEach((side) => {
     huggerExpG.add(
       createCurvedTube(
         [
-          [-0.56, 0.34, z],
-          [-0.98, 0.35, z * 1.04],
-          [-1.11, 0.44, z * 0.55],
-          [-1.12, 0.46, 0.0],
+          [-0.56, 0.34, side * 0.144],
+          [-0.84, 0.34, side * 0.148],
+          [-1.08, 0.36, side * 0.148],
+          [-1.125, 0.40, side * 0.130],
+          [-1.145, 0.46, 0.0],
         ],
         0.01,
         darkAlumMat,
-        20,
+        24,
+        8
+      )
+    );
+    // Side mounting stays bonding twin arms cleanly to rear hugger shell
+    huggerExpG.add(
+      createTubeBetween(
+        [-1.125, 0.40, side * 0.130],
+        [-1.110, 0.392, side * 0.102],
+        0.008,
+        darkAlumMat,
         8
       )
     );
   });
 
+  // Central license-plate standoff bridge anchoring plate carrier to rear hugger shell
+  huggerExpG.add(createTubeBetween([-1.102, 0.458, 0], [-1.145, 0.465, 0], 0.010, darkAlumMat, 8));
+
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.14, 0.17), glossBodyMat);
-  plate.position.set(-1.13, 0.48, 0);
+  plate.position.set(-1.148, 0.48, 0);
   plate.rotation.z = 0.42;
   plate.castShadow = true;
   huggerExpG.add(plate);
 
   const reflectorMount = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.052, 0.088), m.matteBlack);
-  reflectorMount.position.set(-1.104, 0.412, 0);
+  reflectorMount.position.set(-1.122, 0.412, 0);
   reflectorMount.rotation.z = 0.42;
   huggerExpG.add(reflectorMount);
 
   const reflector = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.08), m.redReflector);
-  reflector.position.set(-1.113, 0.408, 0);
+  reflector.position.set(-1.131, 0.408, 0);
   reflector.rotation.z = 0.42;
   huggerExpG.add(reflector);
 
@@ -1831,7 +1914,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     label: 'Tire Hugger, Plate Mount & Kickstand',
     category: 'Accessories',
     targetObject: huggerExpG,
-    localOffset: [-1.13, 0.48, 0],
+    localOffset: [-1.148, 0.48, 0],
     leaderDir: [-1, 0.3, 0],
   });
   registerLabelAnchor(ctx, {
@@ -1841,7 +1924,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     detail: 'Swingarm-mounted mudguard and twin-arm rear plate carrier.',
     category: 'Accessories',
     targetObject: huggerExpG,
-    localOffset: [-1.13, 0.48, 0],
+    localOffset: [-1.148, 0.48, 0],
     leaderDir: [-1, 0.3, 0],
   });
   registerLabelAnchor(ctx, {

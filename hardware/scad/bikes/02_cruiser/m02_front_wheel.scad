@@ -8,7 +8,7 @@ module part_m02_front_wheel() {
             tube_r       = 72,
             tread_style  = "street",
             disc_side    = 1,
-            disc_r       = 110,
+            disc_r       = 125,
             explode      = EXPLODE,
             battery_only = true
         );

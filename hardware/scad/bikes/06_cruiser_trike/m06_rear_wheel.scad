@@ -9,14 +9,14 @@ module part_m06_rear_wheel() {
             disc_r      = 110,
             explode     = EXPLODE
         );
-        // Heavy-duty slotted billet steel torque arms & dropout pinch bolts
-        color([0.74, 0.78, 0.84])
+        // Extended chromoly axle shaft, billet dropout spacers & outer locknuts spanning ±114mm dropouts
+        color([0.65, 0.68, 0.72])
+        rotate([90, 0, 0]) cylinder(d = 21, h = M06_REAR_DROPOUT_Y * 2 + 24, center = true, $fn = FN_LOW);
         for (s = [-1, 1]) {
-            translate([0, s * 98, 0])
-                rotate([90, 0, 0]) {
-                    torque_arm_plate(arm_len = 56, thick = 8.0);
-                    translate([44, 0, s * 6]) shcs_bolt(d = 6, shank_len = 14);
-                }
+            color([0.78, 0.82, 0.88])
+            translate([0, s * 102, 0]) rotate([90, 0, 0]) cylinder(d = 28, h = 16, center = true, $fn = FN_LOW);
+            color([0.85, 0.87, 0.90])
+            translate([0, s * (M06_REAR_DROPOUT_Y + 10), 0]) rotate([90, 0, 0]) cylinder(d = 33, h = 10, center = true, $fn = 6);
         }
     }
 }

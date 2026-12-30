@@ -157,42 +157,47 @@ function makeSlotHole(cx: number, cy: number, halfLen: number, halfW: number): A
 
 export function buildAWWCargoMoped(ctx: BuildContext): void {
   const { mat: m } = ctx;
-  const frontAxle: Vec3Tuple = [0.58, 0.28, 0];
-  const rearAxle: Vec3Tuple = [-0.56, 0.28, 0];
-  const headPivot: Vec3Tuple = [0.43, 0.72, 0];
+  const frontAxle: Vec3Tuple = [0.66, 0.28, 0];
+  const rearAxle: Vec3Tuple = [-0.62, 0.28, 0];
+  const headTop: Vec3Tuple = [0.42, 0.96, 0];
+  const headPivot: Vec3Tuple = [0.49, 0.72, 0];
   const headAxis: Vec3Tuple = [-0.07, 0.24, 0];
 
   // 1. Charcoal Monocoque Lower Chassis, Cargo Floor & Center Stand
   const frameG = new THREE.Group();
-  frameG.add(createTubeBetween([0.36, 0.96, 0], [0.43, 0.72, 0], 0.028, m.frameBlack, 16));
+  frameG.add(createTubeBetween(headTop, headPivot, 0.028, m.frameBlack, 16));
 
-  // Contoured beveled charcoal front steering cowl (swept profile matching reference)
+  // Contoured beveled charcoal front steering cowl (clears front mudguard & ±25° steering lock)
   const cowlShape = new THREE.Shape();
-  cowlShape.moveTo(0.32, 0.42);
-  cowlShape.lineTo(0.415, 0.43);
-  cowlShape.quadraticCurveTo(0.495, 0.68, 0.422, 0.935);
-  cowlShape.lineTo(0.328, 0.93);
+  cowlShape.moveTo(0.295, 0.308);
+  cowlShape.lineTo(0.326, 0.308);
+  cowlShape.lineTo(0.326, 0.56);
+  cowlShape.quadraticCurveTo(0.338, 0.618, 0.395, 0.655);
+  cowlShape.lineTo(0.495, 0.718);
+  cowlShape.quadraticCurveTo(0.528, 0.805, 0.462, 0.932);
+  cowlShape.lineTo(0.378, 0.932);
+  cowlShape.lineTo(0.312, 0.835);
   cowlShape.closePath();
   const cowlGeo = new THREE.ExtrudeGeometry(cowlShape, {
-    depth: 0.162,
+    depth: 0.16,
     bevelEnabled: true,
-    bevelThickness: 0.024,
-    bevelSize: 0.02,
+    bevelThickness: 0.022,
+    bevelSize: 0.018,
     bevelSegments: 4,
     curveSegments: 18,
   });
-  cowlGeo.translate(0, 0, -0.081);
+  cowlGeo.translate(0, 0, -0.08);
   const frontCowl = new THREE.Mesh(cowlGeo, m.matteBlack);
   frontCowl.castShadow = true;
   frontCowl.receiveShadow = true;
   frameG.add(frontCowl);
 
-  // Lower step-through structural pan using chamfered enclosure
-  const lowerPan = createChamferedEnclosure(0.6, 0.062, 0.258, 0.018, m.matteBlack, {
+  // Lower step-through structural pan using chamfered enclosure (front trimmed to x = 0.320)
+  const lowerPan = createChamferedEnclosure(0.59, 0.062, 0.258, 0.018, m.matteBlack, {
     bevel: 0.01,
     seamMat: m.anodizedGunmetal,
   });
-  lowerPan.position.set(0.03, 0.268, 0);
+  lowerPan.position.set(0.025, 0.268, 0);
   frameG.add(lowerPan);
 
   // Textured light-gray cargo floorboard inside open bay with perimeter bezel
@@ -202,11 +207,13 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   cargoFloor.position.set(0.04, 0.305, 0);
   frameG.add(cargoFloor);
 
-  // Charcoal rear structural skirt housing under-seat electronics
+  // Charcoal rear structural skirt with true concave rear wheel-well arch (>= 30mm clear of wheel & fender)
   const rearSkirtShape = new THREE.Shape();
   rearSkirtShape.moveTo(-0.18, 0.258);
-  rearSkirtShape.lineTo(-0.36, 0.258);
-  rearSkirtShape.quadraticCurveTo(-0.46, 0.41, -0.56, 0.61);
+  rearSkirtShape.lineTo(-0.292, 0.258);
+  rearSkirtShape.lineTo(-0.298, 0.44);
+  rearSkirtShape.lineTo(-0.37, 0.58);
+  rearSkirtShape.lineTo(-0.54, 0.665);
   rearSkirtShape.lineTo(-0.29, 0.725);
   rearSkirtShape.lineTo(-0.18, 0.48);
   rearSkirtShape.closePath();
@@ -214,7 +221,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     depth: 0.212,
     bevelEnabled: true,
     bevelThickness: 0.016,
-    bevelSize: 0.014,
+    bevelSize: 0.012,
     bevelSegments: 3,
     curveSegments: 14,
   });
@@ -228,7 +235,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   const frameBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-1, 1].forEach((side) => {
     frameG.add(
-      createTubeBetween([-0.19, 0.292, side * 0.129], [0.29, 0.292, side * 0.129], 0.007, m.anodizedGunmetal, 8)
+      createTubeBetween([-0.19, 0.292, side * 0.129], [0.285, 0.292, side * 0.129], 0.007, m.anodizedGunmetal, 8)
     );
     [0.02, -0.22].forEach((px) => {
       const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.028, 0.026), m.cncBillet);
@@ -253,8 +260,8 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     // Rear skirt hex rivets
     frameBolts.push(
       { pos: [-0.26, 0.45, side * 0.122], dir: [0, 0, side] },
-      { pos: [-0.36, 0.56, side * 0.122], dir: [0, 0, side] },
-      { pos: [-0.28, 0.34, side * 0.122], dir: [0, 0, side] }
+      { pos: [-0.33, 0.56, side * 0.122], dir: [0, 0, side] },
+      { pos: [-0.25, 0.34, side * 0.122], dir: [0, 0, side] }
     );
   });
   frameG.add(createHardwareFasteners(frameBolts, 0.0042, 0.0035, m.cncBillet));
@@ -272,7 +279,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     detail: 'Swept charcoal structural steering column fairing.',
     category: 'Chassis',
     targetObject: frameG,
-    localOffset: [0.43, 0.68, 0.09],
+    localOffset: [0.49, 0.8, 0.09],
     leaderDir: [0.7, 0.4, 0.6],
   });
   registerLabelAnchor(ctx, {
@@ -292,7 +299,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     detail: 'Charcoal structural tail enclosure housing under-seat controller.',
     category: 'Chassis',
     targetObject: frameG,
-    localOffset: [-0.38, 0.5, 0.11],
+    localOffset: [-0.32, 0.52, 0.11],
     leaderDir: [-0.5, 0.2, 0.8],
   });
 
@@ -459,10 +466,10 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   const bodyG = new THREE.Group();
   const organicArch = createOrganicArchSweep(
     [
-      { p: [0.315, 0.305], halfThick: 0.042, halfWidth: 0.112 },
-      { p: [0.322, 0.56], halfThick: 0.044, halfWidth: 0.12 },
-      { p: [0.31, 0.785], halfThick: 0.045, halfWidth: 0.124 },
-      { p: [0.21, 0.858], halfThick: 0.043, halfWidth: 0.124 },
+      { p: [0.282, 0.296], halfThick: 0.039, halfWidth: 0.112 },
+      { p: [0.285, 0.56], halfThick: 0.041, halfWidth: 0.12 },
+      { p: [0.282, 0.785], halfThick: 0.042, halfWidth: 0.124 },
+      { p: [0.2, 0.858], halfThick: 0.042, halfWidth: 0.124 },
       { p: [0.06, 0.852], halfThick: 0.042, halfWidth: 0.122 },
       { p: [-0.07, 0.815], halfThick: 0.042, halfWidth: 0.118 },
       { p: [-0.19, 0.675], halfThick: 0.04, halfWidth: 0.112 },
@@ -476,9 +483,9 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   bodyG.add(
     createCurvedTube(
       [
-        [0.275, 0.305, 0],
-        [0.278, 0.7, 0],
-        [0.195, 0.8, 0],
+        [0.254, 0.298, 0],
+        [0.256, 0.7, 0],
+        [0.19, 0.8, 0],
         [0.035, 0.794, 0],
         [-0.085, 0.748, 0],
         [-0.17, 0.635, 0],
@@ -493,9 +500,9 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     bodyG.add(
       createCurvedTube(
         [
-          [0.268, 0.32, side * 0.108],
-          [0.268, 0.68, side * 0.112],
-          [0.18, 0.775, side * 0.112],
+          [0.252, 0.32, side * 0.108],
+          [0.252, 0.68, side * 0.112],
+          [0.178, 0.775, side * 0.112],
           [0.03, 0.772, side * 0.11],
           [-0.075, 0.728, side * 0.106],
           [-0.16, 0.63, side * 0.102],
@@ -769,8 +776,8 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
           [-0.7, 0.765, 0.092],
         ],
       ],
-      // Seated squarely flush against rear charcoal skirt side face (z=0.119) at y=0.34 (rear edge x=-0.406)
-      pegPos: [-0.40, 0.34, 0.122],
+      // Seated squarely flush against rear charcoal skirt side face (z=0.122) ahead of concave wheel-well
+      pegPos: [-0.295, 0.42, 0.122],
       mechanicalFits: {
         m05_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
@@ -864,22 +871,33 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     hubCap.position.set(rearAxle[0], rearAxle[1], z);
     swingG.add(hubCap);
   });
+  // Rear hydraulic caliper aligned at z = -0.074, r = 0.095 on discR = 0.105 with CNC mount bracket
+  const rCalPos: Vec3Tuple = [rearAxle[0] + 0.0585, rearAxle[1] + 0.0749, -0.074];
   const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  rCal.position.set(rearAxle[0] + 0.055, rearAxle[1] + 0.072, -0.072);
+  rCal.position.set(rCalPos[0], rCalPos[1], rCalPos[2]);
   swingG.add(rCal);
+  swingG.add(
+    createTubeBetween(
+      [rCalPos[0], rearAxle[1] + 0.002, -0.108],
+      [rCalPos[0], rCalPos[1] - 0.006, -0.088],
+      0.011,
+      m.cncBillet,
+      10
+    )
+  );
 
   // Rear hydraulic brake hose routed cleanly along chassis & swingarm
   swingG.add(
     createCableHarness(
       [
         [-0.22, 0.29, -0.108],
-        [-0.36, 0.285, -0.122],
-        [-0.48, 0.32, -0.108],
-        [rearAxle[0] + 0.05, rearAxle[1] + 0.076, -0.074],
+        [-0.38, 0.285, -0.126],
+        [-0.52, 0.315, -0.112],
+        [rCalPos[0], rCalPos[1] + 0.022, -0.074],
       ],
       0.0038,
       m.matteBlack,
-      [[-0.36, 0.285, -0.122]],
+      [[-0.38, 0.285, -0.126]],
       m.cncBillet
     )
   );
@@ -898,13 +916,13 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   );
 
   const shockG = new THREE.Group();
-  [-0.116, 0.116].forEach((z) => {
-    shockG.add(createCoilShock([-0.42, 0.6, z], [-0.52, 0.31, z], m.anodizedGunmetal, m, false));
+  [-0.118, 0.118].forEach((z) => {
+    shockG.add(createCoilShock([-0.44, 0.635, z], [-0.57, 0.31, z], m.anodizedGunmetal, m, false));
     const upperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.032), m.cncBillet);
-    upperClevis.position.set(-0.42, 0.6, z * 0.92);
+    upperClevis.position.set(-0.44, 0.635, z > 0 ? 0.11 : -0.11);
     shockG.add(upperClevis);
     const lowerClevis = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.032), m.cncBillet);
-    lowerClevis.position.set(-0.52, 0.3, z);
+    lowerClevis.position.set(-0.57, 0.302, z);
     shockG.add(lowerClevis);
   });
   ctx.registerPart(
@@ -916,42 +934,67 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     [-0.26, 0.14, 0.2]
   );
 
-  // 6. Front Suspension Fork (billet crown, hydraulic hose, fasteners)
+  // 6. Front Suspension Fork (widened z = ±0.104 stance, 0.248m lower crown, hydraulic caliper & hose)
   const forkG = new THREE.Group();
-  const forkAngle = Math.atan2(frontAxle[0] - 0.36, 0.96 - frontAxle[1]);
-  forkG.add(createTubeBetween([0.36, 0.96, 0], [0.43, 0.72, 0], 0.015, m.steel, 12));
-  [-0.092, 0.092].forEach((z) => {
-    forkG.add(createTubeBetween([0.38, 0.9, z], [frontAxle[0], frontAxle[1], z], 0.024, m.matteBlack, 14));
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.024, 14), m.cncBillet);
-    collar.position.set(0.455, 0.665, z);
+  const forkCrownCenter: Vec3Tuple = [0.514, 0.638, 0];
+  const forkAngle = Math.atan2(frontAxle[0] - forkCrownCenter[0], forkCrownCenter[1] - frontAxle[1]);
+  // Steerer column coaxial with headtube from stem down to lower billet fork crown
+  forkG.add(createTubeBetween([0.414, 0.98, 0], forkCrownCenter, 0.015, m.steel, 12));
+  [-0.104, 0.104].forEach((z) => {
+    forkG.add(
+      createTubeBetween(
+        [forkCrownCenter[0], forkCrownCenter[1], z],
+        [frontAxle[0], frontAxle[1], z],
+        0.024,
+        m.matteBlack,
+        14
+      )
+    );
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0265, 0.0265, 0.024, 14), m.cncBillet);
+    collar.position.set(
+      forkCrownCenter[0] + (frontAxle[0] - forkCrownCenter[0]) * 0.45,
+      forkCrownCenter[1] + (frontAxle[1] - forkCrownCenter[1]) * 0.45,
+      z
+    );
     collar.rotation.z = forkAngle;
     forkG.add(collar);
   });
-  const crown = createChamferedEnclosure(0.078, 0.028, 0.224, 0.012, m.cncBillet, {
+  const crown = createChamferedEnclosure(0.072, 0.028, 0.248, 0.012, m.cncBillet, {
     bevel: 0.004,
   });
-  crown.position.set(0.39, 0.88, 0);
+  crown.position.set(forkCrownCenter[0], forkCrownCenter[1], 0);
   crown.rotation.z = forkAngle;
   forkG.add(crown);
 
+  // Front hydraulic caliper aligned at z = -0.074, r = 0.095 on discR = 0.105 with CNC mount bracket
+  const fCalPos: Vec3Tuple = [frontAxle[0] - 0.0672, frontAxle[1] + 0.0672, -0.074];
   const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  fCal.position.set(frontAxle[0] - 0.068, frontAxle[1] + 0.068, -0.072);
+  fCal.position.set(fCalPos[0], fCalPos[1], fCalPos[2]);
   forkG.add(fCal);
+  forkG.add(
+    createTubeBetween(
+      [frontAxle[0] - 0.0274, frontAxle[1] + 0.0672, -0.104],
+      [fCalPos[0] + 0.012, fCalPos[1], -0.088],
+      0.011,
+      m.cncBillet,
+      10
+    )
+  );
 
-  // Front hydraulic brake hose routed neatly along left fork leg
+  // Front hydraulic brake hose exiting cleanly beneath lower fork crown along left fork leg
   forkG.add(
     createCableHarness(
       [
-        [0.34, 0.94, -0.108],
-        [0.415, 0.75, -0.114],
-        [0.485, 0.54, -0.114],
-        [frontAxle[0] - 0.066, frontAxle[1] + 0.072, -0.074],
+        [forkCrownCenter[0], forkCrownCenter[1] - 0.006, -0.098],
+        [0.562, 0.52, -0.126],
+        [0.612, 0.398, -0.126],
+        [fCalPos[0], fCalPos[1] + 0.022, -0.074],
       ],
       0.0038,
       m.matteBlack,
       [
-        [0.415, 0.75, -0.114],
-        [0.485, 0.54, -0.114],
+        [0.562, 0.52, -0.126],
+        [0.612, 0.398, -0.126],
       ],
       m.cncBillet
     )
@@ -960,8 +1003,8 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   forkG.add(
     createHardwareFasteners(
       [
-        { pos: [0.39, 0.892, -0.092], dir: [0, 1, 0] },
-        { pos: [0.39, 0.892, 0.092], dir: [0, 1, 0] },
+        { pos: [forkCrownCenter[0], forkCrownCenter[1] + 0.015, -0.104], dir: [0, 1, 0] },
+        { pos: [forkCrownCenter[0], forkCrownCenter[1] + 0.015, 0.104], dir: [0, 1, 0] },
       ],
       0.0045,
       0.004,
@@ -974,10 +1017,10 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     id: 'm05_fork_legs',
     partId: 'm05_fork',
     label: 'Telescopic Scooter Fork & Caliper',
-    detail: 'Stiffened cargo fork with CNC crown and hydraulic front caliper.',
+    detail: 'Widened 248mm crown cargo fork with CNC caliper mount.',
     category: 'Suspension',
     targetObject: forkSteer,
-    localOffset: [0.46, 0.65, 0.095],
+    localOffset: [0.58, 0.48, 0.104],
     leaderDir: [0.7, 0.4, 0.6],
   });
   ctx.registerPart(
@@ -1060,16 +1103,16 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   const stem = createChamferedEnclosure(0.058, 0.038, 0.114, 0.012, m.cncBillet, {
     bevel: 0.004,
   });
-  stem.position.set(0.35, 0.98, 0);
+  stem.position.set(0.41, 0.98, 0);
   barG.add(stem);
 
   [-1, 1].forEach((side) => {
     barG.add(
       createCurvedTube(
         [
-          [0.35, 0.98, side * 0.045],
-          [0.29, 1.03, side * 0.18],
-          [0.22, 1.07, side * 0.36],
+          [0.41, 0.98, side * 0.045],
+          [0.35, 1.03, side * 0.18],
+          [0.28, 1.07, side * 0.36],
         ],
         0.015,
         m.frameBlack,
@@ -1079,17 +1122,17 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     );
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14), m.knurledGrip);
     grip.rotation.x = Math.PI / 2;
-    grip.position.set(0.22, 1.07, side * 0.31);
+    grip.position.set(0.28, 1.07, side * 0.31);
     barG.add(grip);
 
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.cncBillet);
-    lever.position.set(0.26, 1.06, side * 0.22);
+    lever.position.set(0.32, 1.06, side * 0.22);
     lever.rotation.y = side * 0.25;
     barG.add(lever);
 
     // Master cylinder reservoir
     const res = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.02, 0.032), m.anodizedGunmetal);
-    res.position.set(0.272, 1.072, side * 0.195);
+    res.position.set(0.332, 1.072, side * 0.195);
     barG.add(res);
   });
 
@@ -1112,20 +1155,20 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   screenGeo.rotateY(Math.PI / 2);
   const windscreen = new THREE.Mesh(screenGeo, m.smokedPolycarbonate);
   windscreen.rotation.z = 0.36;
-  windscreen.position.set(0.41, 0.945, 0);
+  windscreen.position.set(0.47, 0.97, 0);
   barG.add(windscreen);
 
   // Twin CNC billet windscreen brackets + SHCS mounting bolts
   [-0.048, 0.048].forEach((z) => {
-    barG.add(createTubeBetween([0.355, 0.98, z], [0.405, 0.975, z], 0.0075, m.cncBillet));
+    barG.add(createTubeBetween([0.415, 0.98, z], [0.465, 0.99, z], 0.0075, m.cncBillet));
   });
   barG.add(
     createHardwareFasteners(
       [
-        { pos: [0.405, 0.975, -0.048], dir: [1, 0, 0] },
-        { pos: [0.405, 0.975, 0.048], dir: [1, 0, 0] },
-        { pos: [0.35, 1.0, -0.036], dir: [0, 1, 0] },
-        { pos: [0.35, 1.0, 0.036], dir: [0, 1, 0] },
+        { pos: [0.465, 0.99, -0.048], dir: [1, 0, 0] },
+        { pos: [0.465, 0.99, 0.048], dir: [1, 0, 0] },
+        { pos: [0.41, 1.0, -0.036], dir: [0, 1, 0] },
+        { pos: [0.41, 1.0, 0.036], dir: [0, 1, 0] },
       ],
       0.004,
       0.004,
@@ -1133,13 +1176,13 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     )
   );
 
-  // Cockpit brake cables looping neatly down toward headtube
+  // Cockpit brake cables looping neatly into steering column top (clear of cowl at ±25°)
   barG.add(
     createCableHarness(
       [
-        [0.27, 1.06, -0.19],
-        [0.32, 0.99, -0.14],
-        [0.34, 0.94, -0.108],
+        [0.33, 1.06, -0.19],
+        [0.375, 1.0, -0.115],
+        [0.41, 0.972, -0.038],
       ],
       0.0038,
       m.matteBlack
@@ -1148,9 +1191,9 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   barG.add(
     createCableHarness(
       [
-        [0.27, 1.06, 0.19],
-        [0.32, 0.99, 0.13],
-        [0.35, 0.91, 0.08],
+        [0.33, 1.06, 0.19],
+        [0.375, 1.0, 0.115],
+        [0.41, 0.972, 0.038],
       ],
       0.0038,
       m.matteBlack
@@ -1165,7 +1208,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     detail: 'Swept commuter handlebars with tall beveled polycarbonate windscreen.',
     category: 'Cockpit',
     targetObject: barSteer,
-    localOffset: [0.36, 1.18, 0],
+    localOffset: [0.42, 1.18, 0],
     leaderDir: [0.6, 0.8, 0],
   });
   ctx.registerPart(
@@ -1182,9 +1225,9 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   const hlExpG = new THREE.Group();
   lightG.add(hlExpG);
   registerSubgroupExplode(ctx, hlExpG, [0.42, 0.2, 0], 'macro');
-  const hlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.156, 0.072), m.anodizedGunmetal);
-  hlBezel.position.set(0.466, 0.74, 0);
-  hlBezel.rotation.z = -0.22;
+  const hlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.156, 0.072), m.anodizedGunmetal);
+  hlBezel.position.set(0.514, 0.818, 0);
+  hlBezel.rotation.z = 0.16;
   hlExpG.add(hlBezel);
 
   const hlLensMat = new THREE.MeshStandardMaterial({
@@ -1194,22 +1237,22 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     roughness: 0.08,
   });
   const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.14, 0.058), hlLensMat);
-  hlLens.position.set(0.474, 0.74, 0);
-  hlLens.rotation.z = -0.22;
+  hlLens.position.set(0.522, 0.818, 0);
+  hlLens.rotation.z = 0.16;
   hlExpG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
 
   const hlDiff = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.144, 0.062), m.ledDiffuser);
-  hlDiff.position.set(0.481, 0.74, 0);
-  hlDiff.rotation.z = -0.22;
+  hlDiff.position.set(0.529, 0.818, 0);
+  hlDiff.rotation.z = 0.16;
   hlExpG.add(hlDiff);
 
   const tlExpG = new THREE.Group();
   lightG.add(tlExpG);
   registerSubgroupExplode(ctx, tlExpG, [-0.42, 0.18, 0], 'macro');
-  tlExpG.add(createTubeBetween([-0.82, 0.45, 0], [-0.88, 0.46, 0], 0.009, m.frameBlack));
+  tlExpG.add(createTubeBetween([-0.897, 0.452, 0], [-0.94, 0.456, 0], 0.009, m.frameBlack));
   const tagBack = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.022, 0.14), m.matteBlack);
-  tagBack.position.set(-0.885, 0.455, 0);
+  tagBack.position.set(-0.945, 0.452, 0);
   tlExpG.add(tagBack);
 
   const tlMat = new THREE.MeshStandardMaterial({
@@ -1219,16 +1262,16 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     roughness: 0.18,
   });
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, 0.125), tlMat);
-  tl.position.set(-0.892, 0.462, 0);
+  tl.position.set(-0.952, 0.458, 0);
   tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.1, 0.14), m.neutralPlateDark);
-  plate.position.set(-0.9, 0.4, 0);
+  plate.position.set(-0.96, 0.398, 0);
   plate.rotation.z = -0.34;
   tlExpG.add(plate);
 
-  attachHeadlightBeam(ctx, hlExpG, 0.49, 0.74, 0);
+  attachHeadlightBeam(ctx, hlExpG, 0.538, 0.818, 0);
 
   registerLabelAnchor(ctx, {
     id: 'm05_lights_part',
@@ -1237,7 +1280,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     label: 'Vertical LED Lighting & Neutral Plate',
     category: 'Lighting',
     targetObject: hlExpG,
-    localOffset: [0.48, 0.74, 0],
+    localOffset: [0.53, 0.818, 0],
     leaderDir: [0.9, 0.3, 0],
   });
   registerLabelAnchor(ctx, {
@@ -1247,7 +1290,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     detail: 'Flush cowl LED strip with frosted diffuser lens.',
     category: 'Lighting',
     targetObject: hlExpG,
-    localOffset: [0.48, 0.74, 0],
+    localOffset: [0.53, 0.818, 0],
     leaderDir: [0.9, 0.3, 0],
   });
   registerLabelAnchor(ctx, {
@@ -1257,7 +1300,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     detail: 'Integrated LED tail bar above the angled neutral rear tag.',
     category: 'Lighting',
     targetObject: tlExpG,
-    localOffset: [-0.9, 0.45, 0],
+    localOffset: [-0.96, 0.45, 0],
     leaderDir: [-1, 0.2, 0],
   });
 
@@ -1297,17 +1340,17 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     m.anodizedGunmetal
   );
   deckPlate.rotation.x = Math.PI / 2;
-  deckPlate.position.set(-0.77, 0.682, 0);
+  deckPlate.position.set(-0.815, 0.682, 0);
   rearRackExpG.add(deckPlate);
 
-  // Structural rear rack brackets & diagonal chassis struts under rear deck
+  // Structural rear rack brackets & diagonal chassis struts under rear deck (clear of wheel-well & shocks)
   const rackBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.095, 0.095].forEach((z) => {
-    rearRackExpG.add(createTubeBetween([-0.54, 0.68, z], [-0.77, 0.68, z], 0.009, m.frameBlack));
-    rearRackExpG.add(createTubeBetween([-0.46, 0.56, z], [-0.74, 0.675, z], 0.008, m.frameBlack));
+    rearRackExpG.add(createTubeBetween([-0.51, 0.68, z], [-0.82, 0.68, z], 0.009, m.frameBlack));
+    rearRackExpG.add(createTubeBetween([-0.48, 0.645, z], [-0.79, 0.676, z], 0.008, m.frameBlack));
     rackBolts.push(
-      { pos: [-0.67, 0.69, z], dir: [0, 1, 0] },
-      { pos: [-0.85, 0.69, z], dir: [0, 1, 0] }
+      { pos: [-0.71, 0.69, z], dir: [0, 1, 0] },
+      { pos: [-0.89, 0.69, z], dir: [0, 1, 0] }
     );
   });
 
@@ -1319,7 +1362,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     makeSlotHole(-0.044, -0.014, 0.02, 0.007),
     makeSlotHole(0.022, -0.01, 0.022, 0.007),
   ];
-  [-0.125, 0.125].forEach((z) => {
+  [-0.132, 0.132].forEach((z) => {
     const sidePlate = createTrussPlateWithCutouts(
       [
         [-0.1, -0.045],
@@ -1331,44 +1374,104 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       0.008,
       m.anodizedGunmetal
     );
-    sidePlate.position.set(-0.61, 0.6, z);
+    sidePlate.position.set(-0.66, 0.615, z);
     sidePlate.rotation.z = 0.08;
     rearRackExpG.add(sidePlate);
 
     const railZ = z > 0 ? 0.095 : -0.095;
-    rearRackExpG.add(createTubeBetween([-0.68, 0.675, railZ], [-0.67, 0.61, z], 0.007, m.frameBlack));
-    rearRackExpG.add(createTubeBetween([-0.49, 0.57, railZ], [-0.55, 0.57, z], 0.007, m.frameBlack));
+    rearRackExpG.add(createTubeBetween([-0.73, 0.676, railZ], [-0.72, 0.625, z], 0.007, m.frameBlack));
+    rearRackExpG.add(createTubeBetween([-0.57, 0.676, railZ], [-0.58, 0.625, z], 0.007, m.frameBlack));
   });
   rearRackExpG.add(createHardwareFasteners(rackBolts, 0.004, 0.0035, m.cncBillet));
 
-  // Watertight front & rear mudguards with mounting stays
+  // Watertight front & rear mudguards (radius = 0.306, width = 0.142) with outboard-bowed stays
   const ffExpG = new THREE.Group();
   const frontFenderSteer = new THREE.Group();
   ffExpG.add(frontFenderSteer);
   rackG.add(ffExpG);
   registerSteerableSubgroup(ctx, frontFenderSteer, headPivot, headAxis);
   registerSubgroupExplode(ctx, ffExpG, [0.44, 0.24, 0], 'macro');
+  const fenderR = 0.306;
+  const fenderW = 0.142;
   frontFenderSteer.add(
-    createFenderArc(frontAxle[0], frontAxle[1], 0.305, 0.135, Math.PI * 0.35, Math.PI * 0.88, m.matteBlack)
+    createFenderArc(frontAxle[0], frontAxle[1], fenderR, fenderW, Math.PI * 0.35, Math.PI * 0.84, m.matteBlack)
   );
   rearRackExpG.add(
-    createFenderArc(rearAxle[0], rearAxle[1], 0.305, 0.135, Math.PI * 0.24, Math.PI * 0.92, m.matteBlack)
+    createFenderArc(rearAxle[0], rearAxle[1], fenderR, fenderW, Math.PI * 0.24, Math.PI * 0.92, m.matteBlack)
   );
   [-1, 1].forEach((side) => {
+    // Upper front bowed stay (fork mid-leg -> outboard bow -> fender crown edge at 118°)
     frontFenderSteer.add(
-      createTubeBetween(
-        [frontAxle[0] - 0.1, frontAxle[1] + 0.2, side * 0.092],
-        [frontAxle[0] - 0.1, frontAxle[1] + 0.29, side * 0.068],
-        0.007,
-        m.matteBlack
+      createCurvedTube(
+        [
+          [0.58, 0.477, side * 0.104],
+          [0.548, 0.532, side * 0.102],
+          [
+            frontAxle[0] + fenderR * Math.cos((118 * Math.PI) / 180),
+            frontAxle[1] + fenderR * Math.sin((118 * Math.PI) / 180),
+            side * 0.067,
+          ],
+        ],
+        0.0065,
+        m.matteBlack,
+        10,
+        7
       )
     );
+    // Lower front bowed stay (fork lower boss -> outboard clear of caliper & tire -> fender tail at 144°)
+    frontFenderSteer.add(
+      createCurvedTube(
+        [
+          [0.648, 0.309, side * 0.104],
+          [0.54, 0.38, side * 0.112],
+          [0.455, 0.435, side * 0.104],
+          [
+            frontAxle[0] + fenderR * Math.cos((144 * Math.PI) / 180),
+            frontAxle[1] + fenderR * Math.sin((144 * Math.PI) / 180),
+            side * 0.067,
+          ],
+        ],
+        0.0065,
+        m.matteBlack,
+        14,
+        7
+      )
+    );
+    // Rear swingarm-to-tail bowed stay (axle boss -> outboard clear of tire & disc -> fender tail at 140°)
     rearRackExpG.add(
-      createTubeBetween(
-        [rearAxle[0] + 0.14, rearAxle[1] + 0.015, side * 0.112],
-        [rearAxle[0] + 0.14, rearAxle[1] + 0.27, side * 0.068],
-        0.007,
-        m.matteBlack
+      createCurvedTube(
+        [
+          [rearAxle[0], rearAxle[1], side * 0.114],
+          [rearAxle[0] - 0.11, rearAxle[1] + 0.07, side * 0.114],
+          [rearAxle[0] - 0.2, rearAxle[1] + 0.15, side * 0.106],
+          [
+            rearAxle[0] + fenderR * Math.cos((140 * Math.PI) / 180),
+            rearAxle[1] + fenderR * Math.sin((140 * Math.PI) / 180),
+            side * 0.067,
+          ],
+        ],
+        0.0065,
+        m.matteBlack,
+        14,
+        7
+      )
+    );
+    // Upper rear rack-to-fender bowed stay (rack rail -> outboard bow -> fender crown edge at 105°)
+    rearRackExpG.add(
+      createCurvedTube(
+        [
+          [-0.7, 0.676, side * 0.095],
+          [-0.7, 0.625, side * 0.096],
+          [
+            rearAxle[0] + fenderR * Math.cos((105 * Math.PI) / 180),
+            rearAxle[1] + fenderR * Math.sin((105 * Math.PI) / 180),
+            side * 0.067,
+          ],
+        ],
+        0.0065,
+        m.matteBlack,
+        10,
+        7
       )
     );
   });
@@ -1380,7 +1483,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     label: 'Laser-Cut Rear Rack & MOLLE Plates',
     category: 'Accessories',
     targetObject: rearRackExpG,
-    localOffset: [-0.77, 0.69, 0],
+    localOffset: [-0.815, 0.69, 0],
     leaderDir: [-0.8, 0.6, 0],
   });
   registerLabelAnchor(ctx, {
@@ -1390,7 +1493,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     detail: 'Perforated rear utility rack with side MOLLE pannier plates.',
     category: 'Accessories',
     targetObject: rearRackExpG,
-    localOffset: [-0.77, 0.69, 0],
+    localOffset: [-0.815, 0.69, 0],
     leaderDir: [-0.8, 0.6, 0],
   });
   registerLabelAnchor(ctx, {

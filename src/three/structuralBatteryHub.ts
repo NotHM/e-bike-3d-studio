@@ -723,7 +723,7 @@ export function createStructuralBatteryHubWheel(
   // 7. Disc Brake Rotor & Optional ISO 606 (12.70 mm pitch) Cassette Cogs
   // =========================================================================
   const rotor = createDiscBrake(discR, m.steel, m.matteBlack);
-  const rotorBaseZ = discSide * Math.max(isBatteryOnly ? 0.068 : 0.064, hw * (isBatteryOnly ? 1.44 : 1.32));
+  const rotorBaseZ = discSide * Math.max(isBatteryOnly ? 0.074 : 0.072, endcapZ + 0.014);
   rotor.position.z = rotorBaseZ;
   rotorLayerG.add(rotor);
 

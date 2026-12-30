@@ -12,5 +12,10 @@ module part_m04_frame() {
                            [[[-275, 775], [-355, 750], [-345, 665], [-265, 625]]], thick_y = 8);
     }
     curved_tube([[-640, -95, 700], [-780, -60, 660], [-810, 0, 650], [-780, 60, 660], [-640, 95, 700]], r = 14);
+    // Cross-braces including welded upper monoshock mount bridge between rear frame masts
+    tube_between([220, -95, 870], [220, 95, 870], r = 14);
+    tube_between([-240, -95, 820], [-240, 95, 820], r = 14);
+    tube_between([-237, -95, 730], [-237, 95, 730], r = 14);
+    tube_between([-220, -95, 280], [-220, 95, 280], r = 16);
 }
 if (is_undef(SUPPRESS_TOPLEVEL)) part_m04_frame();

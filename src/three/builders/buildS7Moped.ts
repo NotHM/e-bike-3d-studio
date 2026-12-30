@@ -82,13 +82,13 @@ export function buildS7Moped(ctx: BuildContext): void {
   frameG.add(createTubeBetween([0.33, 0.99, 0], [0.41, 0.77, 0], 0.027, m.frameBlack, 16));
   [-0.094, 0.094].forEach((z) => {
     frameG.add(createTubeBetween([0.35, 0.91, z * 0.38], [-0.46, 0.72, z], 0.016, m.frameBlack));
-    frameG.add(createTubeBetween([0.28, 0.9, z * 0.56], [-0.18, 0.79, z * 0.96], 0.005, m.candyRed));
-    frameG.add(createTubeBetween([-0.46, 0.72, z], [-0.54, 0.68, z], 0.015, m.frameBlack));
+    frameG.add(createTubeBetween([0.28, 0.9, z * 0.56], [-0.18, 0.79, z * 0.96], 0.005, m.candyRed, 8));
+    frameG.add(createTubeBetween([-0.46, 0.72, z], [-0.54, 0.702, z], 0.015, m.frameBlack));
     frameG.add(createTubeBetween([-0.46, 0.72, z], [-0.24, 0.33, z], 0.015, m.frameBlack));
     frameG.add(createTubeBetween([0.39, 0.8, z * 0.42], [0.06, 0.33, z], 0.016, m.frameBlack));
     frameG.add(createTubeBetween([0.06, 0.33, z], [-0.24, 0.33, z], 0.016, m.frameBlack));
   });
-  frameG.add(createTubeBetween([-0.54, 0.68, -0.094], [-0.54, 0.68, 0.094], 0.015, m.frameBlack));
+  frameG.add(createTubeBetween([-0.54, 0.702, -0.094], [-0.54, 0.702, 0.094], 0.015, m.frameBlack));
   frameG.add(createTubeBetween([0.06, 0.33, -0.094], [0.06, 0.33, 0.094], 0.014, m.frameBlack));
 
   const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.136, 18), m.frameBlack);
@@ -159,21 +159,29 @@ export function buildS7Moped(ctx: BuildContext): void {
     drop.position.set(rearAxle[0], rearAxle[1], z);
     swingG.add(drop);
   });
+  const rearDiscTrackR = 0.11 * 0.9;
+  const rCalAngle = 0.49; // ~28 deg forward-upward, clearing left rear coil shock cleanly
+  const rCalX = rearAxle[0] + Math.cos(rCalAngle) * rearDiscTrackR;
+  const rCalY = rearAxle[1] + Math.sin(rCalAngle) * rearDiscTrackR;
   const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  rCal.position.set(rearAxle[0] + 0.055, rearAxle[1] + 0.08, -0.072);
+  rCal.position.set(rCalX, rCalY, -0.074);
+  rCal.rotation.z = rCalAngle - Math.PI / 2;
   swingG.add(rCal);
+  swingG.add(
+    createTubeBetween([rCalX, 0.323, -0.11], [rCalX, rCalY - 0.002, -0.084], 0.0075, m.cncBillet, 8)
+  );
 
   swingG.add(
     createCableHarness(
       [
         [-0.22, 0.34, -0.104],
-        [-0.38, 0.335, -0.118],
-        [-0.48, 0.365, -0.102],
-        [rearAxle[0] + 0.052, rearAxle[1] + 0.082, -0.074],
+        [-0.36, 0.338, -0.118],
+        [-0.43, 0.368, -0.104],
+        [rCalX + 0.025, rCalY + 0.001, -0.074],
       ],
       0.0036,
       m.matteBlack,
-      [[-0.38, 0.335, -0.118]],
+      [[-0.36, 0.338, -0.118]],
       m.cncBillet
     )
   );
@@ -500,11 +508,11 @@ export function buildS7Moped(ctx: BuildContext): void {
       cowlMat: m.matteBlack,
       supportMounts: [
         [
-          [-0.54, 0.685, -0.094],
+          [-0.54, 0.702, -0.094],
           [-0.76, 0.815, -0.092],
         ],
         [
-          [-0.54, 0.685, 0.094],
+          [-0.54, 0.702, 0.094],
           [-0.76, 0.815, 0.092],
         ],
         [
@@ -569,7 +577,7 @@ export function buildS7Moped(ctx: BuildContext): void {
   const forkAngle = Math.atan2(frontAxle[0] - 0.35, 1.0 - frontAxle[1]);
   forkG.add(createTubeBetween([0.33, 1.0, 0], [0.41, 0.77, 0], 0.015, m.steel, 12));
   const forkBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
-  [-0.092, 0.092].forEach((z) => {
+  [-0.104, 0.104].forEach((z) => {
     const side = z > 0 ? 1 : -1;
     forkG.add(createTubeBetween([0.35, 1.0, z], [0.48, 0.65, z], 0.016, m.frameBlack, 14));
     forkG.add(createTubeBetween([0.47, 0.68, z], [frontAxle[0], frontAxle[1], z], 0.022, m.matteBlack, 14));
@@ -595,7 +603,7 @@ export function buildS7Moped(ctx: BuildContext): void {
   });
   [0.97, 0.78].forEach((y, idx) => {
     const x = idx === 0 ? 0.36 : 0.43;
-    const clamp = createChamferedEnclosure(0.074, 0.022, 0.222, 0.01, m.matteBlack, {
+    const clamp = createChamferedEnclosure(0.074, 0.022, 0.248, 0.01, m.matteBlack, {
       bevel: 0.003,
     });
     clamp.position.set(x, y, 0);
@@ -604,23 +612,31 @@ export function buildS7Moped(ctx: BuildContext): void {
   });
   forkG.add(createHardwareFasteners(forkBolts, 0.004, 0.0038, m.steel));
 
+  const frontDiscTrackR = 0.11 * 0.9;
+  const fCalAngle = 2.304; // ~132 deg behind left lower slider on outer rotor track
+  const fCalX = frontAxle[0] + Math.cos(fCalAngle) * frontDiscTrackR;
+  const fCalY = frontAxle[1] + Math.sin(fCalAngle) * frontDiscTrackR;
   const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  fCal.position.set(frontAxle[0] - 0.072, frontAxle[1] + 0.075, -0.072);
+  fCal.position.set(fCalX, fCalY, -0.074);
+  fCal.rotation.z = fCalAngle - Math.PI / 2;
   forkG.add(fCal);
+  forkG.add(
+    createTubeBetween([0.57, fCalY, -0.102], [fCalX + 0.006, fCalY, -0.084], 0.0075, m.cncBillet, 8)
+  );
 
   forkG.add(
     createCableHarness(
       [
-        [0.33, 0.98, -0.11],
-        [0.425, 0.76, -0.116],
-        [0.505, 0.56, -0.114],
-        [frontAxle[0] - 0.07, frontAxle[1] + 0.08, -0.074],
+        [0.33, 0.98, -0.118],
+        [0.43, 0.78, -0.126],
+        [0.51, 0.55, -0.128],
+        [fCalX - 0.007, fCalY + 0.027, -0.074],
       ],
       0.0036,
       m.matteBlack,
       [
-        [0.425, 0.76, -0.116],
-        [0.505, 0.56, -0.114],
+        [0.43, 0.78, -0.126],
+        [0.51, 0.55, -0.128],
       ],
       m.cncBillet
     )
@@ -634,7 +650,7 @@ export function buildS7Moped(ctx: BuildContext): void {
     detail: 'Blacked-out telescopic fork with billet wipers and front caliper.',
     category: 'Suspension',
     targetObject: forkSteer,
-    localOffset: [0.49, 0.65, 0.095],
+    localOffset: [0.49, 0.65, 0.104],
     leaderDir: [0.7, 0.4, 0.6],
   });
   ctx.registerPart(
@@ -652,12 +668,12 @@ export function buildS7Moped(ctx: BuildContext): void {
     }
   );
 
-  // 8. Silver-Collar Dual Rear Shocks
+  // 8. Silver-Collar Dual Rear Shocks (widened to ±0.110m to clear rear fender, tire, caliper & 2P seat struts)
   const shockG = new THREE.Group();
-  [-0.106, 0.106].forEach((z) => {
-    shockG.add(createCoilShock([-0.49, 0.68, z], [-0.55, 0.38, z], m.cncBillet, m, false));
+  [-0.11, 0.11].forEach((z) => {
+    shockG.add(createCoilShock([-0.505, 0.692, z], [-0.55, 0.38, z], m.cncBillet, m, false));
     const zSign = z > 0 ? 1 : -1;
-    shockG.add(createTubeBetween([-0.49, 0.695, zSign * 0.094], [-0.49, 0.68, z], 0.01, m.frameBlack));
+    shockG.add(createTubeBetween([-0.505, 0.708, zSign * 0.094], [-0.505, 0.692, z], 0.01, m.frameBlack));
     shockG.add(createTubeBetween([-0.55, 0.38, z], [-0.55, 0.325, zSign * 0.114], 0.01, m.frameBlack));
   });
   registerLabelAnchor(ctx, {
@@ -837,8 +853,8 @@ export function buildS7Moped(ctx: BuildContext): void {
   hlHousing.position.set(0.51, 0.9, 0);
   hlSteerG.add(hlHousing);
 
-  [-0.078, 0.078].forEach((z) => {
-    hlSteerG.add(createTubeBetween([0.39, 0.9, z * 1.15], [0.5, 0.9, z * 0.88], 0.009, m.cncBillet));
+  [-1, 1].forEach((side) => {
+    hlSteerG.add(createTubeBetween([0.409, 0.9, side * 0.104], [0.5, 0.9, side * 0.068], 0.0085, m.cncBillet, 8));
   });
 
   const hlLensMat = new THREE.MeshStandardMaterial({
@@ -869,14 +885,24 @@ export function buildS7Moped(ctx: BuildContext): void {
   const tlExpG = new THREE.Group();
   lightG.add(tlExpG);
   registerSubgroupExplode(ctx, tlExpG, [-0.44, 0.22, 0], 'macro');
+  // Billet under-tail bracket anchored flush to rear seat subframe cross-brace (0mm frame gap, clear of rear fender & 2P seat)
+  const tlClamp = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.084), m.cncBillet);
+  tlClamp.position.set(-0.56, 0.703, 0);
+  tlExpG.add(tlClamp);
+  [-0.034, 0.034].forEach((z) => {
+    tlExpG.add(createTubeBetween([-0.562, 0.703, z], [-0.652, 0.715, z], 0.0055, m.cncBillet, 8));
+  });
+  const tlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.026, 0.102), m.anodizedGunmetal);
+  tlHousing.position.set(-0.654, 0.715, 0);
+  tlExpG.add(tlHousing);
   const tlMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xdc2626,
     emissiveIntensity: 0.25,
     roughness: 0.2,
   });
-  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.026, 0.1), tlMat);
-  tl.position.set(-0.56, 0.67, 0);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.022, 0.094), tlMat);
+  tl.position.set(-0.664, 0.715, 0);
   tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
@@ -906,10 +932,10 @@ export function buildS7Moped(ctx: BuildContext): void {
     id: 'm03_lights_tl',
     partId: 'm03_lights',
     label: 'Rear LED Tail Light',
-    detail: 'Under-frame integrated red brake/tail lamp.',
+    detail: 'Billet under-tail bracket integrated red brake/tail lamp.',
     category: 'Lighting',
     targetObject: tlExpG,
-    localOffset: [-0.56, 0.67, 0],
+    localOffset: [-0.66, 0.715, 0],
     leaderDir: [-0.9, 0.4, 0],
   });
 
@@ -942,11 +968,28 @@ export function buildS7Moped(ctx: BuildContext): void {
   registerSteerableSubgroup(ctx, frontFenderSteer, headPivot, headAxis);
   registerSubgroupExplode(ctx, ffExpG, [0.46, 0.26, 0], 'macro');
   frontFenderSteer.add(
-    createFenderArc(frontAxle[0], frontAxle[1], 0.354, 0.125, Math.PI * 0.42, Math.PI * 0.88, m.matteBlack)
+    createFenderArc(frontAxle[0], frontAxle[1], 0.354, 0.136, Math.PI * 0.42, Math.PI * 0.88, m.matteBlack)
   );
-  [-0.062, 0.062].forEach((z) => {
+  [-1, 1].forEach((side) => {
+    // Clean horizontal billet fork-slider mounting tab at fender mid-crown (0mm gap, zero fork pass-through)
+    const crownTab = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.01, 0.016), m.cncBillet);
+    crownTab.position.set(0.477, 0.661, side * 0.074);
+    frontFenderSteer.add(crownTab);
+
+    // Lower 4-point outboard-bowed stay from front axle lug clear of fork slider, tire & front brake caliper
     frontFenderSteer.add(
-      createTubeBetween([0.48, 0.65, z > 0 ? 0.092 : -0.092], [0.49, 0.67, z], 0.007, m.frameBlack)
+      createCurvedTube(
+        [
+          [0.577, 0.314, side * 0.11],
+          [0.455, 0.365, side * 0.108],
+          [0.28, 0.487, side * 0.102],
+          [0.29, 0.501, side * 0.068],
+        ],
+        0.0048,
+        m.frameBlack,
+        10,
+        6
+      )
     );
   });
 
@@ -954,18 +997,30 @@ export function buildS7Moped(ctx: BuildContext): void {
   accG.add(rfExpG);
   registerSubgroupExplode(ctx, rfExpG, [-0.46, 0.26, 0], 'macro');
   rfExpG.add(
-    createFenderArc(rearAxle[0], rearAxle[1], 0.344, 0.125, Math.PI * 0.28, Math.PI * 0.94, m.matteBlack)
+    createFenderArc(rearAxle[0], rearAxle[1], 0.346, 0.136, Math.PI * 0.28, Math.PI * 0.94, m.matteBlack)
   );
-  [-0.062, 0.062].forEach((z) => {
+  [-1, 1].forEach((side) => {
+    // Smooth 4-point outboard-bowed rear stay bowing past tire/rim (±0.112) and turning inward outside r=0.352
     rfExpG.add(
-      createTubeBetween([rearAxle[0], rearAxle[1], z > 0 ? 0.114 : -0.114], [-0.84, 0.53, z], 0.006, m.frameBlack)
+      createCurvedTube(
+        [
+          [-0.615, 0.328, side * 0.114],
+          [-0.745, 0.41, side * 0.112],
+          [-0.87, 0.537, side * 0.104],
+          [-0.847, 0.541, side * 0.068],
+        ],
+        0.0052,
+        m.frameBlack,
+        10,
+        6
+      )
     );
   });
 
   const standExpG = new THREE.Group();
   accG.add(standExpG);
   registerSubgroupExplode(ctx, standExpG, [-0.08, -0.06, -0.24], 'macro');
-  standExpG.add(createTubeBetween([-0.24, 0.31, -0.094], [-0.42, 0.012, -0.22], 0.011, m.frameBlack));
+  standExpG.add(createTubeBetween([-0.215, 0.306, -0.094], [-0.42, 0.012, -0.22], 0.011, m.frameBlack));
   const foot = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.01, 0.036), m.matteBlack);
   foot.position.set(-0.42, 0.005, -0.22);
   standExpG.add(foot);

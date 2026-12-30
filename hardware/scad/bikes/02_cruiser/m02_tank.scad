@@ -19,10 +19,10 @@ module m02_tank_mounts() {
     color([0.14, 0.16, 0.19])
     for (s = [-1, 1]) {
         tube_between([ 240, s * 53, 807], [ 240, s * 49, 828], r = 7.5);
-        tube_between([ -80, s * 87, 701], [ -80, s * 80, 728], r = 7.5);
-        tube_between([-175, s * 88, 681], [-175, s * 60, 704], r = 7.0);
+        tube_between([ -80, s * 87, 704], [ -80, s * 80, 728], r = 7.5);
+        tube_between([-175, s * 88, 687], [-175, s * 60, 704], r = 7.0);
         translate([240, s * 53, 807]) rotate([s * 90, 0, 0]) shcs_bolt(d = 5, shank_len = 12);
-        translate([-80, s * 87, 701]) rotate([s * 90, 0, 0]) shcs_bolt(d = 5, shank_len = 12);
+        translate([-80, s * 87, 704]) rotate([s * 90, 0, 0]) shcs_bolt(d = 5, shank_len = 12);
     }
 }
 
