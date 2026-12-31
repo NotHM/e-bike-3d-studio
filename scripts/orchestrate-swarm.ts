@@ -71,7 +71,7 @@ if (!budget.withinTriangleBudget || !budget.withinMemoryBudget) {
 
 if (process.argv.includes('--verify')) {
   execSync(
-    'bun ./node_modules/typescript/bin/tsc --noEmit && bun test src/logic/studioMath.test.ts && bun test src/logic/partPhysics.test.ts && bun test src/logic/swarmOrchestrator.test.ts && bun test server/agent/geometryAudit.test.ts && bun test server/agent/debugWatch.test.ts',
+    'bun ./node_modules/typescript/bin/tsc --noEmit && bun test src/logic/studioMath.test.ts && bun test src/logic/partPhysics.test.ts && bun test src/logic/swarmOrchestrator.test.ts && bun test src/logic/labelLayout.test.ts',
     { stdio: 'inherit' }
   );
 }

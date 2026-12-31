@@ -356,8 +356,6 @@ export default function App() {
         onResetPartMove={handleResetPartMove}
         onNudgePart={handleNudgePart}
         collisionFeedback={collisionFeedback}
-        twoSeaterMode={twoSeaterMode}
-        steerDeg={steerDeg}
         onToggleCompartment={handleToggleCompartment}
         onExportSTL={(partId) => engineRef.current?.exportSelectedPartSTL(partId)}
         isOpen={partsDrawerOpen}

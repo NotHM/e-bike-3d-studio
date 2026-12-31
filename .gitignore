@@ -5,9 +5,11 @@ coverage/
 .DS_Store
 *.log
 .env*
-!.env.example
 .playwright-cli/
 hardware/tmp/
+hardware/build/
 hardware/out/
+hardware/scad/ebike_scad/build/
 __pycache__/
+*.pyc
 .venv/

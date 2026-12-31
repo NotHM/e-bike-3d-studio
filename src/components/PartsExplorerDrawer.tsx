@@ -9,10 +9,8 @@ import {
   Search,
   ShieldCheck,
   ShieldAlert,
-  Wrench,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { resolveDebugMode } from '../config/debug';
+import { useMemo, useState } from 'react';
 import { MODEL_META } from '../data/models';
 import { filterParts } from '../logic/studioMath';
 import type {
@@ -39,8 +37,6 @@ interface PartsExplorerDrawerProps {
   onResetPartMove: (partId: string) => void;
   onNudgePart: (partId: string, dx: number, dy: number, dz: number) => void;
   collisionFeedback: CollisionFeedback | null;
-  twoSeaterMode?: boolean;
-  steerDeg?: number;
   onToggleCompartment?: (compartmentId: string) => void;
   onExportSTL?: (partId: string) => void;
   isOpen: boolean;
@@ -71,24 +67,13 @@ export function PartsExplorerDrawer({
   onResetPartMove,
   onNudgePart,
   collisionFeedback,
-  twoSeaterMode = false,
-  steerDeg = 0,
   onToggleCompartment,
   onExportSTL,
   isOpen,
   onToggleOpen,
 }: PartsExplorerDrawerProps) {
-  const debugEnabled = useMemo(() => resolveDebugMode(), []);
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
-  const [fixNote, setFixNote] = useState('');
-  const [fixBusy, setFixBusy] = useState(false);
-  const [fixStatusMsg, setFixStatusMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    setFixStatusMsg(null);
-    setFixNote('');
-  }, [modelId, selectedPartId]);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(parts.map((p) => p.category)));
@@ -269,54 +254,6 @@ export function PartsExplorerDrawer({
                         <span>STL</span>
                       </button>
                     )}
-                    {debugEnabled && (
-                      <button
-                        type="button"
-                        data-testid="part-fix-button"
-                        disabled={fixBusy}
-                        onClick={async () => {
-                          setFixBusy(true);
-                          setFixStatusMsg(null);
-                          try {
-                            const promptText = [
-                              `Fix ${selectedPart.name} (${selectedPart.id}) on ${modelId}`,
-                              `Category: ${selectedPart.category}`,
-                              `Issue: ${fixNote || selectedPart.desc}`,
-                              `State: twoSeater=${twoSeaterMode}, steerDeg=${steerDeg}, moved=${Boolean(selectedPart.isMoved)}`,
-                              selectedPart.collidingWith?.length
-                                ? `Colliding with: ${selectedPart.collidingWith.join(', ')}`
-                                : '',
-                            ]
-                              .filter(Boolean)
-                              .join('\n');
-                            let copied = false;
-                            if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-                              try {
-                                await navigator.clipboard.writeText(promptText);
-                                copied = true;
-                              } catch {
-                                copied = false;
-                              }
-                            }
-                            setFixStatusMsg(
-                              copied ? 'Copied issue prompt to clipboard' : 'Prepared issue prompt'
-                            );
-                            setFixNote('');
-                          } catch (err) {
-                            setFixStatusMsg(
-                              `Error: ${err instanceof Error ? err.message : 'failed'}`
-                            );
-                          } finally {
-                            setFixBusy(false);
-                          }
-                        }}
-                        className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-orange-500 text-white hover:bg-orange-600 disabled:opacity-60 flex items-center gap-1 shrink-0 shadow-sm"
-                        title="Send this part and live issue note to the coding agent"
-                      >
-                        <Wrench className="w-3 h-3" />
-                        <span>{fixBusy ? 'Sending...' : 'Fix'}</span>
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={() => onSelectPart(null)}
@@ -333,27 +270,6 @@ export function PartsExplorerDrawer({
                 ? selectedPart.desc
                 : `Click any 3D component or choose from ${parts.length} assemblies (${totalSubcomponentCount} itemized subcomponents) to inspect what it does and its cost.`}
             </p>
-
-            {debugEnabled && selectedPart && (
-              <div data-testid="part-debug-fix-bar" className="mt-2 space-y-1.5">
-                <input
-                  type="text"
-                  value={fixNote}
-                  onChange={(e) => setFixNote(e.target.value)}
-                  placeholder="Optional fix note before clicking Fix..."
-                  aria-label="Fix request note"
-                  className="w-full px-2 py-1 rounded-md border border-orange-500/30 bg-white/85 dark:bg-black/25 text-[11px] placeholder:text-slate-400 focus:outline-none focus:border-orange-500"
-                />
-                {fixStatusMsg && (
-                  <div
-                    data-testid="part-fix-status"
-                    className="px-2 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"
-                  >
-                    {fixStatusMsg}
-                  </div>
-                )}
-              </div>
-            )}
 
             {selectedPart && selectedPart.compartments && selectedPart.compartments.length > 0 && onToggleCompartment && (
               <div className="mt-2.5 pt-2 border-t border-emerald-500/20 space-y-1">

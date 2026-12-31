@@ -34,13 +34,8 @@ uv run hardware/pipeline/export_mujoco_bundles.py --all --require-coacd
 # MuJoCo dynamic chain meshing, hubless airgap spin, cavity drops & grounding
 uv run hardware/pipeline/sim_mujoco_physics.py --all --seconds 2.0
 
-# Blender 5.3 headless GLB export (Y-up SI m) & Cycles CPU studio renders
-blender --background --python hardware/pipeline/export_studio_glbs.py -- --all
-
-# Electrical (ngspice-47), IKEA manual, and unified report
+# Electrical (ngspice-47)
 ngspice -b hardware/electrical/ebike_48v_aux_dcdc.cir
-uv run hardware/render_ikea_manual.py
-uv run hardware/build_unified_report.py
 
 # Structural battery hub 14 sub-parts + 4 featured bike Manifold validation
 uv run python hardware/pipeline/verify_subparts.py
@@ -61,7 +56,7 @@ We intentionally stay on **procedural Three.js + OpenSCAD `Manifold`** today (fa
 - **CNC billet & hydraulic sub-parts** needing true 3D topological edge fillets, chamfers, and internal pockets (slotted calipers, triple clamps, steering knuckles, folding clevises, chamfered ISO 606 sprockets).
 - **Hollow constant-wall enclosures & openable bays** (`offset_3d` shelling for the Cruiser teardrop tank, Utility Cargo monocoque & gull-wing doors, and Pit Bike side pod).
 - **Manufacturing STEP AP214/AP242 exports** (`0.001%` analytic volume accuracy vs OpenSCAD's `0.50%` polygonal chord error) feeding CNC machining, injection molding, and Gmsh/CalculiX FEA directly.
-- **Direct curvature-adaptive PBR `.glb` + pure-Rust `.3mf` export** (`export_gltf_nodes`) to replace headless Blender `DECIMATE` for optional WebGL hero overrides via `registerCadGlbOverride`.
+- **Direct curvature-adaptive PBR `.glb` + pure-Rust `.3mf` export** (`export_gltf_nodes`) as a future option for loading optional WebGL hero overrides if a B-Rep CAD pipeline is introduced.
 
 See [`docs/FUTURE_BREP_CAD_ROADMAP.md`](docs/FUTURE_BREP_CAD_ROADMAP.md) for the full technical evaluation, benchmark numbers, non-goals, and guardrails.
 

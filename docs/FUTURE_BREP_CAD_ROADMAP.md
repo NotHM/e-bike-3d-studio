@@ -38,9 +38,9 @@ OpenSCAD outputs faceted meshes (`~0.50%` polygonal chord volume error at `$fn=1
 - Running exact **`0.000 mm³` B-Rep boolean interference checks** (`intersect().volume()`) on tight slip fits (e.g., `04 Hubless Moto`'s `1.00 mm` rotor-to-rim bore clearance).
 
 ### 4. Replacing Headless Blender `DECIMATE` for Selective WebGL Hero Overrides
-`Rust-build123D`'s `b123d-io` natively exports colored, Y-up SI-meter glTF 2.0 PBR `.glb` files (`export_gltf_nodes` with `pbrMetallicRoughness`, `KHR_materials_ior`, and curvature-adaptive OCCT tessellation) plus pure-Rust `.3mf` files—eliminating headless Blender 5.3 + destructive mesh decimation (`hardware/pipeline/export_studio_glbs.py`).
+`Rust-build123D`'s `b123d-io` natively exports colored, Y-up SI-meter glTF 2.0 PBR `.glb` files (`export_gltf_nodes` with `pbrMetallicRoughness`, `KHR_materials_ior`, and curvature-adaptive OCCT tessellation) plus pure-Rust `.3mf` files—eliminating any need for headless Blender + destructive mesh decimation.
 
-`EBikeSceneEngine.ts` already includes a non-blocking `registerCadGlbOverride` / `tryLoadCadGlbOverride` hook (currently unused). In the future, static hero sub-parts could opt in to curvature-adaptive B-Rep `.glb` overrides while falling back silently to procedural Three.js offline.
+If static hero B-Rep `.glb` overrides are desired in the future, a non-blocking loader hook can be reintroduced inside `EBikeSceneEngine.ts` while falling back silently to procedural Three.js offline (the previous unused override hook was removed to keep the web bundle lean).
 
 ---
 
@@ -59,5 +59,5 @@ OpenSCAD outputs faceted meshes (`~0.50%` polygonal chord volume error at `$fn=1
    - Assemble and export hierarchies via explicit `ExportNode` trees (`export_step_nodes`, `export_gltf_nodes`) instead of transforming nested `Compound` shapes (`Shape::with_meta_from` drops `children`).
    - Compute placements explicitly from JSON coordinates instead of `RevoluteJoint` / `RigidJoint` reparenting.
    - Keep `fillet()` radii strictly `< 0.45 × min_edge_length` with chamfer fallback.
-3. **Strict WebGL Triangle Cap**: Enforce `<= 3,500–4,500` triangles per optional `.glb` override (via `GltfExportOptions` deflection tuning) and propagate `clippingPlanes` / subgroup pivots inside `tryLoadCadGlbOverride` so `phone-edge` budgets (`<= 85,000` tris/bike) and 90° cutaways stay unbroken.
-4. **Alternative to Consider at Adoption Time**: If GitHub Actions CI portability outweighs compiled multi-threaded speed and native PBR `.glb` export, upstream Python [`build123d`](https://github.com/gumyr/build123d) (already proven with `OCP` in `hardware/run_all_cad_checks.py`) installs directly via `uv` without custom OCCT 8.0.2 system builds.
+3. **Strict WebGL Triangle Cap**: Enforce `<= 3,500–4,500` triangles per optional `.glb` override (via `GltfExportOptions` deflection tuning) and propagate `clippingPlanes` / subgroup pivots inside any future GLB override loader so `phone-edge` budgets (`<= 85,000` tris/bike) and 90° cutaways stay unbroken.
+4. **Alternative to Consider at Adoption Time**: If GitHub Actions CI portability outweighs compiled multi-threaded speed and native PBR `.glb` export, upstream Python [`build123d`](https://github.com/gumyr/build123d) (with `OCP`) installs directly via `uv` without custom OCCT 8.0.2 system builds.

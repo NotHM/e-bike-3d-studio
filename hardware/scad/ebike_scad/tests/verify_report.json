@@ -1,0 +1,346 @@
+{
+  "math": {
+    "pass": true,
+    "time_s": 0.066,
+    "warn_or_err": false,
+    "echo": [
+      "ECHO: \"MATH_ISO606_PASS: pcd=8 chain_cases=5 mp_links=258 mp_len=3286.03 waist_mid=3.816 waist_end=4.98037\""
+    ]
+  },
+  "whitelabel": {
+    "pass": true,
+    "hits": []
+  },
+  "modules": [
+    {
+      "case": "core_hardware_demo",
+      "mode": "asm",
+      "lod": 0,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 4050,
+      "volume_mm3": 75921.7,
+      "time_s": 0.063,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "core_hardware_demo_lod1",
+      "mode": "print",
+      "lod": 1,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 1428,
+      "volume_mm3": 76564.3,
+      "time_s": 0.052,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "wheels_fat_brakes",
+      "mode": "asm",
+      "lod": 0,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 11846,
+      "volume_mm3": 20545328.2,
+      "time_s": 0.111,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "wheels_sbh_cutaway",
+      "mode": "cutaway",
+      "lod": 0,
+      "cutaway": "stepped_90",
+      "watertight": true,
+      "triangles": 36844,
+      "volume_mm3": 22074591.4,
+      "time_s": 0.236,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "wheels_sbh_exploded_lod1",
+      "mode": "exploded",
+      "lod": 1,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 21536,
+      "volume_mm3": 35608173.3,
+      "time_s": 0.152,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "wheels_hubless_asm",
+      "mode": "asm",
+      "lod": 0,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 15662,
+      "volume_mm3": 46356553.8,
+      "time_s": 0.128,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "wheels_hubless_cutaway_lod1",
+      "mode": "cutaway",
+      "lod": 1,
+      "cutaway": "quarter_90",
+      "watertight": true,
+      "triangles": 8070,
+      "volume_mm3": 33934982.1,
+      "time_s": 0.106,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "drivetrain_full_lod0",
+      "mode": "asm",
+      "lod": 0,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 108158,
+      "volume_mm3": 846787.1,
+      "time_s": 0.298,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "drivetrain_full_lod1",
+      "mode": "asm",
+      "lod": 1,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 59112,
+      "volume_mm3": 926592.9,
+      "time_s": 0.204,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "chassis_frames_susp",
+      "mode": "asm",
+      "lod": 0,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 29280,
+      "volume_mm3": 5788084.4,
+      "time_s": 0.303,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "chassis_trike_steer_lod1",
+      "mode": "asm",
+      "lod": 1,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 9614,
+      "volume_mm3": 2204225.2,
+      "time_s": 0.129,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "body_compartments_seats",
+      "mode": "asm",
+      "lod": 0,
+      "cutaway": "none",
+      "watertight": true,
+      "triangles": 32674,
+      "volume_mm3": 57959485.2,
+      "time_s": 0.325,
+      "warn_or_err": false,
+      "pass": true
+    },
+    {
+      "case": "body_cutaway_lod1",
+      "mode": "cutaway",
+      "lod": 1,
+      "cutaway": "half_180",
+      "watertight": true,
+      "triangles": 4322,
+      "volume_mm3": 3590172.5,
+      "time_s": 0.083,
+      "warn_or_err": false,
+      "pass": true
+    }
+  ],
+  "clearances": [
+    {
+      "pair": "sprocket_chain_2s",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 49754.8,
+      "vol_b_mm3": 50135.3,
+      "pass": true
+    },
+    {
+      "pair": "caliper2_rotor",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 45011.7,
+      "vol_b_mm3": 92644.8,
+      "pass": true
+    },
+    {
+      "pair": "caliper4_rotor",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 64464.3,
+      "vol_b_mm3": 322124.9,
+      "pass": true
+    },
+    {
+      "pair": "hubless_airgap",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 6153547.1,
+      "vol_b_mm3": 3488897.0,
+      "pass": true
+    },
+    {
+      "pair": "hinge_knuckles_0",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 3439.4,
+      "vol_b_mm3": 2148.2,
+      "pass": true
+    },
+    {
+      "pair": "hinge_knuckles_05",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 3439.4,
+      "vol_b_mm3": 2148.2,
+      "pass": true
+    },
+    {
+      "pair": "hinge_knuckles_1",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 3439.4,
+      "vol_b_mm3": 2148.2,
+      "pass": true
+    },
+    {
+      "pair": "fender_tire",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 344807.4,
+      "vol_b_mm3": 16754574.7,
+      "pass": true
+    },
+    {
+      "pair": "sbh_endcaps_disc",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 230128.6,
+      "vol_b_mm3": 99100.2,
+      "pass": true
+    },
+    {
+      "pair": "sbh_anode_elec",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 1184989.3,
+      "vol_b_mm3": 1030545.9,
+      "pass": true
+    },
+    {
+      "pair": "sbh_elec_cathode",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 1030545.9,
+      "vol_b_mm3": 1050727.1,
+      "pass": true
+    },
+    {
+      "pair": "sbh_spokes_led",
+      "overlap_mm3": 0.0,
+      "vol_a_mm3": 313617.3,
+      "vol_b_mm3": 78790.4,
+      "pass": true
+    }
+  ],
+  "printability": [
+    {
+      "watertight": true,
+      "triangles": 992,
+      "z_min_mm": 0.0,
+      "z_max_mm": 68.0,
+      "extents_mm": [
+        184.0,
+        124.0,
+        68.0
+      ],
+      "bed_contact_mm2": 21464.9,
+      "overhang_pct": 0.91,
+      "grounded": true,
+      "fits_bed_220": true,
+      "pass": true,
+      "part": "hollow_box_bay"
+    },
+    {
+      "watertight": true,
+      "triangles": 628,
+      "z_min_mm": 0.0,
+      "z_max_mm": 17.0,
+      "extents_mm": [
+        189.0,
+        124.0,
+        17.0
+      ],
+      "bed_contact_mm2": 21506.1,
+      "overhang_pct": 3.17,
+      "grounded": true,
+      "fits_bed_220": true,
+      "pass": true,
+      "part": "hinged_lid_flat"
+    },
+    {
+      "watertight": true,
+      "triangles": 1088,
+      "z_min_mm": 0.0,
+      "z_max_mm": 2.68,
+      "extents_mm": [
+        69.91,
+        69.91,
+        2.68
+      ],
+      "bed_contact_mm2": 2617.3,
+      "overhang_pct": 0.0,
+      "grounded": true,
+      "fits_bed_220": true,
+      "pass": true,
+      "part": "sprocket_16t"
+    },
+    {
+      "watertight": true,
+      "triangles": 612,
+      "z_min_mm": 0.0,
+      "z_max_mm": 10.5,
+      "extents_mm": [
+        65.52,
+        45.3,
+        10.5
+      ],
+      "bed_contact_mm2": 2231.5,
+      "overhang_pct": 2.79,
+      "grounded": true,
+      "fits_bed_220": true,
+      "pass": true,
+      "part": "caliper_2p_half"
+    },
+    {
+      "watertight": true,
+      "triangles": 238,
+      "z_min_mm": 0.0,
+      "z_max_mm": 6.0,
+      "extents_mm": [
+        71.0,
+        30.0,
+        6.0
+      ],
+      "bed_contact_mm2": 1290.8,
+      "overhang_pct": 0.0,
+      "grounded": true,
+      "fits_bed_220": true,
+      "pass": true,
+      "part": "torque_arm"
+    }
+  ],
+  "failed_count": 0
+}

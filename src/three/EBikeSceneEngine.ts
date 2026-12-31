@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CAMERA_PRESETS, MODEL_META } from '../data/models';
 import { getPartCatalogEntry } from '../data/partCatalog';
 import { layoutCalloutLabels, type RawProjectedAnchor } from '../logic/labelLayout';
@@ -139,8 +138,6 @@ export class EBikeSceneEngine {
   private gridHelper: THREE.GridHelper;
   private guideLines: THREE.LineSegments;
   private guideLinesMat: THREE.LineDashedMaterial;
-  private gltfLoader = new GLTFLoader();
-  private loadGeneration = 0;
 
   private bikeRoot: THREE.Group | null = null;
   private partRegistry: RegisteredPart[] = [];
@@ -909,8 +906,6 @@ export class EBikeSceneEngine {
 
   public loadModel(modelId: BikeModelId): void {
     this.modelId = modelId;
-    this.loadGeneration += 1;
-    const currentGen = this.loadGeneration;
     if (this.bikeRoot) {
       this.scene.remove(this.bikeRoot);
       this.disposeBikeGroup(this.bikeRoot);
@@ -947,7 +942,6 @@ export class EBikeSceneEngine {
     this.taillightLensMeshes = [];
     this.steeringTargets = [];
     this.compartmentTargets = [];
-    const cadOverrides: Array<{ partId: string; glbRelPath: string }> = [];
 
     const ctx: BuildContext = {
       mat: this.materials,
@@ -1058,9 +1052,6 @@ export class EBikeSceneEngine {
         this.headlightBeam = beam;
         this.headlightPointLight = light;
       },
-      registerCadGlbOverride: (partId, glbRelPath) => {
-        cadOverrides.push({ partId, glbRelPath });
-      },
     };
 
     if (modelId === 'wheel_00') buildStructuralWheel00(ctx);
@@ -1092,76 +1083,6 @@ export class EBikeSceneEngine {
     this.checkAnyMovedChanged();
     this.emitMetrics();
     this.requestRender();
-
-    // Non-blocking hybrid CAD GLB override loading (falls back cleanly to procedural meshes if absent)
-    if (cadOverrides.length > 0 && !this.disposed) {
-      for (const override of cadOverrides) {
-        void this.tryLoadCadGlbOverride(override.partId, override.glbRelPath, currentGen);
-      }
-    }
-  }
-
-  private async tryLoadCadGlbOverride(
-    partId: string,
-    glbRelPath: string,
-    expectedGen: number
-  ): Promise<void> {
-    const cleanRel = glbRelPath.replace(/^\/+/, '');
-    const baseUrl = import.meta.env.BASE_URL || '/';
-    const url = `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}${cleanRel}`;
-
-    try {
-      const head = await fetch(url, { method: 'HEAD' });
-      if (!head.ok) return;
-      const gltf = await this.gltfLoader.loadAsync(url);
-      if (this.disposed || this.loadGeneration !== expectedGen) {
-        this.disposeBikeGroup(gltf.scene);
-        return;
-      }
-
-      const part = this.partRegistry.find((p) => p.id === partId);
-      if (!part) {
-        this.disposeBikeGroup(gltf.scene);
-        return;
-      }
-
-      const steerCarrier = this.steeringTargets.find((t) => t.group.parent === part.group)?.group;
-      const hostGroup = steerCarrier ?? part.group;
-
-      // Remove procedural visual meshes while preserving group/steering carrier transform
-      const oldMeshes = [...part.meshes];
-      for (const old of oldMeshes) {
-        old.removeFromParent();
-        old.geometry?.dispose();
-        if (old.userData.ghostMat) (old.userData.ghostMat as THREE.Material).dispose();
-        if (old.userData.collideMat) (old.userData.collideMat as THREE.Material).dispose();
-      }
-
-      const nextMeshes: THREE.Mesh[] = [];
-      gltf.scene.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const mesh = obj as THREE.Mesh;
-          mesh.userData.partId = partId;
-          mesh.userData.origMat = mesh.material;
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
-          nextMeshes.push(mesh);
-        }
-      });
-
-      hostGroup.add(gltf.scene);
-      part.meshes = nextMeshes;
-      const { localColliders, localUnionBox } = this.extractPartColliders(part.group, nextMeshes);
-      part.localColliders = localColliders;
-      part.localUnionBox = localUnionBox;
-
-      this.selectPart(this.selectedPartId, true);
-      this.applyWireframeState();
-      this.emitMetrics();
-      this.requestRender();
-    } catch {
-      // Static asset absent or offline — keep procedural mesh intact with zero disruption
-    }
   }
 
   private triggerBlobDownload(blob: Blob, filename: string): void {

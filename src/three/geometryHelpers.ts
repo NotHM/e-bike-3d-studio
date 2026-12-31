@@ -102,7 +102,6 @@ export interface BuildContext {
   addHeadlightLens: (m: THREE.Mesh) => void;
   addTaillightLens: (m: THREE.Mesh) => void;
   setHeadlightBeam: (beam: THREE.Mesh, light: THREE.PointLight) => void;
-  registerCadGlbOverride?: (partId: string, glbRelPath: string) => void;
   lightsOn: boolean;
   twoSeaterMode: boolean;
   structuralHubMode?: boolean;
@@ -730,7 +729,7 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   }
 
   if (spokeStyle === 'aero_disc') {
-    // Sculpted watertight aero disc wheel cover (matching AWW urban scooter)
+    // Sculpted watertight aero disc wheel cover (matching utility cargo moped)
     const coverGeo = new THREE.CylinderGeometry(rimInnerR + 0.006, rimInnerR + 0.006, 0.068, 36);
     coverGeo.rotateX(Math.PI / 2);
     const cover = new THREE.Mesh(coverGeo, m.matteBlack);

@@ -71,7 +71,12 @@ def compute_lib_hash() -> str:
     lib_dir = SCAD_DIR / "lib"
     if lib_dir.exists():
         for p in sorted(lib_dir.glob("*.scad")):
-            h.update(p.name.encode())
+            h.update(p.relative_to(SCAD_DIR).as_posix().encode())
+            h.update(p.read_bytes())
+    eb_dir = SCAD_DIR / "ebike_scad"
+    if eb_dir.exists():
+        for p in sorted(eb_dir.rglob("*.scad")):
+            h.update(p.relative_to(SCAD_DIR).as_posix().encode())
             h.update(p.read_bytes())
     return h.hexdigest()[:16]
 

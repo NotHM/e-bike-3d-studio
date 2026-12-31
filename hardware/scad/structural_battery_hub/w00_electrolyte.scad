@@ -1,29 +1,14 @@
-// w00_electrolyte.scad — Solid-State Polymer Electrolyte Separator w/ Edge Flanges
+// =============================================================================
+// w00_electrolyte.scad — Delegates to ebike_scad/wheels/structural_battery_hub.scad
+// =============================================================================
+
 include <params.scad>
+use <../ebike_scad/wheels/structural_battery_hub.scad>
 
 module subpart_w00_electrolyte() {
-    apply_cutaway()
-    translate([0, -EXPLODE * 145, 0])
-    rotate([90, 0, 0]) {
-        color([0.05, 0.65, 0.91, 0.85])
-        union() {
-            // Core solid-state polymer separator annulus
-            linear_extrude(height = W00_HW * 1.38, center = true)
-                difference() {
-                    circle(r = W00_ELEC_OUT, $fn = FN_FINE);
-                    circle(r = W00_ELEC_IN,  $fn = FN_FINE);
-                }
-            // Dual edge isolation flanges preventing anode-to-cathode flashover
-            for (sz = [-1, 1]) {
-                translate([0, 0, sz * W00_HW * 0.67])
-                    linear_extrude(height = 2.6, center = true)
-                        difference() {
-                            circle(r = W00_ELEC_OUT + 1.2, $fn = FN_FINE);
-                            circle(r = W00_ELEC_IN  - 1.2, $fn = FN_FINE);
-                        }
-            }
-        }
-    }
+    eb_sbh_electrolyte(W00_OUTER_R, W00_TUBE_R, "street", false, 
+        $eb_cutaway = (CUTAWAY > 0) ? "stepped_90" : "none",
+        $eb_explode = EXPLODE,
+        $eb_open    = OPEN_RATIO,
+        $eb_lod     = LOD);
 }
-
-if (is_undef(SUPPRESS_TOPLEVEL)) subpart_w00_electrolyte();
