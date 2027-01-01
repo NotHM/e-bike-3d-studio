@@ -231,12 +231,48 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   rearSkirt.receiveShadow = true;
   frameG.add(rearSkirt);
 
-  // Anodized perimeter side trim rails & floor fasteners
+  // Anodized Scrambler-style tubular exo-cage rails, lower bash skid & billet footpegs
   const frameBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
+  const lowerBash = createChamferedEnclosure(0.46, 0.014, 0.22, 0.008, m.cncBillet, { bevel: 0.003 });
+  lowerBash.position.set(0.04, 0.232, 0);
+  frameG.add(lowerBash);
+
   [-1, 1].forEach((side) => {
+    // Exposed tubular Scrambler exo-frame bumper rail hugging lower cargo deck & rising up front cowl
     frameG.add(
-      createTubeBetween([-0.19, 0.292, side * 0.129], [0.285, 0.292, side * 0.129], 0.007, m.anodizedGunmetal, 8)
+      createTubeBetween([-0.23, 0.292, side * 0.134], [0.295, 0.292, side * 0.134], 0.012, m.frameBlack, 10)
     );
+    frameG.add(
+      createTubeBetween([0.295, 0.292, side * 0.134], [0.34, 0.62, side * 0.106], 0.012, m.frameBlack, 10)
+    );
+    frameG.add(
+      createTubeBetween([0.34, 0.62, side * 0.106], [0.43, 0.89, side * 0.102], 0.012, m.frameBlack, 10)
+    );
+    // Diagonal rear structural exo-brace & laser-cut truss badge along charcoal rear skirt
+    frameG.add(
+      createTubeBetween([-0.22, 0.292, side * 0.13], [-0.46, 0.64, side * 0.114], 0.011, m.frameBlack, 10)
+    );
+    const skirtTruss = createTrussPlateWithCutouts(
+      [
+        [-0.075, -0.045],
+        [0.075, -0.032],
+        [0.06, 0.048],
+        [-0.062, 0.038],
+      ],
+      [
+        [
+          [-0.036, -0.016],
+          [0.032, -0.012],
+          [0.024, 0.016],
+          [-0.028, 0.014],
+        ],
+      ],
+      0.008,
+      m.anodizedGunmetal
+    );
+    skirtTruss.position.set(-0.275, 0.48, side * 0.116);
+    frameG.add(skirtTruss);
+
     [0.02, -0.22].forEach((px) => {
       const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.028, 0.026), m.cncBillet);
       clevis.position.set(px, 0.285, side * 0.132);
@@ -255,7 +291,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     });
 
     [-0.12, 0.04, 0.2].forEach((bx) => {
-      frameBolts.push({ pos: [bx, 0.292, side * 0.132], dir: [0, 0, side] });
+      frameBolts.push({ pos: [bx, 0.292, side * 0.146], dir: [0, 0, side] });
     });
     // Rear skirt hex rivets
     frameBolts.push(
@@ -265,6 +301,25 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     );
   });
   frameG.add(createHardwareFasteners(frameBolts, 0.0042, 0.0035, m.cncBillet));
+
+  // Armored orange HV phase harness routed along right chassis skirt & swingarm to rear hub motor
+  frameG.add(
+    createCableHarness(
+      [
+        [-0.2, 0.31, 0.118],
+        [-0.36, 0.3, 0.124],
+        [-0.51, 0.295, 0.122],
+        [rearAxle[0] + 0.08, rearAxle[1] + 0.018, 0.114],
+      ],
+      0.0046,
+      m.orangeAccent,
+      [
+        [-0.36, 0.3, 0.124],
+        [-0.51, 0.295, 0.122],
+      ],
+      m.cncBillet
+    )
+  );
 
   // Heavy-duty dual-leg center stand resting cleanly on ground plane y = 0.005
   [-0.1, 0.1].forEach((z) => {
@@ -701,6 +756,23 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     pull.position.set(0.205, 0.655, side * 0.147);
     doorPivot.add(pull);
 
+    // Industrial Scrambler-utility reinforcement ribs, coral stripe & billet tie-down bar across door
+    const utilityStripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.016, 0.006), coralTrayMat);
+    utilityStripe.position.set(0.045, 0.405, side * 0.146);
+    doorPivot.add(utilityStripe);
+
+    [0.46, 0.51, 0.56].forEach((ly) => {
+      const louver = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.01, 0.008), m.anodizedGunmetal);
+      louver.position.set(0.045, ly, side * 0.146);
+      doorPivot.add(louver);
+    });
+
+    // Billet external cargo bungee/MOLLE tie-down grab bar spanning lower door face
+    doorPivot.add(createTubeBetween([-0.08, 0.365, side * 0.156], [0.19, 0.365, side * 0.156], 0.006, m.cncBillet, 8));
+    [-0.08, 0.19].forEach((tx) => {
+      doorPivot.add(createTubeBetween([tx, 0.365, side * 0.142], [tx, 0.365, side * 0.156], 0.0055, m.anodizedGunmetal, 8));
+    });
+
     // Billet front gull-wing hinge knuckles anchoring door edge squarely into the white arch
     [0.42, 0.64].forEach((hy) => {
       const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.028, 10), m.cncBillet);
@@ -917,7 +989,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
 
   const shockG = new THREE.Group();
   [-0.118, 0.118].forEach((z) => {
-    shockG.add(createCoilShock([-0.44, 0.635, z], [-0.57, 0.31, z], m.anodizedGunmetal, m, false));
+    shockG.add(createCoilShock([-0.44, 0.635, z], [-0.57, 0.31, z], m.candyRed, m, true));
     const upperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.032), m.cncBillet);
     upperClevis.position.set(-0.44, 0.635, z > 0 ? 0.11 : -0.11);
     shockG.add(upperClevis);
@@ -927,35 +999,27 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   });
   ctx.registerPart(
     'm05_shocks',
-    'Dual Heavy-Load Rear Shocks',
+    'Dual Piggyback Heavy-Load Shocks',
     'Suspension',
-    'Twin progressive-rate rear coil-over shock absorbers with billet clevises tuned for cargo hauling.',
+    'Twin Scrambler-grade red-reservoir piggyback rear coil-over shocks with billet clevises tuned for cargo hauling.',
     shockG,
     [-0.26, 0.14, 0.2]
   );
 
-  // 6. Front Suspension Fork (widened z = ±0.104 stance, 0.248m lower crown, hydraulic caliper & hose)
+  // 6. Scrambler-Grade Brushed-Silver Suspension Fork (widened z = ±0.104 stance, CNC crown, hydraulic caliper & hose)
   const forkG = new THREE.Group();
   const forkCrownCenter: Vec3Tuple = [0.514, 0.638, 0];
   const forkAngle = Math.atan2(frontAxle[0] - forkCrownCenter[0], forkCrownCenter[1] - frontAxle[1]);
   // Steerer column coaxial with headtube from stem down to lower billet fork crown
   forkG.add(createTubeBetween([0.414, 0.98, 0], forkCrownCenter, 0.015, m.steel, 12));
   [-0.104, 0.104].forEach((z) => {
-    forkG.add(
-      createTubeBetween(
-        [forkCrownCenter[0], forkCrownCenter[1], z],
-        [frontAxle[0], frontAxle[1], z],
-        0.024,
-        m.matteBlack,
-        14
-      )
-    );
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0265, 0.0265, 0.024, 14), m.cncBillet);
-    collar.position.set(
-      forkCrownCenter[0] + (frontAxle[0] - forkCrownCenter[0]) * 0.45,
-      forkCrownCenter[1] + (frontAxle[1] - forkCrownCenter[1]) * 0.45,
-      z
-    );
+    const midX = forkCrownCenter[0] + (frontAxle[0] - forkCrownCenter[0]) * 0.45;
+    const midY = forkCrownCenter[1] + (frontAxle[1] - forkCrownCenter[1]) * 0.45;
+    // Brushed CNC silver upper stanchion + matte-black heavy-duty lower slider
+    forkG.add(createTubeBetween([forkCrownCenter[0], forkCrownCenter[1], z], [midX, midY, z], 0.02, m.cncBillet, 16));
+    forkG.add(createTubeBetween([midX, midY, z], [frontAxle[0], frontAxle[1], z], 0.024, m.matteBlack, 14));
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0265, 0.0265, 0.024, 14), m.matteBlack);
+    collar.position.set(midX, midY, z);
     collar.rotation.z = forkAngle;
     forkG.add(collar);
   });
@@ -1037,7 +1101,7 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     }
   );
 
-  // 7. Front & Rear Aero-Disc Scooter Wheels
+  // 7. Front & Rear Scrambler-Style Split-Spoke Fat Knobby Utility Wheels
   const fwG = new THREE.Group();
   fwG.position.set(frontAxle[0], frontAxle[1], 0);
   const fwSpin = createFatWheel(
@@ -1045,8 +1109,8 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       outerR: 0.28,
       tubeR: 0.064,
       rimColorMat: m.rimBlack,
-      spokeStyle: 'aero_disc',
-      treadStyle: 'street',
+      spokeStyle: 'split5_silver',
+      treadStyle: 'knobby',
       hasMotor: false,
       discSide: -1,
       discR: 0.105,
@@ -1061,9 +1125,9 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis);
   ctx.registerPart(
     'm05_front_wheel',
-    'Front Aero-Disc Cargo Wheel',
+    'Front Split-Spoke Fat Utility Wheel',
     'Wheels',
-    'Solid-disc reinforced urban scooter wheel with wide street-tread tire and 5-bolt machined center hub.',
+    'Heavy-load 5-spoke split cast alloy utility wheel with silver rim stripe and chunky all-terrain knobby fat tire.',
     fwG,
     [0.52, 0.0, 0]
   );
@@ -1075,8 +1139,8 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       outerR: 0.28,
       tubeR: 0.064,
       rimColorMat: m.rimBlack,
-      spokeStyle: 'aero_disc',
-      treadStyle: 'street',
+      spokeStyle: 'split5_silver',
+      treadStyle: 'knobby',
       hasMotor: true,
       discSide: -1,
       discR: 0.105,
@@ -1091,14 +1155,14 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
     'm05_rear_wheel',
-    'Rear Aero-Disc Hub Motor Wheel',
+    'Rear Split-Spoke Hub Motor Wheel',
     'Powertrain',
-    'High-torque direct-drive rear hub motor enclosed inside an aerodynamic solid-disc wheel.',
+    'High-torque direct-drive rear hub motor inside a reinforced 5-spoke split alloy utility wheel with knobby fat rubber.',
     rwG,
     [-0.52, 0.0, 0]
   );
 
-  // 8. Swept Scooter Handlebars & Tall Smoked Polycarbonate Touring Windscreen
+  // 8. Scrambler-Adventure Braced Riser Handlebars & Compact Rally Smoked Flyscreen
   const barG = new THREE.Group();
   const stem = createChamferedEnclosure(0.058, 0.038, 0.114, 0.012, m.cncBillet, {
     bevel: 0.004,
@@ -1111,12 +1175,12 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
       createCurvedTube(
         [
           [0.41, 0.98, side * 0.045],
-          [0.35, 1.03, side * 0.18],
+          [0.35, 1.045, side * 0.175],
           [0.28, 1.07, side * 0.36],
         ],
-        0.015,
+        0.014,
         m.frameBlack,
-        18,
+        20,
         10
       )
     );
@@ -1124,6 +1188,30 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     grip.rotation.x = Math.PI / 2;
     grip.position.set(0.28, 1.07, side * 0.31);
     barG.add(grip);
+
+    // Anodized coral/orange lock-on collars & machined bar-end caps
+    [-0.06, 0.06].forEach((dz) => {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0195, 0.0195, 0.009, 14), m.orangeAccent);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0.28, 1.07, side * 0.31 + dz);
+      barG.add(collar);
+    });
+
+    // Adventure wrap-around aluminum hand-guard loop protecting levers during cargo loading
+    barG.add(
+      createCurvedTube(
+        [
+          [0.28, 1.07, side * 0.375],
+          [0.36, 1.068, side * 0.355],
+          [0.385, 1.06, side * 0.25],
+          [0.345, 1.048, side * 0.18],
+        ],
+        0.0055,
+        m.anodizedGunmetal,
+        14,
+        8
+      )
+    );
 
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.cncBillet);
     lever.position.set(0.32, 1.06, side * 0.22);
@@ -1135,27 +1223,38 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     res.position.set(0.332, 1.072, side * 0.195);
     barG.add(res);
   });
+  // Braced CNC utility crossbar + compact angled TFT cockpit meter
+  barG.add(createTubeBetween([0.35, 1.045, -0.175], [0.35, 1.045, 0.175], 0.0095, m.cncBillet, 10));
+  const dashBox = createChamferedEnclosure(0.038, 0.062, 0.098, 0.008, m.matteBlack, { bevel: 0.003 });
+  dashBox.position.set(0.39, 1.065, 0);
+  dashBox.rotation.z = -0.42;
+  barG.add(dashBox);
+  const dashFace = new THREE.Mesh(new THREE.PlaneGeometry(0.052, 0.082), m.lcdScreen);
+  dashFace.position.set(0.37, 1.072, 0);
+  dashFace.rotation.y = -Math.PI / 2;
+  dashFace.rotation.x = 0.42;
+  barG.add(dashFace);
 
-  // Swept smoked polycarbonate touring windscreen with beveled rim & billet brackets
+  // Compact raked adventure rally smoked flyscreen (replaces overly tall paddle windscreen)
   const screenShape = new THREE.Shape();
-  screenShape.moveTo(-0.145, 0);
-  screenShape.lineTo(0.145, 0);
-  screenShape.quadraticCurveTo(0.132, 0.26, 0.06, 0.34);
-  screenShape.quadraticCurveTo(0, 0.37, -0.06, 0.34);
-  screenShape.quadraticCurveTo(-0.132, 0.26, -0.145, 0);
+  screenShape.moveTo(-0.132, 0);
+  screenShape.lineTo(0.132, 0);
+  screenShape.lineTo(0.105, 0.165);
+  screenShape.quadraticCurveTo(0, 0.215, -0.105, 0.165);
+  screenShape.closePath();
   const screenGeo = new THREE.ExtrudeGeometry(screenShape, {
     depth: 0.005,
     bevelEnabled: true,
     bevelThickness: 0.002,
     bevelSize: 0.002,
     bevelSegments: 2,
-    curveSegments: 16,
+    curveSegments: 14,
   });
   screenGeo.translate(0, 0, -0.0025);
   screenGeo.rotateY(Math.PI / 2);
   const windscreen = new THREE.Mesh(screenGeo, m.smokedPolycarbonate);
-  windscreen.rotation.z = 0.36;
-  windscreen.position.set(0.47, 0.97, 0);
+  windscreen.rotation.z = 0.42;
+  windscreen.position.set(0.475, 0.965, 0);
   barG.add(windscreen);
 
   // Twin CNC billet windscreen brackets + SHCS mounting bolts
@@ -1220,14 +1319,19 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     [0.14, 0.44, 0]
   );
 
-  // 9. Vertical Front LED Strip, Tail Light & Neutral License Plate (split front/rear!)
+  // 9. Scrambler-Style Caged Round LED Utility Headlamp, Tail Light & Neutral License Plate
   const lightG = new THREE.Group();
   const hlExpG = new THREE.Group();
   lightG.add(hlExpG);
   registerSubgroupExplode(ctx, hlExpG, [0.42, 0.2, 0], 'macro');
-  const hlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.156, 0.072), m.anodizedGunmetal);
-  hlBezel.position.set(0.514, 0.818, 0);
-  hlBezel.rotation.z = 0.16;
+  const hlBucket = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.066, 0.088, 22), m.frameBlack);
+  hlBucket.rotation.z = Math.PI / 2;
+  hlBucket.position.set(0.518, 0.822, 0);
+  hlExpG.add(hlBucket);
+
+  const hlBezel = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.006, 10, 22), m.cncBillet);
+  hlBezel.rotation.y = Math.PI / 2;
+  hlBezel.position.set(0.56, 0.822, 0);
   hlExpG.add(hlBezel);
 
   const hlLensMat = new THREE.MeshStandardMaterial({
@@ -1236,16 +1340,19 @@ export function buildAWWCargoMoped(ctx: BuildContext): void {
     emissiveIntensity: 0.25,
     roughness: 0.08,
   });
-  const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.14, 0.058), hlLensMat);
-  hlLens.position.set(0.522, 0.818, 0);
-  hlLens.rotation.z = 0.16;
+  const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.012, 22), hlLensMat);
+  hlLens.rotation.z = Math.PI / 2;
+  hlLens.position.set(0.558, 0.822, 0);
   hlExpG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
 
-  const hlDiff = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.144, 0.062), m.ledDiffuser);
-  hlDiff.position.set(0.529, 0.818, 0);
-  hlDiff.rotation.z = 0.16;
-  hlExpG.add(hlDiff);
+  // Iconic Scrambler protective horizontal headlamp grille bars
+  [-0.044, -0.022, 0, 0.022, 0.044].forEach((dy) => {
+    const chord = Math.sqrt(Math.max(0.001, 0.074 * 0.074 - dy * dy)) * 2;
+    const gBar = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.005, chord), m.matteBlack);
+    gBar.position.set(0.567, 0.822 + dy, 0);
+    hlExpG.add(gBar);
+  });
 
   const tlExpG = new THREE.Group();
   lightG.add(tlExpG);

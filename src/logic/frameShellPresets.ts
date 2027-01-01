@@ -1,12 +1,12 @@
-import type { BikeModelId } from '../types/studio';
+import type { BikeModelId, ShellThicknessMode } from '../types/studio';
 
 export type FrameShellPresetId =
   | 'off'
-  | 'diamond_aero'
-  | 'step_through'
-  | 'moto_cradle'
+  | 'scrambler_moto'
+  | 'cruiser_swept'
   | 'cargo_spine'
   | 'trike_keel'
+  | 'hubless_mono'
   | 'hardware_shell_kit';
 
 export type ShellMaterialFinishId =
@@ -24,22 +24,39 @@ export type BbShellStandard =
   | 'pf30';
 export type DropoutShellStandard = 'hub_14mm_torque' | 'thru_148' | 'vertical_qr';
 
+export interface ForkShellSpec {
+  label: string;
+  style: 'usd_shroud' | 'raked_sleeve' | 'utility_blade' | 'trike_upright' | 'crown_kit';
+  /** Outer shroud diameter / chord thickness (mm) */
+  shroudChordMm: number;
+  /** Lateral stance half-width between fork leg shells (mm) */
+  legStanceHalfMm: number;
+  /** Molded fork-crown cowl & hose routing channel included */
+  hasCrownCowl: boolean;
+}
+
 export interface FrameShellPresetSpec {
   id: Exclude<FrameShellPresetId, 'off'>;
   name: string;
   shortLabel: string;
   category: 'monocoque_clamshell' | 'hardware_kit';
   tagline: string;
+  /** Vehicles that directly share/reuse this Frame + Fork shell family */
+  compatibleModels: BikeModelId[];
+  /** Human-readable reuse badge for the Studio drawer */
+  sharedWithSummary: string;
   /** Default wall thickness for composite / printed monocoque skins (mm) */
   wallThicknessMm: number;
   /** Structural epoxy / methacrylate adhesive bondline clearance (mm) */
   bondlineMm: number;
-  /** Lateral half-width of the clamshell main body (mm) */
+  /** Lateral half-width of the clamshell main body in slim mode (mm); thick mode adds +34% */
   halfWidthMm: number;
   /** Estimated pair weight in 3K CFRP prepreg (kg) or machined 6061-T6 hardware kit */
   estimatedMassKg: number;
   /** Number of 220x220 mm FDM tiles required per half if printed directly */
   fdmTilesPerHalf: number;
+  /** Matching pre-made fork / front-suspension shell specification */
+  forkShell: ForkShellSpec;
   /** Drop-in metal hardware shells included with this framebuilding shell */
   hardwareShells: {
     headtube: HeadtubeShellStandard;
@@ -52,6 +69,11 @@ export interface FrameShellPresetSpec {
   /** Engineering highlights surfaced in the Sparky Frame Studio drawer */
   highlights: string[];
 }
+
+export const SHELL_THICKNESS_SCALE: Record<ShellThicknessMode, number> = {
+  slim: 1.0,
+  thick: 1.36,
+};
 
 export const SHELL_MATERIAL_FINISHES: Record<
   ShellMaterialFinishId,
@@ -122,89 +144,95 @@ export const FRAME_SHELL_PRESETS: Record<
   Exclude<FrameShellPresetId, 'off'>,
   FrameShellPresetSpec
 > = {
-  diamond_aero: {
-    id: 'diamond_aero',
-    name: 'Aero Diamond Monocoque Shell',
-    shortLabel: 'Diamond',
+  scrambler_moto: {
+    id: 'scrambler_moto',
+    name: 'Scrambler Frame & Fork Armor Shell',
+    shortLabel: 'Scrambler',
     category: 'monocoque_clamshell',
-    tagline: 'Two-piece bonded CFRP main triangle with internal downtube battery tunnel & joggle lap seam.',
-    wallThicknessMm: 3.2,
-    bondlineMm: 0.25,
-    halfWidthMm: 44,
-    estimatedMassKg: 1.85,
-    fdmTilesPerHalf: 8,
-    hardwareShells: {
-      headtube: 'tapered_zs44_56',
-      bbOrSpine: 'bsa_68',
-      seatClusterOdMm: 31.6,
-      dropout: 'thru_148',
-    },
-    scadArchetype: 'diamond_aero',
-    highlights: [
-      '3.2 mm drafted hollow skin with 0.25 mm structural epoxy bondline',
-      'Stepped internal joggle flange self-aligns Left & Right halves',
-      'Transverse bulkhead ribs stiffen torsional steer-to-rear-axle path',
-    ],
-  },
-  step_through: {
-    id: 'step_through',
-    name: 'Urban Step-Through Spine Shell',
-    shortLabel: 'Step-Thru',
-    category: 'monocoque_clamshell',
-    tagline: 'Low-entry swept downtube monocoque shell with sealed drop-in battery bay & rear rack mounts.',
-    wallThicknessMm: 3.6,
-    bondlineMm: 0.25,
-    halfWidthMm: 48,
-    estimatedMassKg: 2.05,
-    fdmTilesPerHalf: 7,
-    hardwareShells: {
-      headtube: 'tapered_zs44_56',
-      bbOrSpine: 'direct_drive_spine',
-      seatClusterOdMm: 31.6,
-      dropout: 'hub_14mm_torque',
-    },
-    scadArchetype: 'step_through',
-    highlights: [
-      'Open front step-through geometry eliminates top tube without flex',
-      'Deep reinforced downtube box shell resists bending under 120 kg load',
-      'Accepts either Direct-Drive ESC spine or BSA 68 mm pedal BB insert',
-    ],
-  },
-  moto_cradle: {
-    id: 'moto_cradle',
-    name: 'Moto Perimeter Cradle Shell',
-    shortLabel: 'Moto Cradle',
-    category: 'monocoque_clamshell',
-    tagline: 'Twin-spar e-moto perimeter clamshell with upper tank battery bay, skid keel & 55 mm steering neck.',
+    tagline:
+      'Dedicated beefy scrambler tank-shroud, side number-plate clamshell, belly skid & USD fork armor sleeves.',
+    compatibleModels: ['scrambler_01', 'pitbike_04', 'moped_03'],
+    sharedWithSummary: 'Shared: Scrambler · Pit Bike · Cafe Moped',
     wallThicknessMm: 4.0,
     bondlineMm: 0.25,
-    halfWidthMm: 52,
-    estimatedMassKg: 2.65,
+    halfWidthMm: 56,
+    estimatedMassKg: 2.55,
     fdmTilesPerHalf: 9,
+    forkShell: {
+      label: 'USD Fork Armor Shrouds + Crown Cowl',
+      style: 'usd_shroud',
+      shroudChordMm: 78,
+      legStanceHalfMm: 106,
+      hasCrownCowl: true,
+    },
     hardwareShells: {
       headtube: 'moto_triple',
-      bbOrSpine: 'direct_drive_spine',
+      bbOrSpine: 'bsa_73',
       seatClusterOdMm: 34.9,
       dropout: 'hub_14mm_torque',
     },
     scadArchetype: 'moto_cradle',
     highlights: [
-      'Heavy-wall 4.0 mm twin-spar monocoque replaces multi-tube trellis + tank plastics',
-      '55 mm tapered-roller triple-clamp steering neck with integrated steering stop',
-      'Underslung 6061-T6 ESC heatsink chill-plate doubles as bash guard',
+      'Purpose-built thicker scrambler twin-cradle clamshell enclosing battery bay + controller skid',
+      'Matching left/right USD fork leg armor shrouds steer live with front wheel & shield brake lines',
+      'Direct shell reuse across Scrambler, Electric Pit Bike & Cafe Moped via parametric datum scaling',
+    ],
+  },
+  cruiser_swept: {
+    id: 'cruiser_swept',
+    name: 'Cruiser Swept Backbone & Fork Shell',
+    shortLabel: 'Cruiser',
+    category: 'monocoque_clamshell',
+    tagline:
+      'Thick hydroformed teardrop-shoulder cruiser clamshell & raked fork aero sleeves giving e-cruisers muscular stance.',
+    compatibleModels: ['cruiser_02', 'rtrike_06'],
+    sharedWithSummary: 'Shared: Cruiser E-Bike · Cruiser Trike',
+    wallThicknessMm: 3.8,
+    bondlineMm: 0.25,
+    halfWidthMm: 54,
+    estimatedMassKg: 2.25,
+    fdmTilesPerHalf: 8,
+    forkShell: {
+      label: 'Raked Chopper Fork Aero Sleeves',
+      style: 'raked_sleeve',
+      shroudChordMm: 68,
+      legStanceHalfMm: 108,
+      hasCrownCowl: true,
+    },
+    hardwareShells: {
+      headtube: 'tapered_zs44_56',
+      bbOrSpine: 'bsa_68',
+      seatClusterOdMm: 31.6,
+      dropout: 'hub_14mm_torque',
+    },
+    scadArchetype: 'step_through',
+    highlights: [
+      'Sweeping thick-walled cruiser spine widens e-bike silhouette while preserving mid-drive BB cradle',
+      'Raked front fork fairing sleeves wrap dual-crown legs cleanly without limiting steering lock',
+      'Reused seamlessly across Cruiser E-Bike & Electric Cruiser Trike backbones',
     ],
   },
   cargo_spine: {
     id: 'cargo_spine',
-    name: 'Cargo Front-Loader Spine Shell',
+    name: 'Cargo Utility Spine & Fork Blade Shell',
     shortLabel: 'Cargo Spine',
     category: 'monocoque_clamshell',
-    tagline: 'Low-CG box-section cargo keel clamshell with dual steering-column sockets & utility rail bosses.',
+    tagline:
+      'Deep low-CG box-section utility keel clamshell with dual steering bosses & reinforced front fork blade shells.',
+    compatibleModels: ['cargo_05', 'moped_03', 'cargo_front_11'],
+    sharedWithSummary: 'Shared: Utility Cargo · Cafe Moped · Long-John Cargo',
     wallThicknessMm: 4.2,
     bondlineMm: 0.25,
-    halfWidthMm: 54,
-    estimatedMassKg: 3.1,
+    halfWidthMm: 58,
+    estimatedMassKg: 3.15,
     fdmTilesPerHalf: 10,
+    forkShell: {
+      label: 'Reinforced Utility Fork Blade Shells',
+      style: 'utility_blade',
+      shroudChordMm: 74,
+      legStanceHalfMm: 104,
+      hasCrownCowl: true,
+    },
     hardwareShells: {
       headtube: 'tapered_zs44_56',
       bbOrSpine: 't47_86',
@@ -213,22 +241,32 @@ export const FRAME_SHELL_PRESETS: Record<
     },
     scadArchetype: 'cargo_spine',
     highlights: [
-      'Continuous box keel handles heavy front-deck utility cargo torque',
-      'Dual headtube bosses support steerer linkage + front utility fork',
-      'Oversized T47 86.5 mm shell routes dual-battery cables internally',
+      'Continuous reinforced box keel absorbs heavy utility cargo & rack loads cleanly',
+      'Matched aerodynamic front fork blade shrouds stiffen heavy-load braking tracks',
+      'Oversized T47 86.5 mm shell routes dual-battery cables completely internally',
     ],
   },
   trike_keel: {
     id: 'trike_keel',
-    name: 'Tadpole Trike Keel Shell',
+    name: 'Tadpole Trike Keel & Upright Shell',
     shortLabel: 'Trike Keel',
     category: 'monocoque_clamshell',
-    tagline: 'Low-slung reverse-trike nose bulkhead & backbone shell with front wishbone pickup pockets.',
+    tagline:
+      'Low-slung tadpole backbone clamshell & front kingpin/A-arm aero shrouds for reverse trikes.',
+    compatibleModels: ['rtrike_07', 'rtrike_08', 'rtrike_06'],
+    sharedWithSummary: 'Shared: Trail Trike · Recumbent · Cruiser Trike',
     wallThicknessMm: 3.8,
     bondlineMm: 0.25,
-    halfWidthMm: 50,
-    estimatedMassKg: 2.35,
+    halfWidthMm: 52,
+    estimatedMassKg: 2.4,
     fdmTilesPerHalf: 8,
+    forkShell: {
+      label: 'Dual Kingpin Upright & A-Arm Shrouds',
+      style: 'trike_upright',
+      shroudChordMm: 64,
+      legStanceHalfMm: 420,
+      hasCrownCowl: false,
+    },
     hardwareShells: {
       headtube: 'straight_ec44',
       bbOrSpine: 'direct_drive_spine',
@@ -237,9 +275,43 @@ export const FRAME_SHELL_PRESETS: Record<
     },
     scadArchetype: 'trike_keel',
     highlights: [
-      'Forward nose bulkhead anchors dual-wishbone / pushrod suspension loads',
-      'Low center-of-gravity battery spine keeps recumbent/tadpole roll minimal',
-      'Rear triangular stay shell integrates cleanly with 148 mm thru-axle dropouts',
+      'Forward nose bulkhead clamshell anchors dual-wishbone & pushrod suspension loads',
+      'Twin left/right kingpin upright shrouds streamline exposed front hub carriers',
+      'Reused across Trail Trike, Recumbent & Electric Cruiser Trike platforms',
+    ],
+  },
+  hubless_mono: {
+    id: 'hubless_mono',
+    name: 'Hubless Perimeter & Fork Aero Shell',
+    shortLabel: 'Hubless Shell',
+    category: 'monocoque_clamshell',
+    tagline:
+      'Standalone angular carbon fairing shell framing the hollow cargo core + sculpted USD fork blade shrouds.',
+    compatibleModels: ['hubless_09', 'velomobile_10'],
+    sharedWithSummary: 'Shared: Hubless Moto · Hubless Velomobile',
+    wallThicknessMm: 4.0,
+    bondlineMm: 0.25,
+    halfWidthMm: 64,
+    estimatedMassKg: 2.85,
+    fdmTilesPerHalf: 10,
+    forkShell: {
+      label: 'Superbike USD Aero Fork Blade Shrouds',
+      style: 'usd_shroud',
+      shroudChordMm: 82,
+      legStanceHalfMm: 102,
+      hasCrownCowl: true,
+    },
+    hardwareShells: {
+      headtube: 'moto_triple',
+      bbOrSpine: 'direct_drive_spine',
+      seatClusterOdMm: 34.9,
+      dropout: 'hub_14mm_torque',
+    },
+    scadArchetype: 'moto_cradle',
+    highlights: [
+      'Standalone angular outer shells clip over the Hubless perimeter trellis leaving the cargo core hollow',
+      'Matching superbike USD aero fork blades shroud gold stanchions and radial caliper lines',
+      'Shared fairing cross-section language ties Hubless Moto & Hubless Velomobile together',
     ],
   },
   hardware_shell_kit: {
@@ -247,12 +319,35 @@ export const FRAME_SHELL_PRESETS: Record<
     name: 'Billet Hardware Shell Kit Only',
     shortLabel: 'HW Shells',
     category: 'hardware_kit',
-    tagline: 'Precision drop-in alloy/steel tube-builder shells (Headtube, BB/Spine, Seat Cluster, Dropouts).',
+    tagline:
+      'Precision drop-in CNC alloy/steel tube-builder shells (Headtube, BB/Spine, Seat Cluster, Dropouts, Fork Crown).',
+    compatibleModels: [
+      'scrambler_01',
+      'cruiser_02',
+      'moped_03',
+      'pitbike_04',
+      'cargo_05',
+      'rtrike_06',
+      'rtrike_07',
+      'rtrike_08',
+      'hubless_09',
+      'velomobile_10',
+      'cargo_front_11',
+      'tandem_12',
+    ],
+    sharedWithSummary: 'Universal: All 12 Frame & Fork Platforms',
     wallThicknessMm: 4.2,
     bondlineMm: 0.25,
-    halfWidthMm: 44,
-    estimatedMassKg: 0.78,
+    halfWidthMm: 48,
+    estimatedMassKg: 0.84,
     fdmTilesPerHalf: 4,
+    forkShell: {
+      label: 'CNC Fork Crown Race & Axle Bosses',
+      style: 'crown_kit',
+      shroudChordMm: 54,
+      legStanceHalfMm: 104,
+      hasCrownCowl: false,
+    },
     hardwareShells: {
       headtube: 'tapered_zs44_56',
       bbOrSpine: 't47_86',
@@ -262,23 +357,23 @@ export const FRAME_SHELL_PRESETS: Record<
     scadArchetype: 'diamond_aero',
     highlights: [
       'Drop-in CNC 6061-T6 / 4130 shells ready for carbon tube-to-tube or lugged brazing',
-      'Includes ZS44/56 scarf headtube, T47/BSA/ESC spine shell, 31.6 mm seat collar & dropouts',
-      'All 4 hardware shells fit individually on a standard 220×220 mm bed for dry-fit prototyping',
+      'Includes ZS44/56 scarf headtube, T47/BSA/ESC spine shell, seat collar, dropouts & fork bosses',
+      'Every hardware shell prints individually on a standard 220×220 mm bed for dry-fit checks',
     ],
   },
 };
 
 export const FRAME_SHELL_PRESET_ORDER: Array<Exclude<FrameShellPresetId, 'off'>> = [
-  'diamond_aero',
-  'step_through',
-  'moto_cradle',
+  'scrambler_moto',
+  'cruiser_swept',
   'cargo_spine',
   'trike_keel',
+  'hubless_mono',
   'hardware_shell_kit',
 ];
 
 /**
- * Recommend the best-fitting pre-made framebuilding shell archetype for each Sparky model.
+ * Recommend the best-fitting reusable Frame + Fork shell family for each Sparky vehicle.
  */
 export function getRecommendedShellForModel(
   modelId: BikeModelId
@@ -286,19 +381,23 @@ export function getRecommendedShellForModel(
   switch (modelId) {
     case 'scrambler_01':
     case 'pitbike_04':
-    case 'hubless_09':
-      return 'moto_cradle';
-    case 'cruiser_02':
     case 'moped_03':
-      return 'step_through';
+      return 'scrambler_moto';
+    case 'cruiser_02':
+      return 'cruiser_swept';
     case 'cargo_05':
+    case 'cargo_front_11':
       return 'cargo_spine';
     case 'rtrike_06':
     case 'rtrike_07':
     case 'rtrike_08':
       return 'trike_keel';
+    case 'hubless_09':
+    case 'velomobile_10':
+      return 'hubless_mono';
+    case 'tandem_12':
     case 'wheel_00':
     default:
-      return 'diamond_aero';
+      return 'hardware_shell_kit';
   }
 }

@@ -3,37 +3,49 @@ import type { BikeFrameGeometrySpec } from '../logic/frameGeometry';
 import {
   FRAME_SHELL_PRESETS,
   SHELL_MATERIAL_FINISHES,
+  SHELL_THICKNESS_SCALE,
   type FrameShellPresetId,
   type ShellMaterialFinishId,
 } from '../logic/frameShellPresets';
+import type { ShellThicknessMode } from '../types/studio';
+import type { Vec3Tuple } from './geometryHelpers';
 
 /**
- * Interactive 3D Pre-Made Framebuilding Shells Rig for Sparky.
+ * Interactive 3D Pre-Made Frame & Fork Shells Rig for Sparky.
  *
- * Renders two complementary framebuilding families fitted directly to the active bike:
- *   1. Pre-made hollow-look Left/Right bonded monocoque clamshells across 5 archetypes
- *      (diamond_aero, step_through, moto_cradle, cargo_spine, trike_keel) with stepped
- *      internal joggle bonding flanges, epoxy bondline reveal, and internal bulkhead ribs.
- *   2. Standardized drop-in machined alloy/brass/steel hardware framebuilding shells
- *      (tapered ZS44/56 / EC44 / Moto headtube shell, BSA/T47/PF30 or Direct-Drive ESC
- *      spine shell, 31.6/34.9mm seat-cluster collar shell, and rear thru-axle / 14mm
- *      hub-motor torque dropout shells).
+ * Renders reusable, beefier e-bike monocoque clamshells + matching sculpted front fork
+ * shrouds across 5 shared vehicle families (including the dedicated Scrambler armor shell,
+ * Cruiser swept shell, Cargo spine shell, Tadpole trike keel shell, and Hubless mono shell)
+ * plus drop-in CNC alloy/brass hardware shells.
  *
- * Every mesh is tagged userData.isNonSolidHelper = true and lives outside bikeRoot so
- * mobile bike triangle budgets and collision-drag physics remain unaffected.
+ * All meshes live outside bikeRoot (`isNonSolidHelper = true`) so collision-drag physics remain crisp,
+ * and `forkShellGroup` steers live in sync with the active bike's front fork steering axis!
  */
 export class FrameShellRig {
   public readonly group = new THREE.Group();
   public readonly leftShellGroup = new THREE.Group();
   public readonly rightShellGroup = new THREE.Group();
+  public readonly forkShellGroup = new THREE.Group();
   public readonly hardwareGroup = new THREE.Group();
+
+  private forkLeftShroud = new THREE.Group();
+  private forkRightShroud = new THREE.Group();
+  private forkCrownCowl = new THREE.Group();
 
   private preset: FrameShellPresetId = 'off';
   private finish: ShellMaterialFinishId = 'carbon_3k';
-  private splitRatio = 0.35;
+  private thicknessMode: ShellThicknessMode = 'thick';
+  private splitRatio = 0.0;
   private showHardware = true;
+  private showForks = true;
+
+  private lastSpec: BikeFrameGeometrySpec | null = null;
+  private steerAxis = new THREE.Vector3(-0.32, 0.95, 0).normalize();
+  private steerPivot = new THREE.Vector3(0.4, 0.85, 0);
+  private steerAngleRad = 0;
 
   private outerShellMat: THREE.MeshPhysicalMaterial;
+  private accentTrimMat: THREE.MeshStandardMaterial;
   private innerRibMat: THREE.MeshStandardMaterial;
   private joggleBondMat: THREE.MeshStandardMaterial;
   private aluShellMat: THREE.MeshStandardMaterial;
@@ -42,7 +54,7 @@ export class FrameShellRig {
   private seamLineMat: THREE.LineBasicMaterial;
 
   constructor() {
-    this.group.name = 'premade_frame_shells_rig';
+    this.group.name = 'premade_frame_and_fork_shells_rig';
     this.group.visible = false;
 
     const initFinish = SHELL_MATERIAL_FINISHES[this.finish];
@@ -54,6 +66,11 @@ export class FrameShellRig {
       opacity: initFinish.opacity,
       clearcoat: initFinish.clearcoat,
       side: THREE.DoubleSide,
+    });
+    this.accentTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316,
+      metalness: 0.35,
+      roughness: 0.35,
     });
     this.innerRibMat = new THREE.MeshStandardMaterial({
       color: 0x334155,
@@ -89,7 +106,14 @@ export class FrameShellRig {
       opacity: 0.85,
     });
 
-    this.group.add(this.leftShellGroup, this.rightShellGroup, this.hardwareGroup);
+    this.forkShellGroup.name = 'fork_shells_group';
+    this.forkShellGroup.add(this.forkLeftShroud, this.forkRightShroud, this.forkCrownCowl);
+    this.group.add(
+      this.leftShellGroup,
+      this.rightShellGroup,
+      this.forkShellGroup,
+      this.hardwareGroup
+    );
     this.tagNonSolid(this.group);
   }
 
@@ -128,6 +152,14 @@ export class FrameShellRig {
     this.outerShellMat.needsUpdate = true;
   }
 
+  public setThicknessMode(mode: ShellThicknessMode): void {
+    if (this.thicknessMode === mode) return;
+    this.thicknessMode = mode;
+    if (this.lastSpec && this.preset !== 'off') {
+      this.rebuildForSpec(this.lastSpec, this.preset);
+    }
+  }
+
   public setSplitPercent(pct: number): void {
     this.splitRatio = Math.max(0, Math.min(1, pct / 100));
     this.applyVisibilityAndSplit();
@@ -138,6 +170,37 @@ export class FrameShellRig {
     this.applyVisibilityAndSplit();
   }
 
+  public setShowForks(show: boolean): void {
+    this.showForks = show;
+    this.applyVisibilityAndSplit();
+  }
+
+  public setSteeringPose(angleRad: number, axisLocal?: Vec3Tuple, pivotLocal?: Vec3Tuple): void {
+    this.steerAngleRad = angleRad;
+    if (axisLocal) {
+      this.steerAxis.set(axisLocal[0], axisLocal[1], axisLocal[2]).normalize();
+    }
+    if (pivotLocal) {
+      this.steerPivot.set(pivotLocal[0], pivotLocal[1], pivotLocal[2]);
+    }
+    this.applyForkSteerTransform();
+  }
+
+  private applyForkSteerTransform(): void {
+    if (this.lastSpec?.frontTrackHalfM || Math.abs(this.steerAngleRad) < 0.001) {
+      this.forkShellGroup.quaternion.identity();
+      this.forkShellGroup.position.set(0, 0, 0);
+      return;
+    }
+    const q = new THREE.Quaternion().setFromAxisAngle(this.steerAxis, this.steerAngleRad);
+    this.forkShellGroup.quaternion.copy(q);
+    this.forkShellGroup.position
+      .copy(this.steerPivot)
+      .applyQuaternion(q)
+      .negate()
+      .add(this.steerPivot);
+  }
+
   private applyVisibilityAndSplit(): void {
     const active = this.preset !== 'off';
     this.group.visible = active;
@@ -146,20 +209,35 @@ export class FrameShellRig {
     const isHardwareOnly = this.preset === 'hardware_shell_kit';
     this.leftShellGroup.visible = !isHardwareOnly;
     this.rightShellGroup.visible = !isHardwareOnly;
+    this.forkShellGroup.visible = !isHardwareOnly && this.showForks;
     this.hardwareGroup.visible = isHardwareOnly || this.showHardware;
 
-    const sep = this.splitRatio * 0.22; // up to 220 mm lateral split per shell half (-Z left, +Z right)
+    const sep = this.splitRatio * 0.22; // lateral clamshell split (-Z left, +Z right)
     this.leftShellGroup.position.set(0, 0, -sep);
     this.rightShellGroup.position.set(0, 0, sep);
+
+    const forkSep = this.splitRatio * 0.095;
+    this.forkLeftShroud.position.set(0, 0, -forkSep);
+    this.forkRightShroud.position.set(0, 0, forkSep);
+    this.forkCrownCowl.position.set(this.splitRatio * 0.055, this.splitRatio * 0.03, 0);
   }
 
   public rebuildForSpec(
     spec: BikeFrameGeometrySpec,
-    preset: FrameShellPresetId
+    preset: FrameShellPresetId,
+    steerAxis?: Vec3Tuple,
+    steerPivot?: Vec3Tuple
   ): void {
+    this.lastSpec = spec;
     this.preset = preset;
+    if (steerAxis) this.steerAxis.set(steerAxis[0], steerAxis[1], steerAxis[2]).normalize();
+    if (steerPivot) this.steerPivot.set(steerPivot[0], steerPivot[1], steerPivot[2]);
+
     this.clearGroup(this.leftShellGroup);
     this.clearGroup(this.rightShellGroup);
+    this.clearGroup(this.forkLeftShroud);
+    this.clearGroup(this.forkRightShroud);
+    this.clearGroup(this.forkCrownCowl);
     this.clearGroup(this.hardwareGroup);
 
     if (preset === 'off') {
@@ -171,10 +249,12 @@ export class FrameShellRig {
     this.buildHardwareShells(spec, cfg);
     if (cfg.category === 'monocoque_clamshell') {
       this.buildMonocoqueClamshells(spec, cfg);
+      this.buildForkShells(spec, cfg);
     }
 
     this.tagNonSolid(this.group);
     this.applyVisibilityAndSplit();
+    this.applyForkSteerTransform();
   }
 
   private buildMonocoqueClamshells(
@@ -187,7 +267,6 @@ export class FrameShellRig {
     const st = new THREE.Vector2(spec.seatTop[0], spec.seatTop[1]);
     const ra = new THREE.Vector2(spec.rearAxle[0], spec.rearAxle[1]);
 
-    // Build tailored 2D side-elevation profile per pre-made framebuilding shell archetype
     const { outerPts, holePts } = this.computeArchetypeContour(
       cfg.id,
       htTop,
@@ -204,30 +283,79 @@ export class FrameShellRig {
       }
     }
 
-    const halfW = cfg.halfWidthMm / 1000;
-    const shellDepth = Math.max(0.026, halfW * 0.82);
+    // Thick e-bike mode boosts clamshell width & bevel shoulder fullness by +36%
+    const thickScale = SHELL_THICKNESS_SCALE[this.thicknessMode];
+    const halfW = (cfg.halfWidthMm / 1000) * thickScale;
+    const shellDepth = Math.max(0.036, halfW * 0.9);
+    const bevelT = this.thicknessMode === 'thick' ? 0.014 : 0.008;
+    const bevelS = this.thicknessMode === 'thick' ? 0.012 : 0.007;
 
     const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
       depth: shellDepth,
       bevelEnabled: true,
-      bevelThickness: 0.008,
-      bevelSize: 0.007,
-      bevelSegments: 2,
-      curveSegments: 8,
+      bevelThickness: bevelT,
+      bevelSize: bevelS,
+      bevelSegments: 4,
+      curveSegments: 14,
     });
 
-    // Left shell (-Z in Three.js world = brake side)
     const leftMesh = new THREE.Mesh(extrudeGeo, this.outerShellMat);
     leftMesh.scale.z = -1;
-    leftMesh.position.z = -0.0015;
+    leftMesh.position.z = -0.002;
     leftMesh.name = `${cfg.id}_shell_left`;
     this.leftShellGroup.add(leftMesh);
 
-    // Right shell (+Z in Three.js world = drive side)
     const rightMesh = new THREE.Mesh(extrudeGeo.clone(), this.outerShellMat);
-    rightMesh.position.z = 0.0015;
+    rightMesh.position.z = 0.002;
     rightMesh.name = `${cfg.id}_shell_right`;
     this.rightShellGroup.add(rightMesh);
+
+    // Sculpted outer side shoulder accent rib & louver recesses giving beefier e-bike depth
+    const midTop = htTop.clone().lerp(st, 0.45);
+    const ribLen = Math.max(0.22, htTop.distanceTo(st) * 0.56);
+    const ribAngle = Math.atan2(htTop.y - st.y, htTop.x - st.x);
+    for (const side of [-1, 1] as const) {
+      const targetG = side < 0 ? this.leftShellGroup : this.rightShellGroup;
+      const shoulderRib = new THREE.Mesh(
+        new THREE.BoxGeometry(ribLen, 0.018, 0.009),
+        this.accentTrimMat
+      );
+      shoulderRib.position.set(
+        midTop.x,
+        midTop.y + 0.012,
+        side * (shellDepth + bevelT + 0.003)
+      );
+      shoulderRib.rotation.z = ribAngle;
+      targetG.add(shoulderRib);
+
+      // Dedicated Scrambler side number-plate / tank louver blisters
+      if (cfg.id === 'scrambler_moto') {
+        const tankBlister = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.095, 0.018),
+          this.outerShellMat
+        );
+        tankBlister.position.set(
+          htTop.x - 0.2,
+          htTop.y - 0.05,
+          side * (shellDepth + bevelT * 0.55)
+        );
+        tankBlister.rotation.z = 0.1;
+        targetG.add(tankBlister);
+
+        // Rear side number-plate shield over scrambler seat subframe
+        const plateShield = new THREE.Mesh(
+          new THREE.BoxGeometry(0.21, 0.125, 0.012),
+          this.aluShellMat
+        );
+        plateShield.position.set(
+          st.x - 0.14,
+          st.y - 0.07,
+          side * (shellDepth + bevelT * 0.45)
+        );
+        plateShield.rotation.z = -0.14;
+        targetG.add(plateShield);
+      }
+    }
 
     // Stepped internal joggle epoxy bondline perimeter rim on Left half
     const jogglePts3D = [...outerPts, outerPts[0]].map(
@@ -237,12 +365,11 @@ export class FrameShellRig {
     const joggleLine = new THREE.Line(joggleGeo, this.seamLineMat);
     this.leftShellGroup.add(joggleLine);
 
-    // Molded joggle bonding lip strip along top/down edges on Left half
     const lipTubeCurve = new THREE.CatmullRomCurve3(
       outerPts.map((p) => new THREE.Vector3(p.x, p.y, 0.001)),
       true
     );
-    const lipGeo = new THREE.TubeGeometry(lipTubeCurve, 44, 0.0032, 6, true);
+    const lipGeo = new THREE.TubeGeometry(lipTubeCurve, 48, 0.0035, 6, true);
     const lipMesh = new THREE.Mesh(lipGeo, this.joggleBondMat);
     this.leftShellGroup.add(lipMesh);
 
@@ -254,14 +381,162 @@ export class FrameShellRig {
       bb.clone().lerp(ra, 0.45),
     ];
     for (const anchor of ribAnchors) {
-      const ribGeoL = new THREE.BoxGeometry(0.006, 0.052, shellDepth * 0.65);
+      const ribGeoL = new THREE.BoxGeometry(0.007, 0.056, shellDepth * 0.68);
       const ribL = new THREE.Mesh(ribGeoL, this.innerRibMat);
-      ribL.position.set(anchor.x, anchor.y, -(0.009 + shellDepth * 0.3));
+      ribL.position.set(anchor.x, anchor.y, -(0.009 + shellDepth * 0.32));
       this.leftShellGroup.add(ribL);
 
       const ribR = new THREE.Mesh(ribGeoL.clone(), this.innerRibMat);
-      ribR.position.set(anchor.x, anchor.y, 0.009 + shellDepth * 0.3);
+      ribR.position.set(anchor.x, anchor.y, 0.009 + shellDepth * 0.32);
       this.rightShellGroup.add(ribR);
+    }
+  }
+
+  /**
+   * Builds matching pre-made Front Fork Shroud Shells (for 2-wheelers) OR
+   * Dual Front Suspension Upright & A-Arm Aero Shrouds (for reverse tadpole trikes).
+   */
+  private buildForkShells(
+    spec: BikeFrameGeometrySpec,
+    cfg: (typeof FRAME_SHELL_PRESETS)[Exclude<FrameShellPresetId, 'off'>]
+  ): void {
+    const thickScale = SHELL_THICKNESS_SCALE[this.thicknessMode];
+    const chord = (cfg.forkShell.shroudChordMm / 1000) * thickScale;
+
+    if (spec.frontTrackHalfM) {
+      // Reverse tadpole trike: dual sculpted front kingpin upright shrouds + A-arm aero covers
+      const fx = spec.frontAxle[0];
+      const fy = spec.frontAxle[1];
+      const trackZ = spec.frontTrackHalfM - 0.065;
+      for (const side of [-1, 1] as const) {
+        const g = side < 0 ? this.forkLeftShroud : this.forkRightShroud;
+        const uprightShell = new THREE.Mesh(
+          new THREE.CylinderGeometry(chord * 0.36, chord * 0.42, 0.2, 18),
+          this.outerShellMat
+        );
+        uprightShell.scale.set(1.35, 1, 0.72);
+        uprightShell.position.set(fx, fy + 0.04, side * trackZ);
+        g.add(uprightShell);
+
+        // Streamlined A-arm shroud blister bridging inboard bulkhead toward kingpin
+        const armSpan = Math.max(0.16, trackZ - 0.14);
+        const armCover = new THREE.Mesh(
+          new THREE.BoxGeometry(chord * 1.15, 0.036 * thickScale, armSpan),
+          this.outerShellMat
+        );
+        armCover.position.set(fx, fy + 0.075, side * (0.14 + armSpan * 0.5));
+        g.add(armCover);
+
+        const trim = new THREE.Mesh(
+          new THREE.BoxGeometry(chord * 0.9, 0.008, armSpan * 0.85),
+          this.accentTrimMat
+        );
+        trim.position.set(fx, fy + 0.095, side * (0.14 + armSpan * 0.5));
+        g.add(trim);
+      }
+      return;
+    }
+
+    // 2-Wheeler: sculpted left & right aero fork leg shrouds aligned dead-on with headTop -> frontAxle
+    const topAnchor = new THREE.Vector3(spec.headTop[0] + 0.025, spec.headTop[1] + 0.02, 0);
+    const axleAnchor = new THREE.Vector3(spec.frontAxle[0], spec.frontAxle[1], 0);
+    const forkVec = axleAnchor.clone().sub(topAnchor);
+    const forkLen = forkVec.length();
+    const forkDir = forkVec.clone().normalize();
+    const forkQuat = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, -1, 0),
+      forkDir
+    );
+    const legZ = cfg.forkShell.legStanceHalfMm / 1000;
+
+    // Aerodynamic teardrop-foil cross-section extruded along each fork blade!
+    const foilShape = new THREE.Shape();
+    const rx = chord * 0.52;
+    const rz = 0.021 * thickScale;
+    foilShape.moveTo(rx, 0);
+    foilShape.quadraticCurveTo(rx * 0.45, rz, -rx * 0.5, rz * 0.72);
+    foilShape.quadraticCurveTo(-rx, 0, -rx * 0.5, -rz * 0.72);
+    foilShape.quadraticCurveTo(rx * 0.45, -rz, rx, 0);
+
+    const upperLen = forkLen * 0.56;
+    const lowerLen = forkLen * 0.42;
+
+    const upperBladeGeo = new THREE.ExtrudeGeometry(foilShape, {
+      depth: upperLen,
+      bevelEnabled: true,
+      bevelThickness: 0.005,
+      bevelSize: 0.004,
+      bevelSegments: 2,
+      curveSegments: 14,
+    });
+    upperBladeGeo.rotateX(Math.PI / 2);
+
+    const lowerGuardGeo = new THREE.ExtrudeGeometry(foilShape, {
+      depth: lowerLen,
+      bevelEnabled: true,
+      bevelThickness: 0.004,
+      bevelSize: 0.003,
+      bevelSegments: 2,
+      curveSegments: 12,
+    });
+    lowerGuardGeo.rotateX(Math.PI / 2);
+
+    for (const side of [-1, 1] as const) {
+      const targetG = side < 0 ? this.forkLeftShroud : this.forkRightShroud;
+      const legGroup = new THREE.Group();
+      legGroup.position.copy(topAnchor);
+      legGroup.position.z = side * legZ;
+      legGroup.quaternion.copy(forkQuat);
+
+      // Upper beefy stanchion armor shroud
+      const upperMesh = new THREE.Mesh(upperBladeGeo, this.outerShellMat);
+      upperMesh.position.y = -0.02;
+      legGroup.add(upperMesh);
+
+      // Lower fork slider mud/rock armor guard sleeve
+      const lowerMesh = new THREE.Mesh(lowerGuardGeo, this.outerShellMat);
+      lowerMesh.scale.set(0.86, 1, 0.88);
+      lowerMesh.position.y = -(upperLen + 0.025);
+      legGroup.add(lowerMesh);
+
+      // Molded wiper transition collar ring + orange aero edge accent
+      const sealCollar = new THREE.Mesh(
+        new THREE.CylinderGeometry(rx * 0.62, rx * 0.58, 0.024, 16),
+        this.aluShellMat
+      );
+      sealCollar.position.y = -(upperLen + 0.02);
+      legGroup.add(sealCollar);
+
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(0.008, upperLen * 0.78, 0.006),
+        this.accentTrimMat
+      );
+      stripe.position.set(rx * 0.45, -upperLen * 0.52, side * (rz + 0.002));
+      legGroup.add(stripe);
+
+      targetG.add(legGroup);
+    }
+
+    // Matching Molded Fork Crown Aero Cowl & Fender Arch Bridge
+    if (cfg.forkShell.hasCrownCowl) {
+      const crownMid = topAnchor.clone().lerp(axleAnchor, 0.24);
+      const cowl = new THREE.Mesh(
+        new THREE.BoxGeometry(chord * 0.85, 0.095, legZ * 2.18),
+        this.outerShellMat
+      );
+      cowl.position.copy(crownMid);
+      cowl.quaternion.copy(forkQuat);
+      this.forkCrownCowl.add(cowl);
+
+      // Sculpted lower fork arch brace clearing the front tire crown cleanly
+      const archPos = topAnchor.clone().lerp(axleAnchor, 0.52);
+      const arch = new THREE.Mesh(
+        new THREE.BoxGeometry(chord * 0.48, 0.026, legZ * 2.08),
+        this.aluShellMat
+      );
+      arch.position.copy(archPos);
+      arch.quaternion.copy(forkQuat);
+      this.forkCrownCowl.add(arch);
     }
   }
 
@@ -276,60 +551,59 @@ export class FrameShellRig {
     const midTop = htTop.clone().lerp(st, 0.5);
     const midDown = htBot.clone().lerp(bb, 0.5);
 
-    if (id === 'step_through') {
-      // Swept low-entry U-profile with deep reinforced battery spine
-      const dip = bb.clone().lerp(htBot, 0.38).add(new THREE.Vector2(0, -0.02));
+    if (id === 'scrambler_moto') {
+      // Dedicated Scrambler beefy twin-cradle fairing tightly contouring main triangle & seat subframe (clears rear tire/crank cleanly!)
+      const tankCrest = midTop.clone().add(new THREE.Vector2(0.06, 0.078));
+      const bellyFront = midDown.clone().add(new THREE.Vector2(0.05, -0.048));
+      const tailSub = new THREE.Vector2(ra.x + 0.06, st.y - 0.02);
+      const rearCorner = new THREE.Vector2(bb.x - 0.16, bb.y + 0.04);
       const outerPts = [
-        new THREE.Vector2(htTop.x + 0.032, htTop.y + 0.025),
-        new THREE.Vector2(htBot.x + 0.038, htBot.y - 0.02),
-        new THREE.Vector2(dip.x + 0.03, dip.y - 0.045),
-        new THREE.Vector2(bb.x + 0.04, bb.y - 0.042),
-        new THREE.Vector2(ra.x - 0.028, ra.y - 0.025),
-        new THREE.Vector2(ra.x - 0.022, ra.y + 0.028),
-        new THREE.Vector2(st.x - 0.028, st.y + 0.025),
-        new THREE.Vector2(st.x + 0.028, st.y + 0.015),
-        new THREE.Vector2(bb.x - 0.025, bb.y + 0.065),
-        new THREE.Vector2(dip.x - 0.02, dip.y + 0.062),
-        new THREE.Vector2(htBot.x - 0.032, htBot.y + 0.055),
-        new THREE.Vector2(htTop.x - 0.032, htTop.y + 0.018),
+        new THREE.Vector2(htTop.x + 0.04, htTop.y + 0.03),
+        new THREE.Vector2(htBot.x + 0.042, htBot.y - 0.02),
+        bellyFront,
+        new THREE.Vector2(bb.x + 0.035, bb.y - 0.032),
+        rearCorner,
+        new THREE.Vector2(ra.x + 0.06, st.y - 0.14),
+        tailSub,
+        new THREE.Vector2(st.x - 0.03, st.y + 0.032),
+        tankCrest,
       ];
-      const rearHole = this.insetTriangle(st, bb, ra, 0.32);
-      return { outerPts, holePts: [rearHole] };
+      const frontHole = this.insetQuad(htTop, htBot, bb, st, 0.34);
+      return { outerPts, holePts: [frontHole] };
     }
 
-    if (id === 'moto_cradle') {
-      // High-shoulder twin-spar tank & armored battery perimeter cradle
-      const tankCrest = midTop.clone().add(new THREE.Vector2(0.05, 0.065));
-      const bellyFront = midDown.clone().add(new THREE.Vector2(0.04, -0.055));
+    if (id === 'cruiser_swept') {
+      // Sweeping muscular cruiser teardrop-shoulder shell keeping the mid-drive BB cradle open & clear
+      const dip = bb.clone().lerp(htBot, 0.42).add(new THREE.Vector2(0.03, -0.024));
+      const tankArch = midTop.clone().add(new THREE.Vector2(0.08, 0.092));
       const outerPts = [
-        new THREE.Vector2(htTop.x + 0.038, htTop.y + 0.03),
-        new THREE.Vector2(htBot.x + 0.042, htBot.y - 0.025),
-        new THREE.Vector2(bellyFront.x, bellyFront.y),
-        new THREE.Vector2(bb.x + 0.045, bb.y - 0.048),
-        new THREE.Vector2(ra.x - 0.03, ra.y - 0.028),
+        new THREE.Vector2(htTop.x + 0.042, htTop.y + 0.032),
+        new THREE.Vector2(htBot.x + 0.044, htBot.y - 0.022),
+        new THREE.Vector2(dip.x + 0.036, dip.y - 0.048),
+        new THREE.Vector2(bb.x + 0.046, bb.y - 0.044),
+        new THREE.Vector2(ra.x - 0.03, ra.y - 0.026),
         new THREE.Vector2(ra.x - 0.024, ra.y + 0.03),
-        new THREE.Vector2(st.x - 0.032, st.y + 0.032),
-        new THREE.Vector2(tankCrest.x, tankCrest.y),
+        new THREE.Vector2(st.x - 0.034, st.y + 0.03),
+        tankArch,
       ];
-      const frontHole = this.insetQuad(htTop, htBot, bb, st, 0.33);
-      const rearHole = this.insetTriangle(st, bb, ra, 0.33);
+      const frontHole = this.insetQuad(htTop, htBot, bb, st, 0.28);
+      const rearHole = this.insetTriangle(st, bb, ra, 0.34);
       return { outerPts, holePts: [frontHole, rearHole] };
     }
 
     if (id === 'cargo_spine') {
-      // Deep low-CG front box keel extending forward beneath steering column
-      const cargoNoseBot = new THREE.Vector2(htBot.x + 0.16, bb.y - 0.038);
-      const cargoNoseTop = new THREE.Vector2(htBot.x + 0.16, bb.y + 0.062);
+      const cargoNoseBot = new THREE.Vector2(htBot.x + 0.16, bb.y - 0.042);
+      const cargoNoseTop = new THREE.Vector2(htBot.x + 0.16, bb.y + 0.072);
       const outerPts = [
-        new THREE.Vector2(htTop.x + 0.034, htTop.y + 0.022),
-        new THREE.Vector2(htBot.x + 0.036, htBot.y - 0.015),
+        new THREE.Vector2(htTop.x + 0.038, htTop.y + 0.026),
+        new THREE.Vector2(htBot.x + 0.04, htBot.y - 0.015),
         cargoNoseTop,
         cargoNoseBot,
-        new THREE.Vector2(bb.x + 0.03, bb.y - 0.045),
-        new THREE.Vector2(ra.x - 0.028, ra.y - 0.025),
-        new THREE.Vector2(ra.x - 0.022, ra.y + 0.028),
-        new THREE.Vector2(st.x - 0.03, st.y + 0.026),
-        new THREE.Vector2(midTop.x, midTop.y + 0.032),
+        new THREE.Vector2(bb.x + 0.035, bb.y - 0.048),
+        new THREE.Vector2(ra.x - 0.028, ra.y - 0.026),
+        new THREE.Vector2(ra.x - 0.022, ra.y + 0.03),
+        new THREE.Vector2(st.x - 0.03, st.y + 0.028),
+        new THREE.Vector2(midTop.x, midTop.y + 0.038),
       ];
       const frontHole = this.insetQuad(htTop, htBot, bb, st, 0.34);
       const rearHole = this.insetTriangle(st, bb, ra, 0.34);
@@ -337,36 +611,35 @@ export class FrameShellRig {
     }
 
     if (id === 'trike_keel') {
-      // Low aerodynamic nose bulkhead + backbone keel for reverse/tadpole trikes
-      const noseTop = new THREE.Vector2(htTop.x + 0.09, Math.min(htTop.y, bb.y + 0.24));
-      const noseBot = new THREE.Vector2(htBot.x + 0.1, bb.y - 0.035);
+      const noseTop = new THREE.Vector2(htTop.x + 0.1, Math.min(htTop.y, bb.y + 0.26));
+      const noseBot = new THREE.Vector2(htBot.x + 0.11, bb.y - 0.038);
       const outerPts = [
         noseTop,
         noseBot,
-        new THREE.Vector2(bb.x + 0.035, bb.y - 0.04),
+        new THREE.Vector2(bb.x + 0.038, bb.y - 0.042),
         new THREE.Vector2(ra.x - 0.028, ra.y - 0.024),
-        new THREE.Vector2(ra.x - 0.022, ra.y + 0.028),
-        new THREE.Vector2(st.x - 0.028, st.y + 0.028),
-        new THREE.Vector2(midTop.x, Math.min(midTop.y + 0.02, st.y + 0.04)),
+        new THREE.Vector2(ra.x - 0.022, ra.y + 0.03),
+        new THREE.Vector2(st.x - 0.028, st.y + 0.03),
+        new THREE.Vector2(midTop.x, Math.min(midTop.y + 0.024, st.y + 0.045)),
       ];
       const rearHole = this.insetTriangle(st, bb, ra, 0.35);
       return { outerPts, holePts: [rearHole] };
     }
 
-    // Default: diamond_aero
+    // hubless_mono: Angular perimeter shell with large open center cutout for the Hollow Cargo Core!
+    const crest = midTop.clone().add(new THREE.Vector2(0.06, 0.09));
+    const chin = midDown.clone().add(new THREE.Vector2(0.08, -0.055));
     const outerPts = [
-      new THREE.Vector2(htTop.x + 0.032, htTop.y + 0.024),
-      new THREE.Vector2(htBot.x + 0.034, htBot.y - 0.018),
-      new THREE.Vector2(midDown.x + 0.022, midDown.y - 0.035),
-      new THREE.Vector2(bb.x + 0.036, bb.y - 0.038),
-      new THREE.Vector2(ra.x - 0.026, ra.y - 0.022),
-      new THREE.Vector2(ra.x - 0.022, ra.y + 0.024),
-      new THREE.Vector2(st.x - 0.026, st.y + 0.024),
-      new THREE.Vector2(midTop.x, midTop.y + 0.026),
+      new THREE.Vector2(htTop.x + 0.045, htTop.y + 0.035),
+      new THREE.Vector2(htBot.x + 0.05, htBot.y - 0.025),
+      chin,
+      new THREE.Vector2(bb.x + 0.045, bb.y - 0.048),
+      new THREE.Vector2(ra.x - 0.02, ra.y + 0.04),
+      new THREE.Vector2(st.x - 0.06, st.y + 0.042),
+      crest,
     ];
-    const frontHole = this.insetQuad(htTop, htBot, bb, st, 0.32);
-    const rearHole = this.insetTriangle(st, bb, ra, 0.33);
-    return { outerPts, holePts: [frontHole, rearHole] };
+    const hollowCargoWindow = this.insetQuad(htTop, htBot, bb, st, 0.25);
+    return { outerPts, holePts: [hollowCargoWindow] };
   }
 
   private insetQuad(
@@ -406,7 +679,6 @@ export class FrameShellRig {
     const st = new THREE.Vector3(spec.seatTop[0], spec.seatTop[1], 0);
     const ra = new THREE.Vector3(spec.rearAxle[0], spec.rearAxle[1], 0);
 
-    // 1. Machined Headtube Hardware Shell (ZS44/56, EC44, or Moto 55mm neck)
     const htVec = htTop.clone().sub(htBot);
     const htLen = Math.max(0.11, htVec.length() + 0.025);
     const htMid = htTop.clone().add(htBot).multiplyScalar(0.5);
@@ -445,7 +717,6 @@ export class FrameShellRig {
     htShell.add(htBody, htCupTop, htCupBot);
     this.hardwareGroup.add(htShell);
 
-    // 2. Bottom Bracket Shell (BSA/T47/PF30) OR Direct-Drive Structural ESC Spine Shell
     if (cfg.hardwareShells.bbOrSpine === 'direct_drive_spine') {
       const spineGroup = new THREE.Group();
       spineGroup.position.copy(bb);
@@ -477,7 +748,6 @@ export class FrameShellRig {
       this.hardwareGroup.add(bbShell);
     }
 
-    // 3. Seatpost Cluster Shell with Rear Binder Ear
     const seatDir = st.clone().sub(bb).normalize();
     const seatQuat = new THREE.Quaternion().setFromUnitVectors(
       new THREE.Vector3(0, 1, 0),
@@ -500,7 +770,6 @@ export class FrameShellRig {
     seatCluster.add(seatSleeve, pinchEar);
     this.hardwareGroup.add(seatCluster);
 
-    // 4. Left & Right Rear Dropout Hardware Shells (Thru-Axle or 14mm Hub Torque Slot)
     const dropOffsetZ = 0.076;
     for (const side of [-1, 1]) {
       const dropGroup = new THREE.Group();
@@ -523,8 +792,12 @@ export class FrameShellRig {
   public dispose(): void {
     this.clearGroup(this.leftShellGroup);
     this.clearGroup(this.rightShellGroup);
+    this.clearGroup(this.forkLeftShroud);
+    this.clearGroup(this.forkRightShroud);
+    this.clearGroup(this.forkCrownCowl);
     this.clearGroup(this.hardwareGroup);
     this.outerShellMat.dispose();
+    this.accentTrimMat.dispose();
     this.innerRibMat.dispose();
     this.joggleBondMat.dispose();
     this.aluShellMat.dispose();

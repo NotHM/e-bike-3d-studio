@@ -14,6 +14,9 @@ interface TelemetryHudProps {
   onToggleMinimized: () => void;
   metrics: SceneMetrics | null;
   totalPriceUsd?: number;
+  isNonElectric?: boolean;
+  displayName?: string;
+  drivetrainBadge?: string;
 }
 
 export function TelemetryHud({
@@ -28,8 +31,12 @@ export function TelemetryHud({
   onToggleMinimized,
   metrics,
   totalPriceUsd = 0,
+  isNonElectric = false,
+  displayName,
+  drivetrainBadge,
 }: TelemetryHudProps) {
   const meta = MODEL_META[modelId];
+  const titleText = displayName ?? meta.shortName;
 
   if (minimized) {
     return (
@@ -40,7 +47,12 @@ export function TelemetryHud({
           aria-label="Expand Telemetry HUD"
           className="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 text-slate-900 dark:text-slate-100 text-xs font-semibold shadow-lg flex items-center gap-2 whitespace-nowrap"
         >
-          <span>{meta.shortName}</span>
+          <span>{titleText}</span>
+          {isNonElectric && (
+            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+              PEDAL
+            </span>
+          )}
           <span className="font-mono tabular-nums text-orange-500">{speedMph.toFixed(1)} MPH</span>
           <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
         </button>
@@ -74,10 +86,10 @@ export function TelemetryHud({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h1 className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">
-            {meta.shortName}
+            {titleText}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-            {meta.subtitle}
+            {drivetrainBadge ?? meta.subtitle}
           </p>
         </div>
         <button
@@ -103,18 +115,29 @@ export function TelemetryHud({
           </span>
         </div>
         <div className="text-right text-xs text-slate-600 dark:text-slate-300 font-mono tabular-nums">
-          <span>{meta.batPct}% BAT</span>
-          <span aria-hidden="true" className="mx-1.5 text-slate-400">·</span>
-          <span>PAS {meta.mode}</span>
+          {isNonElectric ? (
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+              PEDAL · 0W
+            </span>
+          ) : (
+            <>
+              <span>{meta.batPct}% BAT</span>
+              <span aria-hidden="true" className="mx-1.5 text-slate-400">·</span>
+              <span>PAS {meta.mode}</span>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="w-full h-1.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden mt-2 mb-3">
-        <div
-          className="h-full bg-orange-500 rounded-full transition-all duration-300"
-          style={{ width: `${meta.batPct}%` }}
-        />
-      </div>
+      {!isNonElectric && (
+        <div className="w-full h-1.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden mt-2 mb-3">
+          <div
+            className="h-full bg-orange-500 rounded-full transition-all duration-300"
+            style={{ width: `${meta.batPct}%` }}
+          />
+        </div>
+      )}
+      {isNonElectric && <div className="mt-2 mb-3 border-t border-slate-200/70 dark:border-white/5" />}
 
       {metrics && (
         <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between mb-3 font-mono tabular-nums">

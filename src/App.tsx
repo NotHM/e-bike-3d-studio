@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CadViewportToolbar } from './components/CadViewportToolbar';
 import { ControlDock } from './components/ControlDock';
@@ -6,13 +7,22 @@ import { PartsExplorerDrawer } from './components/PartsExplorerDrawer';
 import { TelemetryHud } from './components/TelemetryHud';
 import { TopBar } from './components/TopBar';
 import { ViewportLabelsOverlay } from './components/ViewportLabelsOverlay';
-import { resolveModelId } from './data/models';
+import {
+  resolveCollectionViewForModel,
+  resolveModelId,
+  STUDIO_COLLECTION_VIEWS,
+} from './data/models';
 import { DEFAULT_PAINT_CONFIG, type PaintShopConfig } from './logic/frameGeometry';
 import {
   getRecommendedShellForModel,
   type FrameShellPresetId,
   type ShellMaterialFinishId,
 } from './logic/frameShellPresets';
+import {
+  HANDLEBAR_CATALOG,
+  HANDLEBAR_TYPE_ORDER,
+  type HandlebarStyleId,
+} from './logic/handlebarCatalog';
 import type { VehicleBuildArchitecture } from './logic/minimalistBom';
 import {
   DEFAULT_FIT_ADJUSTMENTS,
@@ -24,30 +34,68 @@ import type { RulerMeasurement } from './three/cadDimensions';
 import { EBikeSceneEngine } from './three/EBikeSceneEngine';
 import type { MoldViewMode } from './three/moldTooling';
 import type {
+  BikeCompartmentMeta,
   BikeModelId,
   BikePartMeta,
   CameraPreset,
   CollisionFeedback,
+  CruiserDrivetrainMode,
+  CruiserTankMode,
   DragAxisMode,
   LabelMode,
   ProjectedCadTag,
   ProjectedCallout,
   SceneMetrics,
+  ShellThicknessMode,
+  StudioCollectionView,
 } from './types/studio';
 
-function resolveInitialModel(): BikeModelId {
-  if (typeof window === 'undefined') return 'wheel_00';
-  const param = new URLSearchParams(window.location.search).get('model');
-  return resolveModelId(param) ?? 'wheel_00';
+function resolveInitialModelAndView(): {
+  model: BikeModelId;
+  view: StudioCollectionView;
+  chainless: boolean;
+} {
+  if (typeof window === 'undefined') {
+    return { model: 'cruiser_02', view: 'classics', chainless: false };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const viewParam = params.get('view');
+  const explicitView: StudioCollectionView | null =
+    viewParam === 'classics' || viewParam === 'ebikes' || viewParam === 'emotos_velomobiles'
+      ? viewParam
+      : null;
+  const resolved = resolveModelId(params.get('model'));
+  const chainless = params.get('drivetrain') === 'direct' || params.get('chainless') === '1';
+
+  if (resolved) {
+    const view = explicitView ?? resolveCollectionViewForModel(resolved, false);
+    return { model: resolved, view, chainless };
+  }
+  if (explicitView) {
+    return {
+      model: STUDIO_COLLECTION_VIEWS[explicitView].items[0].modelId,
+      view: explicitView,
+      chainless,
+    };
+  }
+  return { model: 'cruiser_02', view: 'classics', chainless: false };
 }
 
 export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<EBikeSceneEngine | null>(null);
-  const initialModelRef = useRef<BikeModelId>(resolveInitialModel());
+  const initialLaunchRef = useRef(resolveInitialModelAndView());
 
-  const [activeModel, setActiveModel] = useState<BikeModelId>(initialModelRef.current);
+  const [collectionView, setCollectionView] = useState<StudioCollectionView>(
+    initialLaunchRef.current.view
+  );
+  const [activeModel, setActiveModel] = useState<BikeModelId>(initialLaunchRef.current.model);
+  const [cruiserDrivetrainMode, setCruiserDrivetrainMode] = useState<CruiserDrivetrainMode>(
+    initialLaunchRef.current.chainless ? 'direct_chainless' : 'hub_chain'
+  );
+  const [cruiserTankMode, setCruiserTankMode] = useState<CruiserTankMode>('battery');
   const [parts, setParts] = useState<BikePartMeta[]>([]);
+  const [compartments, setCompartments] = useState<BikeCompartmentMeta[]>([]);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [explodePercent, setExplodePercent] = useState<number>(0);
   const [dragAxisMode, setDragAxisMode] = useState<DragAxisMode>('free');
@@ -97,9 +145,13 @@ export default function App() {
     useState<VehicleBuildArchitecture>('minimalist_direct_drive');
   const [frameShellPreset, setFrameShellPreset] = useState<FrameShellPresetId>('off');
   const [frameShellFinish, setFrameShellFinish] = useState<ShellMaterialFinishId>('carbon_3k');
-  const [frameShellSplitPercent, setFrameShellSplitPercent] = useState<number>(35);
+  const [frameShellSplitPercent, setFrameShellSplitPercent] = useState<number>(0);
   const [frameShellShowHardware, setFrameShellShowHardware] = useState<boolean>(true);
-  const [blueprintOrtho, setBlueprintOrtho] = useState<boolean>(false);
+  const [frameShellShowForks, setFrameShellShowForks] = useState<boolean>(true);
+  const [frameShellThickness, setFrameShellThickness] = useState<ShellThicknessMode>('thick');
+  const [handlebarStyle, setHandlebarStyle] = useState<HandlebarStyleId>('stock');
+  const [handlebarWidthMm, setHandlebarWidthMm] = useState<number | null>(null);
+  const [handlebarGallery, setHandlebarGallery] = useState<boolean>(false);
   const [showDimensions, setShowDimensions] = useState<boolean>(false);
   const [showAngles, setShowAngles] = useState<boolean>(false);
   const [rulerMode, setRulerMode] = useState<boolean>(false);
@@ -126,6 +178,7 @@ export default function App() {
       mount,
       {
         onPartsChanged: (nextParts) => setParts(nextParts),
+        onCompartmentsChanged: (nextComp) => setCompartments(nextComp),
         onPartSelected: (nextId) => setSelectedPartId(nextId),
         onSpeedChanged: (nextSpeed) => setSpeedMph(nextSpeed),
         onMetricsChanged: (nextMetrics) => setMetrics(nextMetrics),
@@ -139,9 +192,19 @@ export default function App() {
         onAnyPartMovedChanged: (moved) => setHasAnyMovedPart(moved),
         onContextLost: (lost) => setContextLost(lost),
       },
-      initialModelRef.current
+      initialLaunchRef.current.model
     );
     engineRef.current = engine;
+    const isClassic = STUDIO_COLLECTION_VIEWS[initialLaunchRef.current.view].isNonElectric;
+    const initMode: CruiserDrivetrainMode = initialLaunchRef.current.chainless
+      ? 'direct_chainless'
+      : 'hub_chain';
+    engine.setDrivetrainOptions({
+      classicNonElectric: isClassic,
+      cruiserDrivetrainMode: initMode,
+      cruiserTankMode: 'battery',
+      modelId: initialLaunchRef.current.model,
+    });
 
     return () => {
       engine.dispose();
@@ -216,6 +279,12 @@ export default function App() {
           engineRef.current?.setFrameShellPreset(next);
           return next;
         });
+      } else if (k === 'g') {
+        setHandlebarGallery((prev) => {
+          const next = !prev;
+          engineRef.current?.setHandlebarGallery(next);
+          return next;
+        });
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -227,16 +296,79 @@ export default function App() {
     engineRef.current?.setLabelsRightInset(partsDrawerOpen || frameStudioOpen ? 348 : 16);
   }, [partsDrawerOpen, frameStudioOpen]);
 
-  const handleSelectModel = useCallback((modelId: BikeModelId) => {
-    setActiveModel(modelId);
-    setSelectedPartId(null);
-    setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
-    engineRef.current?.setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
-    if (modelId === 'wheel_00') {
-      setFrameStudioOpen(false);
-    }
-    engineRef.current?.loadModel(modelId);
-  }, []);
+  const handleSelectModel = useCallback(
+    (modelId: BikeModelId, targetView?: StudioCollectionView) => {
+      const nextView = targetView ?? resolveCollectionViewForModel(modelId, collectionView === 'classics');
+      const isClassic = STUDIO_COLLECTION_VIEWS[nextView].isNonElectric;
+
+      setCollectionView(nextView);
+      setActiveModel(modelId);
+      setSelectedPartId(null);
+      setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
+      engineRef.current?.setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
+      if (modelId === 'wheel_00') {
+        setFrameStudioOpen(false);
+      }
+      engineRef.current?.setDrivetrainOptions({
+        classicNonElectric: isClassic,
+        cruiserDrivetrainMode,
+        cruiserTankMode,
+        modelId,
+      });
+    },
+    [collectionView, cruiserDrivetrainMode, cruiserTankMode]
+  );
+
+  const handleSelectCollectionView = useCallback(
+    (view: StudioCollectionView) => {
+      const cfg = STUDIO_COLLECTION_VIEWS[view];
+      const allViewModels = [...cfg.items, ...(cfg.extraItems ?? [])].map((i) => i.modelId);
+      const nextModel = allViewModels.includes(activeModel) ? activeModel : cfg.items[0].modelId;
+      const isClassic = cfg.isNonElectric;
+
+      setCollectionView(view);
+      setActiveModel(nextModel);
+      setSelectedPartId(null);
+      setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
+      engineRef.current?.setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
+      if (nextModel === 'wheel_00') {
+        setFrameStudioOpen(false);
+      }
+      engineRef.current?.setDrivetrainOptions({
+        classicNonElectric: isClassic,
+        cruiserDrivetrainMode,
+        cruiserTankMode,
+        modelId: nextModel,
+      });
+    },
+    [activeModel, cruiserDrivetrainMode, cruiserTankMode]
+  );
+
+  const handleSelectCruiserDrivetrain = useCallback(
+    (mode: CruiserDrivetrainMode) => {
+      setCruiserDrivetrainMode(mode);
+      engineRef.current?.setDrivetrainOptions({
+        classicNonElectric: false,
+        cruiserDrivetrainMode: mode,
+        cruiserTankMode,
+        modelId: 'cruiser_02',
+      });
+    },
+    [cruiserTankMode]
+  );
+
+  const handleSelectCruiserTankMode = useCallback(
+    (mode: CruiserTankMode) => {
+      setCruiserTankMode(mode);
+      engineRef.current?.setDrivetrainOptions({
+        classicNonElectric: false,
+        cruiserDrivetrainMode,
+        cruiserTankMode: mode,
+        modelId: 'cruiser_02',
+      });
+    },
+    [cruiserDrivetrainMode]
+  );
 
   const handleSelectPart = useCallback((partId: string | null) => {
     engineRef.current?.selectPart(partId);
@@ -260,6 +392,14 @@ export default function App() {
       });
     } else if (percent === 0) {
       userDismissedAutoLabelsRef.current = false;
+      setLabelMode((prev) => {
+        if (prev === 'parts') {
+          engineRef.current?.setLabelMode('off');
+          setProjectedLabels([]);
+          return 'off';
+        }
+        return prev;
+      });
     }
   }, []);
 
@@ -300,7 +440,6 @@ export default function App() {
 
   const handleSelectView = useCallback((view: CameraPreset) => {
     setActiveView(view);
-    setBlueprintOrtho(false);
     engineRef.current?.setCameraPreset(view);
   }, []);
 
@@ -341,14 +480,6 @@ export default function App() {
   const handleChangePaintConfig = useCallback((next: PaintShopConfig) => {
     setPaintConfig(next);
     engineRef.current?.setPaintShopConfig(next);
-  }, []);
-
-  const handleToggleBlueprintOrtho = useCallback(() => {
-    setBlueprintOrtho((prev) => {
-      const next = !prev;
-      engineRef.current?.setBlueprintSideView(next);
-      return next;
-    });
   }, []);
 
   const handleToggleDimensions = useCallback(() => {
@@ -442,6 +573,19 @@ export default function App() {
     });
   }, []);
 
+  const handleToggleFrameShellShowForks = useCallback(() => {
+    setFrameShellShowForks((prev) => {
+      const next = !prev;
+      engineRef.current?.setFrameShellShowForks(next);
+      return next;
+    });
+  }, []);
+
+  const handleChangeFrameShellThickness = useCallback((mode: ShellThicknessMode) => {
+    setFrameShellThickness(mode);
+    engineRef.current?.setFrameShellThickness(mode);
+  }, []);
+
   const handleOpenShells = useCallback(() => {
     setPartsDrawerOpen(false);
     setFrameStudioTab('shells');
@@ -454,14 +598,48 @@ export default function App() {
     });
   }, [activeModel]);
 
+  const handleChangeHandlebarStyle = useCallback((style: HandlebarStyleId) => {
+    setHandlebarStyle(style);
+    const defaultW = style === 'stock' ? null : HANDLEBAR_CATALOG[style].defaultWidthMm;
+    setHandlebarWidthMm(defaultW);
+    engineRef.current?.setHandlebarStyle(style);
+  }, []);
+
+  const handleChangeHandlebarWidthMm = useCallback((widthMm: number) => {
+    setHandlebarWidthMm(widthMm);
+    engineRef.current?.setHandlebarWidthMm(widthMm);
+  }, []);
+
+  const handleToggleHandlebarGallery = useCallback(() => {
+    setHandlebarGallery((prev) => {
+      const next = !prev;
+      engineRef.current?.setHandlebarGallery(next);
+      return next;
+    });
+  }, []);
+
+  const handleOpenBars = useCallback(() => {
+    setPartsDrawerOpen(false);
+    setFrameStudioTab('geometry');
+    setFrameStudioOpen(true);
+    setHandlebarStyle((prev) => {
+      const next: HandlebarStyleId = prev === 'stock' ? 'bmx_high_rise' : prev;
+      if (next !== prev) {
+        setHandlebarWidthMm(HANDLEBAR_CATALOG[next].defaultWidthMm);
+        engineRef.current?.setHandlebarStyle(next);
+      }
+      return next;
+    });
+  }, []);
+
   const handleSetTwoSeater = useCallback((next: boolean) => {
     setTwoSeaterMode(next);
     engineRef.current?.setTwoSeater(next);
-    if (next) {
+    if (next && activeModel !== 'velomobile_10') {
       setActiveView('seat');
       engineRef.current?.setCameraPreset('seat');
     }
-  }, []);
+  }, [activeModel]);
 
   const handleSteerChange = useCallback((deg: number) => {
     setSteerDeg(deg);
@@ -541,7 +719,196 @@ export default function App() {
       data-model={activeModel}
       className="relative w-full h-full overflow-hidden bg-[#0e1015] dark:bg-[#0e1015]"
     >
-      <TopBar activeModel={activeModel} onSelectModel={handleSelectModel} />
+      <TopBar
+        activeView={collectionView}
+        activeModel={activeModel}
+        onSelectView={handleSelectCollectionView}
+        onSelectModel={handleSelectModel}
+      />
+
+      {/* Top-Center Contextual Active Vehicle Control Pill (cleanly hidden when static) */}
+      <div className="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex items-center gap-1.5 max-w-[60vw]">
+        {collectionView === 'ebikes' && activeModel === 'cruiser_02' && (
+          <div className="p-1 rounded-full border border-slate-200 dark:border-white/15 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1 flex-wrap justify-center">
+            {(
+              [
+                { id: 'hub_chain', label: 'Hub Chain' },
+                { id: 'mid_drive', label: 'Mid-Drive' },
+                { id: 'direct_chainless', label: 'Direct (No Chain)' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleSelectCruiserDrivetrain(opt.id)}
+                aria-pressed={cruiserDrivetrainMode === opt.id}
+                className={`px-2 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  cruiserDrivetrainMode === opt.id
+                    ? opt.id === 'mid_drive'
+                      ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                      : opt.id === 'direct_chainless'
+                        ? 'bg-orange-500 text-white shadow-sm'
+                        : 'bg-sky-500 text-slate-950 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+
+            <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5" />
+
+            <button
+              type="button"
+              onClick={() =>
+                handleSelectCruiserTankMode(cruiserTankMode === 'battery' ? 'storage' : 'battery')
+              }
+              title="Toggle Candy-Red Teardrop Tank interior between External 48V Battery Pack and Lockable Storage"
+              className="px-2 py-1 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-700 dark:text-red-300 hover:bg-red-500/25 transition-colors whitespace-nowrap"
+            >
+              Tank: {cruiserTankMode === 'battery' ? 'Battery' : 'Storage'}
+            </button>
+
+            <select
+              aria-label="Cruiser Handlebar Style"
+              value={handlebarStyle}
+              onChange={(e) => handleChangeHandlebarStyle(e.target.value as HandlebarStyleId)}
+              className="px-2 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-white/10 outline-none cursor-pointer"
+            >
+              <option value="stock">Bar: Ape-Hanger</option>
+              {HANDLEBAR_TYPE_ORDER.map((id) => (
+                <option key={id} value={id}>
+                  Bar: {HANDLEBAR_CATALOG[id].shortLabel}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {collectionView === 'ebikes' && activeModel === 'rtrike_06' && (
+          <div className="px-3 py-1 rounded-full border border-amber-500/35 bg-amber-500/15 backdrop-blur-md text-amber-800 dark:text-amber-300 text-[11px] font-semibold shadow-md whitespace-nowrap">
+            Electric Only · 1500W Direct-Drive Hub
+          </div>
+        )}
+
+        {collectionView === 'emotos_velomobiles' && activeModel === 'hubless_09' && (
+          <div className="p-1 pl-2.5 rounded-full border border-orange-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+              Hollow Cargo Core
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                ['m09_panel_left', 'm09_panel_right', 'm09_cargo_lid'].forEach((id) =>
+                  handleToggleCompartment(id)
+                );
+              }}
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-orange-500 text-white hover:bg-orange-600 transition-colors whitespace-nowrap"
+            >
+              {compartments.some((c) => c.id === 'm09_cargo_lid' && c.openRatio > 0.5)
+                ? 'Close Core'
+                : 'Open Core'}
+            </button>
+          </div>
+        )}
+
+        {collectionView === 'emotos_velomobiles' && activeModel === 'velomobile_10' && (
+          <div className="p-1 rounded-full border border-orange-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => handleSetTwoSeater(false)}
+              aria-pressed={!twoSeaterMode}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                !twoSeaterMode
+                  ? 'bg-orange-500 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              1P Solo
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSetTwoSeater(true)}
+              aria-pressed={twoSeaterMode}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                twoSeaterMode
+                  ? 'bg-orange-500 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              2P Double
+            </button>
+            <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5" />
+            <button
+              type="button"
+              onClick={() => {
+                handleToggleCompartment('v10_canopy_lid');
+                if (twoSeaterMode) handleToggleCompartment('v10_canopy_rear');
+              }}
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30 transition-colors whitespace-nowrap"
+            >
+              {compartments.some((c) => c.id === 'v10_canopy_lid' && c.openRatio > 0.5)
+                ? 'Close Canopy'
+                : 'Open Canopy'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Unified Top-Right Inspector Switcher Pill (replaces two competing corner pills!) */}
+      <div className="fixed top-16 right-3 sm:right-4 z-20 pointer-events-auto flex items-center p-0.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 shadow-lg">
+        {activeModel !== 'wheel_00' && (
+          <button
+            type="button"
+            onClick={() =>
+              setFrameStudioOpen((v) => {
+                const next = !v;
+                if (next) setPartsDrawerOpen(false);
+                return next;
+              })
+            }
+            aria-expanded={frameStudioOpen}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+              frameStudioOpen
+                ? 'bg-violet-500 text-white shadow-sm'
+                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Studio</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() =>
+            setPartsDrawerOpen((v) => {
+              const next = !v;
+              if (next) {
+                setFrameStudioOpen(false);
+                if (window.innerWidth < 640) setHudMinimized(true);
+              }
+              return next;
+            })
+          }
+          aria-expanded={partsDrawerOpen}
+          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+            partsDrawerOpen
+              ? 'bg-orange-500 text-white shadow-sm'
+              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+          }`}
+        >
+          <span>Parts</span>
+          <span
+            className={`font-mono text-[10px] px-1 rounded ${
+              partsDrawerOpen
+                ? 'bg-white/20 text-white'
+                : 'bg-orange-500/15 text-orange-600 dark:text-orange-400'
+            }`}
+          >
+            {parts.length}
+          </span>
+        </button>
+      </div>
 
       <div className="fixed inset-0 pt-14">
         <div
@@ -573,8 +940,6 @@ export default function App() {
 
       <CadViewportToolbar
         isWheelOnly={activeModel === 'wheel_00'}
-        blueprintOrtho={blueprintOrtho}
-        onToggleBlueprintOrtho={handleToggleBlueprintOrtho}
         showDimensions={showDimensions}
         onToggleDimensions={handleToggleDimensions}
         showAngles={showAngles}
@@ -586,14 +951,13 @@ export default function App() {
         onClearRuler={handleClearRuler}
         onZoomIn={() => engineRef.current?.zoomBy(-0.45)}
         onZoomOut={() => engineRef.current?.zoomBy(0.45)}
-        onResetHeroView={() => handleSelectView('hero')}
-        onExportBlueprintSvg={() => engineRef.current?.exportWorkshopBlueprintSVG()}
         cadTags={cadTags}
       />
 
       <FrameStudioDrawer
         modelId={activeModel}
         isOpen={frameStudioOpen}
+        hideTrigger
         onToggleOpen={() =>
           setFrameStudioOpen((v) => {
             const next = !v;
@@ -632,8 +996,18 @@ export default function App() {
         onChangeFrameShellSplitPercent={handleChangeFrameShellSplitPercent}
         frameShellShowHardware={frameShellShowHardware}
         onToggleFrameShellShowHardware={handleToggleFrameShellShowHardware}
+        frameShellShowForks={frameShellShowForks}
+        onToggleFrameShellShowForks={handleToggleFrameShellShowForks}
+        frameShellThickness={frameShellThickness}
+        onChangeFrameShellThickness={handleChangeFrameShellThickness}
         onExportFrameShellSTL={(part) => engineRef.current?.exportFrameShellSTL(part)}
-        onExportBlueprintSvg={() => engineRef.current?.exportWorkshopBlueprintSVG()}
+        handlebarStyle={handlebarStyle}
+        onChangeHandlebarStyle={handleChangeHandlebarStyle}
+        handlebarWidthMm={handlebarWidthMm}
+        onChangeHandlebarWidthMm={handleChangeHandlebarWidthMm}
+        handlebarGallery={handlebarGallery}
+        onToggleHandlebarGallery={handleToggleHandlebarGallery}
+        onExportHandlebarSTL={() => engineRef.current?.exportHandlebarSTL()}
       />
 
       <TelemetryHud
@@ -648,6 +1022,26 @@ export default function App() {
         onToggleMinimized={() => setHudMinimized((v) => !v)}
         metrics={metrics}
         totalPriceUsd={parts.reduce((sum, p) => sum + p.priceUsd, 0)}
+        isNonElectric={STUDIO_COLLECTION_VIEWS[collectionView].isNonElectric}
+        displayName={
+          [
+            ...STUDIO_COLLECTION_VIEWS[collectionView].items,
+            ...(STUDIO_COLLECTION_VIEWS[collectionView].extraItems ?? []),
+          ].find((item) => item.modelId === activeModel)?.label
+        }
+        drivetrainBadge={
+          STUDIO_COLLECTION_VIEWS[collectionView].isNonElectric
+            ? 'Classic Human-Powered · Non-Electric'
+            : collectionView === 'ebikes' && activeModel === 'cruiser_02'
+              ? cruiserDrivetrainMode === 'mid_drive'
+                ? 'Cruiser E-Bike · 1000W BB Mid-Drive'
+                : cruiserDrivetrainMode === 'direct_chainless'
+                  ? 'Cruiser E-Bike · Direct-Drive (No Chain)'
+                  : 'Cruiser E-Bike · Hub Motor + 7-Speed'
+              : collectionView === 'ebikes' && activeModel === 'rtrike_06'
+                ? 'Electric Only · Direct-Drive 1500W Hub'
+                : undefined
+        }
       />
 
       <PartsExplorerDrawer
@@ -670,6 +1064,7 @@ export default function App() {
         onToggleCompartment={handleToggleCompartment}
         onExportSTL={(partId) => engineRef.current?.exportSelectedPartSTL(partId)}
         isOpen={partsDrawerOpen}
+        hideTrigger
         onToggleOpen={() =>
           setPartsDrawerOpen((v) => {
             const next = !v;
@@ -688,14 +1083,17 @@ export default function App() {
         activeView={activeView}
         onSelectView={handleSelectView}
         isWheelOnly={activeModel === 'wheel_00'}
+        isNonElectric={STUDIO_COLLECTION_VIEWS[collectionView].isNonElectric}
         explodePercent={explodePercent}
         onExplodeChange={handleExplodeChange}
         twoSeaterMode={twoSeaterMode}
         onSetTwoSeater={handleSetTwoSeater}
         steerDeg={steerDeg}
         onSteerChange={handleSteerChange}
+        compartments={compartments}
         compartmentsOpenPct={compartmentsOpenPct}
         onCompartmentsOpenChange={handleCompartmentsOpenChange}
+        onToggleCompartment={handleToggleCompartment}
         lightsOn={lightsOn}
         onToggleLights={handleToggleLights}
         driveActive={driveActive}
@@ -724,6 +1122,8 @@ export default function App() {
         onOpenMolds={handleOpenMolds}
         shellsActive={frameShellPreset !== 'off'}
         onOpenShells={handleOpenShells}
+        barsActive={handlebarStyle !== 'stock' || handlebarGallery}
+        onOpenBars={handleOpenBars}
         collapsed={dockCollapsed}
         onToggleCollapsed={() => setDockCollapsed((v) => !v)}
         onExportGLB={() => void engineRef.current?.exportActiveModelGLB()}

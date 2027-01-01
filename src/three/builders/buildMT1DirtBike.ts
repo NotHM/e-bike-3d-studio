@@ -52,9 +52,9 @@ function roundedSectionYZ(
 
 export function buildMT1DirtBike(ctx: BuildContext): void {
   const { mat: m } = ctx;
-  // Staggered dirt-bike stance: larger 16" spoked front wheel vs 12" spoked rear wheel
+  // Balanced MX pit-bike stance: 16" spoked front wheel + chunky 14" deep-knobby spoked rear wheel
   const frontAxle: Vec3Tuple = [0.64, 0.34, 0];
-  const rearAxle: Vec3Tuple = [-0.56, 0.25, 0];
+  const rearAxle: Vec3Tuple = [-0.61, 0.3, 0];
   const headPivot: Vec3Tuple = [0.4, 0.77, 0];
   const headAxis: Vec3Tuple = [-0.07, 0.22, 0];
 
@@ -110,8 +110,9 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
         10
       )
     );
-    // Vertical rear frame post forming open U-loop
+    // Vertical rear frame post + Scrambler-style mid-cradle horizontal stiffening rail
     frameG.add(createTubeBetween([-0.22, 0.28, z], [-0.24, 0.82, z], 0.017, m.frameBlack));
+    frameG.add(createTubeBetween([0.295, 0.52, z], [-0.23, 0.52, z], 0.013, m.frameBlack));
 
     // Rear truss subframe tubes + diagonal brace
     frameG.add(createTubeBetween([-0.24, 0.82, z], [-0.72, 0.67, z], 0.015, m.frameBlack));
@@ -151,6 +152,79 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   frameG.add(createTubeBetween([-0.24, 0.82, -0.095], [-0.24, 0.82, 0.095], 0.014, m.frameBlack));
   frameG.add(createTubeBetween([-0.237, 0.73, -0.095], [-0.237, 0.73, 0.095], 0.014, m.frameBlack, 10));
   frameG.add(createTubeBetween([-0.22, 0.28, -0.095], [-0.22, 0.28, 0.095], 0.016, m.frameBlack));
+  frameG.add(createTubeBetween([0.08, 0.285, -0.095], [0.08, 0.285, 0.095], 0.014, m.frameBlack));
+
+  // Scrambler-grade laser-cut front steering neck gusset
+  const neckGusset = createTrussPlateWithCutouts(
+    [
+      [-0.048, -0.04],
+      [0.044, -0.032],
+      [0.038, 0.038],
+      [-0.042, 0.03],
+    ],
+    [
+      [
+        [-0.018, -0.014],
+        [0.015, -0.012],
+        [0.012, 0.012],
+        [-0.015, 0.01],
+      ],
+    ],
+    0.048,
+    m.anodizedGunmetal
+  );
+  neckGusset.position.set(0.34, 0.835, 0);
+  frameG.add(neckGusset);
+
+  // Armored finned lower mid-drive controller & billet motor housing filling the lower cradle cleanly
+  const ctrlCore = createChamferedEnclosure(0.24, 0.165, 0.156, 0.016, m.anodizedGunmetal, {
+    louvers: 5,
+    boltMat: m.cncBillet,
+    seamMat: m.matteBlack,
+    bevel: 0.008,
+  });
+  ctrlCore.position.set(-0.03, 0.388, 0);
+  frameG.add(ctrlCore);
+
+  // Brushed billet lower heatsink fins & perforated aluminum MX skid/bash plate under lower cradle
+  [-0.09, -0.03, 0.03].forEach((fx) => {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.125, 0.168), m.cncBillet);
+    fin.position.set(fx, 0.388, 0);
+    frameG.add(fin);
+  });
+  const bashPlate = createChamferedEnclosure(0.38, 0.014, 0.172, 0.008, m.cncBillet, {
+    bevel: 0.003,
+  });
+  bashPlate.position.set(0.01, 0.264, 0);
+  frameG.add(bashPlate);
+  // Angled front rock-deflector lip of bash plate rising onto lower downtube curve
+  const bashLip = createChamferedEnclosure(0.11, 0.012, 0.164, 0.006, m.cncBillet, {
+    bevel: 0.002,
+  });
+  bashLip.position.set(0.228, 0.296, 0);
+  bashLip.rotation.z = 0.62;
+  frameG.add(bashLip);
+
+  // Armored orange HV phase harness routing from lower controller core along right swingarm to rear hub motor
+  frameG.add(
+    createCableHarness(
+      [
+        [0.08, 0.42, 0.08],
+        [-0.04, 0.37, 0.096],
+        [-0.22, 0.31, 0.106],
+        [-0.41, 0.315, 0.112],
+        [rearAxle[0] + 0.08, rearAxle[1] + 0.025, 0.102],
+      ],
+      0.0048,
+      m.orangeAccent,
+      [
+        [-0.04, 0.37, 0.096],
+        [-0.22, 0.31, 0.106],
+        [-0.41, 0.315, 0.112],
+      ],
+      m.cncBillet
+    )
+  );
 
   // Knurled billet moto footpegs positioned ergonomically beneath rider hip center on bottom U-loop rail
   const frameBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
@@ -256,14 +330,14 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   });
   swingG.add(createTubeBetween([-0.275, 0.308, -0.028], [-0.275, 0.308, 0.028], 0.013, m.frameBlack, 10));
 
-  // Rear hydraulic caliper aligned to discR = 0.10 (r = 0.090) at z = -0.074 with CNC billet mount stay
+  // Rear hydraulic caliper aligned to discR = 0.11 (r = 0.099) at z = -0.074 with CNC billet mount stay
   const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  rCal.position.set(rearAxle[0] + 0.054, rearAxle[1] + 0.072, -0.074);
+  rCal.position.set(rearAxle[0] + 0.06, rearAxle[1] + 0.079, -0.074);
   swingG.add(rCal);
   swingG.add(
     createTubeBetween(
-      [rearAxle[0] + 0.054, rearAxle[1] + 0.008, -0.104],
-      [rearAxle[0] + 0.054, rearAxle[1] + 0.064, -0.085],
+      [rearAxle[0] + 0.06, rearAxle[1] + 0.008, -0.104],
+      [rearAxle[0] + 0.06, rearAxle[1] + 0.071, -0.085],
       0.0065,
       m.cncBillet,
       8
@@ -274,13 +348,13 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     createCableHarness(
       [
         [-0.22, 0.295, -0.098],
-        [-0.35, 0.282, -0.114],
-        [-0.45, 0.302, -0.108],
-        [rearAxle[0] + 0.074, rearAxle[1] + 0.096, -0.074],
+        [-0.37, 0.292, -0.114],
+        [-0.49, 0.312, -0.108],
+        [rearAxle[0] + 0.08, rearAxle[1] + 0.102, -0.074],
       ],
       0.0036,
       m.matteBlack,
-      [[-0.35, 0.282, -0.114]],
+      [[-0.37, 0.292, -0.114]],
       m.cncBillet
     )
   );
@@ -289,7 +363,7 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     'm04_swingarm',
     'Box-Section Rear Swingarm',
     'Chassis',
-    'Tapered twin-arm rear swingarm with gunmetal dropouts, routed rear brake hose, and caliper linking to the 12-inch hub motor axle.',
+    'Tapered twin-arm rear swingarm with gunmetal dropouts, routed rear brake hose, and caliper linking to the 14-inch MX hub motor axle.',
     swingG,
     [-0.28, -0.1, 0],
     {
@@ -460,42 +534,79 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     [0.0, 0.04, -0.4]
   );
 
-  // 5. Sculpted Upper Tank Cover seated flush on rails & blending smoothly into sloped seat
+  // 5. Scrambler-Crafted Beveled MX Tank & Radiator Side Shrouds seated flush on upper rails
   const tankG = new THREE.Group();
-  const tkMesh = createLoftedHull(
-    [
-      { x: -0.22, points: roundedSectionYZ(0.865, 0, 0.026, 0.084, 0.018, 3) },
-      { x: -0.1, points: roundedSectionYZ(0.892, 0, 0.052, 0.104, 0.032, 3) },
-      { x: 0.05, points: roundedSectionYZ(0.898, 0, 0.062, 0.106, 0.034, 3) },
-      { x: 0.19, points: roundedSectionYZ(0.875, 0, 0.048, 0.094, 0.028, 3) },
-      { x: 0.27, points: roundedSectionYZ(0.85, 0, 0.024, 0.064, 0.016, 3) },
-    ],
-    true,
-    m.matteBlack
-  );
+  const mxTankShape = new THREE.Shape();
+  mxTankShape.moveTo(-0.23, 0);
+  mxTankShape.lineTo(0.24, 0.025);
+  mxTankShape.quadraticCurveTo(0.275, 0.085, 0.165, 0.145);
+  mxTankShape.quadraticCurveTo(0.02, 0.168, -0.16, 0.102);
+  mxTankShape.quadraticCurveTo(-0.25, 0.048, -0.23, 0);
+  const mxTankGeo = new THREE.ExtrudeGeometry(mxTankShape, {
+    depth: 0.175,
+    bevelEnabled: true,
+    bevelThickness: 0.022,
+    bevelSize: 0.02,
+    bevelSegments: 4,
+    curveSegments: 22,
+  });
+  mxTankGeo.translate(0, 0, -0.0875);
+  const tkMesh = new THREE.Mesh(mxTankGeo, m.tankBlack);
+  tkMesh.position.set(0.02, 0.848, 0);
+  tkMesh.castShadow = true;
+  tkMesh.receiveShadow = true;
   tankG.add(tkMesh);
+
+  // Machined CNC filler/charge bezel cap atop MX tank
+  const mxCap = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.016, 18), m.anodizedGunmetal);
+  mxCap.position.set(0.11, 1.015, 0);
+  tankG.add(mxCap);
+  const mxCapRing = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0038, 8, 18), m.cncBillet);
+  mxCapRing.rotation.x = Math.PI / 2;
+  mxCapRing.position.set(0.11, 1.022, 0);
+  tankG.add(mxCapRing);
+
+  // Angled MX radiator-style side shrouds + billet trim & knee pads (echoing Scrambler tank detailing)
+  [-1, 1].forEach((side) => {
+    const shroud = createChamferedEnclosure(0.18, 0.072, 0.014, 0.012, m.anodizedGunmetal, {
+      bevel: 0.004,
+    });
+    shroud.position.set(0.16, 0.87, side * 0.112);
+    shroud.rotation.z = -0.34;
+    tankG.add(shroud);
+
+    const accent = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.009, 0.005), m.orangeAccent);
+    accent.position.set(0.04, 0.942, side * 0.11);
+    accent.rotation.z = 0.08;
+    tankG.add(accent);
+
+    const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.038, 0.007), m.knurledGrip);
+    kneePad.position.set(-0.04, 0.902, side * 0.11);
+    kneePad.rotation.z = -0.06;
+    tankG.add(kneePad);
+  });
 
   const keyCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.018, 12), m.chrome);
   keyCylinder.rotation.x = Math.PI / 2;
-  keyCylinder.position.set(-0.13, 0.865, 0.102);
+  keyCylinder.position.set(-0.13, 0.885, 0.106);
   tankG.add(keyCylinder);
 
   registerLabelAnchor(ctx, {
     id: 'm04_tank_cowl',
     partId: 'm04_tank',
-    label: 'Top Fairing & Ignition Keylock',
-    detail: 'Contoured matte-black top cowl with recessed key cylinder.',
+    label: 'Sculpted MX Tank & Side Shrouds',
+    detail: 'Beveled Scrambler-MX tank cowl with billet cap, side shrouds & keylock.',
     category: 'Bodywork',
     targetObject: tankG,
-    localOffset: [0.05, 0.95, 0],
+    localOffset: [0.05, 0.98, 0],
     leaderDir: [0.2, 1, 0],
   });
 
   ctx.registerPart(
     'm04_tank',
-    'Contoured Top Fairing & Keylock',
+    'Sculpted MX Tank & Side Shrouds',
     'Bodywork',
-    'Lofted matte-black upper tank cowl with recessed chrome ignition key cylinder seated flush atop the perimeter rails.',
+    'Scrambler-crafted beveled MX top tank with machined billet cap ring, angled side shrouds, knee bolsters, and chrome ignition keylock.',
     tankG,
     [0.12, 0.4, 0]
   );
@@ -532,8 +643,8 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
           [-0.74, 0.8, 0.09],
         ],
       ],
-      // Seated directly against m04_swingarm tube (x=-0.48 -> y=0.257, z=±0.103, r=0.016)
-      pegPos: [-0.48, 0.26, 0.112],
+      // Seated directly against m04_swingarm tube (x=-0.48 -> y=0.293, z=±0.104, r=0.016)
+      pegPos: [-0.48, 0.294, 0.114],
       mechanicalFits: {
         m04_frame: { maxSocketOverlap: 0.012, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       },
@@ -675,9 +786,9 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     }
   );
 
-  // 8. Central Piggyback Monoshock (anchored cleanly to rear frame mast cross-bridge & welded swingarm bridge)
+  // 8. Central Piggyback Monoshock (candy-red reservoir matching Scrambler suspension craft)
   const shockG = new THREE.Group();
-  shockG.add(createCoilShock([-0.245, 0.73, 0], [-0.275, 0.32, 0], m.anodizedGunmetal, m, true));
+  shockG.add(createCoilShock([-0.245, 0.73, 0], [-0.275, 0.32, 0], m.candyRed, m, true));
   const upperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.032, 0.052), m.cncBillet);
   upperClevis.position.set(-0.245, 0.73, 0);
   shockG.add(upperClevis);
@@ -737,19 +848,19 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     [0.54, 0.0, 0]
   );
 
-  // 10. Rear 12" Spoked MX Hub Motor Wheel
+  // 10. Rear 14" Deep-Knobby Spoked MX Hub Motor Wheel (matched proportions to 16" front)
   const rwG = new THREE.Group();
   rwG.position.set(rearAxle[0], rearAxle[1], 0);
   const rwSpin = createFatWheel(
     {
-      outerR: 0.25,
-      tubeR: 0.054,
+      outerR: 0.3,
+      tubeR: 0.06,
       rimColorMat: m.rimBlack,
       spokeStyle: 'wire',
       treadStyle: 'mx_knobby',
       hasMotor: true,
       discSide: -1,
-      discR: 0.1,
+      discR: 0.11,
       showReflector: false,
       structuralBatteryHub: true,
       partId: 'm04_rear_wheel',
@@ -762,16 +873,16 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
     'm04_rear_wheel',
-    'Rear 12" MX Hub Motor Wheel',
+    'Rear 14" MX Hub Motor Wheel',
     'Powertrain',
-    'High-torque 12-inch rear brushless hub motor laced with chrome wire spokes and aggressive dirt-track tread.',
+    'High-torque 14-inch rear brushless hub motor laced with chrome wire spokes and aggressive deep-knobby dirt-track rubber.',
     rwG,
     [-0.52, 0.0, 0]
   );
 
-  // 11. MX Riser Bars & Wide LCD Dash
+  // 11. BMX/MX High-Rise Crossbar Handlebars & Wide LCD Dash
   const barG = new THREE.Group();
-  const stem = createChamferedEnclosure(0.054, 0.036, 0.104, 0.01, m.cncBillet, {
+  const stem = createChamferedEnclosure(0.056, 0.038, 0.106, 0.01, m.cncBillet, {
     bevel: 0.004,
   });
   stem.position.set(0.34, 1.02, 0);
@@ -782,12 +893,12 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
       createCurvedTube(
         [
           [0.34, 1.03, side * 0.045],
-          [0.29, 1.15, side * 0.15],
+          [0.29, 1.16, side * 0.15],
           [0.24, 1.19, side * 0.35],
         ],
         0.013,
         m.frameBlack,
-        20,
+        22,
         10
       )
     );
@@ -795,6 +906,18 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     grip.rotation.x = Math.PI / 2;
     grip.position.set(0.24, 1.19, side * 0.3);
     barG.add(grip);
+
+    // Anodized red BMX/MX lock-on grip collars & machined end caps
+    [-0.06, 0.06].forEach((dz) => {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0185, 0.009, 14), m.candyRed);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0.24, 1.19, side * 0.3 + dz);
+      barG.add(collar);
+    });
+    const endCap = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.012, 12), m.cncBillet);
+    endCap.rotation.x = Math.PI / 2;
+    endCap.position.set(0.24, 1.19, side * 0.366);
+    barG.add(endCap);
 
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.cncBillet);
     lever.position.set(0.28, 1.18, side * 0.22);
@@ -814,6 +937,12 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     );
   });
   barG.add(createTubeBetween([0.34, 1.03, -0.045], [0.34, 1.03, 0.045], 0.013, m.frameBlack));
+  // Welded BMX/MX crossbar with high-density stitched foam pad
+  barG.add(createTubeBetween([0.292, 1.158, -0.155], [0.292, 1.158, 0.155], 0.0095, m.cncBillet, 10));
+  const barPad = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.18, 14), m.matteBlack);
+  barPad.rotation.x = Math.PI / 2;
+  barPad.position.set(0.292, 1.158, 0);
+  barG.add(barPad);
 
   [-0.035, 0.035].forEach((z) => {
     barG.add(createTubeBetween([0.34, 1.02, z], [0.39, 1.07, z], 0.008, m.cncBillet));
@@ -886,6 +1015,14 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   hlDiff.position.set(0.505, 0.973, 0);
   hlDiff.rotation.z = -0.25;
   hlSteerG.add(hlDiff);
+
+  // Scrambler-inspired protective horizontal rock-guard grille bars across the trail headlamp
+  [-0.015, 0, 0.015].forEach((dy) => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.004, 0.14), m.cncBillet);
+    bar.position.set(0.511 + dy * 0.25, 0.973 + dy, 0);
+    bar.rotation.z = -0.25;
+    hlSteerG.add(bar);
+  });
 
   const tlExpG = new THREE.Group();
   lightG.add(tlExpG);
@@ -987,22 +1124,22 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   beakMountPad.position.set(0.478, 0.779, 0);
   beakSteerG.add(beakMountPad);
 
-  // Rear wheel hugger (radius=0.276, width=0.128) + stays routed off TOP face of swingarm (y=0.278), bowed outboard (±0.106) then turning inward outside r=0.278
+  // Rear wheel hugger (radius=0.326, width=0.134 for 14" MX tire) + stays routed off TOP face of swingarm cleanly clear of tire
   const rfExpG = new THREE.Group();
   accG.add(rfExpG);
   registerSubgroupExplode(ctx, rfExpG, [-0.4, 0.24, 0], 'macro');
   rfExpG.add(
-    createFenderArc(rearAxle[0], rearAxle[1], 0.276, 0.128, Math.PI * 0.22, Math.PI * 0.56, m.matteBlack, 0.011)
+    createFenderArc(rearAxle[0], rearAxle[1], 0.326, 0.134, Math.PI * 0.24, Math.PI * 0.56, m.matteBlack, 0.011)
   );
   [-1, 1].forEach((side) => {
     rfExpG.add(
       createCurvedTube(
         [
-          [-0.41, 0.278, side * 0.101],
-          [-0.395, 0.392, side * 0.106],
-          [-0.402, 0.49, side * 0.104],
-          [-0.403, 0.489, side * 0.082],
-          [-0.402, 0.483, side * 0.058],
+          [-0.43, 0.296, side * 0.104],
+          [-0.415, 0.435, side * 0.108],
+          [-0.422, 0.578, side * 0.104],
+          [-0.423, 0.576, side * 0.082],
+          [-0.422, 0.568, side * 0.06],
         ],
         0.0065,
         m.matteBlack,

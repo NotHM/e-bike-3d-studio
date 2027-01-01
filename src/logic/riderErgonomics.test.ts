@@ -50,7 +50,7 @@ test('solveRiderPose produces finite 3D joint positions for every bike model', (
   }
 });
 
-test('all 9 bike and trike models achieve optimal rider ergonomics with zero fit issues', () => {
+test('all 12 bike, trike, and velomobile models achieve optimal rider ergonomics with zero fit issues', () => {
   for (const [id, spec] of Object.entries(BIKE_FRAME_SPECS)) {
     const ev = evaluateRiderFit(spec.ergo, DEFAULT_RIDER_MEASUREMENTS, DEFAULT_FIT_ADJUSTMENTS);
     assert.equal(
@@ -63,7 +63,7 @@ test('all 9 bike and trike models achieve optimal rider ergonomics with zero fit
   }
 });
 
-test('computeFrameMetrics produces valid positive geometry and tube cut-lists for all 9 bikes', () => {
+test('computeFrameMetrics produces valid positive geometry and tube cut-lists for all 12 vehicles', () => {
   for (const id of Object.keys(BIKE_FRAME_SPECS) as Array<keyof typeof BIKE_FRAME_SPECS>) {
     const m = computeFrameMetrics(id);
     assert.ok(m.wheelbaseMm > 1000);

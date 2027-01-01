@@ -1,12 +1,9 @@
 import {
-  Box,
   Compass,
-  FileDown,
   Minus,
   Plus,
   Ruler,
   ScanLine,
-  Square,
   X,
 } from 'lucide-react';
 import type { RulerMeasurement } from '../three/cadDimensions';
@@ -14,8 +11,6 @@ import type { ProjectedCadTag } from '../types/studio';
 
 interface CadViewportToolbarProps {
   isWheelOnly: boolean;
-  blueprintOrtho: boolean;
-  onToggleBlueprintOrtho: () => void;
   showDimensions: boolean;
   onToggleDimensions: () => void;
   showAngles: boolean;
@@ -27,8 +22,6 @@ interface CadViewportToolbarProps {
   onClearRuler: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
-  onResetHeroView: () => void;
-  onExportBlueprintSvg: () => void;
   cadTags: ProjectedCadTag[];
 }
 
@@ -41,8 +34,6 @@ const TAG_COLOR_CLASS: Record<ProjectedCadTag['color'], string> = {
 
 export function CadViewportToolbar({
   isWheelOnly,
-  blueprintOrtho,
-  onToggleBlueprintOrtho,
   showDimensions,
   onToggleDimensions,
   showAngles,
@@ -54,14 +45,12 @@ export function CadViewportToolbar({
   onClearRuler,
   onZoomIn,
   onZoomOut,
-  onResetHeroView,
-  onExportBlueprintSvg,
   cadTags,
 }: CadViewportToolbarProps) {
   const btnBase =
-    'w-9 h-9 rounded-xl flex items-center justify-center transition-colors border text-xs';
+    'w-8 h-8 rounded-xl flex items-center justify-center transition-colors border text-xs';
   const btnIdle =
-    'border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/15';
+    'border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-[#11141b]/88 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/15';
   const btnActive =
     'border-violet-500/80 bg-violet-500 text-white shadow-md shadow-violet-500/20';
 
@@ -82,32 +71,11 @@ export function CadViewportToolbar({
         </div>
       )}
 
-      {/* Left Vertical CAD Tool Strip (inspired by workshop frame CAD studios) */}
+      {/* Slim 5-Icon Left CAD Measurement & Zoom Strip (SVG Blueprint disabled) */}
       <aside
         aria-label="CAD Viewport Tools"
         className="fixed left-3 sm:left-4 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-1.5 pointer-events-auto"
       >
-        <button
-          type="button"
-          onClick={onResetHeroView}
-          title="3D Perspective Hero View"
-          aria-label="3D Perspective Hero View"
-          className={`${btnBase} ${!blueprintOrtho ? btnIdle : btnIdle}`}
-        >
-          <Box className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleBlueprintOrtho}
-          aria-pressed={blueprintOrtho}
-          title="2D Orthographic Side Blueprint View"
-          aria-label="2D Orthographic Side Blueprint View"
-          className={`${btnBase} ${blueprintOrtho ? btnActive : btnIdle}`}
-        >
-          <Square className="w-4 h-4" />
-        </button>
-
         {!isWheelOnly && (
           <>
             <button
@@ -170,28 +138,13 @@ export function CadViewportToolbar({
         >
           <Minus className="w-4 h-4" />
         </button>
-
-        {!isWheelOnly && (
-          <>
-            <div className="h-px bg-slate-300/60 dark:bg-white/10 my-0.5" />
-            <button
-              type="button"
-              onClick={onExportBlueprintSvg}
-              title="Download 2D Workshop Blueprint (.SVG)"
-              aria-label="Download Workshop Blueprint SVG"
-              className={`${btnBase} ${btnIdle}`}
-            >
-              <FileDown className="w-4 h-4" />
-            </button>
-          </>
-        )}
       </aside>
 
       {/* Active 3D Tape Measure HUD Chip */}
       {rulerMode && (
         <div
           data-testid="ruler-hud"
-          className="fixed top-16 left-1/2 -translate-x-1/2 z-20 px-3.5 py-2 rounded-xl border border-emerald-500/60 bg-slate-950/92 text-slate-100 shadow-xl flex items-center gap-3 text-xs pointer-events-auto"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-20 px-3.5 py-2 rounded-xl border border-emerald-500/60 bg-slate-950/92 text-slate-100 shadow-xl flex items-center gap-3 text-xs pointer-events-auto"
         >
           <Ruler className="w-4 h-4 text-emerald-400 shrink-0" />
           {rulerMeasurement ? (

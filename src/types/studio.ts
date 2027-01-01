@@ -10,7 +10,16 @@ export type BikeModelId =
   | 'rtrike_06'
   | 'rtrike_07'
   | 'rtrike_08'
-  | 'hubless_09';
+  | 'hubless_09'
+  | 'velomobile_10'
+  | 'cargo_front_11'
+  | 'tandem_12';
+
+export type StudioCollectionView = 'classics' | 'ebikes' | 'emotos_velomobiles';
+
+export type CruiserDrivetrainMode = 'hub_chain' | 'mid_drive' | 'direct_chainless';
+export type CruiserTankMode = 'storage' | 'battery';
+export type ShellThicknessMode = 'slim' | 'thick';
 
 export type CameraPreset = 'hero' | 'side' | 'seat' | 'front' | 'rear' | 'top';
 export type DragAxisMode = 'free' | 'x' | 'y' | 'z';

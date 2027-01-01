@@ -7,7 +7,6 @@ import {
   ChevronRight,
   ChevronUp,
   Download,
-  FileDown,
   GitCompare,
   Lock,
   Package,
@@ -41,6 +40,11 @@ import {
   type ShellMaterialFinishId,
 } from '../logic/frameShellPresets';
 import {
+  HANDLEBAR_CATALOG,
+  HANDLEBAR_TYPE_ORDER,
+  type HandlebarStyleId,
+} from '../logic/handlebarCatalog';
+import {
   ARCHITECTURE_META,
   computeMinimalistBomSummary,
   type VehicleBuildArchitecture,
@@ -54,7 +58,7 @@ import {
   type RiderPresetId,
 } from '../logic/riderErgonomics';
 import type { MoldViewMode } from '../three/moldTooling';
-import type { BikeModelId } from '../types/studio';
+import type { BikeModelId, ShellThicknessMode } from '../types/studio';
 
 export type FrameStudioTab = 'geometry' | 'rider' | 'cutlist' | 'paint' | 'shells' | 'molds';
 
@@ -93,8 +97,19 @@ interface FrameStudioDrawerProps {
   onChangeFrameShellSplitPercent: (pct: number) => void;
   frameShellShowHardware: boolean;
   onToggleFrameShellShowHardware: () => void;
-  onExportFrameShellSTL: (part: 'left' | 'right' | 'hardware') => void;
-  onExportBlueprintSvg: () => void;
+  frameShellShowForks: boolean;
+  onToggleFrameShellShowForks: () => void;
+  frameShellThickness: ShellThicknessMode;
+  onChangeFrameShellThickness: (mode: ShellThicknessMode) => void;
+  onExportFrameShellSTL: (part: 'left' | 'right' | 'fork' | 'hardware') => void;
+  handlebarStyle: HandlebarStyleId;
+  onChangeHandlebarStyle: (style: HandlebarStyleId) => void;
+  handlebarWidthMm: number | null;
+  onChangeHandlebarWidthMm: (widthMm: number) => void;
+  handlebarGallery: boolean;
+  onToggleHandlebarGallery: () => void;
+  onExportHandlebarSTL: () => void;
+  hideTrigger?: boolean;
 }
 
 const FINISH_OPTIONS: { id: PaintFinishId; label: string }[] = [
@@ -139,8 +154,19 @@ export function FrameStudioDrawer({
   onChangeFrameShellSplitPercent,
   frameShellShowHardware,
   onToggleFrameShellShowHardware,
+  frameShellShowForks,
+  onToggleFrameShellShowForks,
+  frameShellThickness,
+  onChangeFrameShellThickness,
   onExportFrameShellSTL,
-  onExportBlueprintSvg,
+  handlebarStyle,
+  onChangeHandlebarStyle,
+  handlebarWidthMm,
+  onChangeHandlebarWidthMm,
+  handlebarGallery,
+  onToggleHandlebarGallery,
+  onExportHandlebarSTL,
+  hideTrigger = false,
 }: FrameStudioDrawerProps) {
   const [compareOpen, setCompareOpen] = useState(false);
 
@@ -179,33 +205,35 @@ export function FrameStudioDrawer({
 
   return (
     <div className="fixed top-16 right-[160px] sm:right-[168px] z-20 flex flex-col items-end pointer-events-none">
-      <button
-        type="button"
-        onClick={onToggleOpen}
-        aria-expanded={isOpen}
-        className={`pointer-events-auto flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border shadow-lg mb-2 whitespace-nowrap transition-colors ${
-          isOpen
-            ? 'border-violet-500 bg-violet-500 text-white'
-            : 'border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 text-slate-900 dark:text-white'
-        }`}
-      >
-        <SlidersHorizontal className="w-3.5 h-3.5" />
-        <span>Geometry & Fit</span>
-        <span
-          className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md ${
+      {!hideTrigger && (
+        <button
+          type="button"
+          onClick={onToggleOpen}
+          aria-expanded={isOpen}
+          className={`pointer-events-auto flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border shadow-lg mb-2 whitespace-nowrap transition-colors ${
             isOpen
-              ? 'bg-white/20 text-white'
-              : fitEval.status === 'optimal'
-                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                : fitEval.status === 'caution'
-                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                  : 'bg-red-500/15 text-red-600 dark:text-red-400'
+              ? 'border-violet-500 bg-violet-500 text-white'
+              : 'border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 text-slate-900 dark:text-white'
           }`}
         >
-          {fitEval.fitScore}
-        </span>
-        {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-      </button>
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <span>Geometry & Fit</span>
+          <span
+            className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md ${
+              isOpen
+                ? 'bg-white/20 text-white'
+                : fitEval.status === 'optimal'
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                  : fitEval.status === 'caution'
+                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                    : 'bg-red-500/15 text-red-600 dark:text-red-400'
+            }`}
+          >
+            {fitEval.fitScore}
+          </span>
+          {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        </button>
+      )}
 
       {isOpen && (
         <aside
@@ -387,6 +415,129 @@ export function FrameStudioDrawer({
                       />
                     </div>
                   ))}
+                </div>
+
+                {/* 9-Type Handlebar Studio Swapper & 3x3 Pedestal Gallery */}
+                <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      9 Handlebar Types
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onToggleHandlebarGallery}
+                      aria-pressed={handlebarGallery}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors ${
+                        handlebarGallery
+                          ? 'border-orange-500 bg-orange-500 text-white'
+                          : 'border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      3×3 Bar Gallery: {handlebarGallery ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onChangeHandlebarStyle('stock')}
+                      aria-pressed={handlebarStyle === 'stock'}
+                      className={`col-span-2 py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-colors ${
+                        handlebarStyle === 'stock'
+                          ? 'border-slate-500 bg-slate-800 text-white dark:bg-white dark:text-slate-950'
+                          : 'border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      Stock Model Handlebar
+                    </button>
+                    {HANDLEBAR_TYPE_ORDER.map((styleId) => {
+                      const bar = HANDLEBAR_CATALOG[styleId];
+                      const active = handlebarStyle === styleId;
+                      return (
+                        <button
+                          key={styleId}
+                          type="button"
+                          onClick={() => onChangeHandlebarStyle(styleId)}
+                          aria-pressed={active}
+                          className={`py-1.5 px-2 rounded-lg text-left border transition-colors ${
+                            active
+                              ? 'border-orange-500 bg-orange-500 text-white shadow-sm'
+                              : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-800 dark:text-slate-100 hover:border-orange-500/50'
+                          }`}
+                        >
+                          <div className="text-[11px] font-semibold leading-tight truncate">
+                            {bar.shortLabel}
+                          </div>
+                          <div
+                            className={`text-[9px] font-mono ${
+                              active ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            {bar.defaultWidthMm}mm · {bar.riseMm > 0 ? `+${bar.riseMm}r` : `${bar.dropMm}d`}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {handlebarStyle !== 'stock' && (() => {
+                    const bar = HANDLEBAR_CATALOG[handlebarStyle];
+                    const activeW = handlebarWidthMm ?? bar.defaultWidthMm;
+                    return (
+                      <div className="p-2.5 rounded-xl bg-orange-500/10 border border-orange-500/30 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-900 dark:text-white">
+                            {bar.name}
+                          </span>
+                          <span className="font-mono text-[10px] text-orange-600 dark:text-orange-300">
+                            {bar.weightGrams} g · Ø{bar.clampDiameterMm}mm
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-snug">
+                          {bar.description}
+                        </p>
+                        <div>
+                          <div className="flex justify-between text-[11px]">
+                            <span>Bar Width</span>
+                            <span className="font-mono font-bold text-orange-600 dark:text-orange-300">
+                              {activeW} mm
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={bar.minWidthMm}
+                            max={bar.maxWidthMm}
+                            step={10}
+                            value={activeW}
+                            onChange={(e) => onChangeHandlebarWidthMm(Number(e.target.value))}
+                            className="w-full accent-orange-500 cursor-pointer"
+                          />
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 text-center font-mono text-[10px]">
+                          <div className="p-1 rounded bg-white/60 dark:bg-white/5">
+                            <div className="font-bold">{bar.riseMm}mm</div>
+                            <div className="text-[9px] font-sans text-slate-500">Rise</div>
+                          </div>
+                          <div className="p-1 rounded bg-white/60 dark:bg-white/5">
+                            <div className="font-bold">{bar.reachMm}mm</div>
+                            <div className="text-[9px] font-sans text-slate-500">Reach</div>
+                          </div>
+                          <div className="p-1 rounded bg-white/60 dark:bg-white/5">
+                            <div className="font-bold">{bar.dropMm}mm</div>
+                            <div className="text-[9px] font-sans text-slate-500">Drop</div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={onExportHandlebarSTL}
+                          className="w-full py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 flex items-center justify-center gap-1"
+                        >
+                          <Download className="w-3 h-3" />
+                          <span>Export {bar.shortLabel} STL</span>
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Live Computed Frame Geometry Spec Grid */}
@@ -640,15 +791,6 @@ export function FrameStudioDrawer({
                     </div>
                   ))}
                 </div>
-
-                <button
-                  type="button"
-                  onClick={onExportBlueprintSvg}
-                  className="w-full py-2.5 px-3 rounded-xl bg-violet-500 hover:bg-violet-600 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-md transition-colors"
-                >
-                  <FileDown className="w-4 h-4" />
-                  <span>Download Workshop Blueprint (.SVG)</span>
-                </button>
               </>
             )}
 
@@ -860,6 +1002,9 @@ export function FrameStudioDrawer({
                         <div className="text-xs font-bold text-slate-900 dark:text-white">
                           {activeSpec.name}
                         </div>
+                        <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 mt-0.5">
+                          {activeSpec.sharedWithSummary}
+                        </div>
                         <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-snug mt-0.5">
                           {activeSpec.tagline}
                         </p>
@@ -867,6 +1012,39 @@ export function FrameStudioDrawer({
 
                       {activeSpec.category === 'monocoque_clamshell' && (
                         <>
+                          {/* Thickness Profile (Thick E-Bike vs Slim) & Fork Shroud Shells */}
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <div className="flex items-center p-0.5 rounded-lg bg-white/70 dark:bg-black/25 border border-slate-200 dark:border-white/10">
+                              {(['thick', 'slim'] as const).map((tm) => (
+                                <button
+                                  key={tm}
+                                  type="button"
+                                  onClick={() => onChangeFrameShellThickness(tm)}
+                                  aria-pressed={frameShellThickness === tm}
+                                  className={`flex-1 py-1 rounded-md text-[10px] font-semibold transition-colors ${
+                                    frameShellThickness === tm
+                                      ? 'bg-emerald-500 text-slate-950'
+                                      : 'text-slate-600 dark:text-slate-300'
+                                  }`}
+                                >
+                                  {tm === 'thick' ? 'Thick E-Bike' : 'Slim'}
+                                </button>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={onToggleFrameShellShowForks}
+                              aria-pressed={frameShellShowForks}
+                              className={`py-1 px-2 rounded-lg text-[10px] font-semibold border transition-colors ${
+                                frameShellShowForks
+                                  ? 'border-sky-500/60 bg-sky-500/20 text-sky-800 dark:text-sky-200'
+                                  : 'border-slate-200 dark:border-white/10 text-slate-500'
+                              }`}
+                            >
+                              Fork Shells: {frameShellShowForks ? 'ON' : 'OFF'}
+                            </button>
+                          </div>
+
                           <div>
                             <div className="flex justify-between text-[11px]">
                               <span>Clamshell Bond Split</span>
@@ -927,8 +1105,16 @@ export function FrameStudioDrawer({
                         </>
                       )}
 
-                      {/* Drop-in Hardware Shell Spec Readout */}
+                      {/* Drop-in Hardware & Fork Shell Spec Readout */}
                       <div className="grid grid-cols-2 gap-1.5 text-[10px] p-2 rounded-lg bg-white/70 dark:bg-black/25 border border-slate-200/70 dark:border-white/10">
+                        <div className="col-span-2 pb-1 border-b border-slate-200/70 dark:border-white/10">
+                          <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                            Matching Fork / Front Shell
+                          </div>
+                          <div className="font-semibold text-sky-700 dark:text-sky-300">
+                            {activeSpec.forkShell.label} ({activeSpec.forkShell.shroudChordMm} mm chord)
+                          </div>
+                        </div>
                         <div>
                           <div className="text-[9px] text-slate-500 dark:text-slate-400">
                             Headtube Shell
@@ -994,25 +1180,33 @@ export function FrameStudioDrawer({
                         ))}
                       </ul>
 
-                      {/* Browser STL Export Buttons */}
-                      <div className="grid grid-cols-3 gap-1 pt-1">
+                      {/* Browser STL Export Buttons (Frame L/R + Fork + HW) */}
+                      <div className="grid grid-cols-4 gap-1 pt-1">
                         {activeSpec.category === 'monocoque_clamshell' && (
                           <>
                             <button
                               type="button"
                               onClick={() => onExportFrameShellSTL('left')}
-                              className="py-1.5 px-1.5 rounded-lg text-[10px] font-semibold bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 flex items-center justify-center gap-1"
+                              className="py-1.5 px-1 rounded-lg text-[10px] font-semibold bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 flex items-center justify-center gap-0.5"
                             >
                               <Download className="w-3 h-3" />
-                              <span>L Shell</span>
+                              <span>L</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => onExportFrameShellSTL('right')}
-                              className="py-1.5 px-1.5 rounded-lg text-[10px] font-semibold bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 flex items-center justify-center gap-1"
+                              className="py-1.5 px-1 rounded-lg text-[10px] font-semibold bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 flex items-center justify-center gap-0.5"
                             >
                               <Download className="w-3 h-3" />
-                              <span>R Shell</span>
+                              <span>R</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onExportFrameShellSTL('fork')}
+                              className="py-1.5 px-1 rounded-lg text-[10px] font-semibold bg-sky-500/20 text-sky-800 dark:text-sky-200 hover:bg-sky-500/30 flex items-center justify-center gap-0.5"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>Fork</span>
                             </button>
                           </>
                         )}
@@ -1020,11 +1214,11 @@ export function FrameStudioDrawer({
                           type="button"
                           onClick={() => onExportFrameShellSTL('hardware')}
                           className={`${
-                            activeSpec.category === 'hardware_kit' ? 'col-span-3' : ''
-                          } py-1.5 px-1.5 rounded-lg text-[10px] font-semibold bg-amber-500/20 text-amber-800 dark:text-amber-200 hover:bg-amber-500/30 flex items-center justify-center gap-1`}
+                            activeSpec.category === 'hardware_kit' ? 'col-span-4' : ''
+                          } py-1.5 px-1 rounded-lg text-[10px] font-semibold bg-amber-500/20 text-amber-800 dark:text-amber-200 hover:bg-amber-500/30 flex items-center justify-center gap-0.5`}
                         >
                           <Download className="w-3 h-3" />
-                          <span>HW STL</span>
+                          <span>HW</span>
                         </button>
                       </div>
                     </div>

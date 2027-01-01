@@ -4,6 +4,7 @@ import {
   buildExtendedTwoSeater,
   buildSprocketGeometry,
   createCableHarness,
+  createChamferedEnclosure,
   createCurvedTube,
   createFatWheel,
   createHardwareFasteners,
@@ -579,7 +580,9 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     );
   });
 
-  // 3. Rear 26" Spoked Hub Motor Drive Wheel
+  const isClassic = Boolean(ctx.classicNonElectric);
+
+  // 3. Rear 26" Spoked Drive Wheel (Non-Electric Classic Cassette OR Electric Hub Motor)
   const rwG = new THREE.Group();
   rwG.position.set(rearAxle[0], rearAxle[1], 0);
   const rwSpin = createFatWheel(
@@ -589,14 +592,14 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       rimColorMat: m.rimBlack,
       spokeStyle: 'wire',
       treadStyle: 'street',
-      hasMotor: true,
+      hasMotor: !isClassic,
       discSide: -1,
       discR: 0.095,
       showReflector: false,
       showSidewallStripe: true,
-      structuralBatteryHub: true,
+      structuralBatteryHub: !isClassic,
       partId: 'm08_rear_wheel',
-      labelCategory: 'Powertrain',
+      labelCategory: isClassic ? 'Wheels' : 'Powertrain',
       ctx,
     },
     m
@@ -605,9 +608,11 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
     'm08_rear_wheel',
-    'Rear 26" Hub Motor Drive Wheel',
-    'Powertrain',
-    '26-inch wire-laced rear drive wheel with brushless hub motor, reflective street sidewall, and 10-speed cassette.',
+    isClassic ? 'Rear 26" Classic Cassette Drive Wheel' : 'Rear 26" Hub Motor Drive Wheel',
+    isClassic ? 'Wheels' : 'Powertrain',
+    isClassic
+      ? 'Pure non-electric 26-inch wire-laced recumbent rear wheel with mechanical 10-speed freehub cassette and disc rotor.'
+      : '26-inch wire-laced rear drive wheel with brushless hub motor, reflective street sidewall, and 10-speed cassette.',
     rwG,
     [-0.54, 0.0, 0],
     {
@@ -1242,7 +1247,8 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     [0.36, 0.04, 0.28]
   );
 
-  // 7. Non-Chain Left-Side Rear-Stay Cradle Battery Pack & LED Lights
+  // 7. Non-Chain Left-Side Rear-Stay Cradle Battery Pack (omitted in Non-Electric Classics view!)
+  if (!isClassic) {
   const batG = new THREE.Group();
 
   // CNC billet outer-face frame clamps & standoffs gripping widened left (-Z) acid-lime lower stay (zero air gap, zero tire/rotor/2P-seat overlap)
@@ -1394,6 +1400,40 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       ],
     }
   );
+  } else {
+    // Pure non-electric Classic Touring Tool Box mounted on left rear stay with hinged lid
+    const toolG = new THREE.Group();
+    toolG.add(createTubeBetween([-0.74, 0.365, -0.105], [-0.74, 0.365, -0.155], 0.009, m.cncBillet, 8));
+    toolG.add(createTubeBetween([-0.58, 0.425, -0.092], [-0.58, 0.425, -0.155], 0.009, m.cncBillet, 8));
+    const toolCase = createChamferedEnclosure(0.22, 0.075, 0.07, 0.012, m.matteBlack, { bevel: 0.005 });
+    toolCase.position.set(-0.66, 0.395, -0.175);
+    toolG.add(toolCase);
+
+    const toolLidPivot = new THREE.Group();
+    toolLidPivot.position.set(-0.66, 0.432, -0.145);
+    toolG.add(toolLidPivot);
+    const toolLid = new THREE.Mesh(new THREE.BoxGeometry(0.215, 0.012, 0.068), m.limeAnodized);
+    toolLid.position.set(0, 0.006, -0.032);
+    toolLidPivot.add(toolLid);
+    registerCompartmentSubgroup(ctx, {
+      id: 'm08_classic_toolbox',
+      partId: 'm08_toolbox',
+      label: 'Classic Tool Box',
+      group: toolLidPivot,
+      pivotLocal: [0, 0, 0],
+      axisLocal: [-1, 0, 0],
+      maxAngleDeg: 78,
+      motionType: 'hinge',
+    });
+    ctx.registerPart(
+      'm08_toolbox',
+      'Classic Touring Tool & Spare Tube Box',
+      'Accessories',
+      'Lightweight non-electric anodized touring tool box clamped to the left rear stay with hinged lid.',
+      toolG,
+      [0, 0.06, -0.3]
+    );
+  }
 
   const lightG = new THREE.Group();
   const hlExpG = new THREE.Group();

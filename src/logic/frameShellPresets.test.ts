@@ -11,7 +11,7 @@ import {
   SHELL_MATERIAL_FINISHES,
 } from './frameShellPresets';
 
-test('all 6 pre-made framebuilding shell presets have valid engineering specs and white-label copy', () => {
+test('all 6 reusable Frame + Fork shell families have valid specs, fork shells, and white-label copy', () => {
   assert.equal(FRAME_SHELL_PRESET_ORDER.length, 6);
   const banned = /tamobyke|bigniu|gekko|verge|\baww\b|schwalbe|ohlins|sram|boa-g|bosozoku/i;
 
@@ -22,25 +22,32 @@ test('all 6 pre-made framebuilding shell presets have valid engineering specs an
     assert.ok(preset.bondlineMm >= 0.15 && preset.bondlineMm <= 0.5);
     assert.ok(preset.estimatedMassKg > 0.3 && preset.estimatedMassKg < 6.0);
     assert.ok(preset.fdmTilesPerHalf >= 1);
+    assert.ok(preset.compatibleModels.length >= 2, `shell ${id} should be reusable across >=2 models`);
+    assert.ok(preset.forkShell.shroudChordMm >= 48);
     assert.ok(HEADTUBE_SHELL_LABELS[preset.hardwareShells.headtube]);
     assert.ok(BB_SHELL_LABELS[preset.hardwareShells.bbOrSpine]);
     assert.ok(DROPOUT_SHELL_LABELS[preset.hardwareShells.dropout]);
     assert.ok(preset.highlights.length >= 3);
 
-    const blob = `${preset.name} ${preset.tagline} ${preset.highlights.join(' ')}`;
+    const blob = `${preset.name} ${preset.tagline} ${preset.forkShell.label} ${preset.highlights.join(' ')}`;
     assert.equal(banned.test(blob), false, `White-label violation in shell preset ${id}`);
   }
 });
 
-test('every studio bike/trike model maps to a valid recommended pre-made framebuilding shell', () => {
+test('every studio vehicle maps to a valid recommended reusable Frame + Fork shell family', () => {
   for (const modelId of MODEL_ORDER) {
     const rec = getRecommendedShellForModel(modelId);
     assert.ok(FRAME_SHELL_PRESETS[rec], `invalid recommended shell ${rec} for ${modelId}`);
   }
+  assert.equal(getRecommendedShellForModel('scrambler_01'), 'scrambler_moto');
+  assert.equal(getRecommendedShellForModel('pitbike_04'), 'scrambler_moto');
+  assert.equal(getRecommendedShellForModel('cruiser_02'), 'cruiser_swept');
   assert.equal(getRecommendedShellForModel('cargo_05'), 'cargo_spine');
   assert.equal(getRecommendedShellForModel('rtrike_06'), 'trike_keel');
-  assert.equal(getRecommendedShellForModel('scrambler_01'), 'moto_cradle');
-  assert.equal(getRecommendedShellForModel('moped_03'), 'step_through');
+  assert.equal(getRecommendedShellForModel('hubless_09'), 'hubless_mono');
+  assert.equal(getRecommendedShellForModel('velomobile_10'), 'hubless_mono');
+  assert.equal(getRecommendedShellForModel('cargo_front_11'), 'cargo_spine');
+  assert.equal(getRecommendedShellForModel('tandem_12'), 'hardware_shell_kit');
 });
 
 test('shell material finishes cover carbon, forged CF, alloy, and translucent X-ray inspection', () => {

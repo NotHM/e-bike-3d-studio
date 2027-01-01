@@ -1,0 +1,692 @@
+import * as THREE from 'three';
+import {
+  attachHeadlightBeam,
+  buildSprocketGeometry,
+  createCurvedTube,
+  createHydraulicCaliper,
+  createRollerChainLoop,
+  createTubeBetween,
+  registerCompartmentSubgroup,
+  registerLabelAnchor,
+  wrapPartSteerPivot,
+  type BuildContext,
+  type Vec3Tuple,
+} from '../geometryHelpers';
+import {
+  createClassicMaterials,
+  createClassicRoadSaddle,
+  createClassicRoadWheel,
+  createLugCollar,
+} from '../modules/classicRoadModules';
+
+/**
+ * Model 11 — Long-John Cargo (Pure Non-Electric Classic Front-Loader Pedal Bike)
+ *
+ * Brushed raw-alloy lugged chromoly frame with anodized violet CNC lock-lugs,
+ * 20-slat tubular aluminum forward cargo deck, under-deck indirect steering linkage,
+ * 700c deep-V rear / 20" deep-V front road wheels, anodized violet track chainring,
+ * gold ISO 12.70 mm roller chain, and retractable center double-leg cargo kickstand.
+ */
+export function buildCargoFrontClassic(ctx: BuildContext): void {
+  const { mat: m } = ctx;
+  const cm = createClassicMaterials(m);
+
+  // Authoritative frame nodes (exact match to BIKE_FRAME_SPECS.cargo_front_11)
+  const rearAxle: Vec3Tuple = [-1.055, 0.345, 0];
+  const frontAxle: Vec3Tuple = [0.805, 0.255, 0];
+  const bb: Vec3Tuple = [-0.635, 0.285, 0];
+  const seatJunc: Vec3Tuple = [-0.769, 0.751, 0];
+  const seatMastTop: Vec3Tuple = [-0.802, 0.867, 0];
+  const rearHeadTop: Vec3Tuple = [-0.228, 0.828, 0];
+  const rearHeadBot: Vec3Tuple = [-0.149, 0.57, 0];
+  const rearHeadUpper: Vec3Tuple = [-0.21, 0.768, 0];
+  const rearHeadLower: Vec3Tuple = [-0.162, 0.612, 0];
+  const frontHeadTop: Vec3Tuple = [0.68, 0.548, 0];
+  const frontHeadBot: Vec3Tuple = [0.71, 0.45, 0];
+
+  const cargoHalfW = 0.195;
+  const cargoRearX = -0.115;
+  const cargoFrontX = 0.553;
+  const cargoRearY = 0.375;
+  const cargoFrontY = 0.365;
+
+  const rearSteerAxis: Vec3Tuple = [
+    rearHeadTop[0] - rearHeadBot[0],
+    rearHeadTop[1] - rearHeadBot[1],
+    0,
+  ];
+  const frontSteerAxis: Vec3Tuple = [
+    frontHeadTop[0] - frontHeadBot[0],
+    frontHeadTop[1] - frontHeadBot[1],
+    0,
+  ];
+
+  // =========================================================================
+  // 1. LUGGED CHROMOLY FRONT-LOADER MAIN FRAME & SLATTED CARGO DECK
+  // =========================================================================
+  const frameG = new THREE.Group();
+
+  // Rear steering column (270 mm) + anodized violet lock-lug cups
+  frameG.add(createTubeBetween(rearHeadBot, rearHeadTop, 0.022, cm.brushedAlloy, 16, true));
+  frameG.add(createLugCollar(rearHeadTop, rearSteerAxis, 0.0255, 0.022, cm.violetLug));
+  frameG.add(createLugCollar(rearHeadBot, rearSteerAxis, 0.0255, 0.022, cm.violetLug));
+
+  // Front head tube (103 mm) + anodized violet lock-lug cups
+  frameG.add(createTubeBetween(frontHeadBot, frontHeadTop, 0.021, cm.brushedAlloy, 16, true));
+  frameG.add(createLugCollar(frontHeadTop, frontSteerAxis, 0.0245, 0.018, cm.violetLug));
+  frameG.add(createLugCollar(frontHeadBot, frontSteerAxis, 0.0245, 0.018, cm.violetLug));
+
+  // Main rear diamond: horizontal top tube (560 mm), downtube (576 mm), seat tube + mast (605 mm)
+  frameG.add(createTubeBetween(seatJunc, rearHeadUpper, 0.017, cm.brushedAlloy, 14, true));
+  frameG.add(createTubeBetween(rearHeadLower, bb, 0.0195, cm.brushedAlloy, 14, true));
+  frameG.add(createTubeBetween(bb, seatMastTop, 0.017, cm.brushedAlloy, 14, true));
+
+  // Seat cluster & top-tube violet lock-lug accent collars
+  const seatAxis: Vec3Tuple = [seatMastTop[0] - bb[0], seatMastTop[1] - bb[1], 0];
+  frameG.add(createLugCollar(seatJunc, seatAxis, 0.0205, 0.028, cm.violetLug));
+  frameG.add(createLugCollar([-0.228, 0.768, 0], [1, 0.03, 0], 0.0202, 0.024, cm.violetLug));
+
+  // Threaded 68mm BSA Bottom Bracket shell
+  const bbShell = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.024, 0.024, 0.072, 20),
+    cm.brushedAlloy
+  );
+  bbShell.rotation.x = Math.PI / 2;
+  bbShell.position.set(bb[0], bb[1], 0);
+  bbShell.castShadow = true;
+  frameG.add(bbShell);
+
+  [-0.037, 0.037].forEach((z) => {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.0255, 0.0255, 0.008, 18), cm.violetLug);
+    cup.rotation.x = Math.PI / 2;
+    cup.position.set(bb[0], bb[1], z);
+    frameG.add(cup);
+  });
+
+  // Paired Chainstays (424 mm), Paired Seatstays (475 mm) & Violet Rear Dropouts
+  [-1, 1].forEach((side) => {
+    const zDrop = side * 0.066;
+    frameG.add(
+      createTubeBetween(
+        [bb[0], bb[1] - 0.004, side * 0.028],
+        [rearAxle[0], rearAxle[1], zDrop],
+        0.0105,
+        cm.brushedAlloy,
+        12,
+        true
+      )
+    );
+    frameG.add(
+      createTubeBetween(
+        [seatJunc[0], seatJunc[1] - 0.01, side * 0.016],
+        [rearAxle[0], rearAxle[1], zDrop],
+        0.0085,
+        cm.brushedAlloy,
+        10,
+        true
+      )
+    );
+
+    const dropout = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.034, 0.009), cm.violetLug);
+    dropout.position.set(rearAxle[0] + 0.006, rearAxle[1], zDrop);
+    dropout.castShadow = true;
+    frameG.add(dropout);
+  });
+
+  // Rear seatstay & chainstay bridges
+  frameG.add(createTubeBetween([-0.92, 0.56, -0.044], [-0.92, 0.56, 0.044], 0.007, cm.brushedAlloy, 8, true));
+  frameG.add(createTubeBetween([-0.74, 0.3, -0.036], [-0.74, 0.3, 0.036], 0.008, cm.brushedAlloy, 8, true));
+
+  // Rear left hydraulic disc brake caliper on chainstay/seatstay triangle
+  const rearCaliper = createHydraulicCaliper(m.matteBlack, cm.violetLug);
+  rearCaliper.position.set(rearAxle[0] + 0.066, rearAxle[1] + 0.056, -0.052);
+  rearCaliper.rotation.z = -0.78;
+  frameG.add(rearCaliper);
+
+  // Twin-Rail Forward Long-John Cargo Cradle & Triangulated Truss Stays
+  const frontMidNode: Vec3Tuple = [0.695, 0.5, 0];
+  [-1, 1].forEach((side) => {
+    const zRail = side * cargoHalfW;
+    const pRear: Vec3Tuple = [cargoRearX, cargoRearY, zRail];
+    const pFront: Vec3Tuple = [cargoFrontX, cargoFrontY, zRail];
+
+    // Main horizontal cargo deck side rails (668 mm)
+    frameG.add(createTubeBetween(pRear, pFront, 0.014, cm.brushedAlloy, 12, true));
+
+    // Lower root rail from BB out to rear cargo deck corner (576 mm)
+    frameG.add(
+      createTubeBetween([bb[0], bb[1] - 0.005, side * 0.028], pRear, 0.0135, cm.brushedAlloy, 12, true)
+    );
+    // Secondary triangulated lower root rail from downtube mid into rear cargo rail
+    frameG.add(
+      createTubeBetween([-0.37, 0.468, side * 0.018], pRear, 0.011, cm.brushedAlloy, 10, true)
+    );
+
+    // Steering column twin gusset braces (272 mm) dropping cleanly onto the cargo side rail
+    frameG.add(
+      createTubeBetween(
+        [-0.178, 0.658, side * 0.02],
+        [cargoRearX + 0.125, cargoRearY - 0.002, zRail],
+        0.011,
+        cm.brushedAlloy,
+        10,
+        true
+      )
+    );
+    frameG.add(
+      createTubeBetween(
+        [rearHeadBot[0], rearHeadBot[1] + 0.008, side * 0.02],
+        pRear,
+        0.0115,
+        cm.brushedAlloy,
+        10,
+        true
+      )
+    );
+
+    // Front head-tube converging support struts (212 mm)
+    frameG.add(
+      createTubeBetween(
+        pFront,
+        [frontMidNode[0], frontMidNode[1] + 0.018, side * 0.02],
+        0.012,
+        cm.brushedAlloy,
+        10,
+        true
+      )
+    );
+    frameG.add(
+      createTubeBetween(
+        [cargoFrontX - 0.08, cargoFrontY, zRail],
+        [frontHeadBot[0], frontHeadBot[1] + 0.01, side * 0.02],
+        0.011,
+        cm.brushedAlloy,
+        10,
+        true
+      )
+    );
+  });
+
+  // Under-deck longitudinal stringers & central keel stiffening spine
+  [-0.085, 0.085].forEach((z) => {
+    frameG.add(
+      createTubeBetween([cargoRearX, cargoRearY - 0.011, z], [cargoFrontX, cargoFrontY - 0.011, z], 0.008, cm.brushedAlloy, 8, false)
+    );
+  });
+
+  // 20 Slatted Brushed-Alloy Cargo Deck Cross-Bars spanning cleanly between left & right rails
+  const slatCount = 20;
+  const slatGeo = new THREE.CylinderGeometry(0.0085, 0.0085, cargoHalfW * 2, 10);
+  slatGeo.rotateX(Math.PI / 2);
+  const slatInst = new THREE.InstancedMesh(slatGeo, cm.satinSilver, slatCount);
+  slatInst.castShadow = true;
+  slatInst.receiveShadow = true;
+  slatInst.userData.isNonSolidHelper = true;
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < slatCount; i++) {
+    const t = i / (slatCount - 1);
+    const sx = cargoRearX + 0.018 + t * (cargoFrontX - cargoRearX - 0.036);
+    const sy = cargoRearY + t * (cargoFrontY - cargoRearY) + 0.004;
+    dummy.position.set(sx, sy, 0);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    slatInst.setMatrixAt(i, dummy.matrix);
+  }
+  slatInst.instanceMatrix.needsUpdate = true;
+  slatInst.computeBoundingSphere();
+  frameG.add(slatInst);
+
+  // Structural deck cross-ties welding left/right rails solid across the cargo bay
+  for (const sx of [0.08, 0.22, 0.38]) {
+    const t = (sx - cargoRearX) / (cargoFrontX - cargoRearX);
+    const sy = cargoRearY + t * (cargoFrontY - cargoRearY);
+    frameG.add(createTubeBetween([sx, sy, -cargoHalfW], [sx, sy, cargoHalfW], 0.0085, cm.brushedAlloy, 8, false));
+  }
+
+  // Solid front & rear deck header crossbars
+  frameG.add(createTubeBetween([cargoRearX, cargoRearY, -cargoHalfW], [cargoRearX, cargoRearY, cargoHalfW], 0.013, cm.brushedAlloy, 10, true));
+  frameG.add(createTubeBetween([cargoFrontX, cargoFrontY, -cargoHalfW], [cargoFrontX, cargoFrontY, cargoHalfW], 0.013, cm.brushedAlloy, 10, true));
+
+  // 4 Anodized Violet Tie-Down Anchor Rings along deck perimeter
+  for (const sx of [cargoRearX + 0.06, cargoFrontX - 0.06]) {
+    for (const sz of [-cargoHalfW - 0.009, cargoHalfW + 0.009]) {
+      const eye = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0028, 6, 12), cm.violetLug);
+      eye.rotation.x = Math.PI / 2;
+      eye.position.set(sx, cargoRearY - 0.004, sz);
+      eye.userData.isNonSolidHelper = true;
+      frameG.add(eye);
+    }
+  }
+
+  // Retractable Center Double-Leg Cargo Kickstand (openRatio 0 = tucked cleanly under deck; 1 = deployed to floor)
+  const standPivot = new THREE.Group();
+  standPivot.position.set(0.22, 0.348, 0);
+  const standAxle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.011, 0.011, 0.24, 12),
+    cm.violetLug
+  );
+  standAxle.rotation.x = Math.PI / 2;
+  standPivot.add(standAxle);
+  [-1, 1].forEach((side) => {
+    // When tucked (rotation.z = 0), legs run rearward along -X tucked flush under cargo bed
+    standPivot.add(
+      createTubeBetween([0, 0, side * 0.1], [-0.34, -0.018, side * 0.17], 0.0085, m.matteBlack, 10, true)
+    );
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.014, 0.028), m.tireRubber);
+    foot.position.set(-0.342, -0.018, side * 0.17);
+    standPivot.add(foot);
+  });
+  standPivot.add(createTubeBetween([-0.26, -0.014, -0.15], [-0.26, -0.014, 0.15], 0.0065, m.matteBlack, 8, true));
+  frameG.add(standPivot);
+
+  registerCompartmentSubgroup(ctx, {
+    id: 'c11_kickstand',
+    partId: 'c11_frame',
+    label: 'Center Cargo Kickstand',
+    group: standPivot,
+    pivotLocal: [0, 0, 0],
+    axisLocal: [0, 0, 1],
+    maxAngleDeg: 86,
+    motionType: 'hinge',
+  });
+
+  // Under-deck Indirect Steering Tie-Rod Linkage (steerer extension drops below deck; tie-rod runs flat underneath slats!)
+  const steerExtEnd: Vec3Tuple = [-0.088, 0.342, 0];
+  const steerExt = createTubeBetween(rearHeadBot, steerExtEnd, 0.0115, cm.brushedAlloy, 10, true);
+  const rearPitman = createTubeBetween(
+    steerExtEnd,
+    [-0.068, 0.338, -0.102],
+    0.007,
+    cm.violetLug,
+    8,
+    true
+  );
+  const tieRod = createTubeBetween(
+    [-0.068, 0.338, -0.102],
+    [0.655, 0.336, -0.102],
+    0.0065,
+    cm.satinSilver,
+    8,
+    true
+  );
+  const frontSteerArm = createTubeBetween(
+    [0.655, 0.336, -0.102],
+    [0.716, 0.432, 0],
+    0.007,
+    cm.violetLug,
+    8,
+    true
+  );
+  frameG.add(steerExt, rearPitman, tieRod, frontSteerArm);
+
+  registerLabelAnchor(ctx, {
+    id: 'c11_lbl_deck',
+    partId: 'c11_frame',
+    label: 'Slatted Tubular Cargo Bed',
+    detail: '668 × 390 mm 20-slat raw alloy front-loader platform',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.22, 0.39, 0],
+    leaderDir: [0, 1, 0.4],
+  });
+  registerLabelAnchor(ctx, {
+    id: 'c11_lbl_linkage',
+    partId: 'c11_frame',
+    label: 'Indirect Steering Tie-Rod',
+    detail: 'Under-deck chromoly push-pull rod linking rear cockpit to front fork',
+    category: 'Chassis',
+    targetObject: frameG,
+    localOffset: [0.26, 0.336, -0.102],
+    leaderDir: [0, -0.8, -0.6],
+  });
+
+  ctx.registerPart(
+    'c11_frame',
+    'Lugged Front-Loader Frame & Cargo Deck',
+    'Chassis',
+    'Brushed chromoly long-john frame with violet CNC lock-lugs, 20-slat alloy cargo bed, indirect steering linkage & center cargo kickstand.',
+    frameG,
+    [0, 0, 0],
+    {
+      c11_fork: { maxSocketOverlap: 0.045, alignmentTolerance: 0.1 },
+      c11_bars: { maxSocketOverlap: 0.045, alignmentTolerance: 0.1 },
+      c11_seat: { maxSocketOverlap: 0.045, alignmentTolerance: 0.1 },
+      c11_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.12 },
+      c11_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.12 },
+    }
+  );
+
+  // =========================================================================
+  // 2. CURVED-BLADE FRONT FORK (STEERS AROUND FRONT HEAD TUBE!)
+  // =========================================================================
+  const forkG = new THREE.Group();
+  const crownCenter: Vec3Tuple = [frontHeadBot[0] + 0.008, frontHeadBot[1] - 0.02, 0];
+  const crownBox = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.026, 0.118), cm.brushedAlloy);
+  crownBox.position.set(crownCenter[0], crownCenter[1], 0);
+  crownBox.castShadow = true;
+  forkG.add(crownBox);
+
+  // Steerer tube passing smoothly inside front head tube
+  forkG.add(createTubeBetween(frontHeadBot, frontHeadTop, 0.0145, cm.satinSilver, 12, false));
+
+  // Graceful curved fork blades sweeping from crown forward to 20" front axle
+  [-1, 1].forEach((side) => {
+    const zBlade = side * 0.056;
+    forkG.add(
+      createCurvedTube(
+        [
+          [crownCenter[0], crownCenter[1], zBlade],
+          [crownCenter[0] + 0.024, (crownCenter[1] + frontAxle[1]) * 0.52, zBlade],
+          [frontAxle[0] - 0.022, frontAxle[1] + 0.058, zBlade],
+          [frontAxle[0], frontAxle[1], zBlade],
+        ],
+        0.0115,
+        cm.brushedAlloy,
+        20,
+        10,
+        false
+      )
+    );
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.01, 14), cm.violetLug);
+    tip.rotation.x = Math.PI / 2;
+    tip.position.set(frontAxle[0], frontAxle[1], zBlade);
+    forkG.add(tip);
+  });
+
+  // Front left hydraulic caliper
+  const frontCaliper = createHydraulicCaliper(m.matteBlack, cm.violetLug);
+  frontCaliper.position.set(frontAxle[0] - 0.058, frontAxle[1] + 0.052, -0.048);
+  frontCaliper.rotation.z = 0.72;
+  forkG.add(frontCaliper);
+
+  // Minimalist front dynamo headlamp mounted at front head tube nose
+  const lampBody = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.038, 16), m.matteBlack);
+  lampBody.rotation.z = Math.PI / 2;
+  lampBody.position.set(frontHeadTop[0] + 0.036, frontHeadTop[1] - 0.01, 0);
+  forkG.add(lampBody);
+  const lampLens = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.015, 0.015, 0.005, 16),
+    m.ledDiffuser.clone()
+  );
+  lampLens.rotation.z = Math.PI / 2;
+  lampLens.position.set(frontHeadTop[0] + 0.056, frontHeadTop[1] - 0.01, 0);
+  forkG.add(lampLens);
+  ctx.addHeadlightLens(lampLens);
+  attachHeadlightBeam(ctx, forkG, frontHeadTop[0] + 0.06, frontHeadTop[1] - 0.01, 0);
+
+  wrapPartSteerPivot(ctx, forkG, [0, 0, 0], frontHeadBot, frontSteerAxis, 1);
+
+  ctx.registerPart(
+    'c11_fork',
+    'Curved-Blade Cargo Front Fork',
+    'Suspension',
+    'Raked brushed-chromoly curved-blade 20" cargo fork with violet dropouts and hydraulic disc mount.',
+    forkG,
+    [0.35, -0.06, 0],
+    {
+      c11_frame: { maxSocketOverlap: 0.045, alignmentTolerance: 0.1 },
+      c11_front_wheel: { maxSocketOverlap: 0.045, alignmentTolerance: 0.1 },
+    }
+  );
+
+  // =========================================================================
+  // 3. 20" FRONT WHEEL & 700c REAR WHEEL (DEEP-V BLACK + VIOLET CNC HUBS)
+  // =========================================================================
+  const fwG = new THREE.Group();
+  fwG.position.set(frontAxle[0], frontAxle[1], 0);
+  const fwSpin = createClassicRoadWheel(
+    {
+      outerR: 0.255,
+      tireTubeR: 0.025,
+      rimDepth: 0.034,
+      spokeCount: 24,
+      hubWidth: 0.1,
+      hubMat: cm.violetLug,
+      discSide: -1,
+      discR: 0.075,
+      partId: 'c11_front_wheel',
+      ctx,
+    },
+    m
+  );
+  fwG.add(fwSpin);
+  ctx.setFrontWheelSpin(fwSpin);
+  wrapPartSteerPivot(ctx, fwG, frontAxle, frontHeadBot, frontSteerAxis, 1);
+
+  ctx.registerPart(
+    'c11_front_wheel',
+    '20" Deep-V Aero Front Wheel',
+    'Wheels',
+    'Compact 20" deep-section matte-black aero road wheel with 24 stainless spokes and anodized violet CNC hub.',
+    fwG,
+    [0.52, -0.06, 0],
+    {
+      c11_fork: { maxSocketOverlap: 0.045, alignmentTolerance: 0.1 },
+    }
+  );
+
+  const rwG = new THREE.Group();
+  rwG.position.set(rearAxle[0], rearAxle[1], 0);
+  const rwSpin = createClassicRoadWheel(
+    {
+      outerR: 0.345,
+      tireTubeR: 0.024,
+      rimDepth: 0.042,
+      spokeCount: 28,
+      hubWidth: 0.116,
+      hubMat: cm.violetLug,
+      discSide: -1,
+      discR: 0.078,
+      partId: 'c11_rear_wheel',
+      ctx,
+    },
+    m
+  );
+  rwG.add(rwSpin);
+  ctx.setRearWheelSpin(rwSpin);
+
+  ctx.registerPart(
+    'c11_rear_wheel',
+    '700c Deep-V Aero Rear Wheel',
+    'Wheels',
+    'Full-size 700c deep-section matte-black aero road wheel with 28 stainless spokes, violet CNC hub and single-speed track cog.',
+    rwG,
+    [-0.48, -0.04, 0],
+    {
+      c11_frame: { maxSocketOverlap: 0.05, alignmentTolerance: 0.12 },
+      c11_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.12 },
+    }
+  );
+
+  // =========================================================================
+  // 4. INTEGRATED SEAT MAST & SLIM SPORT SADDLE
+  // =========================================================================
+  const seatG = new THREE.Group();
+  const saddle = createClassicRoadSaddle(m, cm.violetLug);
+  saddle.position.set(seatMastTop[0], seatMastTop[1], 0);
+  seatG.add(saddle);
+
+  // Compact minimalist rear reflector / LED safety blinkie under saddle tail
+  const tailLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.012, 0.018, 0.028),
+    m.redReflector.clone()
+  );
+  tailLed.position.set(seatMastTop[0] - 0.11, seatMastTop[1] + 0.016, 0);
+  seatG.add(tailLed);
+  ctx.addTaillightLens(tailLed);
+
+  ctx.registerPart(
+    'c11_seat',
+    'Integrated Seat Mast & Sport Saddle',
+    'Bodywork',
+    'Violet CNC seat-mast topper with chromoly rails and contoured black sport saddle.',
+    seatG,
+    [-0.1, 0.36, 0],
+    {
+      c11_frame: { maxSocketOverlap: 0.045, alignmentTolerance: 0.1 },
+    }
+  );
+
+  // =========================================================================
+  // 5. SWEPT RISER COCKPIT HANDLEBAR (AT REAR STEERING COLUMN)
+  // =========================================================================
+  const barsG = new THREE.Group();
+  const stemTop: Vec3Tuple = [-0.242, 0.885, 0];
+  barsG.add(createTubeBetween(rearHeadTop, stemTop, 0.015, cm.brushedAlloy, 12, true));
+
+  const stemClamp = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.018, 0.018, 0.044, 16),
+    cm.violetLug
+  );
+  stemClamp.rotation.x = Math.PI / 2;
+  stemClamp.position.set(stemTop[0], stemTop[1], 0);
+  barsG.add(stemClamp);
+
+  // 640 mm wide swept riser bar
+  barsG.add(
+    createCurvedTube(
+      [
+        [-0.27, 0.962, -0.32],
+        [-0.258, 0.955, -0.2],
+        [-0.244, 0.905, -0.09],
+        [stemTop[0], stemTop[1], 0],
+        [-0.244, 0.905, 0.09],
+        [-0.258, 0.955, 0.2],
+        [-0.27, 0.962, 0.32],
+      ],
+      0.012,
+      cm.brushedAlloy,
+      28,
+      10,
+      false
+    )
+  );
+
+  [-1, 1].forEach((side) => {
+    // Textured black rubber grip + violet lock-on collars
+    const grip = createTubeBetween(
+      [-0.259, 0.956, side * 0.205],
+      [-0.271, 0.962, side * 0.324],
+      0.0155,
+      m.knurledGrip,
+      12,
+      true
+    );
+    barsG.add(grip);
+
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.012, 0.072), m.matteBlack);
+    lever.position.set(-0.228, 0.946, side * 0.215);
+    lever.rotation.y = side * -0.18;
+    barsG.add(lever);
+  });
+
+  wrapPartSteerPivot(ctx, barsG, [0, 0, 0], rearHeadBot, rearSteerAxis, 1);
+
+  ctx.registerPart(
+    'c11_bars',
+    'Swept Riser Cockpit & Brake Levers',
+    'Cockpit',
+    '640 mm swept brushed-alloy riser handlebar mounted atop the rear steering mast with violet stem clamp.',
+    barsG,
+    [-0.08, 0.34, 0],
+    {
+      c11_frame: { maxSocketOverlap: 0.045, alignmentTolerance: 0.1 },
+    }
+  );
+
+  // =========================================================================
+  // 6. VIOLET 46T TRACK CRANKSET & GOLD ISO 12.70 mm ROLLER CHAIN
+  // =========================================================================
+  const dtG = new THREE.Group();
+  const chainZ = 0.056;
+  const armZ = 0.086;
+  const pedalZ = 0.148;
+  const isoPitch = 0.0127;
+  const frontTeeth = 46;
+  const rearTeeth = 16;
+  const frontRp = isoPitch / (2 * Math.sin(Math.PI / frontTeeth));
+  const rearRp = isoPitch / (2 * Math.sin(Math.PI / rearTeeth));
+
+  const crankSpin = new THREE.Group();
+  crankSpin.position.set(bb[0], bb[1], 0);
+  dtG.add(crankSpin);
+  ctx.setCrankSpin(crankSpin);
+
+  // BB spindle
+  const spindle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0105, 0.0105, armZ * 2 + 0.01, 12),
+    m.steel
+  );
+  spindle.rotation.x = Math.PI / 2;
+  crankSpin.add(spindle);
+
+  // Anodized violet 46T track chainring
+  const ring = new THREE.Mesh(buildSprocketGeometry(frontRp, frontTeeth, 0.0032), cm.violetLug);
+  ring.position.z = chainZ;
+  ring.castShadow = true;
+  ring.userData.isNonSolidHelper = true;
+  crankSpin.add(ring);
+
+  // Sculpted 5-arm anodized violet crank spider ring
+  const spiderRing = new THREE.Mesh(
+    new THREE.TorusGeometry(frontRp * 0.56, 0.0055, 8, 28),
+    cm.violetLug
+  );
+  spiderRing.position.z = chainZ + 0.002;
+  crankSpin.add(spiderRing);
+
+  const armLen = 0.145;
+  [1, -1].forEach((side) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.022, armLen, 0.012), cm.satinSilver);
+    arm.position.set(0, side * (armLen * 0.45), side * armZ);
+    arm.castShadow = true;
+    crankSpin.add(arm);
+
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.016, 10), cm.violetLug);
+    bolt.rotation.x = Math.PI / 2;
+    bolt.position.set(0, 0, side * armZ);
+    crankSpin.add(bolt);
+
+    const pedalSpindle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.005, 0.005, Math.abs(pedalZ - armZ) + 0.018, 10),
+      m.steel
+    );
+    pedalSpindle.rotation.x = Math.PI / 2;
+    pedalSpindle.position.set(0, side * (armLen * 0.9), side * ((armZ + pedalZ) * 0.5));
+    crankSpin.add(pedalSpindle);
+
+    const pedalPivot = new THREE.Group();
+    pedalPivot.position.set(0, side * (armLen * 0.9), side * pedalZ);
+    const pedalBody = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.016, 0.078), m.matteBlack);
+    pedalBody.castShadow = true;
+    pedalPivot.add(pedalBody);
+    crankSpin.add(pedalPivot);
+    ctx.addPedalCounter(pedalPivot);
+  });
+
+  // Gleaming Gold ISO 12.70 mm roller chain loop connecting violet 46T chainring -> 16T rear cog
+  const chainLoop = createRollerChainLoop(
+    bb,
+    rearAxle,
+    frontRp,
+    rearRp,
+    chainZ,
+    cm.violetLug,
+    cm.goldChain,
+    { skipFrontSprocket: true, animatedCtx: ctx, frontTeeth, rearTeeth }
+  );
+  dtG.add(chainLoop);
+
+  ctx.registerPart(
+    'c11_drivetrain',
+    'Violet 46T Crankset & Gold Chain',
+    'Drivetrain',
+    'Pure pedal single-speed drivetrain with anodized violet 46T cutout chainring, alloy cranks and gleaming gold ISO roller chain.',
+    dtG,
+    [-0.14, -0.22, 0.3],
+    {
+      c11_frame: { maxSocketOverlap: 0.05, alignmentTolerance: 0.12 },
+      c11_rear_wheel: { maxSocketOverlap: 0.05, alignmentTolerance: 0.12 },
+    }
+  );
+}

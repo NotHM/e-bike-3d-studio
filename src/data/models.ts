@@ -1,4 +1,9 @@
-import type { BikeModelId, BikeModelMeta, CameraPreset } from '../types/studio';
+import type {
+  BikeModelId,
+  BikeModelMeta,
+  CameraPreset,
+  StudioCollectionView,
+} from '../types/studio';
 
 export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
   wheel_00: {
@@ -117,16 +122,16 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
   },
   rtrike_06: {
     id: 'rtrike_06',
-    shortName: 'Cruiser Trike — Pushrod Tadpole',
-    tabLabel: '03 Cruiser Trike',
+    shortName: 'Cruiser Trike — Electric Tadpole',
+    tabLabel: 'Cruiser Trike',
     mobileLabel: 'Trike',
     accentHex: '#eab308',
-    subtitle: 'Pushrod Double-Wishbone Tadpole Cruiser',
+    subtitle: 'Electric-Only Pushrod Direct-Drive Tadpole Cruiser',
     hudLabel: 'Model 06 Telemetry',
     batPct: 87,
     mode: '3',
     maxSpeed: 32.0,
-    fullTitle: 'Full Assembly (Model 06)',
+    fullTitle: 'Full Assembly (Model 06 — Electric Only)',
     specs: {
       motorWatts: 1500,
       batteryWh: 960,
@@ -175,7 +180,7 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
   hubless_09: {
     id: 'hubless_09',
     shortName: 'Hubless Moto — Direct-Drive Donut',
-    tabLabel: '04 Hubless Moto',
+    tabLabel: 'Hubless Moto',
     mobileLabel: 'Hubless',
     accentHex: '#f97316',
     subtitle: 'Direct-Drive Donut Motor & Hubless Architecture',
@@ -191,18 +196,168 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
       frameType: 'Angular Monocoque Chassis',
     },
   },
+  velomobile_10: {
+    id: 'velomobile_10',
+    shortName: 'Hubless Velomobile — Recumbent Aero',
+    tabLabel: 'Hubless Velomobile',
+    mobileLabel: 'Velomobile',
+    accentHex: '#f97316',
+    subtitle: 'Enclosed Recumbent Tadpole with Rear Hubless Donut Motor',
+    hudLabel: 'Model 10 Telemetry',
+    batPct: 97,
+    mode: '3',
+    maxSpeed: 42.0,
+    fullTitle: 'Full Assembly (Model 10 — Velomobile)',
+    specs: {
+      motorWatts: 3000,
+      batteryWh: 2040,
+      tireSpec: '20" Aero Front / 200mm Donut Rear',
+      frameType: 'Carbon Teardrop Velomobile Monocoque',
+    },
+  },
+  cargo_front_11: {
+    id: 'cargo_front_11',
+    shortName: 'Long-John Cargo — Front-Loader Pedal',
+    tabLabel: 'Long-John Cargo',
+    mobileLabel: 'Cargo',
+    accentHex: '#8b5cf6',
+    subtitle: 'Lugged Raw-Alloy Front-Loader with Slatted Cargo Deck & Indirect Steering',
+    hudLabel: 'Model 11 Telemetry',
+    batPct: 0,
+    mode: 'PEDAL',
+    maxSpeed: 18.0,
+    fullTitle: 'Full Assembly (Model 11 — Long-John Cargo)',
+    specs: {
+      motorWatts: 0,
+      batteryWh: 0,
+      tireSpec: '20" Front / 700c Rear Aero Road',
+      frameType: 'Lugged Chromoly Front-Loader',
+    },
+  },
+  tandem_12: {
+    id: 'tandem_12',
+    shortName: 'Classic Tandem — Twin-Rider Pedal',
+    tabLabel: 'Classic Tandem',
+    mobileLabel: 'Tandem',
+    accentHex: '#eab308',
+    subtitle: 'Brushed-Alloy Inline Two-Rider Frame with Dual Gold Timing & Drive Chains',
+    hudLabel: 'Model 12 Telemetry',
+    batPct: 0,
+    mode: 'PEDAL',
+    maxSpeed: 24.0,
+    fullTitle: 'Full Assembly (Model 12 — Classic Tandem)',
+    specs: {
+      motorWatts: 0,
+      batteryWh: 0,
+      tireSpec: '700c × 28mm Deep-V Road Pair',
+      frameType: 'Double-Diamond Inline Tandem',
+    },
+  },
 };
 
-/** Primary 5 curated hero views shown directly in the top bar. */
+export interface CollectionViewEntry {
+  modelId: BikeModelId;
+  label: string;
+  mobileLabel: string;
+  badge?: string;
+}
+
+export interface CollectionViewConfig {
+  id: StudioCollectionView;
+  label: string;
+  shortLabel: string;
+  description: string;
+  isNonElectric: boolean;
+  items: CollectionViewEntry[];
+  extraItems?: CollectionViewEntry[];
+}
+
+export const STUDIO_COLLECTION_VIEWS: Record<StudioCollectionView, CollectionViewConfig> = {
+  classics: {
+    id: 'classics',
+    label: 'Classics',
+    shortLabel: 'Classics',
+    description: 'Non-electric pure human-powered pedal classics',
+    isNonElectric: true,
+    items: [
+      { modelId: 'cruiser_02', label: 'The Cruiser', mobileLabel: 'Cruiser', badge: 'Pedal' },
+      { modelId: 'rtrike_08', label: 'The Recumbent', mobileLabel: 'Recumbent', badge: 'Pedal' },
+      { modelId: 'rtrike_07', label: 'The Trail Trike', mobileLabel: 'Trail Trike', badge: 'Pedal' },
+      { modelId: 'cargo_front_11', label: 'Long-John Cargo', mobileLabel: 'Cargo', badge: 'Pedal' },
+      { modelId: 'tandem_12', label: 'Classic Tandem', mobileLabel: 'Tandem', badge: '2P Pedal' },
+    ],
+  },
+  ebikes: {
+    id: 'ebikes',
+    label: 'E-Bikes',
+    shortLabel: 'E-Bikes',
+    description: 'Electric cruisers, trikes, scramblers & utility builds',
+    isNonElectric: false,
+    items: [
+      { modelId: 'cruiser_02', label: 'Cruiser E-Bike', mobileLabel: 'Cruiser E', badge: 'Chain / Direct' },
+      { modelId: 'rtrike_06', label: 'Cruiser Trike', mobileLabel: 'E-Trike', badge: 'Electric Only' },
+    ],
+    extraItems: [
+      { modelId: 'scrambler_01', label: 'Trail Scrambler', mobileLabel: 'Scram' },
+      { modelId: 'moped_03', label: 'Cafe Moped', mobileLabel: 'Cafe' },
+      { modelId: 'pitbike_04', label: 'Electric Pit Bike', mobileLabel: 'Pit Bike' },
+      { modelId: 'cargo_05', label: 'Utility Cargo', mobileLabel: 'Cargo' },
+      { modelId: 'wheel_00', label: '01 Structural Wheel', mobileLabel: 'Wheel' },
+    ],
+  },
+  emotos_velomobiles: {
+    id: 'emotos_velomobiles',
+    label: 'E-Motos & Velomobiles',
+    shortLabel: 'Motos & Velo',
+    description: 'High-output direct-drive hubless motorcycles and aero recumbent velomobiles',
+    isNonElectric: false,
+    items: [
+      { modelId: 'hubless_09', label: 'Hubless Moto', mobileLabel: 'Hubless Moto', badge: 'Donut' },
+      { modelId: 'velomobile_10', label: 'Hubless Velomobile', mobileLabel: 'Velomobile', badge: 'Recumbent' },
+    ],
+  },
+};
+
+export const COLLECTION_VIEW_ORDER: StudioCollectionView[] = [
+  'classics',
+  'ebikes',
+  'emotos_velomobiles',
+];
+
+export function resolveCollectionViewForModel(
+  modelId: BikeModelId,
+  preferNonElectric = false
+): StudioCollectionView {
+  if (modelId === 'hubless_09' || modelId === 'velomobile_10') {
+    return 'emotos_velomobiles';
+  }
+  if (
+    modelId === 'rtrike_08' ||
+    modelId === 'rtrike_07' ||
+    modelId === 'cargo_front_11' ||
+    modelId === 'tandem_12'
+  ) {
+    return 'classics';
+  }
+  if (modelId === 'cruiser_02' && preferNonElectric) {
+    return 'classics';
+  }
+  return 'ebikes';
+}
+
+/** Primary curated models. */
 export const PRIMARY_MODEL_ORDER: BikeModelId[] = [
   'wheel_00',
   'cruiser_02',
   'rtrike_06',
   'hubless_09',
+  'velomobile_10',
   'rtrike_08',
+  'cargo_front_11',
+  'tandem_12',
 ];
 
-/** Additional studio models accessible from the compact "More" menu. */
+/** Additional studio models. */
 export const SECONDARY_MODEL_ORDER: BikeModelId[] = [
   'scrambler_01',
   'moped_03',
@@ -229,6 +384,12 @@ export const LEGACY_MODEL_ALIASES: Record<string, BikeModelId> = {
   chill: 'rtrike_08',
   verge_ts: 'hubless_09',
   hubless: 'hubless_09',
+  velo: 'velomobile_10',
+  velomobile: 'velomobile_10',
+  hubless_velo: 'velomobile_10',
+  cargo_front: 'cargo_front_11',
+  longjohn: 'cargo_front_11',
+  tandem: 'tandem_12',
 };
 
 export function resolveModelId(raw: string | null | undefined): BikeModelId | null {

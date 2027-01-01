@@ -663,6 +663,73 @@ export const PART_CATALOG: Record<string, PartCatalogEntry> = {
     ['plate_mount', 'Twin-Arm Billet License Bracket & Reflector', 'Holds the rear plate cleanly behind the open hubless wheel.', 65],
     ['kickstand', 'Forged Steel Side Stand & Foot Pad', 'Anchors the bike safely upright when parked.', 50],
   ]),
+
+  // =========================================================================
+  // 11. MODEL 11 — LONG-JOHN CARGO (CLASSIC FRONT-LOADER)
+  // =========================================================================
+  c11_frame: entry('c11_frame', [
+    ['chassis', 'Brushed Chromoly Lugged Main Frame & Violet Lock-Lugs', 'Raw-alloy front-loader diamond & twin cargo rails with CNC anodized violet headset and seat-cluster lugs.', 780],
+    ['cargo_deck', '20-Slat Tubular Aluminum Forward Cargo Deck', '668 × 390 mm low-CG flat tubular front platform with 4 perimeter tie-down rings.', 245],
+    ['linkage', 'Under-Deck Indirect Chromoly Steering Linkage', 'Connects rear steering mast pitman arm forward to the 20" front fork steerer arm.', 115],
+    ['kickstand', 'Retractable Double-Leg Center Cargo Kickstand', 'Fold-down twin-foot stand stabilizing heavy front loads cleanly while parked.', 75],
+  ]),
+  c11_fork: entry('c11_fork', [
+    ['blades', 'Curved-Blade Chromoly 20" Cargo Fork', 'Swept steel fork blades tuned for front cargo load stability and disc braking.', 195],
+    ['brake_lamp', 'Front Hydraulic Caliper & Dynamo Micro-Headlamp', 'Provides confident loaded braking and low-profile night illumination.', 95],
+  ]),
+  c11_front_wheel: entry('c11_front_wheel', [
+    ['rim_tire', '20" Deep-V Aero Rim & Urban Slick Tire', 'Compact high-load front wheel tucked cleanly ahead of the cargo deck.', 145],
+    ['hub_rotor', 'Anodized Violet High-Flange Hub & 150 mm Rotor', 'Sealed cartridge bearings laced with 24 stainless spokes.', 110],
+  ]),
+  c11_rear_wheel: entry('c11_rear_wheel', [
+    ['rim_tire', '700c × 28mm Deep-V Aero Rear Wheel', 'Fast-rolling 42 mm deep-section rear road wheel for effortless cargo cruising.', 185],
+    ['hub_rotor', 'Anodized Violet Track Hub, 16T Cog & Disc Rotor', 'High-flange CNC rear hub laced 3-cross with 28 stainless spokes.', 125],
+  ]),
+  c11_seat: entry('c11_seat', [
+    ['saddle', 'Contoured Black Performance Road Saddle', 'Chromoly rails and slim sculpted shell atop an integrated seat mast.', 88],
+    ['clamp', 'Violet CNC Seat-Mast Topper & Rear Safety LED', 'Precision mast clamp paired with a subtle under-saddle taillight.', 42],
+  ]),
+  c11_bars: entry('c11_bars', [
+    ['bar', '640 mm Swept Brushed-Alloy Riser Bar', 'Positions rider hands ergonomically over the rear steering column.', 68],
+    ['controls', 'Violet Stem Clamp, Knurled Grips & Hydraulic Levers', 'Direct steering leverage with tactile lock-on grips and 2-finger levers.', 84],
+  ]),
+  c11_drivetrain: entry('c11_drivetrain', [
+    ['crankset', 'Anodized Violet 46T Cutout Track Chainring & Alloy Cranks', 'Crisp single-speed crankset with sealed BSA 68 mm bottom bracket.', 165],
+    ['chain_pedals', 'Gold ISO 12.70 mm Roller Chain & Platform Pedals', 'Corrosion-resistant titanium-nitride gold roller chain with sealed flat pedals.', 78],
+  ]),
+
+  // =========================================================================
+  // 12. MODEL 12 — CLASSIC TANDEM (TWIN-RIDER PEDAL)
+  // =========================================================================
+  t12_frame: entry('t12_frame', [
+    ['chassis', 'Brushed Raw-Alloy Double-Diamond Tandem Frame', 'Continuous horizontal top tube, 73° head tube, twin 74° integrated seat masts and CNC lock-lugs.', 1180],
+    ['boom', '44 mm Oversized Horizontal Bottom Boom Tube', 'Torsionally rigid bottom spine linking eccentric Captain BB to Stoker BB.', 260],
+    ['rear_end', 'Paired Stays, CNC Dropouts & Rear Disc Caliper', 'Tandem-duty rear triangle engineered for twin-rider torque and braking.', 190],
+  ]),
+  t12_fork: entry('t12_fork', [
+    ['blades', 'Matte-Black Unidirectional Carbon Aero Fork', 'Tapered bladed front fork balancing tandem braking stiffness with crisp road feel.', 340],
+    ['brake_lamp', 'Front Hydraulic Caliper & Crown Micro-Headlamp', 'High-leverage front braking caliper and clean under-crown headlamp.', 98],
+  ]),
+  t12_front_wheel: entry('t12_front_wheel', [
+    ['rim_tire', '700c × 28mm Deep-V Aero Front Wheel', '44 mm deep-section matte-black rim with fast road slick tire.', 195],
+    ['hub_rotor', 'Sealed Black High-Flange Hub & Disc Rotor', '28-spoke 3-cross tandem-rated wheel build.', 115],
+  ]),
+  t12_rear_wheel: entry('t12_rear_wheel', [
+    ['rim_tire', '700c × 28mm Deep-V Aero Rear Wheel', 'Matching 44 mm deep-section rear rim built for two-rider sprints.', 205],
+    ['hub_rotor', 'Tandem-Duty Sealed Rear Hub, 16T Cog & Rotor', 'High-torque rear hub with ventilated stainless disc rotor.', 135],
+  ]),
+  t12_seats: entry('t12_seats', [
+    ['saddles', 'Matched Captain & Stoker Performance Road Saddles', 'Dual chromoly-rail sport saddles clamped atop twin 74° integrated seat masts.', 176],
+    ['stoker_bar', 'Seatpost-Clamped Alloy Stoker Stem & Swept Bars', 'Adjustable stoker cockpit anchored directly to the Captain seat mast.', 118],
+  ]),
+  t12_bars: entry('t12_bars', [
+    ['bar', '560 mm Brushed-Silver Captain Swept Sport Bar', 'Crisp front steering control with balanced sport reach.', 72],
+    ['controls', 'CNC Stem, Lock-On Grips & Dual Hydraulic Levers', 'Direct-feel front cockpit controlling both disc brakes.', 92],
+  ]),
+  t12_drivetrain: entry('t12_drivetrain', [
+    ['cranksets', 'In-Phase Captain & Stoker Alloy Cranksets (36T + 48T)', 'Synchronized twin cranksets with 36T timing rings and 48T cutout drive ring.', 310],
+    ['chains', 'Dual Gold ISO 12.70 mm Timing & Rear Drive Chains', 'Full-boom gold timing chain plus 48T/16T gold rear drive chain.', 112],
+  ]),
 };
 
 export function getPartCatalogEntry(partId: string): PartCatalogEntry | undefined {

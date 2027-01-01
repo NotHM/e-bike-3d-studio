@@ -462,6 +462,8 @@ export function buildStealthTrike(ctx: BuildContext): void {
     [-0.2, 0.14, 0.28]
   );
 
+  const isClassic = Boolean(ctx.classicNonElectric);
+
   const rwG = new THREE.Group();
   rwG.position.set(rearAxle[0], rearAxle[1], 0);
   const rwSpin = createFatWheel(
@@ -471,13 +473,13 @@ export function buildStealthTrike(ctx: BuildContext): void {
       rimColorMat: m.rimBlack,
       spokeStyle: 'wire',
       treadStyle: 'mx_knobby',
-      hasMotor: true,
+      hasMotor: !isClassic,
       discSide: -1,
       discR: 0.1,
       showReflector: false,
-      structuralBatteryHub: true,
+      structuralBatteryHub: !isClassic,
       partId: 'm07_rear_wheel',
-      labelCategory: 'Powertrain',
+      labelCategory: isClassic ? 'Wheels' : 'Powertrain',
       ctx,
     },
     m
@@ -486,9 +488,11 @@ export function buildStealthTrike(ctx: BuildContext): void {
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
     'm07_rear_wheel',
-    'Rear 24" Hub Motor Knobby Wheel',
-    'Powertrain',
-    '24-inch wire-laced rear brushless hub motor wrapped in aggressive trail knobby rubber.',
+    isClassic ? 'Rear 24" Classic Knobby Wheel' : 'Rear 24" Hub Motor Knobby Wheel',
+    isClassic ? 'Wheels' : 'Powertrain',
+    isClassic
+      ? 'Pure non-electric 24-inch wire-laced knobby trail rear wheel with mechanical cassette freehub and disc brake.'
+      : '24-inch wire-laced rear brushless hub motor wrapped in aggressive trail knobby rubber.',
     rwG,
     [-0.54, 0.0, 0],
     {
@@ -496,7 +500,8 @@ export function buildStealthTrike(ctx: BuildContext): void {
     }
   );
 
-  // 5. Slope-Matched Lower-Backbone Cradle Battery Pack with CNC Rail Clamps
+  // 5. Slope-Matched Lower-Backbone Cradle Battery Pack (omitted in Non-Electric Classics view!)
+  if (!isClassic) {
   const batG = new THREE.Group();
   const railSlope = Math.atan2(0.5 - 0.33, 0.46 - -0.18);
   const railLen = Math.hypot(0.46 - -0.18, 0.5 - 0.33);
@@ -618,6 +623,51 @@ export function buildStealthTrike(ctx: BuildContext): void {
     batG,
     [0.0, 0.04, 0.38]
   );
+  } else {
+    // Pure non-electric Classic Trail Tool & Pump Case seated flush on lower backbone cradle rails
+    const toolG = new THREE.Group();
+    const railSlope = Math.atan2(0.5 - 0.33, 0.46 - -0.18);
+    const railCenterT = 0.58;
+    const mountG = new THREE.Group();
+    mountG.position.set(-0.18 + 0.64 * railCenterT, 0.33 + 0.17 * railCenterT, 0);
+    mountG.rotation.z = railSlope;
+    toolG.add(mountG);
+
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.014, 0.096), m.silverAluminum);
+    tray.position.set(0, 0.02, 0);
+    mountG.add(tray);
+
+    const caseBody = createChamferedEnclosure(0.26, 0.068, 0.088, 0.012, m.matteBlack, { bevel: 0.005 });
+    caseBody.position.set(0, 0.058, 0);
+    mountG.add(caseBody);
+
+    const lidPivot = new THREE.Group();
+    lidPivot.position.set(-0.125, 0.092, 0);
+    mountG.add(lidPivot);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.255, 0.012, 0.086), m.redAnodized);
+    lid.position.set(0.125, 0.006, 0);
+    lidPivot.add(lid);
+
+    registerCompartmentSubgroup(ctx, {
+      id: 'm07_classic_toolcase',
+      partId: 'm07_toolbox',
+      label: 'Trail Tool Case',
+      group: lidPivot,
+      pivotLocal: [0, 0, 0],
+      axisLocal: [0, 0, 1],
+      maxAngleDeg: 75,
+      motionType: 'hinge',
+    });
+
+    ctx.registerPart(
+      'm07_toolbox',
+      'Classic Trail Tool & Pump Case',
+      'Accessories',
+      'Pure mechanical trail tool and spare-tube case mounted along the lower backbone with a hinged red-anodized lid.',
+      toolG,
+      [0.0, 0.08, 0.32]
+    );
+  }
 
   // 6. MTB Saddle (or Extended 2-Seater)
   if (ctx.twoSeaterMode) {

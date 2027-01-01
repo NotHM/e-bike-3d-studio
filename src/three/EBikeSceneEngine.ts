@@ -7,7 +7,6 @@ import { getPartCatalogEntry } from '../data/partCatalog';
 import {
   BIKE_FRAME_SPECS,
   DEFAULT_PAINT_CONFIG,
-  generateWorkshopBlueprintSvg,
   type PaintShopConfig,
 } from '../logic/frameGeometry';
 import type { VehicleBuildArchitecture } from '../logic/minimalistBom';
@@ -39,6 +38,8 @@ import type {
   BikePartMeta,
   CameraPreset,
   CollisionFeedback,
+  CruiserDrivetrainMode,
+  CruiserTankMode,
   DragAxisMode,
   LabelMode,
   LocalBoxBounds,
@@ -48,12 +49,16 @@ import type {
   ProjectedCallout,
   RegisteredPart,
   SceneMetrics,
+  ShellThicknessMode,
 } from '../types/studio';
 import { BespokeBagRig } from './bespokeBags';
 import { buildAVReverseTrike } from './builders/buildAVReverseTrike';
 import { buildAWWCargoMoped } from './builders/buildAWWCargoMoped';
 import { buildBigniuChopper } from './builders/buildBigniuChopper';
+import { buildCargoFrontClassic } from './builders/buildCargoFrontClassic';
+import { buildClassicTandem } from './builders/buildClassicTandem';
 import { buildGekkoTrike } from './builders/buildGekkoTrike';
+import { buildHublessVelomobile } from './builders/buildHublessVelomobile';
 import { buildMT1DirtBike } from './builders/buildMT1DirtBike';
 import { buildS7Moped } from './builders/buildS7Moped';
 import { buildStealthTrike } from './builders/buildStealthTrike';
@@ -81,7 +86,12 @@ import {
   type FrameShellPresetId,
   type ShellMaterialFinishId,
 } from '../logic/frameShellPresets';
+import {
+  HANDLEBAR_CATALOG,
+  type HandlebarStyleId,
+} from '../logic/handlebarCatalog';
 import { FrameShellRig } from './frameShells';
+import { HandlebarSwapRig } from './handlebarRig';
 import { MoldToolingRig, type MoldViewMode } from './moldTooling';
 import { RiderPreviewRig } from './riderPreview';
 import { createContactShadowTexture } from './textures';
@@ -171,6 +181,7 @@ export class EBikeSceneEngine {
   private cadDimRig: CadDimensionOverlayRig;
   private moldRig: MoldToolingRig;
   private shellRig: FrameShellRig;
+  private handlebarRig: HandlebarSwapRig;
   private oemMaterialSnapshots = new Map<
     keyof StudioMaterialLibrary,
     { color: number; metalness: number; roughness: number }
@@ -224,6 +235,10 @@ export class EBikeSceneEngine {
   private autoRotate = false;
   private wireframeMode = false;
   private twoSeaterMode = false;
+  private classicNonElectric = false;
+  private chainlessDirectDrive = false;
+  private cruiserDrivetrainMode: CruiserDrivetrainMode = 'hub_chain';
+  private cruiserTankMode: CruiserTankMode = 'battery';
   private structuralHubMode = true;
   private structuralCutaway = false;
   private structuralCutawayPlane = new THREE.Plane(new THREE.Vector3(-0.7, -0.7, 0).normalize(), 0.255);
@@ -259,8 +274,13 @@ export class EBikeSceneEngine {
   private buildArchitecture: VehicleBuildArchitecture = 'minimalist_direct_drive';
   private frameShellPreset: FrameShellPresetId = 'off';
   private frameShellFinish: ShellMaterialFinishId = 'carbon_3k';
-  private frameShellSplitPercent = 35;
+  private frameShellSplitPercent = 0;
   private frameShellShowHardware = true;
+  private frameShellShowForks = true;
+  private frameShellThickness: ShellThicknessMode = 'thick';
+  private handlebarStyle: HandlebarStyleId = 'stock';
+  private handlebarWidthMm: number | null = null;
+  private handlebarGalleryOn = false;
   private collisionEnabled = true;
   private dragAxisMode: DragAxisMode = 'free';
   private currentSpeed = 0;
@@ -445,6 +465,7 @@ export class EBikeSceneEngine {
     this.cadDimRig = new CadDimensionOverlayRig();
     this.moldRig = new MoldToolingRig();
     this.shellRig = new FrameShellRig();
+    this.handlebarRig = new HandlebarSwapRig();
     this.scene.add(
       this.riderRig.group,
       this.fixtureRig.group,
@@ -453,7 +474,8 @@ export class EBikeSceneEngine {
       this.cadDimRig.angleGroup,
       this.cadDimRig.rulerGroup,
       this.moldRig.group,
-      this.shellRig.group
+      this.shellRig.group,
+      this.handlebarRig.group
     );
 
     this.bindEvents();
@@ -1015,8 +1037,16 @@ export class EBikeSceneEngine {
     // Scale contact shadow disc dynamically for wheel showcase vs bikes vs reverse trikes
     const isWheelOnly = modelId === 'wheel_00';
     const isTrike =
-      modelId === 'rtrike_06' || modelId === 'rtrike_07' || modelId === 'rtrike_08';
-    this.contactDisc.scale.set(isWheelOnly ? 0.52 : isTrike ? 1.12 : 1.0, isWheelOnly ? 0.42 : isTrike ? 1.48 : 1.0, 1.0);
+      modelId === 'rtrike_06' ||
+      modelId === 'rtrike_07' ||
+      modelId === 'rtrike_08' ||
+      modelId === 'velomobile_10';
+    const isLongClassic = modelId === 'cargo_front_11' || modelId === 'tandem_12';
+    this.contactDisc.scale.set(
+      isWheelOnly ? 0.52 : isLongClassic ? 1.26 : isTrike ? 1.12 : 1.0,
+      isWheelOnly ? 0.42 : isTrike ? 1.48 : 0.86,
+      1.0
+    );
 
     this.bikeRoot = new THREE.Group();
     this.scene.add(this.bikeRoot);
@@ -1048,6 +1078,10 @@ export class EBikeSceneEngine {
       mat: this.materials,
       lightsOn: this.lightsOn,
       twoSeaterMode: this.twoSeaterMode,
+      classicNonElectric: this.classicNonElectric,
+      chainlessDirectDrive: this.chainlessDirectDrive,
+      cruiserDrivetrainMode: this.cruiserDrivetrainMode,
+      cruiserTankMode: this.cruiserTankMode,
       structuralHubMode: this.structuralHubMode,
       cutawayPlane: this.structuralCutawayPlane,
       cutawayPlanes: this.structuralCutawayPlanes,
@@ -1164,6 +1198,9 @@ export class EBikeSceneEngine {
     else if (modelId === 'rtrike_06') buildAVReverseTrike(ctx);
     else if (modelId === 'rtrike_07') buildStealthTrike(ctx);
     else if (modelId === 'hubless_09') buildVergeTS(ctx);
+    else if (modelId === 'velomobile_10') buildHublessVelomobile(ctx);
+    else if (modelId === 'cargo_front_11') buildCargoFrontClassic(ctx);
+    else if (modelId === 'tandem_12') buildClassicTandem(ctx);
     else buildGekkoTrike(ctx);
 
     // Preserve active explode offset, steering angle & compartment state immediately on rebuild
@@ -1283,6 +1320,7 @@ export class EBikeSceneEngine {
     }
 
     this.explodeCallbacks.forEach((cb) => cb(ratio));
+    this.handlebarRig.setExplodeLiftY(this.bikeRoot ? this.bikeRoot.position.y : 0);
     this.syncCutawayPlaneToWheel();
     this.emitViewState();
     this.labelsDirty = true;
@@ -1778,6 +1816,24 @@ export class EBikeSceneEngine {
         .negate()
         .add(_steerPivot);
     }
+    const primaryBarTarget =
+      this.steeringTargets.find((t) => t.group.parent?.userData?.partId?.endsWith?.('_bars')) ??
+      this.steeringTargets[0];
+    if (primaryBarTarget) {
+      this.handlebarRig.setSteeringPose(
+        steerRad * (primaryBarTarget.gain ?? 1),
+        primaryBarTarget.axisLocal,
+        primaryBarTarget.pivotLocal
+      );
+      this.shellRig.setSteeringPose(
+        steerRad * (primaryBarTarget.gain ?? 1),
+        primaryBarTarget.axisLocal,
+        primaryBarTarget.pivotLocal
+      );
+    } else {
+      this.handlebarRig.setSteeringPose(steerRad);
+      this.shellRig.setSteeringPose(steerRad);
+    }
     this.labelsDirty = true;
   }
 
@@ -1884,11 +1940,18 @@ export class EBikeSceneEngine {
     }
     this.activePreset = presetId;
     const isWheelOnly = this.modelId === 'wheel_00';
+    const isLongClassic = this.modelId === 'cargo_front_11' || this.modelId === 'tandem_12';
     this.cam.goalTheta = isWheelOnly && presetId === 'hero' ? 0.72 : preset.theta;
     this.cam.goalPhi = isWheelOnly && presetId === 'hero' ? 1.24 : preset.phi;
-    this.cam.goalRadius = isWheelOnly ? Math.min(1.12, preset.radius * 0.38) : preset.radius;
+    this.cam.goalRadius = isWheelOnly
+      ? Math.min(1.12, preset.radius * 0.38)
+      : isLongClassic
+        ? preset.radius * 1.16
+        : preset.radius;
     if (isWheelOnly) {
       this.cam.goalTarget.set(0, 0.34, 0);
+    } else if (this.modelId === 'cargo_front_11') {
+      this.cam.goalTarget.set(preset.target[0] - 0.1, preset.target[1] - 0.04, preset.target[2]);
     } else {
       this.cam.goalTarget.set(preset.target[0], preset.target[1], preset.target[2]);
     }
@@ -1923,6 +1986,44 @@ export class EBikeSceneEngine {
       this.renderer.localClippingEnabled = false;
     }
     this.loadModel(this.modelId);
+  }
+
+  public setDrivetrainOptions(opts: {
+    classicNonElectric?: boolean;
+    chainlessDirectDrive?: boolean;
+    cruiserDrivetrainMode?: CruiserDrivetrainMode;
+    cruiserTankMode?: CruiserTankMode;
+    modelId?: BikeModelId;
+  }): void {
+    const nextClassic = opts.classicNonElectric ?? this.classicNonElectric;
+    const nextMode =
+      opts.cruiserDrivetrainMode ??
+      (opts.chainlessDirectDrive !== undefined
+        ? opts.chainlessDirectDrive
+          ? 'direct_chainless'
+          : 'hub_chain'
+        : this.cruiserDrivetrainMode);
+    const nextChainless =
+      opts.chainlessDirectDrive ?? (nextMode === 'direct_chainless');
+    const nextTankMode = opts.cruiserTankMode ?? this.cruiserTankMode;
+    const nextModel = opts.modelId ?? this.modelId;
+    const changed =
+      nextClassic !== this.classicNonElectric ||
+      nextChainless !== this.chainlessDirectDrive ||
+      nextMode !== this.cruiserDrivetrainMode ||
+      nextTankMode !== this.cruiserTankMode ||
+      nextModel !== this.modelId;
+    this.classicNonElectric = nextClassic;
+    this.chainlessDirectDrive = nextChainless;
+    this.cruiserDrivetrainMode = nextMode;
+    this.cruiserTankMode = nextTankMode;
+    if (nextClassic && this.structuralCutaway) {
+      this.structuralCutaway = false;
+      this.renderer.localClippingEnabled = false;
+    }
+    if (changed) {
+      this.loadModel(nextModel);
+    }
   }
 
   public setStructuralCutaway(on: boolean): void {
@@ -2147,14 +2248,28 @@ export class EBikeSceneEngine {
     this.requestRender();
   }
 
-  public exportFrameShellSTL(part: 'left' | 'right' | 'hardware'): boolean {
+  public setFrameShellShowForks(show: boolean): void {
+    this.frameShellShowForks = show;
+    this.shellRig.setShowForks(show);
+    this.requestRender();
+  }
+
+  public setFrameShellThickness(mode: ShellThicknessMode): void {
+    this.frameShellThickness = mode;
+    this.shellRig.setThicknessMode(mode);
+    this.requestRender();
+  }
+
+  public exportFrameShellSTL(part: 'left' | 'right' | 'fork' | 'hardware'): boolean {
     if (this.modelId === 'wheel_00' || this.frameShellPreset === 'off') return false;
     const target =
       part === 'hardware'
         ? this.shellRig.hardwareGroup
-        : part === 'left'
-          ? this.shellRig.leftShellGroup
-          : this.shellRig.rightShellGroup;
+        : part === 'fork'
+          ? this.shellRig.forkShellGroup
+          : part === 'left'
+            ? this.shellRig.leftShellGroup
+            : this.shellRig.rightShellGroup;
     try {
       const exporter = new STLExporter();
       const buffer = exporter.parse(target, { binary: true });
@@ -2169,18 +2284,63 @@ export class EBikeSceneEngine {
     }
   }
 
-  public exportWorkshopBlueprintSVG(): boolean {
-    if (this.modelId === 'wheel_00') return false;
-    const svg = generateWorkshopBlueprintSvg(
-      this.modelId,
-      this.riderMeasurements,
-      this.fitAdjustments,
-      this.riderPreviewOn || true,
-      this.showBespokeBagOn
+  private syncStockHandlebarsVisibility(): void {
+    const useCustom = this.modelId !== 'wheel_00' && this.handlebarStyle !== 'stock';
+    for (const part of this.partRegistry) {
+      if (part.id.endsWith('_bars')) {
+        part.group.visible = useCustom ? false : part.visible;
+      }
+    }
+  }
+
+  public setHandlebarStyle(style: HandlebarStyleId): void {
+    this.handlebarStyle = style;
+    this.handlebarWidthMm = style === 'stock' ? null : HANDLEBAR_CATALOG[style].defaultWidthMm;
+    this.handlebarRig.setStyle(
+      this.modelId === 'wheel_00' ? 'stock' : style,
+      this.handlebarWidthMm
     );
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    this.triggerBlobDownload(blob, `${this.modelId}-workshop-blueprint.svg`);
-    return true;
+    this.syncStockHandlebarsVisibility();
+    this.updateRiderPoseLive();
+    this.requestRender();
+  }
+
+  public setHandlebarWidthMm(widthMm: number | null): void {
+    this.handlebarWidthMm = widthMm;
+    this.handlebarRig.setWidthMm(widthMm);
+    this.updateRiderPoseLive();
+    this.requestRender();
+  }
+
+  public setHandlebarGallery(show: boolean): void {
+    this.handlebarGalleryOn = show;
+    this.handlebarRig.setGalleryVisible(show);
+    this.requestRender();
+  }
+
+  public exportHandlebarSTL(): boolean {
+    const target =
+      this.handlebarStyle !== 'stock' && this.modelId !== 'wheel_00'
+        ? this.handlebarRig.mountedGroup
+        : this.handlebarGalleryOn
+          ? this.handlebarRig.galleryGroup
+          : null;
+    if (!target) return false;
+    try {
+      const exporter = new STLExporter();
+      const buffer = exporter.parse(target, { binary: true });
+      const blob = new Blob([buffer as unknown as BlobPart], { type: 'application/sla' });
+      const tag = this.handlebarStyle !== 'stock' ? this.handlebarStyle : 'all_9_gallery';
+      this.triggerBlobDownload(blob, `sparky_handlebar_${tag}.stl`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Disabled — 2D SVG blueprint export has been retired in favor of interactive 3D CAD & STL exports. */
+  public exportWorkshopBlueprintSVG(): boolean {
+    return false;
   }
 
   private applyPaintShopMaterials(): void {
@@ -2249,6 +2409,9 @@ export class EBikeSceneEngine {
     this.cadDimRig.angleGroup.visible = hasBikeSpec && this.showAnglesOn;
     this.moldRig.setMode(hasBikeSpec ? this.moldViewMode : 'off');
     this.shellRig.setPreset(hasBikeSpec ? this.frameShellPreset : 'off');
+    this.handlebarRig.setStyle(hasBikeSpec ? this.handlebarStyle : 'stock', this.handlebarWidthMm);
+    this.handlebarRig.setGalleryVisible(this.handlebarGalleryOn);
+    this.syncStockHandlebarsVisibility();
   }
 
   private rebuildWorkshopAccessories(): void {
@@ -2265,10 +2428,39 @@ export class EBikeSceneEngine {
     this.moldRig.setMode(this.moldViewMode);
     this.moldRig.setSplitPercent(this.moldSplitPercent);
     this.moldRig.setShowTileSeams(this.moldTileSeamsOn);
-    this.shellRig.rebuildForSpec(spec, this.frameShellPreset);
+    const barTarget =
+      this.steeringTargets.find((t) => t.group.parent?.userData?.partId?.endsWith?.('_bars')) ??
+      this.steeringTargets[0];
+    this.shellRig.setThicknessMode(this.frameShellThickness);
+    this.shellRig.rebuildForSpec(
+      spec,
+      this.frameShellPreset,
+      barTarget?.axisLocal,
+      barTarget?.pivotLocal
+    );
     this.shellRig.setFinish(this.frameShellFinish);
     this.shellRig.setSplitPercent(this.frameShellSplitPercent);
     this.shellRig.setShowHardware(this.frameShellShowHardware);
+    this.shellRig.setShowForks(this.frameShellShowForks);
+    this.shellRig.setSteeringPose(
+      this.steerCurrentRad * (barTarget?.gain ?? 1),
+      barTarget?.axisLocal,
+      barTarget?.pivotLocal
+    );
+    this.handlebarRig.setTwistThrottle(!this.classicNonElectric);
+    this.handlebarRig.rebuildForSpec(
+      spec,
+      this.fitAdjustments,
+      barTarget?.axisLocal,
+      barTarget?.pivotLocal
+    );
+    this.handlebarRig.setStyle(this.handlebarStyle, this.handlebarWidthMm);
+    this.handlebarRig.setSteeringPose(
+      this.steerCurrentRad * (barTarget?.gain ?? 1),
+      barTarget?.axisLocal,
+      barTarget?.pivotLocal
+    );
+    this.syncStockHandlebarsVisibility();
     this.updateRiderPoseLive();
     this.lastCadTagsSignature = '';
     this.emitProjectedCadTags();
@@ -2280,9 +2472,25 @@ export class EBikeSceneEngine {
     const adjusted = applyFitAdjustments(spec.ergo, this.fitAdjustments);
     const crankAngle = this.crankSpinGroup ? -this.crankSpinGroup.rotation.z : 0;
 
-    // Rotate nominal handlebar grips live around the primary steering axis when turning
+    // Rotate nominal handlebar grips live around the primary steering axis when turning,
+    // or track the live 3D swapped handlebar grip positions directly when a custom bar is mounted.
     let steerOverride: { leftGrip: Vec3; rightGrip: Vec3 } | undefined;
-    if (Math.abs(this.steerCurrentRad) > 0.002 && this.steeringTargets.length > 0) {
+    const customBarGrips = this.handlebarRig.getWorldGripAnchors();
+    if (customBarGrips) {
+      const liftY = this.bikeRoot ? this.bikeRoot.position.y : 0;
+      steerOverride = {
+        leftGrip: [
+          customBarGrips.leftGrip[0],
+          customBarGrips.leftGrip[1] - liftY,
+          customBarGrips.leftGrip[2],
+        ],
+        rightGrip: [
+          customBarGrips.rightGrip[0],
+          customBarGrips.rightGrip[1] - liftY,
+          customBarGrips.rightGrip[2],
+        ],
+      };
+    } else if (Math.abs(this.steerCurrentRad) > 0.002 && this.steeringTargets.length > 0) {
       const barTarget =
         this.steeringTargets.find((t) => t.group.parent?.userData?.partId?.endsWith?.('_bars')) ??
         this.steeringTargets[0];
@@ -2616,6 +2824,7 @@ export class EBikeSceneEngine {
     this.cadDimRig.dispose();
     this.moldRig.dispose();
     this.shellRig.dispose();
+    this.handlebarRig.dispose();
     disposeStudioMaterials(this.materials);
     this.contactDisc.geometry.dispose();
     this.contactShadowTex.dispose();

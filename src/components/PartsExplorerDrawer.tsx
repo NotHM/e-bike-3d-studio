@@ -41,6 +41,7 @@ interface PartsExplorerDrawerProps {
   onExportSTL?: (partId: string) => void;
   isOpen: boolean;
   onToggleOpen: () => void;
+  hideTrigger?: boolean;
 }
 
 const AXIS_OPTIONS: { id: DragAxisMode; label: string }[] = [
@@ -71,6 +72,7 @@ export function PartsExplorerDrawer({
   onExportSTL,
   isOpen,
   onToggleOpen,
+  hideTrigger = false,
 }: PartsExplorerDrawerProps) {
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -106,25 +108,27 @@ export function PartsExplorerDrawer({
 
   return (
     <div className="fixed top-16 right-3 sm:right-4 z-20 flex flex-col items-end pointer-events-none">
-      <button
-        type="button"
-        onClick={onToggleOpen}
-        aria-expanded={isOpen}
-        className="pointer-events-auto flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 text-slate-900 dark:text-white shadow-lg mb-2 whitespace-nowrap"
-      >
-        <span>Parts Explorer</span>
-        <span className="font-mono tabular-nums text-orange-500">{parts.length}</span>
-        {isOpen ? (
-          <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
-        ) : (
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-        )}
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          onClick={onToggleOpen}
+          aria-expanded={isOpen}
+          className="pointer-events-auto flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 text-slate-900 dark:text-white shadow-lg mb-2 whitespace-nowrap"
+        >
+          <span>Parts Explorer</span>
+          <span className="font-mono tabular-nums text-orange-500">{parts.length}</span>
+          {isOpen ? (
+            <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+          ) : (
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          )}
+        </button>
+      )}
 
       {isOpen && (
         <aside
           aria-label="Parts Explorer Drawer"
-          className="pointer-events-auto w-[calc(100vw-24px)] sm:w-[310px] max-h-[calc(100vh-212px)] sm:max-h-[calc(100vh-172px)] rounded-2xl border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 text-slate-900 dark:text-slate-100 shadow-2xl flex flex-col overflow-hidden"
+          className={`pointer-events-auto ${hideTrigger ? 'mt-11' : ''} w-[calc(100vw-24px)] sm:w-[310px] max-h-[calc(100vh-212px)] sm:max-h-[calc(100vh-172px)] rounded-2xl border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 text-slate-900 dark:text-slate-100 shadow-2xl flex flex-col overflow-hidden`}
         >
           {/* Exploded View Slider & Quick Actions */}
           <div className="p-3.5 border-b border-slate-200 dark:border-white/10">

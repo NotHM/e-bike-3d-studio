@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
-import type { BikeSubcomponentMeta, MechanicalFitRule, PartCategory } from '../types/studio';
+import type {
+  BikeSubcomponentMeta,
+  CruiserDrivetrainMode,
+  CruiserTankMode,
+  MechanicalFitRule,
+  PartCategory,
+} from '../types/studio';
 import type { StudioMaterialLibrary } from './materials';
 import { createStructuralBatteryHubWheel } from './structuralBatteryHub';
 
@@ -105,6 +111,14 @@ export interface BuildContext {
   lightsOn: boolean;
   twoSeaterMode: boolean;
   structuralHubMode?: boolean;
+  /** When true (Classics view), build pure non-electric human-powered pedal variant */
+  classicNonElectric?: boolean;
+  /** When true (Cruiser E-Bike direct-drive toggle), omit chain/gears and mount forward cruiser footpegs */
+  chainlessDirectDrive?: boolean;
+  /** Cruiser E-Bike drivetrain variant: rear hub + chain, off-the-shelf BB mid-drive, or chainless direct-drive */
+  cruiserDrivetrainMode?: CruiserDrivetrainMode;
+  /** Cruiser teardrop tank interior function: lockable storage glovebox or removable external battery pack */
+  cruiserTankMode?: CruiserTankMode;
   cutawayPlane?: THREE.Plane;
   /** Two orthogonal planes for 90° upper-front quarter-section cutaway (use with clipIntersection: true). */
   cutawayPlanes?: THREE.Plane[];
@@ -2121,6 +2135,7 @@ export function createRollerChainLoop(
   linkMat: THREE.Material,
   opts?: {
     skipFrontSprocket?: boolean;
+    skipRearSprocket?: boolean;
     animatedCtx?: BuildContext;
     frontTeeth?: number;
     rearTeeth?: number;
@@ -2149,11 +2164,14 @@ export function createRollerChainLoop(
     g.add(frontSprocket);
   }
 
-  const rearSprocket = new THREE.Mesh(buildSprocketGeometry(rRear, rearTeeth, 0.0028), mat);
-  rearSprocket.position.set(rx, ry, z);
-  rearSprocket.castShadow = true;
-  rearSprocket.userData.isNonSolidHelper = true;
-  g.add(rearSprocket);
+  let rearSprocket: THREE.Mesh | null = null;
+  if (!opts?.skipRearSprocket) {
+    rearSprocket = new THREE.Mesh(buildSprocketGeometry(rRear, rearTeeth, 0.0028), mat);
+    rearSprocket.position.set(rx, ry, z);
+    rearSprocket.castShadow = true;
+    rearSprocket.userData.isNonSolidHelper = true;
+    g.add(rearSprocket);
+  }
 
   // Tangent-wrapped closed chain path around front & rear chordal pitch circles
   const dx = bx - rx;
@@ -2262,7 +2280,7 @@ export function createRollerChainLoop(
       const linearTravel = wheelDeltaRad * rRear;
       chainPhase = (chainPhase - linearTravel / chainLen) % 1;
       updateChainLinks(chainPhase);
-      rearSprocket.rotation.z += wheelDeltaRad;
+      if (rearSprocket) rearSprocket.rotation.z += wheelDeltaRad;
     });
   }
 

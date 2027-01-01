@@ -77,7 +77,7 @@ export function buildS7Moped(ctx: BuildContext): void {
   const headAxis: Vec3Tuple = [-0.08, 0.22, 0];
   const railSlope = Math.atan2(0.19, 0.81);
 
-  // 1. Sloped Tubular Frame
+  // 1. Sloped Scrambler-Grade Double-Cradle Cafe Frame
   const frameG = new THREE.Group();
   frameG.add(createTubeBetween([0.33, 0.99, 0], [0.41, 0.77, 0], 0.027, m.frameBlack, 16));
   [-0.094, 0.094].forEach((z) => {
@@ -87,9 +87,88 @@ export function buildS7Moped(ctx: BuildContext): void {
     frameG.add(createTubeBetween([-0.46, 0.72, z], [-0.24, 0.33, z], 0.015, m.frameBlack));
     frameG.add(createTubeBetween([0.39, 0.8, z * 0.42], [0.06, 0.33, z], 0.016, m.frameBlack));
     frameG.add(createTubeBetween([0.06, 0.33, z], [-0.24, 0.33, z], 0.016, m.frameBlack));
+
+    // Scrambler-style laser-cut shock upper clevis tab & cafe number-plate badge
+    const shockTab = createTrussPlateWithCutouts(
+      [
+        [-0.026, -0.022],
+        [0.026, -0.022],
+        [0.016, 0.02],
+        [-0.016, 0.02],
+      ],
+      [
+        [
+          [-0.007, -0.007],
+          [0.007, -0.007],
+          [0.005, 0.007],
+          [-0.005, 0.007],
+        ],
+      ],
+      0.014,
+      m.anodizedGunmetal
+    );
+    shockTab.position.set(-0.505, 0.702, z * 1.04);
+    frameG.add(shockTab);
+
+    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.062, 0.008), m.neutralPlateDark);
+    badge.position.set(-0.42, 0.675, z * 1.08);
+    badge.rotation.z = railSlope;
+    frameG.add(badge);
   });
   frameG.add(createTubeBetween([-0.54, 0.702, -0.094], [-0.54, 0.702, 0.094], 0.015, m.frameBlack));
   frameG.add(createTubeBetween([0.06, 0.33, -0.094], [0.06, 0.33, 0.094], 0.014, m.frameBlack));
+  frameG.add(createTubeBetween([0.2, 0.875, -0.06], [0.2, 0.875, 0.06], 0.013, m.frameBlack));
+
+  // Laser-cut steering neck gusset matching Scrambler craftsmanship
+  const neckGusset = createTrussPlateWithCutouts(
+    [
+      [-0.048, -0.038],
+      [0.044, -0.032],
+      [0.038, 0.038],
+      [-0.042, 0.03],
+    ],
+    [
+      [
+        [-0.02, -0.014],
+        [0.016, -0.012],
+        [0.012, 0.012],
+        [-0.016, 0.01],
+      ],
+    ],
+    0.048,
+    m.anodizedGunmetal
+  );
+  neckGusset.position.set(0.34, 0.84, 0);
+  frameG.add(neckGusset);
+
+  // Armored under-belly louvered controller skid tucked cleanly below the center cargo basket
+  const ctrlSkid = createChamferedEnclosure(0.19, 0.056, 0.148, 0.012, m.anodizedGunmetal, {
+    louvers: 3,
+    boltMat: m.cncBillet,
+    seamMat: m.matteBlack,
+    bevel: 0.005,
+  });
+  ctrlSkid.position.set(0.0, 0.305, 0);
+  frameG.add(ctrlSkid);
+
+  // Armored orange HV phase loom routed along right cradle & chainstay to rear hub motor
+  frameG.add(
+    createCableHarness(
+      [
+        [-0.09, 0.31, 0.078],
+        [-0.24, 0.335, 0.106],
+        [-0.41, 0.332, 0.118],
+        [rearAxle[0] + 0.08, rearAxle[1] + 0.02, 0.108],
+      ],
+      0.0044,
+      m.orangeAccent,
+      [
+        [-0.24, 0.335, 0.106],
+        [-0.41, 0.332, 0.118],
+      ],
+      m.cncBillet
+    )
+  );
 
   const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.136, 18), m.frameBlack);
   bb.rotation.x = Math.PI / 2;
@@ -200,55 +279,81 @@ export function buildS7Moped(ctx: BuildContext): void {
     }
   );
 
-  // 3. Flush-Mounted Chamfered Top Storage Pod & Articulated CNC Smartphone Mount
+  // 3. Scrambler-Sculpted Teardrop Cafe Tank Cowl & Flush Hinged CNC Smartphone Pod
   const podG = new THREE.Group();
   const podSub = new THREE.Group();
-  podSub.position.set(0.168, 0.908, 0);
+  podSub.position.set(0.142, 0.892, 0);
   podSub.rotation.z = railSlope;
   podG.add(podSub);
 
-  const podShell = createChamferedEnclosure(0.242, 0.072, 0.146, 0.02, m.anodizedGunmetal, {
-    seamMat: m.matteBlack,
-    boltMat: m.cncBillet,
-    bevel: 0.01,
+  // Sleek low-profile Scrambler-style teardrop cafe tank shell with CNC knee strips
+  const cafeTankShape = new THREE.Shape();
+  cafeTankShape.moveTo(-0.155, -0.024);
+  cafeTankShape.lineTo(0.135, -0.024);
+  cafeTankShape.quadraticCurveTo(0.162, 0.036, 0.088, 0.082);
+  cafeTankShape.quadraticCurveTo(-0.015, 0.098, -0.125, 0.056);
+  cafeTankShape.quadraticCurveTo(-0.168, 0.022, -0.155, -0.024);
+  const cafeTankGeo = new THREE.ExtrudeGeometry(cafeTankShape, {
+    depth: 0.152,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.018,
+    bevelSegments: 4,
+    curveSegments: 20,
   });
-  podShell.position.set(0, 0, 0);
-  podSub.add(podShell);
+  cafeTankGeo.translate(0, 0, -0.076);
+  const cafeTankMesh = new THREE.Mesh(cafeTankGeo, m.tankBlack);
+  cafeTankMesh.castShadow = true;
+  cafeTankMesh.receiveShadow = true;
+  podSub.add(cafeTankMesh);
+
+  // Billet side trim stripes & knurled cafe knee pads (echoing Model 01 Scrambler)
+  [-1, 1].forEach((side) => {
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.009, 0.005), m.cncBillet);
+    trim.position.set(-0.01, 0.035, side * 0.096);
+    podSub.add(trim);
+    const redStripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.006, 0.005), m.candyRed);
+    redStripe.position.set(-0.01, 0.022, side * 0.096);
+    podSub.add(redStripe);
+    const knee = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.028, 0.006), m.knurledGrip);
+    knee.position.set(-0.04, 0.002, side * 0.095);
+    podSub.add(knee);
+  });
 
   // Billet saddle clamp collars wrapping directly onto both tapered sloped top rails
-  [-0.049, 0.049].forEach((z) => {
-    const clamp = createChamferedEnclosure(0.184, 0.024, 0.024, 0.006, m.cncBillet, {
-      bevel: 0.003,
+  [-0.052, 0.052].forEach((z) => {
+    const clamp = createChamferedEnclosure(0.21, 0.018, 0.024, 0.005, m.cncBillet, {
+      bevel: 0.002,
     });
-    clamp.position.set(0, -0.041, z);
+    clamp.position.set(-0.005, -0.036, z);
     podSub.add(clamp);
   });
 
-  // Articulated CNC aluminum smartphone mount riser + ball knuckle + 4-corner retention claws
-  const mountBase = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.014, 14), m.cncBillet);
-  mountBase.position.set(-0.012, 0.042, 0);
+  // Flush billet filler/access bezel + articulated CNC smartphone mount tucked neatly atop cafe tank
+  const mountBase = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.012, 16), m.cncBillet);
+  mountBase.position.set(0.02, 0.096, 0);
   podSub.add(mountBase);
 
-  const ballArm = createTubeBetween([-0.012, 0.046, 0], [-0.018, 0.068, 0], 0.0085, m.cncBillet, 10);
+  const ballArm = createTubeBetween([0.02, 0.1, 0], [0.012, 0.118, 0], 0.008, m.cncBillet, 10);
   podSub.add(ballArm);
 
-  const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 10), m.anodizedGunmetal);
-  knuckle.position.set(-0.018, 0.068, 0);
+  const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 10), m.anodizedGunmetal);
+  knuckle.position.set(0.012, 0.118, 0);
   podSub.add(knuckle);
 
   const phoneSub = new THREE.Group();
-  phoneSub.position.set(-0.018, 0.076, 0);
-  phoneSub.rotation.z = 0.08;
+  phoneSub.position.set(0.012, 0.125, 0);
+  phoneSub.rotation.z = 0.06;
   podSub.add(phoneSub);
 
   registerCompartmentSubgroup(ctx, {
     id: 'm03_pod_lid',
     partId: 'm03_phone_pod',
-    label: 'Top Storage Pod',
+    label: 'Cafe Tank & Phone Pod',
     group: podSub,
-    pivotLocal: [0.09, 0.036, 0],
+    pivotLocal: [0.11, 0.04, 0],
     axisLocal: [0, 0, -1],
-    maxAngleDeg: 62,
+    maxAngleDeg: 58,
     motionType: 'hinge',
   });
 
@@ -579,9 +684,10 @@ export function buildS7Moped(ctx: BuildContext): void {
   const forkBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.104, 0.104].forEach((z) => {
     const side = z > 0 ? 1 : -1;
-    forkG.add(createTubeBetween([0.35, 1.0, z], [0.48, 0.65, z], 0.016, m.frameBlack, 14));
+    // Scrambler-grade brushed silver CNC upper stanchions + black sliders
+    forkG.add(createTubeBetween([0.35, 1.0, z], [0.48, 0.65, z], 0.018, m.cncBillet, 16));
     forkG.add(createTubeBetween([0.47, 0.68, z], [frontAxle[0], frontAxle[1], z], 0.022, m.matteBlack, 14));
-    const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.02, 12), m.cncBillet);
+    const wiper = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.023, 0.022, 14), m.matteBlack);
     wiper.position.set(0.475, 0.67, z);
     wiper.rotation.z = forkAngle;
     forkG.add(wiper);
@@ -668,10 +774,10 @@ export function buildS7Moped(ctx: BuildContext): void {
     }
   );
 
-  // 8. Silver-Collar Dual Rear Shocks (widened to ±0.110m to clear rear fender, tire, caliper & 2P seat struts)
+  // 8. Scrambler-Grade Piggyback Dual Rear Shocks (candy-red reservoirs matching cafe racing stripe)
   const shockG = new THREE.Group();
   [-0.11, 0.11].forEach((z) => {
-    shockG.add(createCoilShock([-0.505, 0.692, z], [-0.55, 0.38, z], m.cncBillet, m, false));
+    shockG.add(createCoilShock([-0.505, 0.692, z], [-0.55, 0.38, z], m.candyRed, m, true));
     const zSign = z > 0 ? 1 : -1;
     shockG.add(createTubeBetween([-0.505, 0.708, zSign * 0.094], [-0.505, 0.692, z], 0.01, m.frameBlack));
     shockG.add(createTubeBetween([-0.55, 0.38, z], [-0.55, 0.325, zSign * 0.114], 0.01, m.frameBlack));
@@ -758,9 +864,9 @@ export function buildS7Moped(ctx: BuildContext): void {
     }
   );
 
-  // 11. Riser Handlebars, Billet Controls & Display
+  // 11. Low-Swept Scrambler/Cafe Tracker Bars, Red Lock-On Collars & Flush Cockpit Dash
   const barG = new THREE.Group();
-  const stem = createChamferedEnclosure(0.054, 0.036, 0.104, 0.01, m.cncBillet, {
+  const stem = createChamferedEnclosure(0.056, 0.038, 0.106, 0.01, m.cncBillet, {
     bevel: 0.004,
   });
   stem.position.set(0.34, 1.0, 0);
@@ -770,71 +876,86 @@ export function buildS7Moped(ctx: BuildContext): void {
     barG.add(
       createCurvedTube(
         [
-          [0.34, 1.01, side * 0.045],
-          [0.27, 1.18, side * 0.15],
-          [0.21, 1.24, side * 0.34],
+          [0.34, 1.015, side * 0.042],
+          [0.295, 1.115, side * 0.145],
+          [0.225, 1.145, side * 0.345],
         ],
         0.013,
         m.frameBlack,
-        20,
+        22,
         10
       )
     );
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.13, 12), m.knurledGrip);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.13, 14), m.knurledGrip);
     grip.rotation.x = Math.PI / 2;
-    grip.position.set(0.21, 1.24, side * 0.29);
+    grip.position.set(0.225, 1.145, side * 0.295);
     barG.add(grip);
 
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.09), m.cncBillet);
-    lever.position.set(0.25, 1.225, side * 0.21);
-    lever.rotation.y = side * 0.25;
+    // Anodized candy-red lock-on collars & machined bar-end plugs (matching 9-handlebar suite)
+    [-0.06, 0.06].forEach((dz) => {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0185, 0.009, 14), m.candyRed);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0.225, 1.145, side * 0.295 + dz);
+      barG.add(collar);
+    });
+    const endPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.012, 12), m.cncBillet);
+    endPlug.rotation.x = Math.PI / 2;
+    endPlug.position.set(0.225, 1.145, side * 0.362);
+    barG.add(endPlug);
+
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.092), m.cncBillet);
+    lever.position.set(0.265, 1.132, side * 0.21);
+    lever.rotation.y = side * 0.24;
     barG.add(lever);
 
     barG.add(
       createCableHarness(
         [
-          [0.25, 1.22, side * 0.195],
-          [0.31, 1.1, side * 0.135],
-          [0.33, 0.99, side * 0.105],
+          [0.265, 1.125, side * 0.195],
+          [0.315, 1.055, side * 0.125],
+          [0.335, 0.985, side * 0.102],
         ],
         0.0036,
         m.matteBlack
       )
     );
   });
-  barG.add(createTubeBetween([0.34, 1.01, -0.045], [0.34, 1.01, 0.045], 0.013, m.frameBlack));
+  barG.add(createTubeBetween([0.34, 1.015, -0.045], [0.34, 1.015, 0.045], 0.013, m.frameBlack));
+  // Scrambler/cafe horizontal crossbar tying the swept risers cleanly together
+  barG.add(createTubeBetween([0.295, 1.115, -0.145], [0.295, 1.115, 0.145], 0.0095, m.cncBillet, 10));
 
-  const lcdBox = createChamferedEnclosure(0.048, 0.074, 0.096, 0.01, m.matteBlack, {
+  // Sleek low-slung digital cockpit display mounted tightly ahead of the crossbar
+  const lcdBox = createChamferedEnclosure(0.042, 0.068, 0.096, 0.01, m.matteBlack, {
     bevel: 0.004,
   });
-  lcdBox.position.set(0.32, 1.21, 0);
-  lcdBox.rotation.z = -0.35;
+  lcdBox.position.set(0.355, 1.095, 0);
+  lcdBox.rotation.z = -0.45;
   barG.add(lcdBox);
 
-  barG.add(createTubeBetween([0.34, 1.01, 0], [0.32, 1.18, 0], 0.008, m.cncBillet));
+  barG.add(createTubeBetween([0.34, 1.015, 0], [0.35, 1.072, 0], 0.008, m.cncBillet));
 
-  const lcdFace = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.08), m.lcdScreen);
-  lcdFace.position.set(0.295, 1.219, 0);
+  const lcdFace = new THREE.Mesh(new THREE.PlaneGeometry(0.056, 0.08), m.lcdScreen);
+  lcdFace.position.set(0.334, 1.104, 0);
   lcdFace.rotation.y = -Math.PI / 2;
-  lcdFace.rotation.x = 0.35;
+  lcdFace.rotation.x = 0.45;
   barG.add(lcdFace);
 
   const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
   registerLabelAnchor(ctx, {
     id: 'm03_bars_cockpit',
     partId: 'm03_bars',
-    label: 'Riser Bars & Digital Dash',
-    detail: 'Swept cafe handlebars with billet controls and center LCD.',
+    label: 'Cafe Tracker Bars & Digital Dash',
+    detail: 'Low-swept crossbar cafe handlebars with red lock-on collars and low TFT dash.',
     category: 'Cockpit',
     targetObject: barSteer,
-    localOffset: [0.32, 1.24, 0],
+    localOffset: [0.34, 1.14, 0],
     leaderDir: [0.2, 1, 0],
   });
   ctx.registerPart(
     'm03_bars',
-    'Moped Riser Bars & Cockpit',
+    'Cafe Tracker Bars & Cockpit',
     'Cockpit',
-    'Ergonomic swept riser handlebars with CNC stem, knurled grips, billet levers, routed cables, and center digital display.',
+    'Scrambler-inspired low-swept cafe tracker handlebars with billet crossbar, CNC stem, red lock-on grips, hydraulic levers, and low-profile TFT dash.',
     barG,
     [0.16, 0.44, 0]
   );

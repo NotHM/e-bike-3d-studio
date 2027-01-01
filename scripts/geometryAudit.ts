@@ -5,7 +5,10 @@ import { DEFAULT_RIDER_MEASUREMENTS, evaluateRiderFit } from '../src/logic/rider
 import { buildAVReverseTrike } from '../src/three/builders/buildAVReverseTrike';
 import { buildAWWCargoMoped } from '../src/three/builders/buildAWWCargoMoped';
 import { buildBigniuChopper } from '../src/three/builders/buildBigniuChopper';
+import { buildCargoFrontClassic } from '../src/three/builders/buildCargoFrontClassic';
+import { buildClassicTandem } from '../src/three/builders/buildClassicTandem';
 import { buildGekkoTrike } from '../src/three/builders/buildGekkoTrike';
+import { buildHublessVelomobile } from '../src/three/builders/buildHublessVelomobile';
 import { buildMT1DirtBike } from '../src/three/builders/buildMT1DirtBike';
 import { buildS7Moped } from '../src/three/builders/buildS7Moped';
 import { buildStealthTrike } from '../src/three/builders/buildStealthTrike';
@@ -14,12 +17,22 @@ import { buildTamobykeT73 } from '../src/three/builders/buildTamobykeT73';
 import { buildVergeTS } from '../src/three/builders/buildVergeTS';
 import type { BuildContext, CompartmentTargetSpec, SteeringTargetSpec, Vec3Tuple } from '../src/three/geometryHelpers';
 import { createStudioMaterials, disposeStudioMaterials } from '../src/three/materials';
-import type { BikeModelId, MechanicalFitRule, PartCategory } from '../src/types/studio';
+import type {
+  BikeModelId,
+  CruiserDrivetrainMode,
+  CruiserTankMode,
+  MechanicalFitRule,
+  PartCategory,
+} from '../src/types/studio';
 import type { GeometryFinding, ModelAuditReport, PartAuditSummary } from './types';
 
 export interface AuditOptions {
   twoSeaterMode?: boolean;
   structuralHubMode?: boolean;
+  classicNonElectric?: boolean;
+  chainlessDirectDrive?: boolean;
+  cruiserDrivetrainMode?: CruiserDrivetrainMode;
+  cruiserTankMode?: CruiserTankMode;
   checkSteeringSweep?: boolean;
 }
 
@@ -331,6 +344,10 @@ export function auditBikeModelGeometry(
     lightsOn: false,
     twoSeaterMode,
     structuralHubMode,
+    classicNonElectric: opts?.classicNonElectric ?? false,
+    chainlessDirectDrive: opts?.chainlessDirectDrive ?? false,
+    cruiserDrivetrainMode: opts?.cruiserDrivetrainMode,
+    cruiserTankMode: opts?.cruiserTankMode,
   };
 
   try {
@@ -343,6 +360,9 @@ export function auditBikeModelGeometry(
     else if (modelId === 'rtrike_06') buildAVReverseTrike(ctx);
     else if (modelId === 'rtrike_07') buildStealthTrike(ctx);
     else if (modelId === 'hubless_09') buildVergeTS(ctx);
+    else if (modelId === 'velomobile_10') buildHublessVelomobile(ctx);
+    else if (modelId === 'cargo_front_11') buildCargoFrontClassic(ctx);
+    else if (modelId === 'tandem_12') buildClassicTandem(ctx);
     else buildGekkoTrike(ctx);
 
     root.updateMatrixWorld(true);
@@ -859,7 +879,12 @@ export function auditBikeModelGeometry(
     }
 
     // 9. Drivetrain Chainline Alignment Gate (checks right-side +Z chainline & instanced roller links)
-    if (dtPart && dtEntries.length > 0) {
+    if (
+      dtPart &&
+      dtEntries.length > 0 &&
+      !opts?.chainlessDirectDrive &&
+      opts?.cruiserDrivetrainMode !== 'direct_chainless'
+    ) {
       const chainInstMeshes: THREE.InstancedMesh[] = [];
       dtPart.group.traverse((obj) => {
         if ((obj as THREE.InstancedMesh).isInstancedMesh) {

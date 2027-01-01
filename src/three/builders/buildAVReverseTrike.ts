@@ -10,7 +10,6 @@ import {
   createHardwareFasteners,
   createHydraulicCaliper,
   createLoftedHull,
-  createRollerChainLoop,
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
@@ -573,12 +572,13 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       spokeStyle: 'wire',
       treadStyle: 'street',
       hasMotor: true,
+      showCassette: false,
       discSide: -1,
       discR: 0.11,
       showReflector: false,
       structuralBatteryHub: true,
       partId: 'm06_rear_wheel',
-      labelCategory: 'Wheels',
+      labelCategory: 'Powertrain',
       ctx,
     },
     m
@@ -623,193 +623,105 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
     'm06_rear_wheel',
-    'Rear 26" 1500W Hub-Motor Wheel',
-    'Wheels',
-    'Oversized 26-inch wide street cruiser rear drive wheel powered by a 1500W direct-drive brushless rear hub motor, slotted billet torque arms, and 6-speed drive cassette.',
+    'Rear 26" 1500W Direct-Drive Hub Wheel',
+    'Powertrain',
+    'Oversized 26-inch wide street cruiser direct-drive rear wheel powered by a 1500W brushless hub motor with zero chains or gears.',
     rwG,
-    [-0.56, 0.0, 0],
-    {
-      m06_drivetrain: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-    }
+    [-0.56, 0.0, 0]
   );
 
-  // 5. Mid-Frame Chain Differential Jackshaft & Dual-Stage Pedal Drivetrain
+  // 5. Electric-Only Direct-Drive Powertrain (Finned Mid-Frame ESC, HV Phase Loom & Forward Cruiser Footpegs — ZERO Pedals/Chains)
   const dtG = new THREE.Group();
-  const diffX = -0.36;
-  const diffY = 0.405;
-  const diffOutZ = 0.082;
-  const chainZ = 0.094;
-  const diffMidZ = (diffOutZ + chainZ) * 0.5;
+  const escX = -0.36;
+  const escY = 0.405;
 
-  // Signature yellow anodized mid-drive jackshaft housing & billet end plates (matching photo)
-  const diffBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.032, 0.032, 0.114, 18),
-    m.yellowMotor
-  );
-  diffBody.rotation.x = Math.PI / 2;
-  diffBody.position.set(diffX, diffY, 0);
-  diffBody.castShadow = true;
-  dtG.add(diffBody);
-
-  const diffAxle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.011, 0.011, 0.206, 12),
-    m.steel
-  );
-  diffAxle.rotation.x = Math.PI / 2;
-  diffAxle.position.set(diffX, diffY, 0);
-  dtG.add(diffAxle);
+  // Signature gold-anodized high-current sine-wave ESC controller nestled inside mid-frame cradle
+  const escBody = createChamferedEnclosure(0.148, 0.072, 0.116, 0.014, m.yellowMotor, {
+    louvers: 4,
+    seamMat: m.anodizedGunmetal,
+    boltMat: m.cncBillet,
+    bevel: 0.006,
+  });
+  escBody.position.set(escX, escY, 0);
+  dtG.add(escBody);
 
   [-0.059, 0.059].forEach((z) => {
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.012, 16), m.anodizedGunmetal);
+    dtG.add(createTubeBetween([escX, escY, z], [escX, escY - 0.025, z], 0.01, m.frameBlack, 8));
+    dtG.add(createTubeBetween([escX, escY, z], [escX - 0.04, escY + 0.075, z], 0.009, m.frameBlack, 8));
+  });
+  dtG.add(createTubeBetween([escX, escY + 0.04, -0.059], [escX, escY + 0.04, 0.059], 0.009, m.frameBlack, 8));
+
+  // Armored orange HV phase harness connecting Cradle Battery -> Finned ESC -> Direct-Drive Rear Hub Motor
+  dtG.add(
+    createCableHarness(
+      [
+        [0.02, 0.5, 0.045],
+        [-0.14, 0.45, 0.06],
+        [escX + 0.05, escY + 0.02, 0.055],
+        [escX - 0.06, escY - 0.01, 0.068],
+        [-0.56, 0.36, 0.095],
+        [rearAxle[0] + 0.08, rearAxle[1] + 0.02, 0.098],
+      ],
+      0.0052,
+      m.orangeAccent,
+      [
+        [-0.14, 0.45, 0.06],
+        [-0.56, 0.36, 0.095],
+      ],
+      m.cncBillet
+    )
+  );
+
+  // CNC Billet Forward-Control Cruiser Footpegs bolted solidly onto the lower forward boss at [0.08, 0.23, 0]
+  const pegShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.33, 14), m.cncBillet);
+  pegShaft.rotation.x = Math.PI / 2;
+  pegShaft.position.set(0.08, 0.23, 0);
+  dtG.add(pegShaft);
+
+  [-1, 1].forEach((side) => {
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.022, 14), m.yellowMotor);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0.08, 0.23, side * 0.09);
+    dtG.add(collar);
+
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.1, 14), m.knurledGrip);
+    peg.rotation.x = Math.PI / 2;
+    peg.position.set(0.08, 0.23, side * 0.16);
+    peg.castShadow = true;
+    dtG.add(peg);
+
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.01, 12), m.cncBillet);
     cap.rotation.x = Math.PI / 2;
-    cap.position.set(diffX, diffY, z);
+    cap.position.set(0.08, 0.23, side * 0.214);
     dtG.add(cap);
-    // Twin billet hanger struts clamping the chain differential solidly onto the curved frame rails
-    dtG.add(createTubeBetween([diffX, diffY, z], [diffX, diffY - 0.025, z], 0.01, m.frameBlack, 8));
-    dtG.add(createTubeBetween([diffX, diffY, z], [diffX - 0.04, diffY + 0.075, z], 0.009, m.frameBlack, 8));
   });
-  dtG.add(createTubeBetween([diffX, diffY + 0.04, -0.059], [diffX, diffY + 0.04, 0.059], 0.009, m.frameBlack, 8));
-
-  // Coaxial dual-freewheel differential sprockets (real toothed ISO 12.70 mm pitch inside createRollerChainLoop)
-  const isoPitch = 0.0127;
-  const s1FrontR = isoPitch / (2 * Math.sin(Math.PI / 42));
-  const s1RearR = isoPitch / (2 * Math.sin(Math.PI / 18));
-  const s2FrontR = isoPitch / (2 * Math.sin(Math.PI / 24));
-  const s2RearR = isoPitch / (2 * Math.sin(Math.PI / 16));
-
-  const spiderRing = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 16), m.cncBillet);
-  spiderRing.position.set(diffX, diffY, diffMidZ);
-  dtG.add(spiderRing);
-  const diffLockring = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.017, 0.017, 0.008, 12),
-    m.orangeAccent
-  );
-  diffLockring.rotation.x = Math.PI / 2;
-  diffLockring.position.set(diffX, diffY, diffMidZ);
-  dtG.add(diffLockring);
-
-  // Spring-loaded dual-pulley chain tensioner arm tracking slack on both stages
-  dtG.add(
-    createTubeBetween(
-      [diffX, diffY, diffMidZ],
-      [diffX - 0.048, diffY - 0.062, diffMidZ],
-      0.008,
-      m.silverAluminum
-    )
-  );
-  [
-    [diffX - 0.012, diffY - 0.058, chainZ],
-    [diffX - 0.048, diffY - 0.062, diffOutZ],
-  ].forEach(([ix, iy, iz]) => {
-    const idler = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.007, 16), m.matteBlack);
-    idler.rotation.x = Math.PI / 2;
-    idler.position.set(ix, iy, iz);
-    dtG.add(idler);
-    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.012, 10), m.chrome);
-    pin.rotation.x = Math.PI / 2;
-    pin.position.set(ix, iy, iz);
-    dtG.add(pin);
-  });
-
-  // Pedal crankset at BB [0.08, 0.23, 0]
-  const armZ = 0.115;
-  const pedalZ = 0.165;
-  const crankSpin = new THREE.Group();
-  crankSpin.position.set(0.08, 0.23, 0);
-  dtG.add(crankSpin);
-  ctx.setCrankSpin(crankSpin);
-
-  const spindle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.012, 0.012, armZ * 2 + 0.012, 12),
-    m.steel
-  );
-  spindle.rotation.x = Math.PI / 2;
-  crankSpin.add(spindle);
-
-  [1, -1].forEach((side) => {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.145, 0.014), m.frameBlack);
-    arm.position.set(0, side * 0.065, side * armZ);
-    crankSpin.add(arm);
-
-    const pSpindle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.006, 0.006, Math.abs(pedalZ - armZ) + 0.02, 10),
-      m.steel
-    );
-    pSpindle.rotation.x = Math.PI / 2;
-    pSpindle.position.set(0, side * 0.13, side * ((armZ + pedalZ) * 0.5));
-    crankSpin.add(pSpindle);
-
-    const pPivot = new THREE.Group();
-    pPivot.position.set(0, side * 0.13, side * pedalZ);
-    const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.016, 0.08), m.matteBlack);
-    pBody.castShadow = true;
-    pPivot.add(pBody);
-    crankSpin.add(pPivot);
-    ctx.addPedalCounter(pPivot);
-  });
-
-  // Real toothed ISO 606 12.70 mm primary chain (42T crank -> 18T jackshaft) & secondary (24T -> 16T rear)
-  dtG.add(
-    createRollerChainLoop(
-      [0.08, 0.23, 0],
-      [diffX, diffY, 0],
-      s1FrontR,
-      s1RearR,
-      chainZ,
-      m.matteBlack,
-      m.steel,
-      { animatedCtx: ctx, frontTeeth: 42, rearTeeth: 18 }
-    )
-  );
-  dtG.add(
-    createRollerChainLoop(
-      [diffX, diffY, 0],
-      [rearAxle[0], rearAxle[1], 0],
-      s2FrontR,
-      s2RearR,
-      diffOutZ,
-      m.matteBlack,
-      m.steel,
-      { animatedCtx: ctx, frontTeeth: 24, rearTeeth: 16 }
-    )
-  );
 
   registerLabelAnchor(ctx, {
-    id: 'm06_dt_jackshaft',
+    id: 'm06_dt_esc',
     partId: 'm06_drivetrain',
-    label: 'Mid-Frame Jackshaft Diff',
-    detail: 'Gold-anodized coaxial freewheel overdrive differential.',
+    label: 'Direct-Drive Sine-Wave ESC',
+    detail: 'Gold-anodized louvered controller driving the 1500W rear hub with zero chains.',
     category: 'Powertrain',
     targetObject: dtG,
-    localOffset: [diffX, diffY + 0.03, chainZ + 0.01],
+    localOffset: [escX, escY + 0.04, 0.06],
     leaderDir: [-0.2, 0.8, 0.6],
   });
   registerLabelAnchor(ctx, {
-    id: 'm06_dt_crank',
+    id: 'm06_dt_pegs',
     partId: 'm06_drivetrain',
-    label: '42T Crankset & Pedals',
-    detail: 'Forward pedal crankset with ISO 12.7mm primary roller chain.',
-    category: 'Powertrain',
+    label: 'Forward Cruiser Footpegs',
+    detail: 'Electric-only CNC billet forward footpegs replacing pedals & cranks.',
+    category: 'Chassis',
     targetObject: dtG,
-    localOffset: [0.08, 0.23, 0.11],
+    localOffset: [0.08, 0.23, 0.16],
     leaderDir: [0.5, -0.6, 0.6],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm06_dt_tensioner',
-    partId: 'm06_drivetrain',
-    label: 'Dual-Stage Chains & Idlers',
-    detail: 'Spring-loaded dual idler arm tensioning primary and rear chains.',
-    category: 'Powertrain',
-    targetObject: dtG,
-    localOffset: [-0.56, 0.37, diffOutZ],
-    leaderDir: [-0.4, -0.5, 0.8],
   });
 
   ctx.registerPart(
     'm06_drivetrain',
-    'Chain Differential & Dual Drive',
+    'Electric-Only ESC, HV Loom & Forward Footpegs',
     'Powertrain',
-    'CNC-machined mid-frame jackshaft chain differential with coaxial freewheel overdrive sprockets, dual tensioner idlers, and closed twin roller chains driving the rear cassette.',
+    'Pure electric-only cruiser trike powertrain: gold-anodized finned sine-wave ESC, armored orange HV phase harness to the 1500W direct-drive hub, and knurled forward cruiser footpegs (zero pedals or chains).',
     dtG,
     [0, -0.12, 0.34]
   );

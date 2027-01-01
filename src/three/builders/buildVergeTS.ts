@@ -2,14 +2,12 @@ import * as THREE from 'three';
 import {
   attachHeadlightBeam,
   buildExtendedTwoSeater,
-  createCableHarness,
-  createCoilShock,
+  createChamferedEnclosure,
   createCurvedTube,
   createDiscBrake,
   createFenderArc,
   createHardwareFasteners,
   createLoftedHull,
-  createTrussPlateWithCutouts,
   createTubeBetween,
   registerCompartmentSubgroup,
   registerLabelAnchor,
@@ -20,274 +18,145 @@ import {
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
-import { attachHublessStructuralRimBattery } from '../structuralBatteryHub';
+import {
+  buildHublessDonutWheelAssembly,
+  buildHublessFloorBatteryMesh,
+  buildHublessSwingarmAndShock,
+  createHublessMaterials,
+  scaleGeometryUvs,
+} from '../modules/hublessModules';
 
 /**
- * Procedural 3D builder for the Model 09 Hubless Motorcycle & Direct-Drive Donut Wheel.
- * Features sculpted monocoque bodywork, tapered billet swingarm, concealed monoshock linkage,
- * faceted streetfighter LED cowl, low-profile mirrors, flush ring taillight, and 7-layer donut motor.
+ * Model 09 — Standalone Hubless Moto & Direct-Drive Donut Architecture.
+ *
+ * Re-engineered around 4 cleanly standalone, independently selectable & explodable pillars:
+ *   1. Open Perimeter Trellis Frame (`m09_frame`) — twin machined alloy spars & lattice tail
+ *   2. Standalone Clip-On Outer Shells (`m09_shells`) — aero cheeks, belly spoiler, spine cowl & CCS hatch
+ *   3. Standalone Hollow-Like Cargo Core (`m09_cargo_core`) — see-through center bay with smoked
+ *      windows, internal tie-down rails, gullwing left/right side doors & top hinged cargo lid
+ *   4. Shared 7-Layer Hubless Donut Wheel + Billet Swingarm + Low-CG Floor Battery (`hublessModules.ts`)
  */
 export function buildVergeTS(ctx: BuildContext): void {
   const { mat: m } = ctx;
 
   const rearCenter: Vec3Tuple = [-0.74, 0.34, 0];
   const frontAxle: Vec3Tuple = [0.79, 0.31, 0];
-
-  // Model 09 signature materials (local materials are cleanly disposed on model switch)
-  const glossBodyMat = new THREE.MeshPhysicalMaterial({
-    color: 0x13171f,
-    metalness: 0.55,
-    roughness: 0.22,
-    clearcoat: 0.65,
-    clearcoatRoughness: 0.14,
-  });
-  const anodizedGold = new THREE.MeshStandardMaterial({
-    color: 0xeab308,
-    metalness: 0.85,
-    roughness: 0.22,
-  });
+  const hm = createHublessMaterials();
   const darkAlumMat = m.anodizedGunmetal;
   const machinedAlumMat = m.cncBillet;
-  const bearingGoldMat = new THREE.MeshStandardMaterial({
-    color: 0xd4a024,
-    metalness: 0.82,
-    roughness: 0.26,
-  });
-  const copperMat = new THREE.MeshStandardMaterial({
-    color: 0xd97736,
-    metalness: 0.86,
-    roughness: 0.24,
-    emissive: 0x9a3412,
-    emissiveIntensity: 0,
-  });
-  const magnetRedMat = new THREE.MeshStandardMaterial({
-    color: 0xdc2626,
-    metalness: 0.55,
-    roughness: 0.35,
-  });
-  const magnetBlueMat = new THREE.MeshStandardMaterial({
-    color: 0x2563eb,
-    metalness: 0.55,
-    roughness: 0.35,
-  });
-  const hublessRimMat = new THREE.MeshStandardMaterial({
-    color: 0x222831,
-    metalness: 0.78,
-    roughness: 0.28,
-  });
-  const orangeCableMat = new THREE.MeshStandardMaterial({
-    color: 0xf97316,
-    roughness: 0.38,
-    metalness: 0.12,
-    emissive: 0x7c2d12,
-    emissiveIntensity: 0.25,
-  });
 
   // ===========================================================================
-  // 1. ANGULAR MONOCOQUE CHASSIS, TRELLIS BELLY & CANTILEVERED TAIL (_frame)
+  // 1. STANDALONE OPEN PERIMETER TRELLIS FRAME (`m09_frame`)
   // ===========================================================================
   const frameG = new THREE.Group();
 
-  const bodyShape = new THREE.Shape();
-  bodyShape.moveTo(-0.34, 0.22);
-  bodyShape.lineTo(0.37, 0.22);
-  bodyShape.lineTo(0.455, 0.56);
-  bodyShape.lineTo(0.29, 0.84);
-  bodyShape.lineTo(-0.18, 0.78);
-  bodyShape.lineTo(-0.38, 0.46);
-  bodyShape.closePath();
-
-  const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
-    depth: 0.28,
-    bevelEnabled: true,
-    bevelThickness: 0.032,
-    bevelSize: 0.024,
-    bevelSegments: 3,
+  // Horizontal structural belly keel pan carrying the low-CG floor battery (y = 0.195..0.225)
+  const bellyPan = createChamferedEnclosure(0.71, 0.032, 0.275, 0.014, darkAlumMat, {
+    bevel: 0.006,
   });
-  bodyGeo.translate(0, 0, -0.14);
-  const mainBody = new THREE.Mesh(bodyGeo, m.matteBlack);
-  mainBody.castShadow = true;
-  mainBody.receiveShadow = true;
-  frameG.add(mainBody);
+  bellyPan.position.set(0.02, 0.21, 0);
+  frameG.add(bellyPan);
 
-  // Helper to scale ExtrudeGeometry meter-space UVs into realistic fine carbon twill density
-  const scaleGeometryUvs = (geo: THREE.BufferGeometry, sx: number, sy: number) => {
-    const uv = geo.getAttribute('uv') as THREE.BufferAttribute | undefined;
-    if (!uv) return;
-    for (let i = 0; i < uv.count; i++) {
-      uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy);
-    }
-    uv.needsUpdate = true;
-  };
-
-  // Sculpted hexagonal side armor plates + cooling intake vents
-  const panelShape = new THREE.Shape();
-  panelShape.moveTo(-0.24, 0.34);
-  panelShape.lineTo(0.28, 0.34);
-  panelShape.lineTo(0.38, 0.54);
-  panelShape.lineTo(0.2, 0.72);
-  panelShape.lineTo(-0.16, 0.68);
-  panelShape.lineTo(-0.28, 0.48);
-  panelShape.closePath();
-  const panelGeo = new THREE.ExtrudeGeometry(panelShape, {
-    depth: 0.028,
-    bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.012,
-  });
-  scaleGeometryUvs(panelGeo, 5.5, 5.5);
-
-  const fairingBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
-  const panelPerim: Array<[number, number]> = [
-    [-0.22, 0.37],
-    [0.02, 0.36],
-    [0.26, 0.37],
-    [0.34, 0.54],
-    [0.19, 0.69],
-    [-0.14, 0.65],
-    [-0.25, 0.48],
-  ];
-
-  [-1, 1].forEach((side) => {
-    const panelPivot = new THREE.Group();
-    panelPivot.position.set(0.28, 0.52, side * 0.16);
-    frameG.add(panelPivot);
-
-    const sidePanel = new THREE.Mesh(panelGeo, m.carbonTwill);
-    sidePanel.position.set(-0.28, -0.52, side > 0 ? -0.015 : -0.013);
-    sidePanel.castShadow = true;
-    panelPivot.add(sidePanel);
-
-    const boltZ = side > 0 ? 0.184 : -0.184;
-    panelPerim.forEach(([bx, by]) => {
-      fairingBolts.push({ pos: [bx, by, boltZ], dir: [0, 0, side] });
-    });
-
-    registerCompartmentSubgroup(ctx, {
-      id: side > 0 ? 'm09_panel_right' : 'm09_panel_left',
-      partId: 'm09_frame',
-      label: side > 0 ? 'Right Carbon Panel' : 'Left Carbon Panel',
-      group: panelPivot,
-      pivotLocal: [0.28, 0.52, side * 0.16],
-      axisLocal: [0, side > 0 ? 1 : -1, 0],
-      maxAngleDeg: 68,
-      motionType: 'hinge',
-    });
-    if (side > 0) {
-      registerLabelAnchor(ctx, {
-        id: 'm09_frame_carbon_panel',
-        partId: 'm09_frame',
-        label: 'Hinged Carbon Side Panel',
-        detail: 'Hexagonal 2×2 carbon-twill armor hatch opening 68° for battery access.',
-        category: 'Chassis',
-        targetObject: panelPivot,
-        localOffset: [-0.22, 0, 0.025],
-        leaderDir: [0.2, 0.3, 1],
-      });
-    }
-
-    // Forward air-intake louver scoop along angled monocoque cheek
-    const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.016), darkAlumMat);
-    scoop.position.set(0.37, 0.55, side * 0.168);
-    scoop.rotation.z = -0.38;
-    frameG.add(scoop);
-
-    // Rider billet aluminum footpeg rearset brackets & knurled pegs
-    const rearset = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.052, 0.014), machinedAlumMat);
-    rearset.position.set(-0.21, 0.285, side * 0.168);
-    frameG.add(rearset);
-
-    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.075, 10), m.knurledGrip);
-    peg.rotation.x = Math.PI / 2;
-    peg.position.set(-0.21, 0.275, side * 0.205);
-    frameG.add(peg);
-  });
-  frameG.add(createHardwareFasteners(fairingBolts, 0.0048, 0.0038, machinedAlumMat));
-
-  // Trellis / Lattice under-belly skid plate
-  const bellyFrame = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.24), darkAlumMat);
-  bellyFrame.position.set(0.04, 0.2, 0);
-  bellyFrame.castShadow = true;
-  frameG.add(bellyFrame);
+  // Under-belly cooling skid ribs
   for (let i = -3; i <= 3; i++) {
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.04, 0.25), m.matteBlack);
-    rib.position.set(0.04 + i * 0.09, 0.195, 0);
-    rib.rotation.y = 0.35;
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.02, 0.26), m.matteBlack);
+    rib.position.set(0.02 + i * 0.09, 0.194, 0);
+    rib.rotation.y = 0.32;
     frameG.add(rib);
   }
 
-  // Forward steering headtube & structural neck gusset bridging monocoque to fork steerer
-  frameG.add(createTubeBetween([0.515, 0.855, 0], [0.605, 0.655, 0], 0.032, darkAlumMat, 16));
-  frameG.add(createTubeBetween([0.34, 0.78, 0], [0.535, 0.81, 0], 0.026, m.matteBlack, 12));
-  frameG.add(createTubeBetween([0.40, 0.60, 0], [0.58, 0.69, 0], 0.028, m.matteBlack, 12));
+  // Forward steering headtube & twin cast-alloy triangular neck gussets
+  frameG.add(createTubeBetween([0.515, 0.855, 0], [0.605, 0.655, 0], 0.032, darkAlumMat, 18));
 
-  // Upper shock clevis bracket tucked cleanly inside rear frame pocket below tail
+  // Open Left & Right Perimeter Trellis Spars framing the hollow center cargo bay (z = ±0.132)
+  [-1, 1].forEach((side) => {
+    const z = side * 0.132;
+    // Upper sculpted main perimeter beam (headtube top -> upper tank shoulder -> seat pivot)
+    frameG.add(createTubeBetween([0.535, 0.81, side * 0.03], [0.3, 0.8, z], 0.021, darkAlumMat, 12));
+    frameG.add(createTubeBetween([0.3, 0.8, z], [-0.18, 0.74, z], 0.021, darkAlumMat, 12));
+    // Rear vertical swingarm-pivot cast upright column
+    frameG.add(createTubeBetween([-0.18, 0.74, z], [-0.28, 0.34, z], 0.022, darkAlumMat, 12));
+    frameG.add(createTubeBetween([-0.28, 0.34, z], [-0.28, 0.215, z], 0.02, darkAlumMat, 10));
+    // Forward twin-spar downtube (headtube bottom -> forward cheek -> belly keel front)
+    frameG.add(createTubeBetween([0.58, 0.69, side * 0.03], [0.43, 0.56, z], 0.021, darkAlumMat, 12));
+    frameG.add(createTubeBetween([0.43, 0.56, z], [0.35, 0.215, z], 0.02, darkAlumMat, 12));
+    // Mid-height horizontal cargo-core floor shelf rail (sits directly above floor battery at y=0.382)
+    frameG.add(createTubeBetween([0.38, 0.385, z], [-0.27, 0.385, z], 0.015, m.frameBlack, 10));
+    // Diagonal front neck brace
+    frameG.add(createTubeBetween([0.43, 0.56, z], [0.3, 0.8, z], 0.014, m.frameBlack, 10));
+
+    // Cast billet swingarm pivot boss plate
+    const pivotBoss = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.024, 16), machinedAlumMat);
+    pivotBoss.rotation.x = Math.PI / 2;
+    pivotBoss.position.set(-0.26, 0.34, z);
+    frameG.add(pivotBoss);
+
+    // Cantilevered open-lattice rear tail subframe spars
+    frameG.add(createTubeBetween([-0.18, 0.74, z * 0.78], [-0.74, 0.88, side * 0.072], 0.016, darkAlumMat, 10));
+    frameG.add(createTubeBetween([-0.23, 0.6, z * 0.85], [-0.75, 0.84, side * 0.068], 0.014, darkAlumMat, 10));
+    frameG.add(createTubeBetween([-0.46, 0.8, side * 0.088], [-0.46, 0.7, side * 0.088], 0.011, m.frameBlack, 8));
+
+    // Rider billet aluminum footpeg rearset brackets & knurled pegs
+    const rearset = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.052, 0.016), machinedAlumMat);
+    rearset.position.set(-0.21, 0.285, side * 0.145);
+    frameG.add(rearset);
+
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.078, 12), m.knurledGrip);
+    peg.rotation.x = Math.PI / 2;
+    peg.position.set(-0.21, 0.275, side * 0.19);
+    frameG.add(peg);
+  });
+
+  // Structural crossbars tying left & right perimeter spars without blocking the hollow cargo core!
+  frameG.add(createTubeBetween([0.3, 0.8, -0.132], [0.3, 0.8, 0.132], 0.016, darkAlumMat, 10));
+  frameG.add(createTubeBetween([-0.18, 0.74, -0.132], [-0.18, 0.74, 0.132], 0.016, darkAlumMat, 10));
+  frameG.add(createTubeBetween([0.37, 0.385, -0.132], [0.37, 0.385, 0.132], 0.014, m.frameBlack, 10));
+  frameG.add(createTubeBetween([-0.26, 0.385, -0.132], [-0.26, 0.385, 0.132], 0.014, m.frameBlack, 10));
+  frameG.add(createTubeBetween([-0.745, 0.862, -0.072], [-0.745, 0.862, 0.072], 0.016, darkAlumMat, 10));
+  // Rear lamp anchor boss block at tail tip
+  const tailEndBlock = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.068, 0.142), darkAlumMat);
+  tailEndBlock.position.set(-0.752, 0.865, 0);
+  frameG.add(tailEndBlock);
+
+  // Upper rear shock clevis tower anchored cleanly under tail subframe
+  frameG.add(createTubeBetween([-0.26, 0.62, -0.095], [-0.39, 0.56, 0], 0.014, darkAlumMat, 8));
+  frameG.add(createTubeBetween([-0.26, 0.62, 0.095], [-0.39, 0.56, 0], 0.014, darkAlumMat, 8));
   const shockUpperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.048, 0.072), darkAlumMat);
   shockUpperClevis.position.set(-0.39, 0.56, 0);
   frameG.add(shockUpperClevis);
 
-  // Cantilevered rear tail subframe with vertical rear lamp mounting face
-  const tailShape = new THREE.Shape();
-  tailShape.moveTo(-0.15, 0.72);
-  tailShape.lineTo(-0.74, 0.895);
-  tailShape.lineTo(-0.76, 0.83);
-  tailShape.lineTo(-0.42, 0.65);
-  tailShape.lineTo(-0.15, 0.64);
-  tailShape.closePath();
-
-  const tailGeo = new THREE.ExtrudeGeometry(tailShape, {
-    depth: 0.17,
-    bevelEnabled: true,
-    bevelThickness: 0.018,
-    bevelSize: 0.016,
-    bevelSegments: 2,
-  });
-  tailGeo.translate(0, 0, -0.085);
-  const tailMesh = new THREE.Mesh(tailGeo, glossBodyMat);
-  tailMesh.castShadow = true;
-  frameG.add(tailMesh);
-
   registerLabelAnchor(ctx, {
-    id: 'm09_frame_monocoque',
+    id: 'm09_frame_trellis',
     partId: 'm09_frame',
-    label: 'Aluminum Monocoque Chassis',
-    detail: 'Structural cast chassis framing the belly battery bay and cooling scoops.',
+    label: 'Standalone Perimeter Trellis Frame',
+    detail: 'Open twin-spar cast alloy frame with low battery keel & cantilevered lattice tail.',
     category: 'Chassis',
     targetObject: frameG,
-    localOffset: [0.1, 0.22, 0.14],
-    leaderDir: [0.3, -0.7, 0.6],
+    localOffset: [0.1, 0.78, 0.135],
+    leaderDir: [0.2, 0.7, 0.7],
   });
   registerLabelAnchor(ctx, {
     id: 'm09_frame_neck',
     partId: 'm09_frame',
     label: 'Steering Headtube & Gusset',
-    detail: 'High-stiffness headtube anchoring the USD front fork.',
+    detail: 'High-stiffness steering neck anchoring the gold USD front fork.',
     category: 'Chassis',
     targetObject: frameG,
     localOffset: [0.55, 0.76, 0],
     leaderDir: [0.7, 0.7, 0],
   });
-  registerLabelAnchor(ctx, {
-    id: 'm09_frame_tail',
-    partId: 'm09_frame',
-    label: 'Cantilever Tail Subframe',
-    detail: 'Swept tail section carrying the rider saddle and ring taillight.',
-    category: 'Chassis',
-    targetObject: frameG,
-    localOffset: [-0.54, 0.8, 0],
-    leaderDir: [-0.6, 0.8, 0],
-  });
 
   ctx.registerPart(
     'm09_frame',
-    'Monocoque Chassis & Cantilever Tail',
+    'Standalone Perimeter Trellis Frame',
     'Chassis',
-    'Structural aluminum battery monocoque housing the 20.2 kWh pack with cooling intake scoops, billet rearset footpegs, trellis belly skid, steering neck, and cantilevered tail subframe.',
+    'Open twin-spar cast-aluminum perimeter chassis with low belly battery cradle, billet rearset footpegs, steering neck, and lattice cantilevered tail subframe.',
     frameG,
     [0, 0.08, 0],
     {
       m09_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      m09_tank: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m09_cargo_core: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
+      m09_shells: { maxSocketOverlap: 0.022, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       m09_seat: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       m09_fork: { maxSocketOverlap: 0.045, alignmentTolerance: 0.06, slideAxis: [0.41, -0.91, 0] },
       m09_swingarm: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
@@ -299,176 +168,313 @@ export function buildVergeTS(ctx: BuildContext): void {
   );
 
   // ===========================================================================
-  // 1b. 20.4 kWh STRUCTURAL MONOCOQUE CELL PACK (seated flush inside belly bay)
+  // 2. LOW-CG 20.4 kWh HORIZONTAL FLOOR BATTERY PACK (`m09_battery`, Shared Module)
   // ===========================================================================
-  const batG = new THREE.Group();
+  const batG = buildHublessFloorBatteryMesh(m, hm, {
+    centerX: 0.05,
+    bottomY: 0.224,
+    lengthX: 0.56,
+    heightY: 0.145,
+    widthZ: 0.228,
+    finCount: 12,
+  });
 
-  const batPackShape = new THREE.Shape();
-  batPackShape.moveTo(-0.115, 0.23);
-  batPackShape.lineTo(0.34, 0.23);
-  batPackShape.lineTo(0.405, 0.50);
-  batPackShape.lineTo(0.275, 0.678);
-  batPackShape.lineTo(-0.115, 0.678);
-  batPackShape.closePath();
+  registerLabelAnchor(ctx, {
+    id: 'm09_bat_cells',
+    partId: 'm09_battery',
+    label: 'Low-CG 20.4 kWh Keel Battery',
+    detail: 'Horizontal finned 400V floor battery freeing the upper frame for the hollow cargo core.',
+    category: 'Powertrain',
+    targetObject: batG,
+    localOffset: [0.1, 0.3, 0.12],
+    leaderDir: [0.2, -0.5, 0.85],
+  });
 
-  const batPackGeo = new THREE.ExtrudeGeometry(batPackShape, {
-    depth: 0.184,
+  ctx.registerPart(
+    'm09_battery',
+    'Low-CG 20.4 kWh Keel Battery Pack',
+    'Powertrain',
+    'Shared horizontal finned 400V structural battery pack seated low in the belly keel cradle, opening the upper chassis for the hollow pass-through cargo core.',
+    batG,
+    [0, -0.18, 0.42],
+    {
+      m09_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+    }
+  );
+
+  // ===========================================================================
+  // 3. STANDALONE HOLLOW-LIKE CARGO CORE (`m09_cargo_core` — See-Through Center Bay!)
+  // ===========================================================================
+  const cargoG = new THREE.Group();
+
+  // Hollow rectangular-trapezoid perimeter carbon core liner (open pass-through along Z!)
+  const coreOuter = new THREE.Shape();
+  coreOuter.moveTo(-0.21, 0.39);
+  coreOuter.lineTo(0.32, 0.39);
+  coreOuter.lineTo(0.38, 0.56);
+  coreOuter.lineTo(0.25, 0.74);
+  coreOuter.lineTo(-0.16, 0.71);
+  coreOuter.lineTo(-0.23, 0.54);
+  coreOuter.closePath();
+
+  const coreInnerHole = new THREE.Path();
+  coreInnerHole.moveTo(-0.17, 0.425);
+  coreInnerHole.lineTo(0.285, 0.425);
+  coreInnerHole.lineTo(0.338, 0.558);
+  coreInnerHole.lineTo(0.225, 0.705);
+  coreInnerHole.lineTo(-0.135, 0.678);
+  coreInnerHole.lineTo(-0.192, 0.54);
+  coreInnerHole.closePath();
+  coreOuter.holes.push(coreInnerHole);
+
+  const coreRingGeo = new THREE.ExtrudeGeometry(coreOuter, {
+    depth: 0.244,
     bevelEnabled: true,
     bevelThickness: 0.008,
     bevelSize: 0.006,
     bevelSegments: 2,
   });
-  batPackGeo.translate(0, 0, -0.092);
-  const batCore = new THREE.Mesh(batPackGeo, darkAlumMat);
-  batCore.castShadow = true;
-  batG.add(batCore);
+  coreRingGeo.translate(0, 0, -0.122);
+  scaleGeometryUvs(coreRingGeo, 5.0, 5.0);
+  const coreRing = new THREE.Mesh(coreRingGeo, m.carbonTwill);
+  coreRing.castShadow = true;
+  coreRing.receiveShadow = true;
+  cargoG.add(coreRing);
 
-  // Lower monocoque belly mounting rails resting flush on bellyFrame (y = 0.2175, frameGap = 0)
-  [-0.088, 0.088].forEach((zPos) => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.018, 0.024), machinedAlumMat);
-    rail.position.set(0.11, 0.223, zPos);
-    batG.add(rail);
+  // Internal rubberized cargo floor mat, CNC tie-down rails & warm interior LED ceiling bar
+  const floorMat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.012, 0.224), m.cargoFloorMat);
+  floorMat.position.set(0.055, 0.426, 0);
+  cargoG.add(floorMat);
+
+  [-0.088, 0.088].forEach((tz) => {
+    cargoG.add(createTubeBetween([-0.14, 0.445, tz], [0.25, 0.445, tz], 0.0055, machinedAlumMat, 8));
   });
 
-  // Lateral finned aluminum thermal dissipation plates & orange HV busbars (contained strictly inside z=+-0.116)
+  const domeLed = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.008, 0.032), m.ledDiffuser);
+  domeLed.position.set(0.05, 0.695, 0);
+  cargoG.add(domeLed);
+
+  // Hinged Left & Right See-Through Smoked Gullwing Cargo Doors (reveal hollow pass-through bay!)
+  const doorOuter = new THREE.Shape();
+  doorOuter.moveTo(-0.185, 0.415);
+  doorOuter.lineTo(0.295, 0.415);
+  doorOuter.lineTo(0.352, 0.558);
+  doorOuter.lineTo(0.23, 0.715);
+  doorOuter.lineTo(-0.145, 0.688);
+  doorOuter.lineTo(-0.205, 0.542);
+  doorOuter.closePath();
+
+  const windowCut = new THREE.Path();
+  windowCut.moveTo(-0.135, 0.455);
+  windowCut.lineTo(0.255, 0.455);
+  windowCut.lineTo(0.302, 0.556);
+  windowCut.lineTo(0.205, 0.676);
+  windowCut.lineTo(-0.11, 0.652);
+  windowCut.lineTo(-0.158, 0.542);
+  windowCut.closePath();
+  doorOuter.holes.push(windowCut);
+
+  const doorFrameGeo = new THREE.ExtrudeGeometry(doorOuter, {
+    depth: 0.018,
+    bevelEnabled: true,
+    bevelThickness: 0.005,
+    bevelSize: 0.005,
+    bevelSegments: 2,
+  });
+  scaleGeometryUvs(doorFrameGeo, 5.5, 5.5);
+
+  const windowGlassShape = new THREE.Shape();
+  windowGlassShape.moveTo(-0.142, 0.448);
+  windowGlassShape.lineTo(0.262, 0.448);
+  windowGlassShape.lineTo(0.31, 0.556);
+  windowGlassShape.lineTo(0.21, 0.682);
+  windowGlassShape.lineTo(-0.116, 0.658);
+  windowGlassShape.lineTo(-0.165, 0.542);
+  windowGlassShape.closePath();
+  const windowGlassGeo = new THREE.ShapeGeometry(windowGlassShape);
+
   [-1, 1].forEach((side) => {
-    const thermalPlate = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.34, 0.008), darkAlumMat);
-    thermalPlate.position.set(0.125, 0.455, side * 0.103);
-    batG.add(thermalPlate);
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(0.05, 0.71, side * 0.128);
+    cargoG.add(doorPivot);
 
-    for (let i = 0; i < 10; i++) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.31, 0.012), machinedAlumMat);
-      fin.position.set(-0.035 + i * 0.035, 0.455, side * 0.11);
-      batG.add(fin);
-    }
+    const doorFrame = new THREE.Mesh(doorFrameGeo, m.carbonTwill);
+    doorFrame.position.set(-0.05, -0.71, side > 0 ? -0.004 : -0.014);
+    doorFrame.castShadow = true;
+    doorPivot.add(doorFrame);
 
-    const hvBusbar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.018, 0.01), orangeCableMat);
-    hvBusbar.position.set(0.12, 0.642, side * 0.107);
-    batG.add(hvBusbar);
+    const glassPane = new THREE.Mesh(windowGlassGeo, hm.smokedCargoGlassMat);
+    glassPane.position.set(-0.05, -0.71, side > 0 ? 0.005 : -0.005);
+    doorPivot.add(glassPane);
 
-    const busRiser = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.056, 0.012), orangeCableMat);
-    busRiser.position.set(0.06, 0.664, side * 0.105);
-    batG.add(busRiser);
+    // Orange billet latch pull-tab on lower door edge
+    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.014, 0.01), m.orangeAccent);
+    latch.position.set(0.0, -0.27, side * 0.014);
+    doorPivot.add(latch);
+
+    registerCompartmentSubgroup(ctx, {
+      id: side > 0 ? 'm09_panel_right' : 'm09_panel_left',
+      partId: 'm09_cargo_core',
+      label: side > 0 ? 'Hollow Core Right Door' : 'Hollow Core Left Door',
+      group: doorPivot,
+      pivotLocal: [0, 0, 0],
+      axisLocal: [side > 0 ? -1 : 1, 0, 0],
+      maxAngleDeg: 78,
+      motionType: 'hinge',
+    });
   });
 
-  // Top BMS control module, HV interconnect bridge & status LED strip
-  const bmsBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.148), darkAlumMat);
-  bmsBox.position.set(0.1, 0.688, 0);
-  batG.add(bmsBox);
+  // Top Hinged Cargo Core Access Lid nestled inside the upper frame bay
+  const topLidPivot = new THREE.Group();
+  topLidPivot.position.set(0.24, 0.742, 0);
+  cargoG.add(topLidPivot);
+  const topLid = createChamferedEnclosure(0.32, 0.016, 0.195, 0.01, darkAlumMat, { bevel: 0.004 });
+  topLid.position.set(-0.16, 0.004, 0);
+  topLid.rotation.z = 0.07;
+  topLidPivot.add(topLid);
+  const topLidTrim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.006, 0.036), m.orangeAccent);
+  topLidTrim.position.set(-0.16, 0.014, 0);
+  topLidTrim.rotation.z = 0.07;
+  topLidPivot.add(topLidTrim);
 
-  const hvPlug = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.014, 0.062), orangeCableMat);
-  hvPlug.position.set(0.19, 0.697, 0);
-  batG.add(hvPlug);
-
-  const bmsLed = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.006, 0.022), m.rgbLightStrip);
-  bmsLed.position.set(0.05, 0.7, 0);
-  batG.add(bmsLed);
-
-  registerLabelAnchor(ctx, {
-    id: 'm09_bat_cells',
-    partId: 'm09_battery',
-    label: '20.4 kWh Finned Cell Pack',
-    detail: 'High-voltage 400V cell array with vertical thermal cooling fins.',
-    category: 'Powertrain',
-    targetObject: batG,
-    localOffset: [0.14, 0.455, 0.115],
-    leaderDir: [0.2, 0.2, 1],
+  registerCompartmentSubgroup(ctx, {
+    id: 'm09_cargo_lid',
+    partId: 'm09_cargo_core',
+    label: 'Cargo Core Top Lid',
+    group: topLidPivot,
+    pivotLocal: [0, 0, 0],
+    axisLocal: [0, 0, -1],
+    maxAngleDeg: 74,
+    motionType: 'hinge',
   });
+
   registerLabelAnchor(ctx, {
-    id: 'm09_bat_bms',
-    partId: 'm09_battery',
-    label: '400V BMS & Orange HV Busbars',
-    detail: 'Top BMS control module with laminated orange HV interconnect bus.',
-    category: 'Powertrain',
-    targetObject: batG,
-    localOffset: [0.14, 0.695, 0],
-    leaderDir: [0.2, 1, 0.2],
+    id: 'm09_cargo_window',
+    partId: 'm09_cargo_core',
+    label: 'Hollow Pass-Through Cargo Core',
+    detail: 'See-through center luggage cavity with smoked gullwing doors, tie-down rails & top lid.',
+    category: 'Accessories',
+    targetObject: cargoG,
+    localOffset: [0.06, 0.56, 0.138],
+    leaderDir: [0.1, 0.2, 1],
   });
 
   ctx.registerPart(
-    'm09_battery',
-    '20.4 kWh Structural Monocoque Cell Pack',
-    'Powertrain',
-    'High-voltage 20.4 kWh structural lithium pack seated inside the monocoque belly bay with finned thermal plates, orange HV busbars, and top BMS module.',
-    batG,
-    [0, 0.02, 0.46],
+    'm09_cargo_core',
+    'Standalone Hollow Pass-Through Cargo Core',
+    'Accessories',
+    'See-through hollow structural cargo bay inside the open perimeter chassis with smoked gullwing side doors, internal CNC tie-down rails, LED dome bar, and hinged top access lid.',
+    cargoG,
+    [0, 0.16, -0.44],
     {
-      m09_frame: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-    },
-    {
-      priceUsd: 4850,
-      subcomponents: [
-        {
-          id: 'm09_battery_cells',
-          name: '20.4 kWh High-Density 400V Cell Array',
-          role: 'Supplies sustained high-voltage current for 1,000 Nm hub motor acceleration and extended range.',
-          priceUsd: 3650,
-        },
-        {
-          id: 'm09_battery_thermal',
-          name: 'Finned Aluminum Thermal Plates & Mounting Rails',
-          role: 'Conducts cell heat into the monocoque housing and bolts the pack flush onto the lower belly rails.',
-          priceUsd: 580,
-        },
-        {
-          id: 'm09_battery_bms',
-          name: 'Smart 400V BMS Module & HV Orange Busbars',
-          role: 'Manages cell balancing, CCS fast-charge negotiation, and routes power via laminated orange busbars.',
-          priceUsd: 620,
-        },
-      ],
+      m09_frame: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
     }
   );
 
   // ===========================================================================
-  // 2. SCULPTED AERODYNAMIC UPPER SPINE COWL & CCS CHARGE PORT
+  // 4. STANDALONE CLIP-ON OUTER BODYWORK SHELLS & CCS HATCH (`m09_shells`)
   // ===========================================================================
-  const tankG = new THREE.Group();
-  const tankShape = new THREE.Shape();
-  tankShape.moveTo(-0.24, 0.0);
-  tankShape.lineTo(0.24, 0.0);
-  tankShape.quadraticCurveTo(0.26, 0.085, 0.14, 0.128);
-  tankShape.lineTo(-0.08, 0.125);
-  tankShape.quadraticCurveTo(-0.22, 0.105, -0.24, 0.0);
-  tankShape.closePath();
+  const shellsG = new THREE.Group();
 
-  const tankGeo = new THREE.ExtrudeGeometry(tankShape, {
-    depth: 0.21,
+  // Sculpted upper spine aero tank-cowl fairing bridging above cargo core
+  const cowlShape = new THREE.Shape();
+  cowlShape.moveTo(-0.24, 0.0);
+  cowlShape.lineTo(0.24, 0.0);
+  cowlShape.quadraticCurveTo(0.26, 0.082, 0.14, 0.125);
+  cowlShape.lineTo(-0.08, 0.122);
+  cowlShape.quadraticCurveTo(-0.22, 0.102, -0.24, 0.0);
+  cowlShape.closePath();
+
+  const spineCowlGeo = new THREE.ExtrudeGeometry(cowlShape, {
+    depth: 0.224,
     bevelEnabled: true,
-    bevelThickness: 0.026,
-    bevelSize: 0.022,
+    bevelThickness: 0.024,
+    bevelSize: 0.02,
     bevelSegments: 3,
-    curveSegments: 18,
+    curveSegments: 22,
   });
-  tankGeo.translate(0, 0, -0.105);
-  const tankMesh = new THREE.Mesh(tankGeo, glossBodyMat);
-  tankMesh.position.set(0.16, 0.815, 0);
-  tankMesh.rotation.z = -0.17;
-  tankMesh.castShadow = true;
-  tankG.add(tankMesh);
+  spineCowlGeo.translate(0, 0, -0.112);
+  const cowlMesh = new THREE.Mesh(spineCowlGeo, hm.glossBodyMat);
+  cowlMesh.position.set(0.16, 0.812, 0);
+  cowlMesh.rotation.z = -0.17;
+  cowlMesh.castShadow = true;
+  shellsG.add(cowlMesh);
 
-  // Brushed center spine trim, carbon accent & flush CCS charge port cap with perimeter fasteners
-  const spineStrip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.055), m.carbonTwill);
-  spineStrip.position.set(0.16, 0.942, 0);
+  // Forward louvered aero intake shrouds + lower chin belly fairing clipped cleanly onto perimeter frame spars
+  const fairingBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
+  [-1, 1].forEach((side) => {
+    const cheekShape = new THREE.Shape();
+    cheekShape.moveTo(0.26, 0.81);
+    cheekShape.lineTo(0.49, 0.72);
+    cheekShape.lineTo(0.45, 0.45);
+    cheekShape.lineTo(0.32, 0.24);
+    cheekShape.lineTo(0.28, 0.27);
+    cheekShape.lineTo(0.38, 0.56);
+    cheekShape.lineTo(0.23, 0.76);
+    cheekShape.closePath();
+    const cheekGeo = new THREE.ExtrudeGeometry(cheekShape, {
+      depth: 0.024,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.007,
+      bevelSegments: 2,
+    });
+    const cheek = new THREE.Mesh(cheekGeo, hm.glossBodyMat);
+    cheek.position.z = side > 0 ? 0.132 : -0.156;
+    cheek.castShadow = true;
+    shellsG.add(cheek);
+
+    // Orange aero edge accent vane along forward scoop
+    shellsG.add(
+      createCurvedTube(
+        [
+          [0.46, 0.71, side * 0.158],
+          [0.44, 0.54, side * 0.16],
+          [0.34, 0.28, side * 0.154],
+        ],
+        0.006,
+        m.orangeAccent,
+        16,
+        8
+      )
+    );
+
+    fairingBolts.push(
+      { pos: [0.43, 0.66, side * 0.164], dir: [0, 0, side] },
+      { pos: [0.36, 0.36, side * 0.16], dir: [0, 0, side] }
+    );
+  });
+  shellsG.add(createHardwareFasteners(fairingBolts, 0.0045, 0.0038, machinedAlumMat));
+
+  // Swept tail seat cowl wrapping cleanly over lattice tail subframe
+  const tailCowlShape = new THREE.Shape();
+  tailCowlShape.moveTo(-0.18, 0.735);
+  tailCowlShape.lineTo(-0.74, 0.895);
+  tailCowlShape.lineTo(-0.75, 0.848);
+  tailCowlShape.lineTo(-0.42, 0.68);
+  tailCowlShape.lineTo(-0.18, 0.67);
+  tailCowlShape.closePath();
+  const tailCowlGeo = new THREE.ExtrudeGeometry(tailCowlShape, {
+    depth: 0.172,
+    bevelEnabled: true,
+    bevelThickness: 0.016,
+    bevelSize: 0.014,
+    bevelSegments: 2,
+  });
+  tailCowlGeo.translate(0, 0, -0.086);
+  const tailCowl = new THREE.Mesh(tailCowlGeo, hm.glossBodyMat);
+  tailCowl.castShadow = true;
+  shellsG.add(tailCowl);
+
+  // Carbon center spine strip + Flush Hinged CCS Fast-Charge Hatch (85°)
+  const spineStrip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.056), m.carbonTwill);
+  spineStrip.position.set(0.16, 0.938, 0);
   spineStrip.rotation.z = -0.17;
-  tankG.add(spineStrip);
-  tankG.add(
-    createHardwareFasteners(
-      [
-        { pos: [0.03, 0.97, -0.02], dir: [0.17, 0.985, 0] },
-        { pos: [0.03, 0.97, 0.02], dir: [0.17, 0.985, 0] },
-        { pos: [0.29, 0.925, -0.02], dir: [0.17, 0.985, 0] },
-        { pos: [0.29, 0.925, 0.02], dir: [0.17, 0.985, 0] },
-      ],
-      0.0038,
-      0.0032,
-      machinedAlumMat
-    )
-  );
+  shellsG.add(spineStrip);
 
   const chargeHatchPivot = new THREE.Group();
-  chargeHatchPivot.position.set(0.254, 0.932, 0);
-  tankG.add(chargeHatchPivot);
+  chargeHatchPivot.position.set(0.254, 0.928, 0);
+  shellsG.add(chargeHatchPivot);
 
   const chargeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.014, 18), darkAlumMat);
   chargeCap.position.set(-0.034, 0.003, 0);
@@ -486,47 +492,37 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   registerCompartmentSubgroup(ctx, {
     id: 'm09_charge_hatch',
-    partId: 'm09_tank',
+    partId: 'm09_shells',
     label: 'CCS Charge Hatch',
     group: chargeHatchPivot,
-    pivotLocal: [0.254, 0.932, 0],
+    pivotLocal: [0, 0, 0],
     axisLocal: [0, 0, -1],
     maxAngleDeg: 85,
     motionType: 'hinge',
   });
 
   registerLabelAnchor(ctx, {
-    id: 'm09_tank_cowl',
-    partId: 'm09_tank',
-    label: 'Aerodynamic Spine Cowl',
-    detail: 'Tapered gloss-black upper spine fairing with carbon trim.',
+    id: 'm09_shells_aero',
+    partId: 'm09_shells',
+    label: 'Standalone Aero Outer Shells',
+    detail: 'Clip-on obsidian & carbon fairing cheeks, spine cowl, tail shell & CCS port.',
     category: 'Bodywork',
-    targetObject: tankG,
-    localOffset: [0.12, 0.94, 0.08],
-    leaderDir: [0.2, 0.9, 0.4],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_tank_ccs',
-    partId: 'm09_tank',
-    label: 'CCS Fast-Charge Hatch',
-    detail: 'Flush hinged Type-2 fast-charge cap opening 85°.',
-    category: 'Bodywork',
-    targetObject: chargeHatchPivot,
-    localOffset: [-0.033, 0.014, 0],
-    leaderDir: [0.6, 0.8, 0],
+    targetObject: shellsG,
+    localOffset: [0.43, 0.62, 0.16],
+    leaderDir: [0.7, 0.4, 0.6],
   });
 
   ctx.registerPart(
-    'm09_tank',
-    'Sculpted Upper Spine & Charge Port',
+    'm09_shells',
+    'Standalone Outer Aero Shells & CCS Hatch',
     'Bodywork',
-    'Aerodynamic tapered gloss-black upper spine cowl with brushed knee bevels and flush CCS Type-2 fast-charge hatch.',
-    tankG,
-    [0.08, 0.38, 0]
+    'Modular clip-on gloss-obsidian and carbon outer fairing shells (aero intake cheeks, upper spine cowl, tail shell & 85° CCS charge hatch) independent of the perimeter trellis frame.',
+    shellsG,
+    [0.14, 0.42, 0]
   );
 
   // ===========================================================================
-  // 3. CONTOURED SPORT SADDLE (OR EXTENDED 2-SEATER)
+  // 5. CONTOURED SPORT SADDLE (OR EXTENDED 2-SEATER)
   // ===========================================================================
   if (ctx.twoSeaterMode) {
     buildExtendedTwoSeater(ctx, {
@@ -540,7 +536,7 @@ export function buildVergeTS(ctx: BuildContext): void {
       backLean: -0.17,
       frontLift: 0.015,
       pipingMat: m.orangeAccent,
-      cowlMat: glossBodyMat,
+      cowlMat: hm.glossBodyMat,
       supportMounts: [
         [
           [-0.56, 0.8, -0.085],
@@ -556,7 +552,7 @@ export function buildVergeTS(ctx: BuildContext): void {
         ],
         [
           [-0.52, 0.7, 0.09],
-          [-0.74, 0.81, 0.085],
+          [-0.74, 0.81, -0.085],
         ],
       ],
       pegPos: [-0.46, 0.34, 0.145],
@@ -585,11 +581,11 @@ export function buildVergeTS(ctx: BuildContext): void {
     };
     const seatMesh = createLoftedHull(
       [
-        { x: -0.46, points: sportLoop(0.870, 0.030, 0.072) },
+        { x: -0.46, points: sportLoop(0.87, 0.03, 0.072) },
         { x: -0.37, points: sportLoop(0.848, 0.026, 0.088) },
         { x: -0.25, points: sportLoop(0.798, 0.022, 0.092) },
         { x: -0.14, points: sportLoop(0.768, 0.022, 0.068) },
-        { x: -0.05, points: sportLoop(0.750, 0.018, 0.048) },
+        { x: -0.05, points: sportLoop(0.75, 0.018, 0.048) },
       ],
       true,
       m.seatLeather
@@ -600,673 +596,37 @@ export function buildVergeTS(ctx: BuildContext): void {
       'm09_seat',
       'Contoured Stepped Sport Saddle',
       'Bodywork',
-      'Sculpted lofted dual-zone rider saddle with tapered thigh waist and stepped lumbar bolster contoured into the cantilevered subframe.',
+      'Sculpted lofted dual-zone rider saddle with tapered thigh waist and stepped lumbar bolster contoured onto the cantilevered subframe.',
       seatG,
       [-0.18, 0.34, 0]
     );
   }
 
   // ===========================================================================
-  // 4. TAPERED BILLET DOUBLE-SIDED REAR SWINGARM
+  // 6. SHARED BILLET HUBLESS SWINGARM, MONOSHOCK & 7-LAYER DONUT WHEEL
   // ===========================================================================
-  const swingG = new THREE.Group();
-
-  const pivotShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.29, 14), darkAlumMat);
-  pivotShaft.rotation.x = Math.PI / 2;
-  pivotShaft.position.set(-0.26, 0.34, 0);
-  swingG.add(pivotShaft);
-
-  // Tapered cast-aluminum swingarm beams clearing 200mm donut tire (z = ±0.138)
-  const armBeamShape = new THREE.Shape();
-  armBeamShape.moveTo(-0.26, 0.31);
-  armBeamShape.lineTo(-0.59, 0.315);
-  armBeamShape.lineTo(-0.59, 0.365);
-  armBeamShape.lineTo(-0.26, 0.375);
-  armBeamShape.closePath();
-  const armBeamGeo = new THREE.ExtrudeGeometry(armBeamShape, {
-    depth: 0.026,
-    bevelEnabled: true,
-    bevelThickness: 0.004,
-    bevelSize: 0.004,
-    bevelSegments: 2,
-  });
-
-  const swingBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
-  [-0.138, 0.138].forEach((z) => {
-    const beam = new THREE.Mesh(armBeamGeo, darkAlumMat);
-    beam.position.z = z - 0.013;
-    beam.castShadow = true;
-    swingG.add(beam);
-
-    // Laser-cut CNC truss lightening inlay & perimeter SHCS bolts on outer beam face
-    const inlay = createTrussPlateWithCutouts(
-      [
-        [-0.125, -0.016],
-        [0.125, -0.016],
-        [0.12, 0.016],
-        [-0.12, 0.016],
-      ],
-      [
-        [
-          [-0.085, -0.007],
-          [-0.015, -0.007],
-          [-0.015, 0.007],
-          [-0.085, 0.007],
-        ],
-        [
-          [0.015, -0.007],
-          [0.085, -0.007],
-          [0.085, 0.007],
-          [0.015, 0.007],
-        ],
-      ],
-      0.006,
-      m.carbonTwill
-    );
-    scaleGeometryUvs(inlay.geometry, 5.5, 5.5);
-    inlay.position.set(-0.43, 0.342, z > 0 ? z + 0.015 : z - 0.015);
-    swingG.add(inlay);
-
-    const outDir = z > 0 ? 1 : -1;
-    [-0.535, -0.325].forEach((bx) => {
-      swingBolts.push({ pos: [bx, 0.342, z + outDir * 0.018], dir: [0, 0, outDir] });
-    });
-
-    const zIn = z > 0 ? 0.062 : -0.062;
-    swingG.add(
-      createTubeBetween([-0.572, 0.34, z], [-0.572, 0.34, zIn], 0.016, darkAlumMat, 12)
-    );
-    const clampPlate = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.056, 0.014), machinedAlumMat);
-    clampPlate.position.set(-0.572, 0.34, zIn);
-    swingG.add(clampPlate);
-    swingBolts.push({ pos: [-0.572, 0.358, zIn + outDir * 0.007], dir: [0, 0, outDir] });
-    swingBolts.push({ pos: [-0.572, 0.322, zIn + outDir * 0.007], dir: [0, 0, outDir] });
-  });
-  swingG.add(createHardwareFasteners(swingBolts, 0.0046, 0.0042, machinedAlumMat));
-
-  // Swingarm shock cross-bridge & clevis ears
-  swingG.add(createTubeBetween([-0.32, 0.34, -0.138], [-0.32, 0.34, 0.138], 0.016, m.matteBlack, 10));
-  const shockLowerClevis = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.042, 0.065), darkAlumMat);
-  shockLowerClevis.position.set(-0.32, 0.355, 0);
-  swingG.add(shockLowerClevis);
-
-  ctx.registerPart(
-    'm09_swingarm',
-    'Tapered Billet Donut Swingarm',
-    'Chassis',
-    'CNC-milled tapered aluminum twin-arm swingarm routing clear of the 200mm rear tire and clamping onto the stationary donut stator ring.',
-    swingG,
-    [-0.24, -0.08, 0],
-    {
-      m09_stator: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      m09_shocks: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06 },
+  buildHublessSwingarmAndShock(ctx, hm, {
+    prefix: 'm09',
+    pivotX: -0.26,
+    pivotY: 0.34,
+    rearCenter,
+    shockTopWorld: [-0.39, 0.56, 0],
+    extraFits: {
       m09_fenders: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06 },
-    }
-  );
+    },
+  });
 
-  // ===========================================================================
-  // 5. REAR MONOSHOCK WITH ANODIZED GOLD PIGGYBACK RESERVOIR (recessed cleanly)
-  // ===========================================================================
-  const shockG = new THREE.Group();
-  shockG.add(createCoilShock([-0.39, 0.56, 0], [-0.32, 0.355, 0], anodizedGold, m, true));
-
-  ctx.registerPart(
-    'm09_shocks',
-    'Adjustable Piggyback Monoshock',
-    'Suspension',
-    'Adjustable rear coil-over monoshock with anodized gold piggyback gas reservoir tucked into the rear swingarm linkage.',
-    shockG,
-    [-0.14, 0.18, 0.28]
-  );
-
-  // ===========================================================================
-  // 6. HUBLESS DONUT LAYER 1: STATIONARY STATOR CORE + 36 COILS + FINS
-  // ===========================================================================
-  const statorG = new THREE.Group();
-  statorG.position.set(rearCenter[0], rearCenter[1], rearCenter[2]);
-
-  const innerRingShape = new THREE.Shape();
-  innerRingShape.absarc(0, 0, 0.186, 0, Math.PI * 2, false);
-  const innerHole = new THREE.Path();
-  innerHole.absarc(0, 0, 0.156, 0, Math.PI * 2, true);
-  innerRingShape.holes.push(innerHole);
-
-  const innerRingGeo = new THREE.ExtrudeGeometry(innerRingShape, {
-    depth: 0.125,
-    bevelEnabled: true,
-    bevelThickness: 0.004,
-    bevelSize: 0.004,
-    bevelSegments: 2,
+  buildHublessDonutWheelAssembly(ctx, hm, {
+    prefix: 'm09',
+    rearCenter,
+    cableTerminalWorld: [-0.14, 0.34, 0.08],
     curveSegments: 48,
+    showRimHalos: true,
+    enableStructuralRimBattery: true,
   });
-  innerRingGeo.translate(0, 0, -0.0625);
-  const innerRingMesh = new THREE.Mesh(innerRingGeo, darkAlumMat);
-  innerRingMesh.castShadow = true;
-  statorG.add(innerRingMesh);
-
-  // 48 radial passive air-cooling fins facing the open hubless bore
-  const finCount = 48;
-  const finGeo = new THREE.BoxGeometry(0.018, 0.0045, 0.118);
-  for (let i = 0; i < finCount; i++) {
-    const angle = (i / finCount) * Math.PI * 2;
-    const fin = new THREE.Mesh(finGeo, machinedAlumMat);
-    fin.position.set(Math.cos(angle) * 0.151, Math.sin(angle) * 0.151, 0);
-    fin.rotation.z = angle;
-    statorG.add(fin);
-  }
-
-  // 36 Laminated Silicon-Steel Stator Teeth + Copper Windings
-  const slotCount = 36;
-  const toothGeo = new THREE.BoxGeometry(0.032, 0.012, 0.092);
-  const coilGeo = new THREE.BoxGeometry(0.022, 0.02, 0.104);
-  const shoeGeo = new THREE.BoxGeometry(0.006, 0.024, 0.092);
-
-  for (let i = 0; i < slotCount; i++) {
-    const angle = (i / slotCount) * Math.PI * 2;
-    const toothGroup = new THREE.Group();
-    toothGroup.rotation.z = angle;
-
-    const tooth = new THREE.Mesh(toothGeo, m.steel);
-    tooth.position.x = 0.201;
-    toothGroup.add(tooth);
-
-    const coil = new THREE.Mesh(coilGeo, copperMat);
-    coil.position.x = 0.2;
-    toothGroup.add(coil);
-
-    const shoe = new THREE.Mesh(shoeGeo, m.steel);
-    shoe.position.x = 0.217;
-    toothGroup.add(shoe);
-
-    statorG.add(toothGroup);
-  }
-
-  // Forward Stator Terminal Block (outer X = 0.218m <= 0.224m, corner R = 0.2202m clearing 0.2245m magnet airgap & z <= 0.053m clearing bearing)
-  const terminalBlock = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.062, 0.106), darkAlumMat);
-  terminalBlock.position.set(0.184, 0, 0);
-  statorG.add(terminalBlock);
-
-  const silverPlate = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.052, 0.096), machinedAlumMat);
-  silverPlate.position.set(0.146, 0, 0);
-  statorG.add(silverPlate);
-
-  registerLabelAnchor(ctx, {
-    id: 'm09_stator_fins',
-    partId: 'm09_stator',
-    label: 'Stationary Stator & 48 Cooling Fins',
-    detail: 'Inner bore cooling fins and aluminum stator housing.',
-    category: 'Powertrain',
-    targetObject: statorG,
-    localOffset: [0, 0.16, 0.05],
-    leaderDir: [0, 0.9, 0.4],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_stator_coils',
-    partId: 'm09_stator',
-    label: '36 Copper Stator Windings',
-    detail: 'Silicon-steel electromagnetic poles driving 1,000 Nm direct rim torque.',
-    category: 'Powertrain',
-    targetObject: statorG,
-    localOffset: [-0.21, 0, 0.04],
-    leaderDir: [-0.9, 0.2, 0.4],
-  });
-
-  ctx.registerPart(
-    'm09_stator',
-    'Donut Stator, 36 Coils & Cooling Fins',
-    'Powertrain',
-    'Stationary structural stator ring bolted rigidly to the swingarm, housing 36 laminated silicon-steel poles with copper windings and 48 passive cooling fins.',
-    statorG,
-    [-0.14, 0, 0],
-    {
-      m09_cables: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06 },
-      m09_bearing: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-      m09_caliper: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
-    }
-  );
 
   // ===========================================================================
-  // 7. HUBLESS DONUT LAYER 2: 3-PHASE HIGH-VOLTAGE ORANGE POWER CABLES
-  // ===========================================================================
-  const cablesG = new THREE.Group();
-  cablesG.position.set(rearCenter[0], rearCenter[1], rearCenter[2]);
-
-  const cablePulseMeshes: Array<{
-    mesh: THREE.Mesh;
-    curve: THREE.CatmullRomCurve3;
-    offset: number;
-  }> = [];
-
-  const yOffsets = [0.022, 0.0, -0.022];
-  yOffsets.forEach((yo, idx) => {
-    const pts: Vec3Tuple[] = [
-      [0.162, yo, 0.048],
-      [0.162, yo, 0.126],
-      [0.34, yo + 0.042, 0.132],
-      [0.49, yo + 0.065, 0.105],
-      [0.6, yo + 0.14, 0.075],
-    ];
-    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
-    cablesG.add(
-      createCableHarness(
-        pts,
-        0.0115,
-        orangeCableMat,
-        idx === 1
-          ? [
-              [0.34, yo + 0.042, 0.132],
-              [0.49, yo + 0.065, 0.105],
-            ]
-          : undefined,
-        machinedAlumMat
-      )
-    );
-
-    const pulseGeo = new THREE.SphereGeometry(0.014, 8, 8);
-    const pulseMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-    const pulse = new THREE.Mesh(pulseGeo, pulseMat);
-    pulse.userData.isNonSolidHelper = true;
-    pulse.visible = false;
-    pulse.position.copy(curve.getPointAt(0.5));
-    cablesG.add(pulse);
-    cablePulseMeshes.push({ mesh: pulse, curve, offset: idx / 3 });
-  });
-
-  ctx.registerPart(
-    'm09_cables',
-    '3-Phase High-Voltage Cables',
-    'Powertrain',
-    'Three shielded heavy-gauge orange AC phase leads routing power directly from the chassis inverter into the stationary stator terminal block.',
-    cablesG,
-    [-0.04, 0, 0.16]
-  );
-
-  // ===========================================================================
-  // 8. HUBLESS DONUT LAYER 3: CROSSED-ROLLER SLEWING BEARING
-  // ===========================================================================
-  const bearingG = new THREE.Group();
-  bearingG.position.set(rearCenter[0], rearCenter[1], rearCenter[2] + 0.068);
-
-  const bInnerShape = new THREE.Shape();
-  bInnerShape.absarc(0, 0, 0.204, 0, Math.PI * 2, false);
-  const bInnerHole = new THREE.Path();
-  bInnerHole.absarc(0, 0, 0.186, 0, Math.PI * 2, true);
-  bInnerShape.holes.push(bInnerHole);
-  const bInnerGeo = new THREE.ExtrudeGeometry(bInnerShape, {
-    depth: 0.026,
-    bevelEnabled: false,
-    curveSegments: 48,
-  });
-  bInnerGeo.translate(0, 0, -0.013);
-  bearingG.add(new THREE.Mesh(bInnerGeo, m.steel));
-
-  const bOuterShape = new THREE.Shape();
-  bOuterShape.absarc(0, 0, 0.232, 0, Math.PI * 2, false);
-  const bOuterHole = new THREE.Path();
-  bOuterHole.absarc(0, 0, 0.216, 0, Math.PI * 2, true);
-  bOuterShape.holes.push(bOuterHole);
-  const bOuterGeo = new THREE.ExtrudeGeometry(bOuterShape, {
-    depth: 0.026,
-    bevelEnabled: false,
-    curveSegments: 48,
-  });
-  bOuterGeo.translate(0, 0, -0.013);
-  bearingG.add(new THREE.Mesh(bOuterGeo, machinedAlumMat));
-
-  const rollersSpinGroup = new THREE.Group();
-  const rollerCount = 44;
-  const rollerGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.014, 8);
-  for (let i = 0; i < rollerCount; i++) {
-    const angle = (i / rollerCount) * Math.PI * 2;
-    const roller = new THREE.Mesh(rollerGeo, i % 2 === 0 ? machinedAlumMat : bearingGoldMat);
-    roller.position.set(Math.cos(angle) * 0.21, Math.sin(angle) * 0.21, 0);
-    roller.rotation.z = angle;
-    roller.rotation.x = i % 2 === 0 ? Math.PI / 4 : -Math.PI / 4;
-    rollersSpinGroup.add(roller);
-  }
-  bearingG.add(rollersSpinGroup);
-  ctx.addRearWheelSpin?.(rollersSpinGroup, 0.5);
-
-  registerLabelAnchor(ctx, {
-    id: 'm09_bearing_rollers',
-    partId: 'm09_bearing',
-    label: '44 Crossed Bearing Rollers',
-    detail: 'RU-series thin-section slewing bearing supporting radial & axial thrust.',
-    category: 'Drivetrain',
-    targetObject: bearingG,
-    localOffset: [0, 0.215, 0.014],
-    leaderDir: [0.1, 0.8, 0.6],
-  });
-
-  ctx.registerPart(
-    'm09_bearing',
-    'Crossed-Roller Slewing Bearing',
-    'Drivetrain',
-    'Precision RU-series thin-section crossed-roller bearing carrying vertical bike weight, cornering thrust, and braking torque simultaneously.',
-    bearingG,
-    [-0.14, 0, 0.26],
-    {
-      m09_rotor: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-    }
-  );
-
-  // ===========================================================================
-  // 9. HUBLESS DONUT LAYER 4: ROTATING ROTOR CARRIER + 48 MAGNETS
-  // ===========================================================================
-  const rotorG = new THREE.Group();
-  rotorG.position.set(rearCenter[0], rearCenter[1], rearCenter[2]);
-
-  const rotorSpinGroup = new THREE.Group();
-  rotorG.add(rotorSpinGroup);
-
-  const rotorShape = new THREE.Shape();
-  rotorShape.absarc(0, 0, 0.2455, 0, Math.PI * 2, false);
-  const rotorHole = new THREE.Path();
-  rotorHole.absarc(0, 0, 0.236, 0, Math.PI * 2, true);
-  rotorShape.holes.push(rotorHole);
-  const rotorGeo = new THREE.ExtrudeGeometry(rotorShape, {
-    depth: 0.115,
-    bevelEnabled: false,
-    curveSegments: 48,
-  });
-  rotorGeo.translate(0, 0, -0.0575);
-  rotorSpinGroup.add(new THREE.Mesh(rotorGeo, m.steel));
-
-  const flangeShape = new THREE.Shape();
-  flangeShape.absarc(0, 0, 0.2455, 0, Math.PI * 2, false);
-  const flangeHole = new THREE.Path();
-  flangeHole.absarc(0, 0, 0.22, 0, Math.PI * 2, true);
-  flangeShape.holes.push(flangeHole);
-  const flangeGeo = new THREE.ExtrudeGeometry(flangeShape, {
-    depth: 0.01,
-    bevelEnabled: false,
-    curveSegments: 48,
-  });
-  flangeGeo.translate(0, 0, 0.054);
-  rotorSpinGroup.add(new THREE.Mesh(flangeGeo, machinedAlumMat));
-
-  // 48 Alternating N/S Permanent Neodymium Arc Magnets
-  const poleCount = 48;
-  const magGeo = new THREE.BoxGeometry(0.012, 0.022, 0.098);
-  for (let i = 0; i < poleCount; i++) {
-    const angle = (i / poleCount) * Math.PI * 2;
-    const mag = new THREE.Mesh(magGeo, i % 2 === 0 ? magnetRedMat : magnetBlueMat);
-    mag.position.set(Math.cos(angle) * 0.2305, Math.sin(angle) * 0.2305, 0);
-    mag.rotation.z = angle;
-    rotorSpinGroup.add(mag);
-  }
-
-  // 12 Lateral Rim Mounting Bolts (r = 0.239m cleanly outside 0.232m bearing outer race and inside 0.2455m flange)
-  const boltCount = 12;
-  const boltGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 6);
-  boltGeo.rotateX(Math.PI / 2);
-  for (let i = 0; i < boltCount; i++) {
-    const angle = (i / boltCount) * Math.PI * 2;
-    const bolt = new THREE.Mesh(boltGeo, machinedAlumMat);
-    bolt.position.set(Math.cos(angle) * 0.239, Math.sin(angle) * 0.239, 0.065);
-    rotorSpinGroup.add(bolt);
-  }
-
-  ctx.addRearWheelSpin?.(rotorSpinGroup, 1.0);
-
-  registerLabelAnchor(ctx, {
-    id: 'm09_rotor_magnets',
-    partId: 'm09_rotor',
-    label: '48 Neodymium Arc Magnets',
-    detail: 'Alternating N/S permanent magnet ring inside the rotating rotor carrier.',
-    category: 'Powertrain',
-    targetObject: rotorG,
-    localOffset: [0, 0.235, 0.055],
-    leaderDir: [0.2, 0.7, 0.7],
-  });
-
-  ctx.registerPart(
-    'm09_rotor',
-    'Rotor Carrier & 48 Magnets',
-    'Powertrain',
-    'High-permeability back-iron rotor ring lined with 48 alternating N/S neodymium arc magnets at rim radius for 1,000 Nm direct-drive torque.',
-    rotorG,
-    [-0.14, 0, 0.56],
-    {
-      m09_rear_wheel: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
-    }
-  );
-
-  // ===========================================================================
-  // 10. HUBLESS DONUT LAYER 5: DETACHABLE OUTER RIM + FAT TIRE (rear_wheel)
-  // ===========================================================================
-  const rimTireG = new THREE.Group();
-  rimTireG.position.set(rearCenter[0], rearCenter[1], rearCenter[2]);
-
-  const rimTireSpinGroup = new THREE.Group();
-  rimTireG.add(rimTireSpinGroup);
-
-  // ExtrudeGeometry expands walls by bevelSize (0.002), yielding exact bore R = 0.2465m (1mm slip fit over 0.2455m rotor) & outer R = 0.264m
-  const rimShape = new THREE.Shape();
-  rimShape.absarc(0, 0, 0.262, 0, Math.PI * 2, false);
-  const rimHole = new THREE.Path();
-  rimHole.absarc(0, 0, 0.2485, 0, Math.PI * 2, true);
-  rimShape.holes.push(rimHole);
-  const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
-    depth: 0.185,
-    bevelEnabled: true,
-    bevelThickness: 0.004,
-    bevelSize: 0.002,
-    bevelSegments: 2,
-    curveSegments: 48,
-  });
-  rimGeo.translate(0, 0, -0.0925);
-  const hublessClip = ctx.cutawayPlanes ?? (ctx.cutawayPlane ? [ctx.cutawayPlane] : []);
-  const hublessQuarter = Boolean(ctx.cutawayPlanes && ctx.cutawayPlanes.length >= 2);
-  const rimCutMat = hublessClip.length > 0 ? hublessRimMat.clone() : hublessRimMat;
-  if (hublessClip.length > 0) {
-    rimCutMat.clippingPlanes = hublessClip;
-    rimCutMat.clipIntersection = hublessQuarter;
-    rimCutMat.clipShadows = true;
-    rimCutMat.side = THREE.DoubleSide;
-  }
-  const rimMesh = new THREE.Mesh(rimGeo, rimCutMat);
-  rimMesh.castShadow = true;
-  rimTireSpinGroup.add(rimMesh);
-
-  const tirePoints = [
-    new THREE.Vector2(0.258, -0.095),
-    new THREE.Vector2(0.285, -0.118),
-    new THREE.Vector2(0.318, -0.112),
-    new THREE.Vector2(0.336, -0.065),
-    new THREE.Vector2(0.34, 0.0),
-    new THREE.Vector2(0.336, 0.065),
-    new THREE.Vector2(0.318, 0.112),
-    new THREE.Vector2(0.285, 0.118),
-    new THREE.Vector2(0.258, 0.095),
-  ];
-  const tireGeo = new THREE.LatheGeometry(tirePoints, 48);
-  tireGeo.rotateX(Math.PI / 2);
-  const tireCutMat = hublessClip.length > 0 ? m.tireRubber.clone() : m.tireRubber;
-  if (hublessClip.length > 0) {
-    tireCutMat.clippingPlanes = hublessClip;
-    tireCutMat.clipIntersection = hublessQuarter;
-    tireCutMat.clipShadows = true;
-    tireCutMat.side = THREE.DoubleSide;
-  }
-  const tireMesh = new THREE.Mesh(tireGeo, tireCutMat);
-  tireMesh.castShadow = true;
-  tireMesh.receiveShadow = true;
-  rimTireSpinGroup.add(tireMesh);
-
-  if (ctx.structuralHubMode !== false) {
-    attachHublessStructuralRimBattery(rimTireSpinGroup, ctx, {
-      rimInnerR: 0.2465,
-      rimOuterR: 0.262,
-      halfWidth: 0.092,
-      partId: 'm09_rear_wheel',
-    });
-  }
-
-  registerLabelAnchor(ctx, {
-    id: 'm09_rw_tire',
-    partId: 'm09_rear_wheel',
-    label: '200mm Hubless Sport Tire',
-    detail: 'Low-profile 200mm rear tire with chevron center tread.',
-    category: 'Wheels',
-    targetObject: rimTireSpinGroup,
-    localOffset: [0, 0.335, 0],
-    leaderDir: [-0.2, 0.9, 0.4],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_rw_rim',
-    partId: 'm09_rear_wheel',
-    label: 'Detachable Hubless Rim',
-    detail: 'CNC quick-detach outer rim bolting laterally to the rotor ring.',
-    category: 'Wheels',
-    targetObject: rimTireSpinGroup,
-    localOffset: [-0.255, 0, 0.088],
-    leaderDir: [-0.8, 0.1, 0.6],
-  });
-
-  // Flush center-patch chevron tread ribs seated cleanly within curved tire crown (zero spikes)
-  const treadCount = 28;
-  const treadGeo = new THREE.BoxGeometry(0.011, 0.0035, 0.072);
-  for (let i = 0; i < treadCount; i++) {
-    const angle = (i / treadCount) * Math.PI * 2;
-    const tread = new THREE.Mesh(treadGeo, m.matteBlack);
-    tread.position.set(Math.cos(angle) * 0.3385, Math.sin(angle) * 0.3385, 0);
-    tread.rotation.z = angle + Math.PI / 2;
-    tread.rotation.y = i % 2 === 0 ? 0.22 : -0.22;
-    rimTireSpinGroup.add(tread);
-  }
-
-  ctx.setRearWheelSpin(rimTireSpinGroup);
-
-  ctx.registerPart(
-    'm09_rear_wheel',
-    'Hubless Rim & 200mm Donut Tire',
-    'Wheels',
-    'CNC detachable outer rim bolted laterally onto the rotor ring with a low-profile 200mm sport motorcycle tire for quick tire changes.',
-    rimTireG,
-    [-0.14, 0, 0.94],
-    {
-      m09_brake_disc: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
-    }
-  );
-
-  // ===========================================================================
-  // 11. HUBLESS DONUT LAYER 6: PERIMETER WAVY BRAKE DISC
-  // ===========================================================================
-  const brakeDiscG = new THREE.Group();
-  brakeDiscG.position.set(rearCenter[0], rearCenter[1], rearCenter[2] - 0.082);
-
-  const brakeDiscSpinGroup = new THREE.Group();
-  brakeDiscG.add(brakeDiscSpinGroup);
-
-  const waveShape = new THREE.Shape();
-  const waveSegs = 120;
-  const lobes = 24;
-  for (let i = 0; i <= waveSegs; i++) {
-    const a = (i / waveSegs) * Math.PI * 2;
-    const rOuter = 0.238 + Math.sin(a * lobes) * 0.005;
-    const x = Math.cos(a) * rOuter;
-    const y = Math.sin(a) * rOuter;
-    if (i === 0) waveShape.moveTo(x, y);
-    else waveShape.lineTo(x, y);
-  }
-  const waveInner = new THREE.Path();
-  for (let i = waveSegs; i >= 0; i--) {
-    const a = (i / waveSegs) * Math.PI * 2;
-    const rInner = 0.204 + Math.cos(a * lobes) * 0.004;
-    const x = Math.cos(a) * rInner;
-    const y = Math.sin(a) * rInner;
-    if (i === waveSegs) waveInner.moveTo(x, y);
-    else waveInner.lineTo(x, y);
-  }
-  waveShape.holes.push(waveInner);
-
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const hole = new THREE.Path();
-    hole.absarc(Math.cos(a) * 0.220, Math.sin(a) * 0.220, 0.0055, 0, Math.PI * 2, true);
-    waveShape.holes.push(hole);
-  }
-
-  const discGeo = new THREE.ExtrudeGeometry(waveShape, { depth: 0.006, bevelEnabled: false });
-  discGeo.translate(0, 0, -0.003);
-  brakeDiscSpinGroup.add(new THREE.Mesh(discGeo, m.steel));
-
-  // 12 floating carrier bobbins seated on wave lobe peaks (r = 0.2405 ± 0.004 => 0.2445m, clearing 0.2465m 48-gon rim bore & -0.0866m LED ring)
-  const bobbinGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.008, 8);
-  bobbinGeo.rotateX(Math.PI / 2);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 + Math.PI / 48;
-    const bobbin = new THREE.Mesh(bobbinGeo, machinedAlumMat);
-    bobbin.position.set(Math.cos(a) * 0.2405, Math.sin(a) * 0.2405, 0);
-    brakeDiscSpinGroup.add(bobbin);
-  }
-
-  ctx.addRearWheelSpin?.(brakeDiscSpinGroup, 1.0);
-
-  ctx.registerPart(
-    'm09_brake_disc',
-    'Perimeter Wavy Brake Disc',
-    'Drivetrain',
-    '24-lobe ventilated perimeter brake ring mounted on floating bobbins along the inner rim lip for maximum mechanical braking leverage.',
-    brakeDiscG,
-    [-0.14, 0, -0.34]
-  );
-
-  // ===========================================================================
-  // 12. HUBLESS DONUT LAYER 7: STATIONARY INNER HYDRAULIC CALIPER
-  // ===========================================================================
-  const caliperG = new THREE.Group();
-  caliperG.position.set(rearCenter[0], rearCenter[1], rearCenter[2]);
-
-  // Slotted 4-piston radial body at r = 0.218m ([-0.200, 0.086, -0.082]) straddling the 6mm wave disc (7mm slot, zero rim overlap)
-  const rearCalPivot = new THREE.Group();
-  rearCalPivot.position.set(-0.200, 0.086, -0.082);
-  rearCalPivot.rotation.z = Math.atan2(0.086, -0.200);
-  caliperG.add(rearCalPivot);
-
-  const rearCheekGeo = new THREE.BoxGeometry(0.047, 0.070, 0.015);
-  const rearPistonGeo = new THREE.CylinderGeometry(0.010, 0.010, 0.004, 10);
-  rearPistonGeo.rotateX(Math.PI / 2);
-  const rearAccentGeo = new THREE.BoxGeometry(0.015, 0.044, 0.004);
-  [-1, 1].forEach((sz) => {
-    const cheek = new THREE.Mesh(rearCheekGeo, m.matteBlack);
-    cheek.position.set(-0.0095, 0, sz * 0.011);
-    cheek.castShadow = true;
-    rearCalPivot.add(cheek);
-
-    const accent = new THREE.Mesh(rearAccentGeo, m.orangeAccent);
-    accent.position.set(-0.004, 0, sz * 0.0195);
-    rearCalPivot.add(accent);
-
-    [-0.017, 0.017].forEach((py) => {
-      const piston = new THREE.Mesh(rearPistonGeo, machinedAlumMat);
-      piston.position.set(-0.004, py, sz * 0.0195);
-      rearCalPivot.add(piston);
-    });
-  });
-
-  // Inner caliper structural bridge joining opposed halves cleanly inside inner wave radius (< 0.199m)
-  const rearBridge = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.064, 0.037), m.matteBlack);
-  rearBridge.position.set(-0.0275, 0, 0);
-  rearBridge.castShadow = true;
-  rearCalPivot.add(rearBridge);
-
-  caliperG.add(
-    createTubeBetween([-0.156, 0.067, -0.058], [-0.172, 0.074, -0.080], 0.010, darkAlumMat, 10)
-  );
-
-  ctx.registerPart(
-    'm09_caliper',
-    'Inner Hydraulic Brake Caliper',
-    'Drivetrain',
-    'Stationary radial-mount 4-piston hydraulic caliper anchored to the inner stator ring inside the open hubless cavity.',
-    caliperG,
-    [-0.14, 0, -0.18]
-  );
-
-  // ===========================================================================
-  // 13. INVERTED GOLD FRONT FORKS & RADIAL BRAKE CALIPERS
+  // 7. INVERTED GOLD FRONT FORKS & RADIAL BRAKE CALIPERS
   // ===========================================================================
   const forkG = new THREE.Group();
   const forkRake = 0.42;
@@ -1280,13 +640,12 @@ export function buildVergeTS(ctx: BuildContext): void {
   [-0.1, 0.1].forEach((zPos) => {
     const upperTube = new THREE.Mesh(
       new THREE.CylinderGeometry(0.026, 0.024, 0.44, 16),
-      anodizedGold
+      hm.anodizedGold
     );
     upperTube.position.set(0, -0.14, zPos);
     upperTube.castShadow = true;
     forkPivot.add(upperTube);
 
-    // Anodized dust wiper seal collar between gold upper and chrome slider
     const wiperSeal = new THREE.Mesh(
       new THREE.CylinderGeometry(0.0255, 0.0245, 0.022, 16),
       m.matteBlack
@@ -1302,18 +661,18 @@ export function buildVergeTS(ctx: BuildContext): void {
     lowerSlider.castShadow = true;
     forkPivot.add(lowerSlider);
 
-    forkG.add(createTubeBetween([0.758, 0.31, zPos], [frontAxle[0], frontAxle[1], zPos], 0.018, darkAlumMat, 10));
+    forkG.add(
+      createTubeBetween([0.758, 0.31, zPos], [frontAxle[0], frontAxle[1], zPos], 0.018, darkAlumMat, 10)
+    );
 
-    // Slotted 4-piston radial-mount front caliper straddling the 290mm rotor at z = ±0.064, r = 0.132m (6mm rotor slot, slim inboard pad cheek |z| >= 0.0565m)
     const side = zPos > 0 ? 1 : -1;
     const fCalG = new THREE.Group();
     fCalG.position.set(frontAxle[0] - 0.093, frontAxle[1] + 0.093, side * 0.064);
     fCalG.rotation.z = Math.PI * 0.75;
     forkG.add(fCalG);
 
-    // Outboard piston cheek (z_local = +side * [0.003..0.017]) & slim inboard pad cheek (z_local = -side * [0.003..0.0075] => |z| >= 0.0565m)
     const outCheek = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.062, 0.014), m.matteBlack);
-    outCheek.position.set(0.001, 0, side * 0.010);
+    outCheek.position.set(0.001, 0, side * 0.01);
     outCheek.castShadow = true;
     fCalG.add(outCheek);
 
@@ -1322,13 +681,11 @@ export function buildVergeTS(ctx: BuildContext): void {
     inCheek.castShadow = true;
     fCalG.add(inCheek);
 
-    // Outer radial bridge straddling above the 0.145m rotor outer edge (r = 0.1470..0.1535m, |z| = 0.0565..0.081m)
     const calBridge = new THREE.Mesh(new THREE.BoxGeometry(0.0065, 0.062, 0.0245), m.matteBlack);
     calBridge.position.set(0.01875, 0, side * 0.00475);
     calBridge.castShadow = true;
     fCalG.add(calBridge);
 
-    // 4-piston radial caliper machined piston caps (twin outboard bores + slim flush inboard pad pin bosses at |z| >= 0.0565m)
     const fPistonOutGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.0035, 10);
     fPistonOutGeo.rotateX(Math.PI / 2);
     const fPistonInGeo = new THREE.CylinderGeometry(0.0075, 0.0075, 0.002, 10);
@@ -1342,7 +699,6 @@ export function buildVergeTS(ctx: BuildContext): void {
       fCalG.add(pIn);
     });
 
-    // Twin radial-mount standoffs staying strictly outboard of the rotor plane (|z| >= 0.068)
     forkG.add(
       createTubeBetween(
         [0.718, 0.404, side * 0.096],
@@ -1413,21 +769,11 @@ export function buildVergeTS(ctx: BuildContext): void {
     localOffset: [0.62, 0.64, 0.1],
     leaderDir: [0.6, 0.5, 0.6],
   });
-  registerLabelAnchor(ctx, {
-    id: 'm09_fork_calipers',
-    partId: 'm09_fork',
-    label: 'Dual Radial Brake Calipers',
-    detail: 'Twin front radial-mount 4-piston hydraulic calipers.',
-    category: 'Suspension',
-    targetObject: forkSteer,
-    localOffset: [frontAxle[0] - 0.093, frontAxle[1] + 0.093, 0.064],
-    leaderDir: [0.3, 0.4, 0.9],
-  });
   ctx.registerPart(
     'm09_fork',
     'Inverted Gold USD Front Forks',
     'Suspension',
-    'Gold-anodized anodized inverted front forks with dust wipers, chrome sliders, forged triple clamps, and dual radial brake calipers.',
+    'Gold-anodized inverted front forks with dust wipers, chrome sliders, forged triple clamps, and dual radial brake calipers.',
     forkG,
     [0.36, 0.16, 0],
     {
@@ -1438,11 +784,10 @@ export function buildVergeTS(ctx: BuildContext): void {
   );
 
   // ===========================================================================
-  // 14. FRONT WHEEL ASSEMBLY (SPLIT Y-SPOKES + DUAL DRILLED 3D BRAKE DISCS + STAGE-2 AXIAL EXPLODE)
+  // 8. FRONT 17" SPORT Y-SPOKE WHEEL
   // ===========================================================================
   const fwG = new THREE.Group();
   fwG.position.set(frontAxle[0], frontAxle[1], 0);
-
   const fwSpin = new THREE.Group();
   fwG.add(fwSpin);
 
@@ -1466,7 +811,6 @@ export function buildVergeTS(ctx: BuildContext): void {
   fHub.rotation.x = Math.PI / 2;
   fwHubG.add(fHub);
 
-  // Split-5 twin cast Y-spokes for sportbike realism
   for (let i = 0; i < 5; i++) {
     const baseA = (i / 5) * Math.PI * 2;
     [-0.1, 0.1].forEach((off) => {
@@ -1487,7 +831,6 @@ export function buildVergeTS(ctx: BuildContext): void {
   fDiscRight.position.z = 0.064;
   fwDiscRightG.add(fDiscRight);
 
-  // Stage-2 axial separation + golden dashed axle centerline on front sport wheel
   registerSubgroupExplode(ctx, fwTireG, [0, 0, -0.22], 'detail');
   registerSubgroupExplode(ctx, fwRimG, [0, 0, -0.07], 'detail');
   registerSubgroupExplode(ctx, fwHubG, [0, 0, 0.04], 'detail');
@@ -1516,50 +859,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     fwAxisMat.opacity = f * 0.65;
   });
 
-  registerLabelAnchor(ctx, {
-    id: 'm09_fw_tire',
-    partId: 'm09_front_wheel',
-    label: '120/70 Sport Tire',
-    detail: 'High-grip 17-inch street sport tire.',
-    category: 'Wheels',
-    targetObject: fwTireG,
-    localOffset: [0, 0.3, 0],
-    leaderDir: [0.3, 0.9, -0.3],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_fw_rim',
-    partId: 'm09_front_wheel',
-    label: 'Split-5 Y-Spoke Alloy Rim',
-    detail: 'Lightweight cast 10-leg Y-spoke sport wheel.',
-    category: 'Wheels',
-    targetObject: fwRimG,
-    localOffset: [0.16, 0.09, 0],
-    leaderDir: [0.8, 0.4, -0.3],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_fw_discs',
-    partId: 'm09_front_wheel',
-    label: 'Dual 290mm Floating Rotors',
-    detail: 'Twin drilled stainless front brake discs.',
-    category: 'Wheels',
-    targetObject: fwDiscRightG,
-    localOffset: [0.13, -0.05, 0.064],
-    leaderDir: [0.7, -0.3, 0.7],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_fw_hub',
-    partId: 'm09_front_wheel',
-    label: 'Front Axle & Hub',
-    detail: 'Hollow steel front axle and sealed bearing carrier.',
-    category: 'Wheels',
-    targetObject: fwHubG,
-    localOffset: [0, 0, 0.07],
-    leaderDir: [0.2, 0.2, 1],
-  });
-
-  ctx.addFrontWheelSpin
-    ? ctx.addFrontWheelSpin(fwSpin, 0.34 / 0.31)
-    : ctx.setFrontWheelSpin(fwSpin);
+  ctx.addFrontWheelSpin ? ctx.addFrontWheelSpin(fwSpin, 0.34 / 0.31) : ctx.setFrontWheelSpin(fwSpin);
 
   wrapPartSteerPivot(
     ctx,
@@ -1572,13 +872,13 @@ export function buildVergeTS(ctx: BuildContext): void {
     'm09_front_wheel',
     'Front 17" Sport Y-Spoke Wheel',
     'Wheels',
-    'Split-5 cast alloy sport front wheel with 120/70 tire and dual ventilated 320mm floating steel brake rotors.',
+    'Split-5 cast alloy sport front wheel with 120/70 tire and dual ventilated 290mm floating steel brake rotors.',
     fwG,
     [0.56, 0.0, 0]
   );
 
   // ===========================================================================
-  // 15. STREETFIGHTER HANDLEBARS, RISERS, LEVERS, DASH & STEALTH MIRRORS
+  // 9. STREETFIGHTER HANDLEBARS, RISERS, LEVERS, DASH & STEALTH MIRRORS
   // ===========================================================================
   const barG = new THREE.Group();
   const barPivot = new THREE.Group();
@@ -1606,7 +906,6 @@ export function buildVergeTS(ctx: BuildContext): void {
   dashFace.rotation.x = 0.35;
   barPivot.add(dashFace);
 
-  // Tapered low-profile mirror housing shape
   const mirrorShellShape = new THREE.Shape();
   mirrorShellShape.moveTo(-0.055, -0.018);
   mirrorShellShape.lineTo(0.045, -0.024);
@@ -1629,7 +928,6 @@ export function buildVergeTS(ctx: BuildContext): void {
     grip.position.set(-0.085, 0.165, zPos);
     barPivot.add(grip);
 
-    // CNC brake/regen lever
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.092), machinedAlumMat);
     lever.position.set(-0.047, 0.157, zPos * 0.76);
     lever.rotation.y = zPos > 0 ? 0.25 : -0.25;
@@ -1652,33 +950,13 @@ export function buildVergeTS(ctx: BuildContext): void {
     barPivot.add(mirrorGlass);
   });
 
-  const barSteer = wrapPartSteerPivot(
+  wrapPartSteerPivot(
     ctx,
     barG,
     [0, 0, 0],
     [0.55, 0.78, 0],
     [-Math.sin(forkRake), Math.cos(forkRake), 0]
   );
-  registerLabelAnchor(ctx, {
-    id: 'm09_bars_dash',
-    partId: 'm09_bars',
-    label: 'Streetfighter Bars & TFT Dash',
-    detail: 'Wide pullback bar on billet risers with digital TFT telemetry screen.',
-    category: 'Cockpit',
-    targetObject: barSteer,
-    localOffset: [0.43, 0.96, 0],
-    leaderDir: [0.3, 1, 0],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_bars_mirrors',
-    partId: 'm09_bars',
-    label: 'Low-Profile Stealth Mirrors',
-    detail: 'Tapered bar-mounted mirrors and CNC regen brake levers.',
-    category: 'Cockpit',
-    targetObject: barSteer,
-    localOffset: [0.39, 1.05, 0.29],
-    leaderDir: [0.1, 0.8, 0.6],
-  });
   ctx.registerPart(
     'm09_bars',
     'Streetfighter Bars, Dash & Utility Mirrors',
@@ -1689,7 +967,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   );
 
   // ===========================================================================
-  // 16. FACETED LED HEADLIGHT COWL & FLUSH RING TAILLIGHT (split front/rear!)
+  // 10. FACETED LED HEADLIGHT COWL & FLUSH RING TAILLIGHT
   // ===========================================================================
   const lightG = new THREE.Group();
   const hlExpG = new THREE.Group();
@@ -1713,7 +991,6 @@ export function buildVergeTS(ctx: BuildContext): void {
     hlMount.add(createTubeBetween([0, -0.05, zPos], [0.06, -0.05, zPos * 0.8], 0.009, darkAlumMat, 8));
   });
 
-  // Faceted streetfighter headlight mask
   const cowlProfile = new THREE.Shape();
   cowlProfile.moveTo(-0.04, -0.065);
   cowlProfile.lineTo(0.055, -0.055);
@@ -1736,7 +1013,6 @@ export function buildVergeTS(ctx: BuildContext): void {
   headlightHousing.castShadow = true;
   hlMount.add(headlightHousing);
 
-  // Refined streetfighter LED diffuser blade, twin projector optics & smoked polycarbonate visor
   const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.068, 0.116), m.ledDiffuser);
   ledStrip.position.set(0.14, -0.042, 0);
   ledStrip.rotation.z = -forkRake - 0.18;
@@ -1761,7 +1037,6 @@ export function buildVergeTS(ctx: BuildContext): void {
   cowlVisor.rotation.z = -forkRake - 0.18;
   hlMount.add(cowlVisor);
 
-  // Recessed black bezel + full 360° Red Circular Ring Taillight mounted cleanly at tail tip
   const tlExpG = new THREE.Group();
   lightG.add(tlExpG);
   registerSubgroupExplode(ctx, tlExpG, [-0.4, 0.2, 0], 'macro');
@@ -1788,37 +1063,6 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   attachHeadlightBeam(ctx, hlSteerG, 0.705, 0.79, 0);
 
-  registerLabelAnchor(ctx, {
-    id: 'm09_lights_part',
-    partId: 'm09_lights',
-    tier: 'part',
-    label: 'Faceted LED Headlight & Ring Taillight',
-    category: 'Lighting',
-    targetObject: hlSteerG,
-    localOffset: [0.68, 0.77, 0],
-    leaderDir: [0.9, 0.4, 0],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_lights_hl',
-    partId: 'm09_lights',
-    label: 'Faceted Carbon LED Mask',
-    detail: 'Twin projector optics behind a smoked polycarbonate visor.',
-    category: 'Lighting',
-    targetObject: hlSteerG,
-    localOffset: [0.68, 0.77, 0],
-    leaderDir: [0.9, 0.4, 0],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_lights_tl',
-    partId: 'm09_lights',
-    label: '360° Ring LED Taillight',
-    detail: 'Flush circular rear brake ring inset in the cantilevered tail.',
-    category: 'Lighting',
-    targetObject: tlExpG,
-    localOffset: [-0.79, 0.865, 0],
-    leaderDir: [-0.9, 0.5, 0],
-  });
-
   ctx.registerPart(
     'm09_lights',
     'Faceted LED Headlight & Ring Taillight',
@@ -1829,14 +1073,13 @@ export function buildVergeTS(ctx: BuildContext): void {
   );
 
   // ===========================================================================
-  // 17. RADIAL TIRE-HUGGER MUDGUARD, LICENSE PLATE & GROUNDED SIDE KICKSTAND (split!)
+  // 11. RADIAL TIRE-HUGGER MUDGUARD, LICENSE PLATE & GROUNDED SIDE KICKSTAND
   // ===========================================================================
   const accG = new THREE.Group();
   const huggerExpG = new THREE.Group();
   accG.add(huggerExpG);
   registerSubgroupExplode(ctx, huggerExpG, [-0.36, 0.2, 0], 'macro');
 
-  // Rear radial tire hugger hugging top-rear quadrant cleanly (24mm radial gap over 348mm tire, 215mm wide)
   huggerExpG.add(
     createFenderArc(
       rearCenter[0],
@@ -1845,12 +1088,11 @@ export function buildVergeTS(ctx: BuildContext): void {
       0.215,
       Math.PI * 0.65,
       Math.PI * 1.05,
-      glossBodyMat,
+      hm.glossBodyMat,
       0.01
     )
   );
 
-  // Twin billet hugger arms routing outboard (z = ±0.144 -> ±0.148) clear of ±0.118m sidewalls, turning inward only behind x = -1.125
   [-1, 1].forEach((side) => {
     huggerExpG.add(
       createCurvedTube(
@@ -1858,7 +1100,7 @@ export function buildVergeTS(ctx: BuildContext): void {
           [-0.56, 0.34, side * 0.144],
           [-0.84, 0.34, side * 0.148],
           [-1.08, 0.36, side * 0.148],
-          [-1.125, 0.40, side * 0.130],
+          [-1.125, 0.4, side * 0.13],
           [-1.145, 0.46, 0.0],
         ],
         0.01,
@@ -1867,11 +1109,10 @@ export function buildVergeTS(ctx: BuildContext): void {
         8
       )
     );
-    // Side mounting stays bonding twin arms cleanly to rear hugger shell
     huggerExpG.add(
       createTubeBetween(
-        [-1.125, 0.40, side * 0.130],
-        [-1.110, 0.392, side * 0.102],
+        [-1.125, 0.4, side * 0.13],
+        [-1.11, 0.392, side * 0.102],
         0.008,
         darkAlumMat,
         8
@@ -1879,10 +1120,9 @@ export function buildVergeTS(ctx: BuildContext): void {
     );
   });
 
-  // Central license-plate standoff bridge anchoring plate carrier to rear hugger shell
-  huggerExpG.add(createTubeBetween([-1.102, 0.458, 0], [-1.145, 0.465, 0], 0.010, darkAlumMat, 8));
+  huggerExpG.add(createTubeBetween([-1.102, 0.458, 0], [-1.145, 0.465, 0], 0.01, darkAlumMat, 8));
 
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.14, 0.17), glossBodyMat);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.14, 0.17), hm.glossBodyMat);
   plate.position.set(-1.148, 0.48, 0);
   plate.rotation.z = 0.42;
   plate.castShadow = true;
@@ -1898,45 +1138,13 @@ export function buildVergeTS(ctx: BuildContext): void {
   reflector.rotation.z = 0.42;
   huggerExpG.add(reflector);
 
-  // Grounded left-side kickstand anchored to left lower monocoque rail with foot pad at y=0.005
   const standExpG = new THREE.Group();
   accG.add(standExpG);
   registerSubgroupExplode(ctx, standExpG, [-0.08, -0.06, -0.24], 'macro');
-  standExpG.add(createTubeBetween([-0.22, 0.23, -0.135], [-0.34, 0.012, -0.22], 0.012, m.matteBlack, 10));
+  standExpG.add(createTubeBetween([-0.22, 0.225, -0.13], [-0.34, 0.012, -0.22], 0.012, m.matteBlack, 10));
   const standFoot = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.01, 0.036), m.matteBlack);
   standFoot.position.set(-0.34, 0.005, -0.22);
   standExpG.add(standFoot);
-
-  registerLabelAnchor(ctx, {
-    id: 'm09_fenders_part',
-    partId: 'm09_fenders',
-    tier: 'part',
-    label: 'Tire Hugger, Plate Mount & Kickstand',
-    category: 'Accessories',
-    targetObject: huggerExpG,
-    localOffset: [-1.148, 0.48, 0],
-    leaderDir: [-1, 0.3, 0],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_fenders_hugger',
-    partId: 'm09_fenders',
-    label: 'Radial Tire Hugger & Plate',
-    detail: 'Swingarm-mounted mudguard and twin-arm rear plate carrier.',
-    category: 'Accessories',
-    targetObject: huggerExpG,
-    localOffset: [-1.148, 0.48, 0],
-    leaderDir: [-1, 0.3, 0],
-  });
-  registerLabelAnchor(ctx, {
-    id: 'm09_fenders_stand',
-    partId: 'm09_fenders',
-    label: 'Forged Side Kickstand',
-    detail: 'Left-side parking stand bolted to the monocoque belly rail.',
-    category: 'Accessories',
-    targetObject: standExpG,
-    localOffset: [-0.3, 0.1, -0.19],
-    leaderDir: [-0.2, -0.8, -0.6],
-  });
 
   ctx.registerPart(
     'm09_fenders',
@@ -1946,21 +1154,4 @@ export function buildVergeTS(ctx: BuildContext): void {
     accG,
     [0, 0, 0]
   );
-
-  // ===========================================================================
-  // LIVE MOTOR ANIMATIONS (3-Phase Cable Current Pulses + Copper Winding Glow)
-  // ===========================================================================
-  ctx.addAnimatedCallback?.((_dt, elapsedSec, speedMph, maxSpeed) => {
-    const ratio = maxSpeed > 0 ? Math.min(1, speedMph / maxSpeed) : 0;
-    const active = speedMph > 0.1;
-    const pulseSpeed = 0.4 + ratio * 2.2;
-    cablePulseMeshes.forEach((p) => {
-      p.mesh.visible = active;
-      if (active) {
-        const t = 1 - ((elapsedSec * pulseSpeed + p.offset) % 1);
-        p.mesh.position.copy(p.curve.getPointAt(t));
-      }
-    });
-    copperMat.emissiveIntensity = active ? 0.12 + ratio * 0.45 : 0;
-  });
 }
