@@ -1,0 +1,101 @@
+name: Publish CAD Releases (Thingiverse & Patreon Kits)
+
+on:
+  push:
+    tags:
+      - 'release/v*'
+  workflow_dispatch:
+    inputs:
+      drop:
+        description: "Drop slug from hardware/publish/releases.json or 'all'"
+        required: true
+        default: 'ebike-calibration-coupon'
+      dry_run:
+        description: 'Dry-run Thingiverse API calls (true = zero mutations)'
+        type: boolean
+        default: true
+      publish_thingiverse:
+        description: 'Publish Thingiverse Things live (false = leave as Draft)'
+        type: boolean
+        default: false
+      create_github_release:
+        description: 'Attach public STLs/3MFs to GitHub Release (tags / non-dry-run)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    name: Verify, Package & Publish (${{ inputs.drop || 'all' }})
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install headless OpenSCAD & Xvfb
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y xvfb libegl1 libgl1 libopengl0 libfuse2 curl
+          # Install OpenSCAD nightly AppImage (Manifold backend) with apt fallback
+          if curl -fsSL -o /tmp/openscad.AppImage "https://files.openscad.org/snapshots/OpenSCAD-2025.01.01.ai22200-x86_64.AppImage" 2>/dev/null; then
+            chmod +x /tmp/openscad.AppImage
+            sudo mv /tmp/openscad.AppImage /usr/local/bin/openscad
+          else
+            sudo apt-get install -y openscad
+          fi
+          openscad --version || true
+
+      - name: Pre-flight ebike_scad verification gate
+        run: uv run hardware/scad/ebike_scad/tests/verify_library.py --all --strict
+
+      - name: Build deterministic STL, 3MF, flattened SCAD, PNGs & Patron ZIP
+        env:
+          PATREON_URL: ${{ secrets.PATREON_URL }}
+        run: |
+          DROP="${{ inputs.drop || 'all' }}"
+          uv run hardware/publish/build_release_pack.py --drop "$DROP" --skip-preflight
+
+      - name: Publish to Thingiverse (Dry-Run or Live Draft/Publish)
+        env:
+          THINGIVERSE_ACCESS_TOKEN: ${{ secrets.THINGIVERSE_ACCESS_TOKEN }}
+        run: |
+          DROP="${{ inputs.drop || 'all' }}"
+          FLAGS="--dry-run"
+          if [ "${{ inputs.dry_run }}" = "false" ] && [ -n "$THINGIVERSE_ACCESS_TOKEN" ]; then
+            FLAGS="--execute"
+            if [ "${{ inputs.publish_thingiverse }}" = "true" ]; then
+              FLAGS="$FLAGS --publish"
+            fi
+          fi
+          uv run hardware/publish/publish_thingiverse.py --drop "$DROP" $FLAGS
+
+      - name: Generate Patreon Creator Release Kit
+        env:
+          PATREON_URL: ${{ secrets.PATREON_URL }}
+        run: |
+          DROP="${{ inputs.drop || 'all' }}"
+          uv run hardware/publish/publish_patreon.py --drop "$DROP"
+
+      - name: Upload Release Packs & Patreon Creator Kits Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cad-release-packs-${{ inputs.drop || 'all' }}
+          path: hardware/publish/out/
+          retention-days: 30
+
+      - name: Create GitHub Release (on release/v* tag)
+        if: startsWith(github.ref, 'refs/tags/release/v') && inputs.create_github_release != false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          FILES=$(find hardware/publish/out -path '*/thingiverse/*' \( -name '*.stl' -o -name '*.3mf' -o -name '*.scad' -o -name 'SHA256SUMS.txt' \) | sort)
+          gh release create "$TAG" $FILES \
+            --title "CAD Release $TAG" \
+            --notes "Automated verified Manifold CAD release from \`ebike_scad\`. See uploaded workflow artifact for Patreon Creator Kits and full 3MF/MuJoCo packs." || \
+          gh release upload "$TAG" $FILES --clobber

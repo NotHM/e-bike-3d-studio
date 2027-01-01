@@ -9,6 +9,7 @@ coverage/
 hardware/tmp/
 hardware/build/
 hardware/out/
+hardware/publish/out/
 hardware/scad/ebike_scad/build/
 __pycache__/
 *.pyc

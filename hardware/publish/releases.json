@@ -1,0 +1,463 @@
+{
+  "schema_version": "1.0.0",
+  "studio_url": "https://nothm.github.io/e-bike-3d-studio/",
+  "repo_url": "https://github.com/NotHM/e-bike-3d-studio",
+  "patreon_url": "https://www.patreon.com/YOUR_PATREON_HANDLE",
+  "default_license": "cc-sa",
+  "drops": [
+    {
+      "slug": "ebike-calibration-coupon",
+      "version": "1.0.0",
+      "name": "E-Bike Sub-mm Calibration Coupon & ISO 606 Chain Gauge",
+      "category": "3D Printing",
+      "license": "cc-sa",
+      "tags": [
+        "openscad",
+        "ebike",
+        "roller-chain",
+        "calibration",
+        "3d-printing",
+        "iso606",
+        "parametric"
+      ],
+      "summary": "Fast (< 12 min, supports OFF) dry-fit calibration coupon verifying ISO 606 / ANSI #410 (12.70 mm pitch) sprocket meshing, M3 clearance/pilot/counterbore fasteners, 0.25 mm radial hinge knuckle slip, and cantilever snap-catch fit — paired with a self-contained parametric ISO 606 drivetrain Customizer.",
+      "print_settings": {
+        "material": "PETG or PLA+",
+        "layer_height_mm": 0.2,
+        "nozzle_mm": 0.4,
+        "infill_pct": 25,
+        "perimeters": 3,
+        "supports": false,
+        "notes": "Print flat on Z = 0 build plate with supports OFF. Verify 12.70 mm #410 chain roller seating and 4.0 mm hinge pin slip before printing full plates."
+      },
+      "thingiverse": {
+        "thing_id": null,
+        "is_wip": false,
+        "public_targets": [
+          "test_coupon_print",
+          "drivetrain_customizer_flat"
+        ]
+      },
+      "patreon": {
+        "tier": "public",
+        "milestone_tag": "milestone-1",
+        "teaser_copy": "Start here before printing full e-bike sub-assemblies: calibrate your printer's 0.25 mm hinge slip, M3 counterbores, and sub-mm ISO 606 (12.70 mm) sprocket pitch in under 12 minutes. Supporter pack also bundles ready-to-print 16T & 44T ISO 606 test sprockets + full ebike_scad library source.",
+        "extra_targets": [
+          "sprocket_16t_print",
+          "sprocket_44t_print"
+        ],
+        "include_paths": []
+      },
+      "targets": [
+        {
+          "id": "test_coupon_print",
+          "scad": "hardware/scad/test_coupon.scad",
+          "defines": { "LOD": 0, "MODE": "print" },
+          "formats": ["stl", "3mf"],
+          "verify_print": true
+        },
+        {
+          "id": "drivetrain_customizer_flat",
+          "flatten_from": "hardware/scad/ebike_scad/examples/customizer_drivetrain.scad"
+        },
+        {
+          "id": "sprocket_16t_print",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\ntranslate([0, 0, eb_iso606_tooth_t(EB_ISO_B1_SINGLE) / 2]) eb_sprocket(teeth = 16, b1 = EB_ISO_B1_SINGLE, bore_d = 12, bcd_holes = 0, bevel_tips = false, $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": true
+        },
+        {
+          "id": "sprocket_44t_print",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\ntranslate([0, 0, eb_iso606_tooth_t(EB_ISO_B1_SINGLE) / 2]) eb_sprocket(teeth = 44, b1 = EB_ISO_B1_SINGLE, bore_d = 24, bcd_holes = 5, bevel_tips = false, $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": true
+        }
+      ],
+      "renders": [
+        {
+          "name": "hero.png",
+          "scad": "hardware/scad/test_coupon.scad",
+          "defines": { "LOD": 0, "MODE": "print" },
+          "size": "1280,960",
+          "camera": "4,0,5,56,0,32,215"
+        },
+        {
+          "name": "cover_16x9.png",
+          "scad": "hardware/scad/test_coupon.scad",
+          "defines": { "LOD": 0, "MODE": "print" },
+          "size": "1280,640",
+          "camera": "4,0,5,58,0,32,185"
+        }
+      ]
+    },
+    {
+      "slug": "slotted-hydraulic-brake-set",
+      "version": "1.0.0",
+      "name": "Parametric Slotted Hydraulic Disc Brake Caliper & Rotor Set (ebike_scad)",
+      "category": "Parts",
+      "license": "cc-sa",
+      "tags": [
+        "openscad",
+        "ebike",
+        "disc-brake",
+        "caliper",
+        "parametric",
+        "3d-printing",
+        "cad"
+      ],
+      "summary": "Symmetric slim-profile slotted twin-piston (27 mm) and quad-piston radial hydraulic disc brake calipers paired with ISO 6-bolt (44 mm BCD) cross-drilled and wave rotors — verified for 0.000 mm^3 rotor-to-throat interference via manifold3d.",
+      "print_settings": {
+        "material": "PETG / PA-CF (mockups & fit checks)",
+        "layer_height_mm": 0.2,
+        "nozzle_mm": 0.4,
+        "infill_pct": 30,
+        "perimeters": 4,
+        "supports": false,
+        "notes": "Printable fit-check halves and flat rotor gauge sit strictly on Z = 0. Use for frame/fork clearance mockups; never use plastic parts for real braking loads."
+      },
+      "thingiverse": {
+        "thing_id": null,
+        "is_wip": false,
+        "public_targets": [
+          "caliper_2p_half_print",
+          "rotor_203_drilled_print",
+          "brake_set_customizer_flat"
+        ]
+      },
+      "patreon": {
+        "tier": "maker",
+        "milestone_tag": "milestone-1",
+        "teaser_copy": "Full Maker pack adds the 4-piston radial caliper assembly, 250 mm wave rotor gauge, pre-oriented 3MF plates, and full parametric ebike_scad brake library.",
+        "extra_targets": [
+          "caliper_4p_radial_asm",
+          "rotor_250_wave_print"
+        ],
+        "include_paths": []
+      },
+      "targets": [
+        {
+          "id": "caliper_2p_half_print",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\ntranslate([0, 0, 10.5]) rotate([90, 0, 0]) intersection() { eb_caliper_hydraulic(pistons = 2, body_w = 56, body_h = 40, body_d = 27, rotor_thick = 4.0, throat_clear = 1.0, mount = \"post\", $eb_lod = 0); translate([0, 15, 0]) cube([120, 24, 120], center = true); }",
+          "formats": ["stl", "3mf"],
+          "verify_print": true
+        },
+        {
+          "id": "rotor_203_drilled_print",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\ntranslate([0, 0, 2.0]) rotate([90, 0, 0]) eb_disc_rotor(od = 203, thick = 4.0, style = \"drilled\", $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": true
+        },
+        {
+          "id": "brake_set_customizer_flat",
+          "flatten_from": "hardware/scad/ebike_scad/examples/customizer_brake_set.scad"
+        },
+        {
+          "id": "caliper_4p_radial_asm",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_caliper_hydraulic(pistons = 4, body_w = 62, body_h = 48, body_d = 29, rotor_thick = 4.0, throat_clear = 1.0, mount = \"radial\", $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        },
+        {
+          "id": "rotor_250_wave_print",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\ntranslate([0, 0, 2.0]) rotate([90, 0, 0]) eb_disc_rotor(od = 250, thick = 4.0, style = \"wave\", $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        }
+      ],
+      "renders": [
+        {
+          "name": "hero.png",
+          "scad": "hardware/scad/ebike_scad/examples/customizer_brake_set.scad",
+          "defines": { "lod": 0 },
+          "size": "1280,960",
+          "camera": "25,0,0,66,0,34,340"
+        },
+        {
+          "name": "cover_16x9.png",
+          "scad": "hardware/scad/ebike_scad/examples/customizer_brake_set.scad",
+          "defines": { "lod": 0 },
+          "size": "1280,640",
+          "camera": "25,0,0,66,0,34,370"
+        }
+      ]
+    },
+    {
+      "slug": "structural-battery-hub-wheel",
+      "version": "1.0.0",
+      "name": "14-Subpart Structural Battery Hub Motor Wheel (Cutaway & Exploded)",
+      "category": "Models",
+      "license": "cc-sa",
+      "tags": [
+        "openscad",
+        "ebike",
+        "hub-motor",
+        "battery",
+        "cutaway",
+        "parametric",
+        "3d-printing"
+      ],
+      "summary": "Concentric 3-layer solid-state rim-wall structural battery wheel paired with an 18-slot stator, 24-pole Halbach rotor, annular BMS PCB, hybrid ceramic bearings, sculpted monocoque aero spokes, and stepped 90-degree quarter cutaway.",
+      "print_settings": {
+        "material": "PLA / PETG multi-color or resin demonstrator",
+        "layer_height_mm": 0.2,
+        "nozzle_mm": 0.4,
+        "infill_pct": 20,
+        "perimeters": 3,
+        "supports": false,
+        "notes": "Scale to 25%–50% for a desktop demonstrator on a 220x220 mm bed, or print individual subparts at full scale on large-format printers."
+      },
+      "thingiverse": {
+        "thing_id": null,
+        "is_wip": false,
+        "public_targets": [
+          "wheel_cutaway_showcase",
+          "wheel_customizer_flat"
+        ]
+      },
+      "patreon": {
+        "tier": "maker",
+        "milestone_tag": "milestone-2",
+        "teaser_copy": "Full Maker pack includes the sealed assembly, axial exploded showcase, all-battery 21700 front wheel core variant, individual subpart STLs/3MFs, and complete ebike_scad library source.",
+        "extra_targets": [
+          "wheel_sealed_asm",
+          "wheel_exploded_asm",
+          "wheel_battery_only_cutaway"
+        ],
+        "include_paths": [
+          "hardware/scad/ebike_scad/wheels/structural_battery_hub.scad"
+        ]
+      },
+      "targets": [
+        {
+          "id": "wheel_cutaway_showcase",
+          "scad": "hardware/scad/structural_battery_hub.scad",
+          "defines": { "SUBPART": "all", "CUTAWAY": 1, "EXPLODE": 0, "LOD": 0 },
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        },
+        {
+          "id": "wheel_customizer_flat",
+          "flatten_from": "hardware/scad/ebike_scad/examples/customizer_wheel.scad"
+        },
+        {
+          "id": "wheel_sealed_asm",
+          "scad": "hardware/scad/structural_battery_hub.scad",
+          "defines": { "SUBPART": "all", "CUTAWAY": 0, "EXPLODE": 0, "LOD": 0 },
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        },
+        {
+          "id": "wheel_exploded_asm",
+          "scad": "hardware/scad/structural_battery_hub.scad",
+          "defines": { "SUBPART": "all", "CUTAWAY": 0, "EXPLODE": 1, "LOD": 0 },
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        },
+        {
+          "id": "wheel_battery_only_cutaway",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_structural_hub_wheel(outer_r = 340, tube_r = 68, battery_only = true, $eb_cutaway = \"stepped_90\", $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        }
+      ],
+      "renders": [
+        {
+          "name": "hero.png",
+          "scad": "hardware/scad/ebike_scad/examples/customizer_wheel.scad",
+          "defines": { "cutaway": "stepped_90", "lod": 0 },
+          "size": "1280,960",
+          "camera": "0,0,0,66,0,34,980"
+        },
+        {
+          "name": "cover_16x9.png",
+          "scad": "hardware/scad/ebike_scad/examples/customizer_wheel.scad",
+          "defines": { "cutaway": "stepped_90", "explode": 0.45, "lod": 0 },
+          "size": "1280,640",
+          "camera": "0,0,0,66,0,38,1180"
+        }
+      ]
+    },
+    {
+      "slug": "folding-molle-backrest-kit",
+      "version": "1.0.0",
+      "name": "Modular PALS/MOLLE Panel, Hollow Compartment & Folding Backrest Kit",
+      "category": "Parts",
+      "license": "cc-sa",
+      "tags": [
+        "openscad",
+        "ebike",
+        "molle",
+        "compartment",
+        "hinge",
+        "parametric",
+        "3d-printing"
+      ],
+      "summary": "Parametric hollow storage bays with zero-offset 0.25 mm clearance knuckle hinges, gravity-safe cantilever snap latches, laser-cut PALS/MOLLE panels, constant-wall hollow lofted teardrop tank shell, and 96-degree fold-down backrest.",
+      "print_settings": {
+        "material": "PETG / ASA",
+        "layer_height_mm": 0.2,
+        "nozzle_mm": 0.4,
+        "infill_pct": 25,
+        "perimeters": 4,
+        "supports": false,
+        "notes": "Hollow box bay and hinged lid print flat on Z = 0 with supports OFF. Use a 4.0 mm stainless pin through the interleaving hinge knuckles."
+      },
+      "thingiverse": {
+        "thing_id": null,
+        "is_wip": false,
+        "public_targets": [
+          "hollow_box_bay_print",
+          "hinged_lid_print",
+          "compartment_customizer_flat"
+        ]
+      },
+      "patreon": {
+        "tier": "maker",
+        "milestone_tag": "milestone-2",
+        "teaser_copy": "Full Maker pack includes the constant-wall hollow teardrop tank cutaway, full folding MOLLE backrest + CNC billet hinge clevis assemblies, and pre-oriented 3MF plates.",
+        "extra_targets": [
+          "folding_molle_backrest_asm",
+          "hollow_teardrop_tank_cutaway"
+        ],
+        "include_paths": []
+      },
+      "targets": [
+        {
+          "id": "hollow_box_bay_print",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_hollow_box_bay(size = [180, 120, 48], wall = 3.0, floor_t = 3.5, corner_r = 12, dividers_x = [-30, 30], $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": true
+        },
+        {
+          "id": "hinged_lid_print",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\ntranslate([0, 0, 8.0]) rotate([180, 0, 0]) eb_hinged_lid(span_x = 184, width_y = 124, thick_z = 8.0, corner_r = 12, hinge_len = 72, with_snap = false, with_pull = true, $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": true
+        },
+        {
+          "id": "compartment_customizer_flat",
+          "flatten_from": "hardware/scad/ebike_scad/examples/customizer_compartment.scad"
+        },
+        {
+          "id": "folding_molle_backrest_asm",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_folding_backrest(height = 525, width = 184, rake_deg = 12.8, open_ratio = 0.0, molle = true, $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        },
+        {
+          "id": "hollow_teardrop_tank_cutaway",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_apply_cutaway(mode = \"half_180\", box_size = 2400, y_shift = 0) eb_hollow_teardrop_tank(wall_mm = 3.0, floor_t = 3.5, open_ratio = 0.6, $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        }
+      ],
+      "renders": [
+        {
+          "name": "hero.png",
+          "scad": "hardware/scad/ebike_scad/examples/customizer_compartment.scad",
+          "defines": { "part": "teardrop_tank", "cutaway": "half_180", "open_ratio": 0.55, "lod": 0 },
+          "size": "1280,960",
+          "camera": "80,0,815,70,0,28,760"
+        },
+        {
+          "name": "cover_16x9.png",
+          "scad": "hardware/scad/ebike_scad/examples/customizer_compartment.scad",
+          "defines": { "part": "molle_backrest", "open_ratio": 0.25, "lod": 0 },
+          "size": "1280,640",
+          "camera": "-40,0,260,70,0,145,980"
+        }
+      ]
+    },
+    {
+      "slug": "hubless-donut-motor-demo",
+      "version": "1.0.0",
+      "name": "Direct-Drive Hubless Donut Motor & Crossed-Roller Slewing Bearing",
+      "category": "Models",
+      "license": "cc-sa",
+      "tags": [
+        "openscad",
+        "ebike",
+        "hubless",
+        "motor",
+        "slewing-bearing",
+        "mujoco",
+        "parametric"
+      ],
+      "summary": "Fully parametric direct-drive hubless donut motor with 48 internal bore cooling fins, 36 laminated stator poles, exact 1.00 mm verified magnetic airgap (0.000 mm^3 overlap), 48-magnet outer rotor carrier, crossed-roller RU slewing bearing, 24-lobe perimeter wave disc, and 4-piston radial caliper.",
+      "print_settings": {
+        "material": "PETG / PLA+",
+        "layer_height_mm": 0.2,
+        "nozzle_mm": 0.4,
+        "infill_pct": 20,
+        "perimeters": 3,
+        "supports": false,
+        "notes": "Print cutaway showcase at 35%–50% scale for desktop display or print individual stator, slewing bearing, and rotor rings separately."
+      },
+      "thingiverse": {
+        "thing_id": null,
+        "is_wip": false,
+        "public_targets": [
+          "hubless_cutaway_showcase",
+          "trike_front_customizer_flat"
+        ]
+      },
+      "patreon": {
+        "tier": "workshop",
+        "milestone_tag": "milestone-3",
+        "teaser_copy": "Workshop supporter pack adds isolated watertight stator, rotor, slewing bearing, and perimeter wave brake STLs/3MFs plus the full MuJoCo physics simulation bundle for hubless airgap spin verification.",
+        "extra_targets": [
+          "hubless_stator_only",
+          "hubless_rotor_only",
+          "hubless_wave_disc_only"
+        ],
+        "include_paths": [
+          "hardware/mujoco/09_hubless_moto"
+        ]
+      },
+      "targets": [
+        {
+          "id": "hubless_cutaway_showcase",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_hubless_donut_motor($eb_cutaway = \"quarter_90\", $eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        },
+        {
+          "id": "trike_front_customizer_flat",
+          "flatten_from": "hardware/scad/ebike_scad/examples/customizer_trike_front.scad"
+        },
+        {
+          "id": "hubless_stator_only",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_hubless_stator($eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        },
+        {
+          "id": "hubless_rotor_only",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_hubless_rotor($eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        },
+        {
+          "id": "hubless_wave_disc_only",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_hubless_wave_disc($eb_lod = 0);",
+          "formats": ["stl", "3mf"],
+          "verify_print": false
+        }
+      ],
+      "renders": [
+        {
+          "name": "hero.png",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_hubless_donut_motor($eb_cutaway = \"quarter_90\", $eb_lod = 0);",
+          "size": "1280,960",
+          "camera": "0,0,0,66,0,34,1040"
+        },
+        {
+          "name": "cover_16x9.png",
+          "scad_expr": "include <hardware/scad/ebike_scad/std.scad>\neb_hubless_donut_motor($eb_cutaway = \"quarter_90\", $eb_lod = 0);",
+          "size": "1280,640",
+          "camera": "0,0,0,66,0,34,1120"
+        }
+      ]
+    }
+  ]
+}

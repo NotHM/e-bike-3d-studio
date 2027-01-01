@@ -1,0 +1,55 @@
+name: Sync Patreon Backers & Hardware Milestones
+
+on:
+  schedule:
+    - cron: '0 14 * * 1' # Mondays 14:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-patreon:
+    name: Sync Official Patreon API v2 Milestones
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Patreon credentials configured
+        id: check
+        env:
+          PATREON_CREATOR_ACCESS_TOKEN: ${{ secrets.PATREON_CREATOR_ACCESS_TOKEN }}
+          PATREON_CAMPAIGN_ID: ${{ secrets.PATREON_CAMPAIGN_ID }}
+        run: |
+          if [ -n "$PATREON_CREATOR_ACCESS_TOKEN" ] && [ -n "$PATREON_CAMPAIGN_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Patreon secrets not configured yet; skipping sync cleanly."
+          fi
+
+      - name: Setup uv
+        if: steps.check.outputs.configured == 'true'
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run read-only Patreon API v2 sync
+        if: steps.check.outputs.configured == 'true'
+        env:
+          PATREON_CREATOR_ACCESS_TOKEN: ${{ secrets.PATREON_CREATOR_ACCESS_TOKEN }}
+          PATREON_CAMPAIGN_ID: ${{ secrets.PATREON_CAMPAIGN_ID }}
+          PATREON_URL: ${{ secrets.PATREON_URL }}
+        run: uv run hardware/publish/sync_patreon_supporters.py
+
+      - name: Commit updated BACKERS.md & README.md milestones
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          if [ -n "$(git status --porcelain BACKERS.md README.md)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add BACKERS.md README.md
+            git commit -m "chore(funding): sync Patreon backers and hardware milestone progress"
+            git push
+          else
+            echo "No milestone or backer changes to commit."
+          fi

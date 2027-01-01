@@ -42,11 +42,18 @@ uv run python hardware/pipeline/verify_subparts.py
 
 # Web studio typecheck, unit tests, hardware triangle budgets & production build
 bun ./node_modules/typescript/bin/tsc --noEmit
-bun test src/logic/
+bun run test:unit
 bun scripts/orchestrate-swarm.ts --profile phone-edge
 bun scripts/orchestrate-swarm.ts --profile macbook-pro
 bun scripts/orchestrate-swarm.ts --profile hybrid-cluster
 GITHUB_PAGES=true bun ./node_modules/vite/bin/vite.js build
+
+# Pure-OpenSCAD ebike_scad library QA & Thingiverse/Patreon release pipeline
+uv run hardware/scad/ebike_scad/tests/verify_library.py --all --strict
+uv run hardware/publish/tests/test_publish_pipeline.py
+uv run hardware/publish/build_release_pack.py --drop ebike-calibration-coupon
+uv run hardware/publish/publish_thingiverse.py --drop ebike-calibration-coupon --dry-run
+uv run hardware/publish/publish_patreon.py --drop ebike-calibration-coupon
 ```
 
 ## Future CAD / Analytic B-Rep Roadmap (`Rust-build123D` / OCCT)
@@ -59,6 +66,20 @@ We intentionally stay on **procedural Three.js + OpenSCAD `Manifold`** today (fa
 - **Direct curvature-adaptive PBR `.glb` + pure-Rust `.3mf` export** (`export_gltf_nodes`) as a future option for loading optional WebGL hero overrides if a B-Rep CAD pipeline is introduced.
 
 See [`docs/FUTURE_BREP_CAD_ROADMAP.md`](docs/FUTURE_BREP_CAD_ROADMAP.md) for the full technical evaluation, benchmark numbers, non-goals, and guardrails.
+
+## Hardware Prototyping Milestones
+
+<!-- PATREON_MILESTONES_START -->
+Active Supporters: **0** · Monthly Hardware Prototyping Pool: **\$0/mo**
+
+| Milestone | Target | Progress | Unlocks |
+| --- | ---: | --- | --- |
+| Milestone 1 — Dry-Fit & Bench Kit | \$150 | `[----------------]` 0% | PETG/PA-CF filament, ISO 4762 M3–M12 kit, 6004-2RS bearings & #410 roller chain to physically print & caliper-verify every `ebike_scad` fit. |
+| Milestone 2 — Scale Hub & Drivetrain Rig | \$500 | `[----------------]` 0% | Printed structural battery hub cutaway demonstrator + dynamic chain/sprocket torque test rig. |
+| Milestone 3 — CNC Billet Sub-Parts & Prototype | \$2,000 | `[----------------]` 0% | CNC-machined 6061-T6 hydraulic calipers, triple clamps, and knuckles + physical test build. |
+
+See [BACKERS.md](BACKERS.md) and [`hardware/publish/README.md`](hardware/publish/README.md) to configure Patreon milestone sync.
+<!-- PATREON_MILESTONES_END -->
 
 ## Honest Verification Status
 
