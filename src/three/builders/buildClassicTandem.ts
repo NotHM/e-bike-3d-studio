@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   attachHeadlightBeam,
   buildSprocketGeometry,
+  createCableHarness,
   createCurvedTube,
   createHydraulicCaliper,
   createRollerChainLoop,
@@ -143,6 +144,30 @@ export function buildClassicTandem(ctx: BuildContext): void {
   rearCaliper.rotation.z = -0.78;
   frameG.add(rearCaliper);
 
+  // Continuous clamped rear hydraulic brake hose: headtube -> top tube underside -> seatstay -> rear caliper banjo
+  frameG.add(
+    createCableHarness(
+      [
+        [headUpper[0] - 0.02, headUpper[1] - 0.02, -0.024],
+        [0.4, 0.748, -0.022],
+        [0.0, 0.748, -0.022],
+        [-0.35, 0.748, -0.022],
+        [-0.62, 0.752, -0.028],
+        [-0.77, 0.56, -0.048],
+        [-0.8125, 0.4093, -0.052],
+      ],
+      0.003,
+      m.matteBlack,
+      [
+        [0.4, 0.748, -0.022],
+        [0.0, 0.748, -0.022],
+        [-0.35, 0.748, -0.022],
+        [-0.77, 0.56, -0.048],
+      ],
+      cm.satinSilver
+    )
+  );
+
   // Retractable Tandem Center-Boom Parking Kickstand (tucked cleanly under boom at 0%, deployed to ground at 100%)
   const standPivot = new THREE.Group();
   standPivot.position.set(-0.24, 0.268, -0.022);
@@ -239,6 +264,25 @@ export function buildClassicTandem(ctx: BuildContext): void {
   frontCaliper.position.set(frontAxle[0] - 0.058, frontAxle[1] + 0.052, -0.048);
   frontCaliper.rotation.z = 0.72;
   forkG.add(frontCaliper);
+
+  // Continuous clamped front hydraulic brake hose: headtube -> left aero carbon blade -> front caliper banjo
+  forkG.add(
+    createCableHarness(
+      [
+        [headUpper[0] - 0.02, headUpper[1] - 0.02, -0.026],
+        [crownCenter[0] - 0.016, crownCenter[1], -0.052],
+        [0.78, 0.52, -0.058],
+        [0.8406, 0.424, -0.048],
+      ],
+      0.003,
+      m.matteBlack,
+      [
+        [crownCenter[0] - 0.016, crownCenter[1], -0.052],
+        [0.78, 0.52, -0.058],
+      ],
+      cm.satinSilver
+    )
+  );
 
   // Subtle aero LED micro-headlamp tucked beneath fork crown
   const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.014, 0.032, 14), m.matteBlack);
@@ -480,6 +524,19 @@ export function buildClassicTandem(ctx: BuildContext): void {
     lever.position.set(0.626, 0.897, side * 0.195);
     lever.rotation.y = side * -0.18;
     barsG.add(lever);
+
+    // Cockpit hydraulic brake hose sweeping cleanly from lever master cylinder to headtube port
+    barsG.add(
+      createCableHarness(
+        [
+          [0.626, 0.895, side * 0.18],
+          [0.648, 0.84, side * 0.11],
+          [headUpper[0] - 0.02, headUpper[1] - 0.02, side > 0 ? -0.024 : -0.026],
+        ],
+        0.003,
+        m.matteBlack
+      )
+    );
   });
 
   wrapPartSteerPivot(ctx, barsG, [0, 0, 0], headBot, steerAxis, 1);

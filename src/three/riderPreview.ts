@@ -65,23 +65,21 @@ export class RiderPreviewRig {
   private ankleLMesh: THREE.Mesh;
   private ankleRMesh: THREE.Mesh;
 
-  constructor() {
-    this.group.name = 'rider_preview_rig';
+  constructor(isPassenger = false) {
+    this.group.name = isPassenger ? 'passenger_preview_rig' : 'rider_preview_rig';
     this.group.visible = false;
 
     this.bodyMat = new THREE.MeshStandardMaterial({
-      color: 0x334155,
-      metalness: 0.25,
-      roughness: 0.52,
-      transparent: true,
-      opacity: 0.88,
+      color: isPassenger ? 0x3b4252 : 0x2d3544,
+      metalness: 0.18,
+      roughness: 0.62,
+      transparent: false,
+      opacity: 1.0,
     });
     this.jointOkMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.35,
-      metalness: 0.5,
-      roughness: 0.28,
+      color: isPassenger ? 0x64748b : 0x475569,
+      metalness: 0.55,
+      roughness: 0.35,
     });
     this.jointWarnMat = new THREE.MeshStandardMaterial({
       color: 0xf59e0b,
@@ -130,17 +128,24 @@ export class RiderPreviewRig {
     );
     this.group.add(this.pelvisMesh, this.torsoMesh, this.chestMesh);
 
-    // Sculpted aero studio helmet + dark visor
+    // Sculpted forward-facing aero studio helmet + proud dark visor (+X) + chinbar
     this.headGroup = new THREE.Group();
-    const helmetShell = this.makeHelperMesh(this.trackGeo(new THREE.SphereGeometry(0.108, 14, 12)), this.helmetMat);
+    const helmetShell = this.makeHelperMesh(this.trackGeo(new THREE.SphereGeometry(0.108, 16, 12)), this.helmetMat);
     helmetShell.scale.set(1.16, 1.02, 0.94);
+    // In Three.js SphereGeometry phi=0 is -X and phi=PI is +X -> center visor squarely forward (+X) & proud (r=0.111 > 0.108)
     const visor = this.makeHelperMesh(
-      this.trackGeo(new THREE.SphereGeometry(0.106, 12, 8, -0.75, 1.5, 0.95, 0.72)),
+      this.trackGeo(new THREE.SphereGeometry(0.111, 14, 10, Math.PI - 0.78, 1.56, 0.92, 0.68)),
       this.visorMat
     );
-    visor.scale.set(1.18, 1.02, 0.96);
-    visor.position.set(0.008, 0.004, 0);
-    this.headGroup.add(helmetShell, visor);
+    visor.scale.set(1.16, 1.02, 0.95);
+    visor.position.set(0.004, 0.004, 0);
+    const chinbar = this.makeHelperMesh(this.trackGeo(new THREE.BoxGeometry(0.056, 0.044, 0.128)), this.helmetMat);
+    chinbar.position.set(0.088, -0.052, 0);
+    chinbar.rotation.z = -0.18;
+    const aeroTail = this.makeHelperMesh(this.trackGeo(new THREE.ConeGeometry(0.058, 0.095, 10)), this.helmetMat);
+    aeroTail.rotation.z = Math.PI / 2 - 0.14;
+    aeroTail.position.set(-0.112, -0.006, 0);
+    this.headGroup.add(helmetShell, visor, chinbar, aeroTail);
     this.group.add(this.headGroup);
 
     const makeLimb = (radius: number, mat: THREE.Material = this.bodyMat): LimbMesh => {
@@ -149,17 +154,21 @@ export class RiderPreviewRig {
       return { mesh, baseRadius: radius };
     };
 
-    this.neckLimb = makeLimb(0.044);
-    this.upperArmL = makeLimb(0.039);
-    this.forearmL = makeLimb(0.033);
-    this.upperArmR = makeLimb(0.039);
-    this.forearmR = makeLimb(0.033);
-    this.thighL = makeLimb(0.058);
-    this.shinL = makeLimb(0.044);
-    this.thighR = makeLimb(0.058);
-    this.shinR = makeLimb(0.044);
-    this.footL = makeLimb(0.036, this.bootMat);
-    this.footR = makeLimb(0.036, this.bootMat);
+    const bootGeo = this.trackGeo(new THREE.BoxGeometry(0.14, 0.058, 0.082));
+    const handGeo = this.trackGeo(new THREE.BoxGeometry(0.054, 0.044, 0.068));
+
+    this.neckLimb = makeLimb(0.043);
+    this.upperArmL = makeLimb(0.038);
+    this.forearmL = makeLimb(0.032);
+    this.upperArmR = makeLimb(0.038);
+    this.forearmR = makeLimb(0.032);
+    this.thighL = makeLimb(0.057);
+    this.shinL = makeLimb(0.043);
+    this.thighR = makeLimb(0.057);
+    this.shinR = makeLimb(0.043);
+    this.footL = { mesh: this.makeHelperMesh(bootGeo, this.bootMat), baseRadius: 1 };
+    this.footR = { mesh: this.makeHelperMesh(bootGeo, this.bootMat), baseRadius: 1 };
+    this.group.add(this.footL.mesh, this.footR.mesh);
 
     const makeJoint = (radius: number, mat: THREE.Material = this.jointOkMat) => {
       const mesh = this.makeHelperMesh(sphereGeo, mat);
@@ -168,18 +177,19 @@ export class RiderPreviewRig {
       return mesh;
     };
 
-    this.shoulderLMesh = makeJoint(0.046);
-    this.shoulderRMesh = makeJoint(0.046);
-    this.elbowLMesh = makeJoint(0.037);
-    this.elbowRMesh = makeJoint(0.037);
-    this.handLMesh = makeJoint(0.034, this.bootMat);
-    this.handRMesh = makeJoint(0.034, this.bootMat);
-    this.hipLMesh = makeJoint(0.054);
-    this.hipRMesh = makeJoint(0.054);
-    this.kneeLMesh = makeJoint(0.047);
-    this.kneeRMesh = makeJoint(0.047);
-    this.ankleLMesh = makeJoint(0.035, this.bootMat);
-    this.ankleRMesh = makeJoint(0.035, this.bootMat);
+    this.shoulderLMesh = makeJoint(0.04);
+    this.shoulderRMesh = makeJoint(0.04);
+    this.elbowLMesh = makeJoint(0.033);
+    this.elbowRMesh = makeJoint(0.033);
+    this.handLMesh = this.makeHelperMesh(handGeo, this.bootMat);
+    this.handRMesh = this.makeHelperMesh(handGeo, this.bootMat);
+    this.group.add(this.handLMesh, this.handRMesh);
+    this.hipLMesh = makeJoint(0.045);
+    this.hipRMesh = makeJoint(0.045);
+    this.kneeLMesh = makeJoint(0.041);
+    this.kneeRMesh = makeJoint(0.041);
+    this.ankleLMesh = makeJoint(0.03, this.bootMat);
+    this.ankleRMesh = makeJoint(0.03, this.bootMat);
   }
 
   private trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
@@ -210,6 +220,19 @@ export class RiderPreviewRig {
     limb.mesh.scale.set(r, len, r);
   }
 
+  private orientBoot(limb: LimbMesh, ankle: Vec3, toe: Vec3, scaleH: number): void {
+    _vA.set(ankle[0], ankle[1], ankle[2]);
+    _vB.set(toe[0], toe[1], toe[2]);
+    _dir.subVectors(_vB, _vA);
+    const len = Math.max(0.08, _dir.length());
+    _mid.addVectors(_vA, _vB).multiplyScalar(0.5);
+    const pitchZ = Math.atan2(_dir.y, Math.max(0.001, Math.hypot(_dir.x, _dir.z)));
+    const yawY = Math.atan2(-_dir.z, _dir.x);
+    limb.mesh.position.copy(_mid);
+    limb.mesh.rotation.set(0, yawY, pitchZ);
+    limb.mesh.scale.set((len * 1.18) / 0.14, scaleH, scaleH);
+  }
+
   public updatePose(
     spec: BikeErgonomicSpec,
     measurements: RiderMeasurements,
@@ -218,6 +241,14 @@ export class RiderPreviewRig {
     steerOverride?: { leftGrip: Vec3; rightGrip: Vec3 }
   ): void {
     const pose = solveRiderPose(spec, measurements, adjustments, crankAngleRad, steerOverride);
+    this.applySolvedPose(pose, measurements, spec.postureStyle);
+  }
+
+  public applySolvedPose(
+    pose: ReturnType<typeof solveRiderPose>,
+    measurements: RiderMeasurements,
+    postureStyle: BikeErgonomicSpec['postureStyle']
+  ): void {
     const anthro = computeAnthropometrics(measurements);
     const scaleH = measurements.heightCm / 175;
 
@@ -239,14 +270,23 @@ export class RiderPreviewRig {
     this.chestMesh.position.set(pose.chest[0], pose.chest[1], pose.chest[2]);
     this.chestMesh.scale.set(scaleH, scaleH, scaleH);
 
-    this.orientLimb(this.neckLimb, pose.chest, pose.neck, scaleH);
+    // Extend neck 30 mm into skull base to eliminate floating egg-head gap
+    _vA.set(pose.chest[0], pose.chest[1], pose.chest[2]);
+    _vB.set(pose.neck[0], pose.neck[1], pose.neck[2]);
+    _dir.subVectors(_vB, _vA).normalize().multiplyScalar(0.03);
+    const neckTop: Vec3 = [pose.neck[0] + _dir.x, pose.neck[1] + _dir.y, pose.neck[2] + _dir.z];
+    this.orientLimb(this.neckLimb, pose.chest, neckTop, scaleH);
+
     this.headGroup.position.set(pose.head[0], pose.head[1], pose.head[2]);
     this.headGroup.scale.setScalar(anthro.headRadius / 0.1015);
     // Rider looks forward along +X (subtle pitch from spine)
-    const headPitch = spec.postureStyle === 'recumbent' ? 0.08 : -Math.min(0.16, Math.max(0, (pose.torsoLeanDeg * Math.PI) / 180 * 0.25));
+    const headPitch =
+      postureStyle === 'recumbent'
+        ? 0.08
+        : -Math.min(0.16, Math.max(0, ((pose.torsoLeanDeg * Math.PI) / 180) * 0.25));
     this.headGroup.rotation.set(0, 0, headPitch);
 
-    // Arms & Legs
+    // Arms, Legs & Sculpted Boots
     this.orientLimb(this.upperArmL, pose.shoulderL, pose.elbowL, scaleH);
     this.orientLimb(this.forearmL, pose.elbowL, pose.handL, scaleH);
     this.orientLimb(this.upperArmR, pose.shoulderR, pose.elbowR, scaleH);
@@ -256,14 +296,14 @@ export class RiderPreviewRig {
     this.orientLimb(this.shinL, pose.kneeL, pose.ankleL, scaleH);
     this.orientLimb(this.thighR, pose.hipR, pose.kneeR, scaleH);
     this.orientLimb(this.shinR, pose.kneeR, pose.ankleR, scaleH);
-    this.orientLimb(this.footL, pose.ankleL, pose.toeL, scaleH);
-    this.orientLimb(this.footR, pose.ankleR, pose.toeR, scaleH);
+    this.orientBoot(this.footL, pose.ankleL, pose.toeL, scaleH);
+    this.orientBoot(this.footR, pose.ankleR, pose.toeR, scaleH);
 
     // Joint spheres + live reach health color coding
     const armMat = (stretch: number) =>
       stretch > 0.985 ? this.jointErrMat : stretch > 0.945 ? this.jointWarnMat : this.jointOkMat;
     const legMat = (stretch: number) =>
-      stretch > 0.99 ? this.jointErrMat : stretch > 0.955 ? this.jointWarnMat : this.jointOkMat;
+      stretch > 0.99 ? this.jointErrMat : stretch > 0.975 ? this.jointWarnMat : this.jointOkMat;
 
     this.shoulderLMesh.position.set(...pose.shoulderL);
     this.shoulderRMesh.position.set(...pose.shoulderR);
@@ -273,6 +313,8 @@ export class RiderPreviewRig {
     this.elbowRMesh.material = armMat(pose.rightArmIK.stretchRatio);
     this.handLMesh.position.set(...pose.handL);
     this.handRMesh.position.set(...pose.handR);
+    this.handLMesh.scale.setScalar(scaleH);
+    this.handRMesh.scale.setScalar(scaleH);
 
     this.hipLMesh.position.set(...pose.hipL);
     this.hipRMesh.position.set(...pose.hipR);

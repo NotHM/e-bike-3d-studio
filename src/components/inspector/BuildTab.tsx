@@ -1,0 +1,808 @@
+import {
+  Backpack,
+  Box,
+  Download,
+  Lock,
+  Palette,
+  RotateCcw,
+  Ruler,
+  Sparkles,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  BIKE_FRAME_SPECS,
+  computeFrameMetrics,
+  DEFAULT_PAINT_CONFIG,
+  PAINT_SHOP_PRESETS,
+  type PaintFinishId,
+  type PaintShopConfig,
+} from '../../logic/frameGeometry';
+import {
+  FRAME_SHELL_PRESETS,
+  type FrameShellPresetId,
+} from '../../logic/frameShellPresets';
+import type { HandlebarStyleId } from '../../logic/handlebarCatalog';
+import {
+  ARCHITECTURE_META,
+  computeMinimalistBomSummary,
+  type VehicleBuildArchitecture,
+} from '../../logic/minimalistBom';
+import {
+  getRecumbentMoldSummary,
+  MOLD_MATERIAL_TIER_SPECS,
+  RECUMBENT_AERO_SHELL_SPEC,
+} from '../../logic/recumbentPlatformSpecs';
+import type { FitAdjustments } from '../../logic/riderErgonomics';
+import type { MoldViewMode } from '../../three/moldTooling';
+import type {
+  BikeModelId,
+  MoldMaterialTier,
+  ShowcaseMode,
+} from '../../types/studio';
+
+export type BuildSubTab = 'paint' | 'molds' | 'cutlist';
+
+interface BuildTabProps {
+  modelId: BikeModelId;
+  activeShowcase: ShowcaseMode;
+  twoSeaterMode: boolean;
+  subTab: BuildSubTab;
+  onChangeSubTab: (sub: BuildSubTab) => void;
+  fitAdjustments: FitAdjustments;
+  paintConfig: PaintShopConfig;
+  onChangePaintConfig: (next: PaintShopConfig) => void;
+  showBespokeBag: boolean;
+  onToggleBespokeBag: () => void;
+  moldViewMode: MoldViewMode;
+  onChangeMoldViewMode: (mode: MoldViewMode) => void;
+  moldMaterialTier: MoldMaterialTier;
+  onChangeMoldMaterialTier: (tier: MoldMaterialTier) => void;
+  moldSplitPercent: number;
+  onChangeMoldSplitPercent: (pct: number) => void;
+  moldTileSeams: boolean;
+  onToggleMoldTileSeams: () => void;
+  buildArchitecture: VehicleBuildArchitecture;
+  onChangeBuildArchitecture: (arch: VehicleBuildArchitecture) => void;
+  frameShellPreset: FrameShellPresetId;
+  handlebarStyle: HandlebarStyleId;
+  onExportGLB: () => void;
+  onExportMoldHalfSTL: (half: 'left' | 'right') => void;
+  onExportFrameShellSTL: (part: 'left' | 'right' | 'fork' | 'hardware') => void;
+  onExportHandlebarSTL: () => void;
+  onResetAllBuild: () => void;
+}
+
+const FINISH_OPTIONS: { id: PaintFinishId; label: string }[] = [
+  { id: 'matte', label: 'Matte' },
+  { id: 'satin', label: 'Satin' },
+  { id: 'gloss', label: 'Gloss' },
+  { id: 'metallic', label: 'Metallic' },
+];
+
+const MOLD_TIER_ORDER: MoldMaterialTier[] = [
+  'petg_t1',
+  'pa12cf_t2',
+  'cfrp_splash_t3',
+  'billet_7075_t4',
+];
+
+export function BuildTab({
+  modelId,
+  activeShowcase,
+  twoSeaterMode,
+  subTab,
+  onChangeSubTab,
+  fitAdjustments,
+  paintConfig,
+  onChangePaintConfig,
+  showBespokeBag,
+  onToggleBespokeBag,
+  moldViewMode,
+  onChangeMoldViewMode,
+  moldMaterialTier,
+  onChangeMoldMaterialTier,
+  moldSplitPercent,
+  onChangeMoldSplitPercent,
+  moldTileSeams,
+  onToggleMoldTileSeams,
+  buildArchitecture,
+  onChangeBuildArchitecture,
+  frameShellPreset,
+  handlebarStyle,
+  onExportGLB,
+  onExportMoldHalfSTL,
+  onExportFrameShellSTL,
+  onExportHandlebarSTL,
+  onResetAllBuild,
+}: BuildTabProps) {
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const isWheelOnly = modelId === 'wheel_00' || activeShowcase === 'hubless_wheel';
+  const bikeId = modelId === 'wheel_00' ? 'cruiser_02' : modelId;
+  const spec = BIKE_FRAME_SPECS[bikeId];
+  const isRecumbentPlatform =
+    !isWheelOnly && (modelId === 'rtrike_08' || modelId === 'model_y_14');
+
+  const currentMetrics = useMemo(
+    () => computeFrameMetrics(bikeId, fitAdjustments),
+    [bikeId, fitAdjustments]
+  );
+  const bomSummary = useMemo(
+    () => computeMinimalistBomSummary(buildArchitecture),
+    [buildArchitecture]
+  );
+  const recumbentSummary = useMemo(() => {
+    if (!isRecumbentPlatform) return null;
+    return getRecumbentMoldSummary(
+      modelId as 'rtrike_08' | 'model_y_14',
+      twoSeaterMode,
+      moldMaterialTier
+    );
+  }, [isRecumbentPlatform, modelId, twoSeaterMode, moldMaterialTier]);
+
+  const activeTierSpec = MOLD_MATERIAL_TIER_SPECS[moldMaterialTier];
+  const activeShellSpec =
+    frameShellPreset !== 'off' ? FRAME_SHELL_PRESETS[frameShellPreset] : null;
+
+  return (
+    <div className="space-y-3 text-xs">
+      {/* 3 Clean Sub-Pills inside Build */}
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
+        {(
+          [
+            { id: 'paint', label: 'Paint & Gear', icon: Palette },
+            { id: 'molds', label: 'Molds & BOM', icon: Box },
+            { id: 'cutlist', label: 'Cut & Export', icon: Ruler },
+          ] as const
+        ).map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onChangeSubTab(id)}
+            aria-pressed={subTab === id}
+            className={`py-1.5 px-1 rounded-lg text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+              subTab === id
+                ? 'bg-violet-500 text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10'
+            }`}
+          >
+            <Icon className="w-3 h-3 shrink-0" />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Sub-Tab 1: Paint Shop & Bespoke Gear */}
+      {subTab === 'paint' && (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Paint Shop Presets
+              </span>
+              {paintConfig.presetId !== 'default' && (
+                <button
+                  type="button"
+                  onClick={() => onChangePaintConfig({ ...DEFAULT_PAINT_CONFIG })}
+                  className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center gap-1"
+                >
+                  <RotateCcw className="w-2.5 h-2.5" />
+                  <span>Reset Paint</span>
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {PAINT_SHOP_PRESETS.map((preset) => {
+                const active = paintConfig.presetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => onChangePaintConfig({ ...preset.config })}
+                    className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors ${
+                      active
+                        ? 'border-violet-500 bg-violet-500/15'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] hover:bg-slate-100 dark:hover:bg-white/[0.07]'
+                    }`}
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full border border-white/30 shrink-0"
+                      style={{
+                        background: `linear-gradient(135deg, ${preset.config.frameHex} 55%, ${preset.config.accentHex} 55%)`,
+                      }}
+                    />
+                    <span className="text-[11px] font-semibold truncate">{preset.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-white/10">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Custom Finish &amp; Swatches
+            </div>
+            <div className="grid grid-cols-4 gap-1">
+              {FINISH_OPTIONS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() =>
+                    onChangePaintConfig({
+                      ...paintConfig,
+                      presetId: 'custom',
+                      finish: f.id,
+                    })
+                  }
+                  className={`py-1 px-1.5 rounded-lg text-[10px] font-semibold border ${
+                    paintConfig.finish === f.id
+                      ? 'border-violet-500 bg-violet-500 text-white'
+                      : 'border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              {(
+                [
+                  { key: 'frameHex', label: 'Frame' },
+                  { key: 'accentHex', label: 'Accent' },
+                  { key: 'saddleHex', label: 'Saddle' },
+                ] as const
+              ).map(({ key, label }) => (
+                <label
+                  key={key}
+                  className="flex flex-col items-center gap-1 p-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] cursor-pointer"
+                >
+                  <input
+                    type="color"
+                    value={paintConfig[key]}
+                    onChange={(e) =>
+                      onChangePaintConfig({
+                        ...paintConfig,
+                        presetId: 'custom',
+                        [key]: e.target.value,
+                      })
+                    }
+                    className="w-full h-6 rounded cursor-pointer bg-transparent"
+                  />
+                  <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">
+                    {label}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {!isWheelOnly && (
+            <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Bespoke Frame Bag
+                </span>
+                <span className="font-mono text-xs font-bold text-orange-500">
+                  {currentMetrics.bespokeBagLiters} L
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 space-y-2">
+                <div className="text-[11px] font-semibold">{spec.bespokeBag.label}</div>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  Waterproof ripstop pack fitted to this frame cavity ({Math.round(spec.bespokeBag.widthM * 1000)} mm wide, {spec.bespokeBag.strapAnchors.length} strap anchors).
+                </p>
+                <button
+                  type="button"
+                  onClick={onToggleBespokeBag}
+                  aria-pressed={showBespokeBag}
+                  className={`w-full py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                    showBespokeBag
+                      ? 'bg-orange-500 text-white'
+                      : 'bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-white/20'
+                  }`}
+                >
+                  <Backpack className="w-3.5 h-3.5" />
+                  <span>{showBespokeBag ? 'Remove Bespoke Bag' : 'Fit Bespoke Bag'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sub-Tab 2: Clamshell Molds, 4-Tier Material Selector, Wheel Molds & 8-Subsystem BOM Reducer */}
+      {subTab === 'molds' && (
+        <div className="space-y-3">
+          {/* 4-Tier Mold Material Selector */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                4-Tier Mold Material
+              </span>
+              <span className="font-mono text-[10px] text-sky-600 dark:text-sky-300">
+                {activeTierSpec.cureTempLimitC}°C · {activeTierSpec.pullLifeRange}
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-1">
+              {MOLD_TIER_ORDER.map((tierId) => {
+                const t = MOLD_MATERIAL_TIER_SPECS[tierId];
+                const active = moldMaterialTier === tierId;
+                return (
+                  <button
+                    key={tierId}
+                    type="button"
+                    onClick={() => onChangeMoldMaterialTier(tierId)}
+                    aria-pressed={active}
+                    title={`${t.name} — ${t.recommendedProcess}`}
+                    className={`py-1.5 px-1 rounded-lg text-[9px] font-bold border transition-colors truncate ${
+                      active
+                        ? 'border-sky-500 bg-sky-500 text-slate-950 shadow-sm'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:border-sky-500/40'
+                    }`}
+                  >
+                    {t.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[9px] text-slate-500 dark:text-slate-400 leading-snug">
+              <strong>{activeTierSpec.name}:</strong> {activeTierSpec.recommendedProcess} · {activeTierSpec.prepSummary}
+            </p>
+          </div>
+
+          {/* Wheel Mold Callout vs Vehicle Clamshell Molds */}
+          {isWheelOnly ? (
+            <div className="p-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>
+                    {activeShowcase === 'hubless_wheel'
+                      ? 'Hubless Moto Wheel Mold Suite'
+                      : 'Structural Wheel 00 Mold Suite'}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onChangeMoldViewMode(moldViewMode === 'off' ? 'both' : 'off')}
+                  aria-pressed={moldViewMode !== 'off'}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                    moldViewMode !== 'off'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-white/80 dark:bg-white/10 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {moldViewMode !== 'off' ? 'Hide Mold' : 'Show Mold'}
+                </button>
+              </div>
+              <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-snug">
+                {activeShowcase === 'hubless_wheel'
+                  ? 'OpenSCAD wheel_mold.scad :: eb_hubless_wheel_molds() — A356 48-fin stator die, 3-sector 200 mm outer rim mold, and Ø436/Ø438 mm exact 1.00 mm airgap potting fixture.'
+                  : 'OpenSCAD wheel_mold.scad :: eb_wheel00_rim_mold() & eb_wheel00_spider_mold() — 6-sector collapsible bead-hook ring, cheek dies, annular bladder, and 6-spoke busbar die.'}
+              </p>
+              {moldViewMode !== 'off' && (
+                <div>
+                  <div className="flex justify-between text-[10px]">
+                    <span>Demold Split</span>
+                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
+                      {moldSplitPercent}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Wheel mold split percent"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={moldSplitPercent}
+                    onChange={(e) => onChangeMoldSplitPercent(Number(e.target.value))}
+                    className="w-full accent-amber-500 cursor-pointer"
+                  />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-white/10">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                3D Frame &amp; Fork Clamshell Molds
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                {(
+                  [
+                    { id: 'off', label: 'Off' },
+                    { id: 'frame', label: 'Frame' },
+                    { id: 'fork', label: 'Fork' },
+                    { id: 'both', label: 'Both' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onChangeMoldViewMode(m.id)}
+                    aria-pressed={moldViewMode === m.id}
+                    className={`py-1.5 px-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      moldViewMode === m.id
+                        ? 'border-sky-500 bg-sky-500 text-slate-950'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              {moldViewMode !== 'off' && (
+                <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-2">
+                  <div>
+                    <div className="flex justify-between text-[11px]">
+                      <span>Demold Clamshell Split</span>
+                      <span className="font-mono font-bold text-sky-600 dark:text-sky-300">
+                        {moldSplitPercent}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Demold clamshell split percent"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={moldSplitPercent}
+                      onChange={(e) => onChangeMoldSplitPercent(Number(e.target.value))}
+                      className="w-full accent-sky-500 cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={onToggleMoldTileSeams}
+                      aria-pressed={moldTileSeams}
+                      className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-semibold border ${
+                        moldTileSeams
+                          ? 'border-sky-500/60 bg-sky-500/20 text-sky-700 dark:text-sky-200'
+                          : 'border-slate-200 dark:border-white/10 text-slate-500'
+                      }`}
+                    >
+                      220mm Dovetail Tiles: {moldTileSeams ? 'ON' : 'OFF'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onExportMoldHalfSTL('left')}
+                      className="py-1 px-2 rounded-lg text-[10px] font-semibold bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 flex items-center gap-0.5"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>L</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onExportMoldHalfSTL('right')}
+                      className="py-1 px-2 rounded-lg text-[10px] font-semibold bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 flex items-center gap-0.5"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>R</span>
+                    </button>
+                  </div>
+                  <p className="text-[9px] text-slate-600 dark:text-slate-300 leading-snug">
+                    58 mm 5-zone flange: flash land · amber moat · cyan inboard O-ring · outboard M8 bolts/dowels · vac-bag skirt. {ARCHITECTURE_META[buildArchitecture].withBbMandrel ? 'BSA 68mm BB mandrel.' : '6061-T6 ESC chill-plate.'}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Shared 1P/2P Recumbent ↔ Model Y Mold & Shell Reuse Summary */}
+          {recumbentSummary && (
+            <div className="p-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                  Shared 1P/2P · Recumbent ↔ Model Y
+                </span>
+                <span className="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-200">
+                  {recumbentSummary.sharedDieCount} shared dies
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1 font-mono text-[9px] text-center">
+                <div className="p-1 rounded bg-white/70 dark:bg-black/25">
+                  <div className="font-bold">{recumbentSummary.wheelbaseMm}mm</div>
+                  <div className="font-sans text-slate-500">WB ({twoSeaterMode ? '2P' : '1P'})</div>
+                </div>
+                <div className="p-1 rounded bg-white/70 dark:bg-black/25">
+                  <div className="font-bold">+{recumbentSummary.stretchMm}mm</div>
+                  <div className="font-sans text-slate-500">2P Insert</div>
+                </div>
+                <div className="p-1 rounded bg-white/70 dark:bg-black/25">
+                  <div className="font-bold">{recumbentSummary.totalFdmTilesBothHalves}</div>
+                  <div className="font-sans text-slate-500">FDM Tiles</div>
+                </div>
+              </div>
+              <div className="text-[9px] text-slate-600 dark:text-slate-300 leading-snug">
+                Wall schedule: <strong>{RECUMBENT_AERO_SHELL_SPEC.wallZonesMm.jointMm}mm</strong> joint ·{' '}
+                <strong>{RECUMBENT_AERO_SHELL_SPEC.wallZonesMm.tubeMm}mm</strong> tube ·{' '}
+                <strong>{RECUMBENT_AERO_SHELL_SPEC.wallZonesMm.fairingMm}mm</strong> fairing skin ·{' '}
+                {RECUMBENT_AERO_SHELL_SPEC.galvanicIsolation.alloyScarfAngleDeg}° alloy scarf +{' '}
+                {RECUMBENT_AERO_SHELL_SPEC.galvanicIsolation.eGlassVeilThicknessMm}mm E-glass veil.
+              </div>
+            </div>
+          )}
+
+          {/* Graduated 3-Zone Wall Schedule & Protection Specs for Active Shell Preset */}
+          {activeShellSpec && (
+            <div className="p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] space-y-1.5 text-[9px]">
+              <div className="flex items-center justify-between">
+                <span className="font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                  {activeShellSpec.shortLabel} · 3-Zone Wall Schedule
+                </span>
+                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-300">
+                  {activeShellSpec.wallZonesMm.jointMm}/{activeShellSpec.wallZonesMm.tubeMm}/{activeShellSpec.wallZonesMm.fairingMm} mm
+                </span>
+              </div>
+              <div className="text-slate-500 dark:text-slate-400 leading-snug">
+                <strong>Veil:</strong> {activeShellSpec.galvanicIsolationVeil}
+                <br />
+                <strong>Tunnels:</strong> {activeShellSpec.internalCableTunnels}
+                <br />
+                <strong>Seal:</strong> {activeShellSpec.batterySealSpec}
+                <br />
+                <strong>Cooling:</strong> {activeShellSpec.coolingVentSpec}
+              </div>
+            </div>
+          )}
+
+          {/* 8-Subsystem Minimalist BOM Reducer */}
+          <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                8-Subsystem BOM Reduction
+              </span>
+              <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                -{bomSummary.reductionPct}% parts
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  'minimalist_direct_drive',
+                  'legal_pedal_ebike',
+                  'full_emoto',
+                ] as VehicleBuildArchitecture[]
+              ).map((arch) => (
+                <button
+                  key={arch}
+                  type="button"
+                  onClick={() => onChangeBuildArchitecture(arch)}
+                  aria-pressed={buildArchitecture === arch}
+                  className={`py-1.5 px-1 rounded-lg text-[10px] font-semibold border transition-colors ${
+                    buildArchitecture === arch
+                      ? 'border-emerald-500 bg-emerald-500 text-slate-950'
+                      : 'border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {ARCHITECTURE_META[arch].shortLabel}
+                </button>
+              ))}
+            </div>
+
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">
+              {ARCHITECTURE_META[buildArchitecture].subtitle}
+            </p>
+
+            <div className="grid grid-cols-3 gap-1.5 text-center font-mono">
+              <div className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30">
+                <div className="text-xs font-bold text-emerald-600 dark:text-emerald-300">
+                  {bomSummary.eliminatedParts}
+                </div>
+                <div className="text-[9px] font-sans text-slate-500 dark:text-slate-400">
+                  Eliminated
+                </div>
+              </div>
+              <div className="p-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30">
+                <div className="text-xs font-bold text-sky-600 dark:text-sky-300">
+                  {bomSummary.moldedInFeatures}
+                </div>
+                <div className="text-[9px] font-sans text-slate-500 dark:text-slate-400">
+                  Molded-In
+                </div>
+              </div>
+              <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/10">
+                <div className="text-xs font-bold text-slate-900 dark:text-white">
+                  {bomSummary.coreRequiredParts}
+                </div>
+                <div className="text-[9px] font-sans text-slate-500 dark:text-slate-400">
+                  Core Kept
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              {bomSummary.items.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-2 rounded-lg bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 space-y-0.5"
+                >
+                  <div className="flex items-start justify-between gap-1.5">
+                    <span className="text-[10px] font-semibold text-slate-800 dark:text-slate-100 leading-tight flex items-center gap-1">
+                      {item.safetyOrLegalLock && (
+                        <Lock className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                      )}
+                      <span>{item.name}</span>
+                    </span>
+                    <span
+                      className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                        item.activeDisposition === 'eliminated'
+                          ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                          : item.activeDisposition === 'molded_in'
+                            ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                            : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {item.activeDisposition === 'eliminated'
+                        ? 'CUT'
+                        : item.activeDisposition === 'molded_in'
+                          ? 'MOLD'
+                          : 'CORE'}
+                    </span>
+                  </div>
+                  <p className="text-[9px] text-slate-500 dark:text-slate-400 leading-snug">
+                    {item.rationale}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-Tab 3: Tube Cut-List & Batch Exports */}
+      {subTab === 'cutlist' && (
+        <div className="space-y-3">
+          {!isWheelOnly && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Tube Centerline Lengths
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">
+                  {currentMetrics.tubes.length} members
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5">
+                {currentMetrics.tubes.map((t) => (
+                  <div
+                    key={t.id}
+                    className="p-2 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/5"
+                  >
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                      {t.label}
+                      {t.pair ? ' (each)' : ''}
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between gap-1">
+                      <span className="font-mono text-xs font-bold text-violet-600 dark:text-violet-300 tabular-nums">
+                        {t.lengthMm.toFixed(1)} mm
+                      </span>
+                      {t.odMm && (
+                        <span className="font-mono text-[9px] text-slate-400">Ø{t.odMm}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Batch Exports */}
+          <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              CAD &amp; Manufacturing Exports
+            </div>
+
+            <button
+              type="button"
+              onClick={onExportGLB}
+              className="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600 flex items-center justify-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export Active Assembly (GLB)</span>
+            </button>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                disabled={moldViewMode === 'off'}
+                onClick={() => onExportMoldHalfSTL('left')}
+                className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 disabled:opacity-40 flex items-center justify-center gap-1"
+              >
+                <Download className="w-3 h-3" />
+                <span>Mold L (STL)</span>
+              </button>
+              <button
+                type="button"
+                disabled={moldViewMode === 'off'}
+                onClick={() => onExportMoldHalfSTL('right')}
+                className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 disabled:opacity-40 flex items-center justify-center gap-1"
+              >
+                <Download className="w-3 h-3" />
+                <span>Mold R (STL)</span>
+              </button>
+              {!isWheelOnly && (
+                <>
+                  <button
+                    type="button"
+                    disabled={frameShellPreset === 'off'}
+                    onClick={() => onExportFrameShellSTL('left')}
+                    className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 disabled:opacity-40 flex items-center justify-center gap-1"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Shell L (STL)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={frameShellPreset === 'off'}
+                    onClick={() => onExportFrameShellSTL('right')}
+                    className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 disabled:opacity-40 flex items-center justify-center gap-1"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Shell R (STL)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={frameShellPreset === 'off'}
+                    onClick={() => onExportFrameShellSTL('fork')}
+                    className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 disabled:opacity-40 flex items-center justify-center gap-1"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Fork Shell (STL)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={handlebarStyle === 'stock'}
+                    onClick={onExportHandlebarSTL}
+                    className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 disabled:opacity-40 flex items-center justify-center gap-1"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Custom Bar (STL)</span>
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Reset All Build */}
+            <div className="pt-2 border-t border-slate-200 dark:border-white/10">
+              {confirmReset ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onResetAllBuild();
+                      setConfirmReset(false);
+                    }}
+                    className="flex-1 py-1.5 rounded-lg text-[10px] font-bold bg-red-500 text-white"
+                  >
+                    Confirm Reset All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="px-2.5 py-1.5 rounded-lg text-[10px] font-semibold bg-slate-200 dark:bg-white/10"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  className="w-full py-1.5 px-2 rounded-lg text-[10px] font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-red-500/40 hover:text-red-500 flex items-center justify-center gap-1"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset All Build Options</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -206,7 +206,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
         [-0.24, 0.27, -0.105],
         [-0.44, 0.295, -0.116],
         [-0.58, 0.35, -0.1],
-        [rearAxle[0] + 0.068, rearAxle[1] + 0.096, -0.074],
+        [rearAxle[0] + 0.0829, rearAxle[1] + 0.0922, -0.074],
       ],
       0.0036,
       m.matteBlack,
@@ -250,9 +250,9 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     }
   );
 
-  // 3. Sculpted Multi-Function Candy-Red Teardrop Chopper Tank
-  //    Functions as: Mag-Lock Phone Holder + Dual USB-C Charger + OLED Rider Interface
-  //    + Hinged Clamshell Bay holding EITHER Lockable Storage OR Main External 48V Battery Pack!
+  // 3. Sculpted Multi-Function Candy-Red Teardrop Chopper Tank (Datum-Locked Redesign)
+  //    Functions as: Mag-Lock Qi2 Phone Cradle + OLED Rider Interface + Dual USB-C PD (electric)
+  //    + 68° Hinged Clamshell Bay holding EITHER 48V 15Ah (720Wh) Battery OR Lockable Storage Glovebox.
   const isClassic = Boolean(ctx.classicNonElectric);
   const drivetrainMode = isClassic
     ? 'hub_chain'
@@ -263,259 +263,438 @@ export function buildBigniuChopper(ctx: BuildContext): void {
 
   const tankG = new THREE.Group();
 
-  // Lower tank basin shell seated flush along sloping twin backbone rails (11 smooth stations × 4-seg corners)
+  // Single authoritative tilted datum plane locking tub, gasket, battery/liner, lid, hinge & console!
+  const tankOriginX = 0.07;
+  const tankOriginY = 0.815;
+  const tankTilt = 0.22; // ~12.6° upward sweep following twin backbone rails
+  const cosT = Math.cos(tankTilt);
+  const sinT = Math.sin(tankTilt);
+  const datumY = (x: number) => tankOriginY + (x - tankOriginX) * Math.tan(tankTilt);
+
+  // Parametric outer half-width & belly profile helpers so knee pads & trims conform to ±1 mm
+  const lowerStations: Array<{ x: number; yBotOff: number; halfZ: number }> = [
+    { x: -0.2, yBotOff: -0.056, halfZ: 0.068 },
+    { x: -0.14, yBotOff: -0.062, halfZ: 0.092 },
+    { x: -0.06, yBotOff: -0.068, halfZ: 0.112 },
+    { x: 0.02, yBotOff: -0.074, halfZ: 0.124 },
+    { x: 0.1, yBotOff: -0.072, halfZ: 0.126 },
+    { x: 0.18, yBotOff: -0.068, halfZ: 0.118 },
+    { x: 0.25, yBotOff: -0.06, halfZ: 0.098 },
+    { x: 0.31, yBotOff: -0.048, halfZ: 0.068 },
+    { x: 0.355, yBotOff: -0.032, halfZ: 0.044 },
+  ];
+  const sampleTankHalfZ = (x: number): number => {
+    if (x <= lowerStations[0].x) return lowerStations[0].halfZ;
+    for (let i = 0; i < lowerStations.length - 1; i++) {
+      const a = lowerStations[i];
+      const b = lowerStations[i + 1];
+      if (x >= a.x && x <= b.x) {
+        const t = (x - a.x) / (b.x - a.x);
+        return a.halfZ + (b.halfZ - a.halfZ) * t;
+      }
+    }
+    return lowerStations[lowerStations.length - 1].halfZ;
+  };
+
+  // Hollow lower candy-red outer shell (open-top basin below parting plane datumY(x), solid nose/tail taper)
+  const lowerTubSectionYZ = (
+    yTop: number,
+    yBot: number,
+    halfZ: number,
+    wall: number
+  ): Array<[number, number]> => {
+    const ry = Math.max(0.018, yTop - yBot);
+    const pts: Array<[number, number]> = [];
+    const steps = 8;
+    for (let i = 0; i <= steps; i++) {
+      const theta = (i / steps) * Math.PI;
+      pts.push([yTop - Math.pow(Math.sin(theta), 0.65) * ry, Math.cos(theta) * halfZ]);
+    }
+    const inZ = Math.max(0.02, halfZ - wall);
+    const inRy = Math.max(0.01, ry - wall);
+    for (let i = steps; i >= 0; i--) {
+      const theta = (i / steps) * Math.PI;
+      pts.push([yTop - Math.pow(Math.sin(theta), 0.65) * inRy, Math.cos(theta) * inZ]);
+    }
+    return pts;
+  };
+
   const tkLowerMesh = createLoftedHull(
-    [
-      { x: -0.2, points: roundedLoopYZ(0.71, 0, 0.024, 0.072, 0.018, 4) },
-      { x: -0.14, points: roundedLoopYZ(0.73, 0, 0.036, 0.092, 0.024, 4) },
-      { x: -0.06, points: roundedLoopYZ(0.758, 0, 0.048, 0.112, 0.032, 4) },
-      { x: 0.02, points: roundedLoopYZ(0.79, 0, 0.058, 0.124, 0.038, 4) },
-      { x: 0.1, points: roundedLoopYZ(0.818, 0, 0.062, 0.126, 0.04, 4) },
-      { x: 0.18, points: roundedLoopYZ(0.84, 0, 0.06, 0.118, 0.038, 4) },
-      { x: 0.25, points: roundedLoopYZ(0.858, 0, 0.05, 0.098, 0.032, 4) },
-      { x: 0.31, points: roundedLoopYZ(0.866, 0, 0.036, 0.068, 0.022, 4) },
-      { x: 0.355, points: roundedLoopYZ(0.868, 0, 0.022, 0.048, 0.015, 4) },
-    ],
+    lowerStations.map((st) => {
+      const top = datumY(st.x);
+      const wall = st.x < -0.09 || st.x > 0.24 ? Math.min(0.024, st.halfZ * 0.48) : 0.011;
+      return {
+        x: st.x,
+        points: lowerTubSectionYZ(top, top + st.yBotOff, st.halfZ, wall),
+      };
+    }),
     true,
     m.candyRed
   );
   tkLowerMesh.updateMatrixWorld(true);
   tankG.add(tkLowerMesh);
 
-  // Tank saddle mounting tabs, elastomer side knee-grip pads & brushed billet side trim strips
+  // Tank saddle mounting tabs anchoring lower shell solidly to twin backbone rails
   [-1, 1].forEach((side) => {
-    tankG.add(createTubeBetween([0.24, 0.807, side * 0.053], [0.24, 0.828, side * 0.049], 0.0075, m.frameBlack, 8, false));
+    tankG.add(createTubeBetween([0.24, 0.807, side * 0.053], [0.24, 0.822, side * 0.049], 0.0075, m.frameBlack, 8, false));
     tankG.add(createTubeBetween([-0.08, 0.704, side * 0.087], [-0.08, 0.728, side * 0.08], 0.0075, m.frameBlack, 8, false));
     tankG.add(createTubeBetween([-0.175, 0.687, side * 0.088], [-0.175, 0.704, side * 0.06], 0.007, m.frameBlack, 8, false));
 
-    // Sculpted side elastomer knee pad & billet racing accent strip
-    const kneePad = createChamferedEnclosure(0.22, 0.05, 0.01, 0.014, m.knurledGrip, { bevel: 0.003 });
-    kneePad.position.set(0.05, 0.805, side * 0.123);
-    kneePad.rotation.z = 0.24;
-    tankG.add(kneePad);
+    // Surface-conformal rubberized side knee-grip pads (+2 mm proud along exact loft surface!)
+    const padPts: Vec3Tuple[] = [-0.07, -0.02, 0.03, 0.08, 0.13, 0.18].map((px) => [
+      px,
+      datumY(px) - 0.036,
+      side * (sampleTankHalfZ(px) + 0.002),
+    ]);
+    tankG.add(createCurvedTube(padPts, 0.016, m.knurledGrip, 10, 6));
 
-    const sideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.01, 0.006), m.cncBillet);
-    sideTrim.position.set(0.07, 0.848, side * 0.118);
-    sideTrim.rotation.z = 0.25;
-    tankG.add(sideTrim);
+    // Surface-conformal brushed billet racing accent strip along upper tank shoulder
+    const trimPts: Vec3Tuple[] = [-0.12, -0.04, 0.04, 0.12, 0.2, 0.27].map((tx) => [
+      tx,
+      datumY(tx) - 0.011,
+      side * (sampleTankHalfZ(tx) + 0.0015),
+    ]);
+    tankG.add(createCurvedTube(trimPts, 0.0042, m.cncBillet, 12, 5));
   });
 
-  // Internal Tank Cavity Core (revealed when clamshell console lid opens 68°!)
-  // Mode A: Removable Main External 48V 20Ah Battery Pack | Mode B: Lockable Internal Storage Bay
-  const cavityRim = createChamferedEnclosure(0.34, 0.014, 0.148, 0.018, m.matteBlack, { bevel: 0.003 });
-  cavityRim.position.set(0.05, 0.848, 0);
-  cavityRim.rotation.z = 0.26;
-  tankG.add(cavityRim);
+  // Datum-locked lower internal tub frame (carries EPDM lip seal, battery retention rails / storage liner)
+  const tubDatumG = new THREE.Group();
+  tubDatumG.position.set(tankOriginX, tankOriginY, 0);
+  tubDatumG.rotation.z = tankTilt;
+  tankG.add(tubDatumG);
 
+  // Dark matte internal tub floor & perimeter bulkhead wall (0.264 x 0.052 x 0.124 m strictly below datum y=0!)
+  const tubFloor = new THREE.Mesh(new THREE.BoxGeometry(0.264, 0.006, 0.124), m.matteBlack);
+  tubFloor.position.set(0, -0.051, 0);
+  tubDatumG.add(tubFloor);
+  [-0.062, 0.062].forEach((z) => {
+    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.264, 0.048, 0.006), m.matteBlack);
+    sideWall.position.set(0, -0.025, z);
+    tubDatumG.add(sideWall);
+  });
+  [-0.132, 0.132].forEach((x) => {
+    const endWall = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.048, 0.124), m.matteBlack);
+    endWall.position.set(x, -0.025, 0);
+    tubDatumG.add(endWall);
+  });
+
+  // Continuous EPDM perimeter gasket lip seal running flush along parting plane y = 0.000
+  tubDatumG.add(
+    createCurvedTube(
+      [
+        [-0.132, 0.001, -0.062],
+        [0.0, 0.001, -0.066],
+        [0.132, 0.001, -0.062],
+        [0.138, 0.001, 0],
+        [0.132, 0.001, 0.062],
+        [0.0, 0.001, 0.066],
+        [-0.132, 0.001, 0.062],
+        [-0.138, 0.001, 0],
+        [-0.132, 0.001, -0.062],
+      ],
+      0.0032,
+      m.matteBlack,
+      16,
+      4,
+      true
+    )
+  );
+
+  // Twin CNC billet forward hinge knuckles + stainless hinge pin anchored solidly onto tub nose
+  const hingeLocalX = 0.215; // World ~[0.280, 0.862, 0]
+  [-0.036, 0.036].forEach((hz) => {
+    const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.018, 0.016), m.cncBillet);
+    knuckle.position.set(hingeLocalX, -0.004, hz);
+    tubDatumG.add(knuckle);
+  });
+  tubDatumG.add(
+    createTubeBetween([hingeLocalX, 0.001, -0.048], [hingeLocalX, 0.001, 0.048], 0.003, m.chrome, 6, false)
+  );
+
+  // Internal Bay Contents — STRICTLY below datum y = 0.000 (≥14 mm clearance to closed inner lid wall!)
   if (tankMode === 'battery') {
-    // Removable 48V 20Ah (960Wh) External Tank Battery Pack seated inside teardrop bay
-    const packG = new THREE.Group();
-    packG.position.set(0.05, 0.858, 0);
-    packG.rotation.z = 0.26;
-    tankG.add(packG);
+    // Aluminum slide-in retention rails + rear spring lock tongue
+    [-0.056, 0.056].forEach((rz) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.244, 0.008, 0.006), m.cncBillet);
+      rail.position.set(0, -0.044, rz);
+      tubDatumG.add(rail);
+    });
+    const springLatch = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.016, 0.028), m.chrome);
+    springLatch.position.set(-0.125, -0.012, 0);
+    tubDatumG.add(springLatch);
 
-    const packCase = createChamferedEnclosure(0.3, 0.058, 0.126, 0.012, m.anodizedGunmetal, {
+    // Blind-mate floating chassis XT90 socket mounted on front tub bulkhead
+    const chassisXt90 = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.018, 0.026), m.orangeAccent);
+    chassisXt90.position.set(0.124, -0.022, 0);
+    tubDatumG.add(chassisXt90);
+
+    // Right-sized removable 48V 15Ah (720Wh) battery pack: 0.240 × 0.046 × 0.108 m (clears closed lid ≥14 mm!)
+    const packG = new THREE.Group();
+    packG.position.set(-0.003, -0.025, 0);
+    tubDatumG.add(packG);
+
+    const packCase = createChamferedEnclosure(0.24, 0.046, 0.108, 0.009, m.anodizedGunmetal, {
       louvers: 4,
-      boltMat: m.cncBillet,
-      bevel: 0.005,
+      bevel: 0.004,
     });
     packG.add(packCase);
 
-    // Folding alloy carry handle, orange XT90 discharge connector & 5-LED charge gauge bar
+    // Flush recessed fold-flat alloy carry bail handle (top ly = +0.001 stowed — never pokes out!)
     const handle = createCurvedTube(
       [
-        [-0.075, 0.032, -0.04],
-        [-0.075, 0.052, -0.035],
-        [-0.075, 0.052, 0.035],
-        [-0.075, 0.032, 0.04],
+        [-0.052, 0.023, -0.032],
+        [-0.052, 0.026, -0.028],
+        [-0.052, 0.026, 0.028],
+        [-0.052, 0.023, 0.032],
       ],
-      0.0045,
+      0.0032,
       m.cncBillet,
-      14,
-      8
+      8,
+      5
     );
     packG.add(handle);
 
-    const xt90 = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.022, 0.032), m.orangeAccent);
-    xt90.position.set(0.148, 0.016, 0);
-    packG.add(xt90);
+    const packPlug = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.016, 0.024), m.orangeAccent);
+    packPlug.position.set(0.118, 0.003, 0);
+    packG.add(packPlug);
 
-    const socBar = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.006, 0.018), m.rgbLightStrip);
-    socBar.position.set(0.04, 0.032, 0);
+    const socBar = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.004, 0.014), m.rgbLightStrip);
+    socBar.position.set(0.042, 0.024, 0);
     packG.add(socBar);
 
-    // Armored orange HV power loom feeding cleanly from external tank battery down curved downtube
+    // M16 waterproof bulkhead gland beneath front tank nose + armored HV loom clamped along curved downtube underside
+    const glandWorld: Vec3Tuple = [0.27, 0.785, 0.032];
+    const gland = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.01, 0.018, 8), m.anodizedGunmetal);
+    gland.position.set(...glandWorld);
+    gland.rotation.z = 0.25;
+    tankG.add(gland);
+
     tankG.add(
       createCableHarness(
         [
-          [0.19, 0.875, 0.02],
-          [0.34, 0.78, 0.038],
-          [0.35, 0.56, 0.038],
+          glandWorld,
+          [0.33, 0.72, 0.035],
+          [0.355, 0.56, 0.035],
           [0.24, 0.27, 0.032],
         ],
-        0.005,
+        0.0048,
         m.orangeAccent,
-        [[0.35, 0.56, 0.038]],
+        [
+          [0.33, 0.72, 0.035],
+          [0.355, 0.56, 0.035],
+        ],
         m.cncBillet
       )
     );
   } else {
-    // Lockable Internal Storage Glovebox Bay (liner, divider, leather tool roll, sunglasses slot, LED bar)
+    // Lockable Internal Storage Glovebox Bay (molded EVA liner strictly inside 0.240 × 0.046 × 0.108 m!)
     const bayG = new THREE.Group();
-    bayG.position.set(0.05, 0.855, 0);
-    bayG.rotation.z = 0.26;
-    tankG.add(bayG);
+    bayG.position.set(0, -0.026, 0);
+    tubDatumG.add(bayG);
 
-    const liner = createChamferedEnclosure(0.3, 0.042, 0.128, 0.012, m.cargoFloorMat, { bevel: 0.004 });
+    const liner = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.044, 0.108), m.cargoFloorMat);
     bayG.add(liner);
 
-    const miniRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 12), m.stitchLeather);
+    const divider = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.034, 0.098), m.anodizedGunmetal);
+    divider.position.set(-0.015, 0.004, 0);
+    bayG.add(divider);
+
+    const miniRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.088, 8), m.stitchLeather);
     miniRoll.rotation.x = Math.PI / 2;
-    miniRoll.position.set(-0.07, 0.016, 0);
+    miniRoll.position.set(-0.068, 0.004, 0);
     bayG.add(miniRoll);
 
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.044, 0.112), m.orangeAccent);
-    strap.position.set(-0.07, 0.016, 0);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.036, 0.094), m.orangeAccent);
+    strap.position.set(-0.068, 0.004, 0);
     bayG.add(strap);
 
-    const shadesCase = createChamferedEnclosure(0.11, 0.026, 0.052, 0.008, m.matteBlack, { bevel: 0.003 });
-    shadesCase.position.set(0.06, 0.014, -0.022);
+    const shadesCase = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.022, 0.044), m.matteBlack);
+    shadesCase.position.set(0.048, -0.002, -0.018);
     bayG.add(shadesCase);
-
-    const domeBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.005, 0.014), m.ledDiffuser);
-    domeBar.position.set(0.02, 0.028, 0.048);
-    bayG.add(domeBar);
   }
 
-  // Hinged Sculpted Candy-Red Top Clamshell Lid carrying the Smart Console:
-  //   1) Mag-Lock Phone Holder + Phone  2) Integrated USB-C / Qi Charger  3) Curved Rider Interface Cluster
+  // Hinged Sculpted Candy-Red Upper Clamshell Lid (opens 68° around forward CNC hinge pin!)
   const tankHatchPivot = new THREE.Group();
   tankG.add(tankHatchPivot);
 
+  const lidDatumG = new THREE.Group();
+  lidDatumG.position.set(tankOriginX, tankOriginY, 0);
+  lidDatumG.rotation.z = tankTilt;
+  tankHatchPivot.add(lidDatumG);
+
+  // Smooth upper clamshell shell sitting flush at y = +0.002 (≥16 mm inner clear above stowed pack handle!)
+  const lidDomeSectionYZ = (yBase: number, yCrown: number, halfZ: number): Array<[number, number]> => {
+    const rise = Math.max(0.012, yCrown - yBase);
+    const wall = Math.min(0.012, rise * 0.45);
+    const pts: Array<[number, number]> = [];
+    const steps = 8;
+    for (let i = 0; i <= steps; i++) {
+      const theta = (i / steps) * Math.PI;
+      pts.push([yBase + Math.pow(Math.sin(theta), 0.72) * rise, Math.cos(theta) * halfZ]);
+    }
+    const inZ = Math.max(0.018, halfZ - wall);
+    const inRise = Math.max(0.006, rise - wall);
+    for (let i = steps; i >= 0; i--) {
+      const theta = (i / steps) * Math.PI;
+      pts.push([yBase + Math.pow(Math.sin(theta), 0.72) * inRise, Math.cos(theta) * inZ]);
+    }
+    return pts;
+  };
+
   const tkCapLoft = createLoftedHull(
     [
-      { x: -0.17, points: roundedLoopYZ(0.734, 0, 0.018, 0.062, 0.014, 3) },
-      { x: -0.07, points: roundedLoopYZ(0.786, 0, 0.026, 0.088, 0.02, 3) },
-      { x: 0.04, points: roundedLoopYZ(0.844, 0, 0.036, 0.102, 0.026, 3) },
-      { x: 0.15, points: roundedLoopYZ(0.892, 0, 0.042, 0.102, 0.028, 3) },
-      { x: 0.25, points: roundedLoopYZ(0.908, 0, 0.032, 0.082, 0.022, 3) },
-      { x: 0.315, points: roundedLoopYZ(0.894, 0, 0.018, 0.056, 0.014, 3) },
+      { x: -0.21, points: lidDomeSectionYZ(0.002, 0.028, 0.068) },
+      { x: -0.14, points: lidDomeSectionYZ(0.002, 0.056, 0.094) },
+      { x: -0.04, points: lidDomeSectionYZ(0.002, 0.072, 0.112) },
+      { x: 0.08, points: lidDomeSectionYZ(0.002, 0.075, 0.114) },
+      { x: 0.16, points: lidDomeSectionYZ(0.002, 0.064, 0.098) },
+      { x: 0.225, points: lidDomeSectionYZ(0.002, 0.036, 0.068) },
     ],
     true,
     m.candyRed
   );
-  tankHatchPivot.add(tkCapLoft);
+  lidDatumG.add(tkCapLoft);
 
-  // Recessed Matte-Black Billet Console Spine Bridge inlaid flush along top of clamshell lid
-  const consoleDeck = createChamferedEnclosure(0.32, 0.016, 0.098, 0.014, m.anodizedGunmetal, {
-    bevel: 0.004,
-  });
-  consoleDeck.position.set(0.11, 0.906, 0);
-  consoleDeck.rotation.z = 0.28;
-  tankHatchPivot.add(consoleDeck);
+  // Recessed interior LED dome bar mounted on lid underside in storage mode (lights bay when open!)
+  if (tankMode === 'storage') {
+    const domeBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.005, 0.016), m.ledDiffuser);
+    domeBar.position.set(0.02, 0.048, 0);
+    lidDatumG.add(domeBar);
+  }
 
-  // (a) Integrated Curved Rider Interface Cluster (forward crown of tank console)
-  const uiHousing = createChamferedEnclosure(0.082, 0.018, 0.074, 0.008, m.matteBlack, { bevel: 0.003 });
-  uiHousing.position.set(0.24, 0.934, 0);
-  uiHousing.rotation.z = 0.05;
-  tankHatchPivot.add(uiHousing);
+  // Miniature right-side internal gas-strut stay connecting lid underside
+  lidDatumG.add(createTubeBetween([0.145, 0.012, 0.062], [0.065, 0.042, 0.062], 0.0032, m.chrome, 5, false));
+
+  // Coplanar Inlaid Console Spine (`consoleG`) — EVERY cockpit element is strictly seated in lid-local space!
+  const consoleG = new THREE.Group();
+  consoleG.position.set(0.012, 0.066, 0);
+  lidDatumG.add(consoleG);
+
+  const consoleDeck = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.01, 0.092), m.anodizedGunmetal);
+  consoleG.add(consoleDeck);
+
+  // (a) Forward OLED Rider Interface Cluster (angled +15° up toward eye line, NEVER buried!)
+  const uiGroup = new THREE.Group();
+  uiGroup.position.set(0.104, 0.009, 0);
+  uiGroup.rotation.z = -0.18;
+  consoleG.add(uiGroup);
+
+  const uiHousing = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.014, 0.068), m.matteBlack);
+  uiGroup.add(uiHousing);
 
   const uiScreen = new THREE.Mesh(
-    new THREE.BoxGeometry(0.064, 0.0025, 0.056),
+    new THREE.BoxGeometry(0.052, 0.0025, 0.052),
     isClassic ? m.neutralPlateLight : m.lcdScreen
   );
-  uiScreen.position.set(0.24, 0.945, 0);
-  uiScreen.rotation.z = 0.05;
-  tankHatchPivot.add(uiScreen);
+  uiScreen.position.set(0, 0.0082, 0);
+  uiGroup.add(uiScreen);
 
-  // Status LED ring + micro control buttons flanking interface bezel
+  // Anti-glare brow hood shielding OLED screen from overhead sun
+  const uiHood = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, 0.066), m.matteBlack);
+  uiHood.position.set(0.028, 0.012, 0);
+  uiHood.rotation.z = 0.25;
+  uiGroup.add(uiHood);
+
   if (!isClassic) {
-    const modeRing = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0022, 8, 16), m.orangeAccent);
-    modeRing.rotation.x = Math.PI / 2;
-    modeRing.position.set(0.286, 0.932, 0);
-    tankHatchPivot.add(modeRing);
+    [-0.024, 0.024].forEach((bz) => {
+      const btn = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.004, 0.01), m.orangeAccent);
+      btn.position.set(-0.026, 0.008, bz);
+      uiGroup.add(btn);
+    });
   }
 
-  // (b) Angled CNC Mag-Lock Phone Holder Cradle + Qi Wireless Coil + Smartphone
+  // (b) Recessed Qi2 Mag-Lock Phone Cradle (zero coil penetration, zero jaw clipping!)
   const phoneHolderG = new THREE.Group();
-  phoneHolderG.position.set(0.085, 0.916, 0);
-  phoneHolderG.rotation.z = 0.34;
-  tankHatchPivot.add(phoneHolderG);
+  phoneHolderG.position.set(-0.012, 0.005, 0);
+  consoleG.add(phoneHolderG);
 
-  const cradleBase = createChamferedEnclosure(0.132, 0.012, 0.078, 0.008, m.cncBillet, { bevel: 0.003 });
+  const cradleBase = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.008, 0.078), m.cncBillet);
   phoneHolderG.add(cradleBase);
 
-  // Qi Wireless Mag-Charge Ring glowing subtly on cradle deck
+  const siliconePad = new THREE.Mesh(new THREE.BoxGeometry(0.124, 0.002, 0.068), m.knurledGrip);
+  siliconePad.position.y = 0.004;
+  phoneHolderG.add(siliconePad);
+
+  // Visible Qi2 perimeter halo framing phone cradle outside footprint (zero clipping into phone body)
   if (!isClassic) {
-    const qiRing = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0024, 8, 22), m.orangeAccent);
-    qiRing.rotation.x = Math.PI / 2;
-    qiRing.position.y = 0.007;
-    phoneHolderG.add(qiRing);
+    const qiRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.036, 0.0018, 5, 18),
+      m.orangeAccent
+    );
+    qiRim.rotation.x = Math.PI / 2;
+    qiRim.position.y = 0.0052;
+    phoneHolderG.add(qiRim);
   }
 
-  // Smartphone seated snugly inside 4 rubber-tipped clamping jaws
-  const phoneBody = createChamferedEnclosure(0.124, 0.009, 0.066, 0.007, m.matteBlack, { bevel: 0.002 });
-  phoneBody.position.y = 0.012;
+  // Smartphone seated cleanly at y = +0.0098 (bottom y = +0.0053 strictly above silicone pad top +0.005!)
+  const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.009, 0.064), m.matteBlack);
+  phoneBody.position.y = 0.0098;
   phoneHolderG.add(phoneBody);
 
-  const phoneFace = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.0022, 0.056), m.phoneScreen);
-  phoneFace.position.y = 0.0172;
+  const phoneFace = new THREE.Mesh(new THREE.BoxGeometry(0.108, 0.002, 0.054), m.phoneScreen);
+  phoneFace.position.y = 0.015;
   phoneHolderG.add(phoneFace);
 
-  // 4 CNC spring-loaded corner retaining jaws gripping the smartphone
-  [
-    [-0.052, -0.036],
-    [-0.052, 0.036],
-    [0.052, -0.036],
-    [0.052, 0.036],
-  ].forEach(([jx, jz]) => {
-    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.009), m.anodizedGunmetal);
-    jaw.position.set(jx, 0.012, jz);
+  // Bottom U-stop cradle lip & two non-clipping side rubberized clamp arms (inner Z = ±0.0325 vs phone ±0.032)
+  const bottomStop = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.012, 0.044), m.anodizedGunmetal);
+  bottomStop.position.set(-0.063, 0.009, 0);
+  phoneHolderG.add(bottomStop);
+
+  [-0.0345, 0.0345].forEach((jz) => {
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.013, 0.004), m.anodizedGunmetal);
+    jaw.position.set(0.005, 0.01, jz);
     phoneHolderG.add(jaw);
   });
 
-  // (c) Integrated Dual USB-C PD Charger Pod & Coiled Braided Charge Cord (E-Bike view)
+  // (c) Weatherproof Dual USB-C PD Pod & 0 mm-gap Braided Right-Angle Pigtail (electric mode only!)
   if (!isClassic) {
-    const chgPod = createChamferedEnclosure(0.042, 0.016, 0.058, 0.006, m.matteBlack, { bevel: 0.002 });
-    chgPod.position.set(-0.025, 0.87, 0);
-    chgPod.rotation.z = 0.34;
-    tankHatchPivot.add(chgPod);
+    const chgPod = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.011, 0.056), m.matteBlack);
+    chgPod.position.set(-0.104, 0.006, 0);
+    consoleG.add(chgPod);
 
-    [-0.014, 0.014].forEach((pz) => {
-      const usbPort = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.006, 0.012), m.orangeAccent);
-      usbPort.position.set(-0.006, 0.876, pz);
-      usbPort.rotation.z = 0.34;
-      tankHatchPivot.add(usbPort);
+    [-0.012, 0.012].forEach((pz) => {
+      const usbPort = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.005, 0.012), m.orangeAccent);
+      usbPort.position.set(-0.087, 0.008, pz);
+      consoleG.add(usbPort);
     });
 
-    // Short braided USB-C cable plugging cleanly from charger pod into phone bottom edge
-    tankHatchPivot.add(
+    // Continuous braided right-angle pigtail seated flush from USB-C receptacle into phone bottom port (0 mm gap)
+    consoleG.add(
       createCurvedTube(
         [
-          [-0.005, 0.878, 0.012],
-          [0.01, 0.892, 0.014],
-          [0.024, 0.902, 0.0],
+          [-0.085, 0.008, 0.012],
+          [-0.08, 0.014, 0.008],
+          [-0.072, 0.014, 0.0],
         ],
-        0.0028,
+        0.0026,
         m.orangeAccent,
-        12,
-        6
+        6,
+        4
       )
     );
   }
 
-  // Rear billet chrome twist-lock release latch on aft lip of clamshell tank lid
-  const latchBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.012, 16), m.chrome);
-  latchBtn.position.set(-0.085, 0.822, 0);
-  latchBtn.rotation.z = 0.34;
-  tankHatchPivot.add(latchBtn);
+  // Recessed flush billet chrome push-lock key bezel at aft parting edge
+  const latchBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.006, 10), m.matteBlack);
+  latchBezel.position.set(-0.156, 0.047, 0);
+  latchBezel.rotation.z = 0.25;
+  lidDatumG.add(latchBezel);
+  const latchBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.007, 10), m.chrome);
+  latchBtn.position.set(-0.156, 0.049, 0);
+  latchBtn.rotation.z = 0.25;
+  lidDatumG.add(latchBtn);
 
+  const hingePivotWorld: Vec3Tuple = [
+    tankOriginX + hingeLocalX * cosT,
+    tankOriginY + hingeLocalX * sinT,
+    0,
+  ];
   registerCompartmentSubgroup(ctx, {
     id: 'm02_tank_hatch',
     partId: 'm02_tank',
     label: tankMode === 'battery' ? 'Tank Battery Bay' : 'Tank Storage Bay',
     group: tankHatchPivot,
-    pivotLocal: [0.31, 0.895, 0],
+    pivotLocal: hingePivotWorld,
     axisLocal: [0, 0, -1],
     maxAngleDeg: 68,
     motionType: 'hinge',
@@ -524,12 +703,14 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   registerLabelAnchor(ctx, {
     id: 'm02_tank_shell',
     partId: 'm02_tank',
-    label:
-      tankMode === 'battery'
-        ? 'Candy-Red Smart Tank & 48V Battery'
-        : 'Candy-Red Smart Tank & Storage Bay',
-    detail:
-      'Teardrop console tank with Mag-Lock phone holder, USB-C/Qi charger, OLED interface & hinged bay.',
+    label: isClassic
+      ? 'Candy-Red Teardrop Storage Tank'
+      : tankMode === 'battery'
+        ? 'Candy-Red Tank & 48V 15Ah Battery'
+        : 'Candy-Red Tank & Lockable Bay',
+    detail: isClassic
+      ? 'Hollow candy-red clamshell glovebox with EPDM seal, CNC hinge & passive phone cradle.'
+      : 'Datum-locked teardrop tank with Qi2 cradle, OLED dash, IP65 USB-C PD & 68° clamshell bay.',
     category: 'Bodywork',
     targetObject: tankG,
     localOffset: [0.08, 0.84, 0.12],
@@ -538,23 +719,29 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   registerLabelAnchor(ctx, {
     id: 'm02_tank_console',
     partId: 'm02_tank',
-    label: 'Phone Cradle, Charger & OLED Dash',
-    detail: 'Integrated smartphone holder, USB-C/Qi fast charger and flush rider telemetry bezel.',
+    label: isClassic ? 'Passive Phone Cradle & Cover Plate' : 'Qi2 Cradle, USB-C PD & OLED Dash',
+    detail: isClassic
+      ? 'Mechanical phone cradle with rubberized jaws and analog blank bezel.'
+      : 'Flush coplanar smartphone cradle, hooded OLED telemetry cluster and weatherproof USB-C pod.',
     category: 'Bodywork',
-    targetObject: tankHatchPivot,
-    localOffset: [0.14, 0.94, 0],
+    targetObject: consoleG,
+    localOffset: [0.02, 0.02, 0],
     leaderDir: [0.3, 1, 0],
   });
 
   ctx.registerPart(
     'm02_tank',
-    tankMode === 'battery'
-      ? 'Smart Candy-Red Tank (External Battery + Phone/Charger)'
-      : 'Smart Candy-Red Tank (Storage + Phone/Charger)',
+    isClassic
+      ? 'Candy-Red Teardrop Storage Tank (Classic)'
+      : tankMode === 'battery'
+        ? 'Smart Candy-Red Tank (48V 15Ah + Console)'
+        : 'Smart Candy-Red Tank (Storage + Console)',
     'Bodywork',
-    tankMode === 'battery'
-      ? 'High-gloss candy-red teardrop chopper console tank integrating a Mag-Lock phone holder, USB-C/Qi charger, curved OLED interface, and a 68° hinged clamshell bay housing a removable 48V 20Ah external battery.'
-      : 'High-gloss candy-red teardrop chopper console tank integrating a Mag-Lock phone holder, charger/interface console, and a 68° hinged lockable storage glovebox.',
+    isClassic
+      ? 'High-gloss candy-red teardrop tank with hollow EPDM-sealed glovebox, CNC forward hinge, push-lock key bezel, and passive phone cradle.'
+      : tankMode === 'battery'
+        ? 'High-gloss candy-red teardrop console tank integrating a hooded OLED dash, recessed Qi2 phone cradle, IP65 dual USB-C PD pod, and a 68° hinged bay housing a removable 48V 15Ah (720Wh) battery.'
+        : 'High-gloss candy-red teardrop console tank integrating a hooded OLED dash, recessed Qi2 phone cradle, IP65 dual USB-C PD pod, and a 68° hinged lockable storage glovebox.',
     tankG,
     [0.16, 0.42, 0]
   );
@@ -983,14 +1170,14 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     )
   );
 
-  // Front hydraulic brake hose routed cleanly down widened left fork leg
+  // Front hydraulic brake hose routed cleanly from headtube junction down widened left fork leg to exact banjo
   forkG.add(
     createCableHarness(
       [
-        [0.34, 0.98, -0.126],
+        [0.34, 0.99, -0.105],
         [0.48, 0.76, -0.131],
         [0.6, 0.56, -0.13],
-        [frontAxle[0] - 0.074, frontAxle[1] + 0.11, -0.074],
+        [frontAxle[0] - 0.0673, frontAxle[1] + 0.1195, -0.074],
       ],
       0.0036,
       m.matteBlack,
@@ -1002,7 +1189,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     )
   );
 
-  const forkSteer = wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis);
+  const forkSteer = wrapPartSteerPivot(ctx, forkG, [0, 0, 0], headPivot, headAxis, 1, 'fork');
   registerLabelAnchor(ctx, {
     id: 'm02_fork_clamps',
     partId: 'm02_fork',
@@ -1100,7 +1287,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   );
   fwG.add(fwSpin);
   ctx.setFrontWheelSpin(fwSpin);
-  wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis);
+  wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis, 1, 'wheel');
   ctx.registerPart(
     'm02_front_wheel',
     isClassic || tankMode === 'battery'
@@ -1292,7 +1479,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     )
   );
 
-  const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis, 1, 'bars');
   registerLabelAnchor(ctx, {
     id: 'm02_bars_grips',
     partId: 'm02_bars',
@@ -1487,7 +1674,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       [0, -0.14, 0.28]
     );
   } else {
-    const dtG = buildDrivetrainAssembly(ctx, [-0.01, 0.26, 0], [rearAxle[0], rearAxle[1], 0], 0.105, 'm02_drivetrain');
+    const dtG = buildDrivetrainAssembly(ctx, [-0.01, 0.26, 0], [rearAxle[0], rearAxle[1], 0], 0.105, 'm02_drivetrain', 0.155);
 
     if (isMidDrive) {
       // Accurate White-Labeled Off-the-Shelf 68–73mm Bottom-Bracket Coaxial Mid-Drive Motor (750W–1000W class)
@@ -1499,7 +1686,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
 
       // Cylindrical finned die-cast brushless motor barrel tucked forward-up ahead of BB spindle
       const motorBarrel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.056, 0.056, 0.128, 24),
+        new THREE.CylinderGeometry(0.056, 0.056, 0.128, 16),
         m.anodizedGunmetal
       );
       motorBarrel.rotation.x = Math.PI / 2;
@@ -1517,23 +1704,18 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       }
 
       // Concentric planetary reduction gearcase bridging motor barrel cleanly onto BB spindle
-      const gearBridge = createChamferedEnclosure(0.145, 0.088, 0.056, 0.022, m.matteBlack, {
-        boltMat: m.cncBillet,
-        bevel: 0.006,
-      });
+      const gearBridge = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.088, 0.056), m.matteBlack);
       gearBridge.position.set(0.048, 0, 0.024);
       mdG.add(gearBridge);
 
       // Integrated sine-wave controller side housing on non-drive (-Z) face
-      const ctrlCap = createChamferedEnclosure(0.115, 0.072, 0.032, 0.014, m.anodizedGunmetal, {
-        bevel: 0.004,
-      });
+      const ctrlCap = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.072, 0.032), m.anodizedGunmetal);
       ctrlCap.position.set(0.076, -0.006, -0.058);
       mdG.add(ctrlCap);
 
       // Offset billet CNC narrow-wide spider bash guard ring framing chainring
       const bashRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.106, 0.0055, 8, 28),
+        new THREE.TorusGeometry(0.106, 0.0055, 6, 20),
         m.candyRed
       );
       bashRing.position.set(0, 0, 0.084);

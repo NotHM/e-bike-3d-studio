@@ -21,7 +21,7 @@ function entry(
 
 /**
  * Complete itemized descriptions and estimated OEM/replacement pricing (USD)
- * for every component and subcomponent across all 9 studio models.
+ * for every component and subcomponent across all 13 studio models (wheel hub + 12 vehicles).
  */
 export const PART_CATALOG: Record<string, PartCatalogEntry> = {
   // =========================================================================
@@ -88,13 +88,13 @@ export const PART_CATALOG: Record<string, PartCatalogEntry> = {
   ]),
 
   // =========================================================================
-  // 1. MODEL 01 — TRAIL SCRAMBLER
+  // 1. MODEL T (scrambler_01) — TRAIL SCRAMBLER (3 TRIMS + HARVESTED PODS)
   // =========================================================================
   m01_frame: entry('m01_frame', [
-    ['cradle', 'Double-Cradle Steel Tubes', 'Carries rider, battery, and suspension loads across twin welded rails.', 195],
-    ['headtube', 'Gusseted Steering Headtube', 'Supports fork steerer bearings and absorbs front braking impact.', 55],
+    ['cradle', 'Double-Cradle Steel Tubes & CNC Bash Plate', 'Carries rider, battery, and suspension loads with front deflector skid plate.', 215],
+    ['headtube', 'Gusseted Steering Headtube', 'Supports USD fork triple clamps and absorbs front braking impact.', 55],
     ['tray', 'Battery Tray & Controller Skid Cage', 'Anchors the 48V pack and shields the sine-wave controller underneath.', 65],
-    ['plates', 'Model 01 Side Number Plates & BB Shell', 'Provides scrambler styling badges and houses the threaded bottom bracket.', 45],
+    ['subframe', 'Slotted Rear Truss Subframe, Grab Loop & MX Pegs', 'Harvested truss tail with integrated lift loop and knurled billet footpegs.', 85],
   ]),
   m01_swingarm: entry('m01_swingarm', [
     ['arms', 'Box-Section Swingarm Arms & Pivot', 'Pivots behind the bottom bracket to track rear bumps smoothly.', 85],
@@ -103,8 +103,16 @@ export const PART_CATALOG: Record<string, PartCatalogEntry> = {
   ]),
   m01_tank: entry('m01_tank', [
     ['shell', 'Molded Faux Tank Fairing', 'Gives cafe-scrambler ergonomics and shields upper wiring harness.', 65],
-    ['mounts', 'Rubber Vibration Isolation Mounts', 'Secures the cowl flush onto the top frame rails without rattling.', 15],
-    ['cap', 'Billet Aluminum Filler Accent Cap', 'Covers the top recess and dresses the scrambler tank contour.', 15],
+    ['phone_pod', 'Hinged Top-Tank Phone Storage Pod & Visor', 'Harvested 58° flip-lid pod with CNC ball-joint cradle and glare visor.', 68],
+    ['cap', 'Aft Billet Aluminum Filler Accent Cap', 'Covers the rear tank recess and dresses the Model T contour.', 18],
+  ]),
+  m01_side_pod: entry('m01_side_pod', [
+    ['enclosure', 'Hinged Rear Truss Side Utility Enclosure', 'Harvested 78° hinged locker bolted cleanly inside the slotted rear truss.', 58],
+    ['audio', 'Integrated Bluetooth Speaker & Mesh Grille', 'Provides trailside audio powered from the auxiliary 12V rail.', 68],
+  ]),
+  m01_basket: entry('m01_basket', [
+    ['cage', 'Laser-Cut Slotted Tail Cargo Basket', 'Harvested cafe-cargo trim basket mounted over rear tail or 2P rack.', 86],
+    ['mounts', 'Vibration-Isolated Frame Clamps & Floor Pan', 'Locks cargo load securely clear of rear fender sweep.', 28],
   ]),
   m01_battery: entry('m01_battery', [
     ['cells', '48V 15.6Ah Lithium Cell Pack', 'Stores 748Wh of energy for 35–55 miles of pedal-assist range.', 380],
@@ -112,19 +120,19 @@ export const PART_CATALOG: Record<string, PartCatalogEntry> = {
     ['enclosure', 'Weather-Sealed ABS Case & Graphics', 'Protects cells from rain/dust and carries white-label side branding.', 45],
   ]),
   m01_seat: entry('m01_seat', [
-    ['foam', 'Ribbed Dual-Density Foam Core', 'Absorbs trail chatter along an extended upright scrambler seating posture.', 48],
+    ['foam', 'Ribbed Dual-Density Foam Core', 'Standard bench, tapered MX trail saddle, or short cafe bench per trim.', 48],
     ['cover', 'Weather-Resistant Vinyl Cover', 'Seals out water with stitched ribbed seams for rider grip.', 32],
     ['pan', 'Molded Composite Seat Pan', 'Bolts the saddle directly onto the upper rear frame rails.', 25],
   ]),
   m01_fork: entry('m01_fork', [
-    ['stanchions', 'Chrome Upper Fork Stanchions & Steerer', 'Slides smoothly inside lower legs to absorb front terrain impacts.', 110],
-    ['sliders', 'Black Hydraulic Lower Sliders & Wipers', 'Houses internal damping cartridges, seals out dust, and grips the axle.', 85],
-    ['clamps', 'Dual-Crown Aluminum Triple Clamps', 'Locks both fork legs rigidly to the steering stem for moto precision.', 55],
-    ['caliper', 'Front Hydraulic Disc Caliper', 'Delivers primary front stopping power onto the 180mm disc rotor.', 55],
+    ['stanchions', 'Inverted USD Outer Tubes & Steerer', 'Rigid oversized upper tubes at the triple clamps resist trail twist.', 165],
+    ['sliders', 'Lower Sliders, Billet Axle Lugs & Roost Guards', 'Chamfered roost guards with brake-hose guide clip and radial mounts.', 125],
+    ['clamps', 'Dual-Crown Billet Triple Clamps', 'Locks both fork legs rigidly to the steering stem for moto precision.', 68],
+    ['caliper', 'Radial Twin-Strut Hydraulic Disc Caliper', 'Delivers primary front stopping power onto the 180mm disc rotor.', 65],
   ]),
   m01_shocks: entry('m01_shocks', [
-    ['dampers', 'Twin Hydraulic Coil-Over Dampers', 'Controls rear suspension rebound and compresses smoothly on landings.', 90],
-    ['springs', 'Progressive Helical Steel Springs', 'Supports rider weight and keeps rear tire planted over rough ground.', 40],
+    ['dampers', 'Twin Hydraulic Coil-Over Dampers', 'Controls rear suspension rebound and compresses smoothly on landings.', 95],
+    ['reservoirs', 'External Piggyback Nitrogen Reservoirs', 'Prevents damping fade over sustained off-road chatter.', 52],
     ['collars', 'Red Anodized Preload Collars', 'Allows tool-free spring preload tuning for single or heavy cargo loads.', 20],
   ]),
   m01_front_wheel: entry('m01_front_wheel', [
@@ -365,63 +373,66 @@ export const PART_CATALOG: Record<string, PartCatalogEntry> = {
   ]),
 
   // =========================================================================
-  // 5. MODEL 05 — MODULAR UTILITY MOPED
+  // 5. UTILITY CARGO (cargo_05) — HYDROFORMED STEP-THROUGH MOPED (16" CARGO)
   // =========================================================================
   m05_frame: entry('m05_frame', [
-    ['pan', 'Charcoal Monocoque Lower Chassis Pan', 'Forms a rigid step-through tub supporting modular cargo loads.', 255],
-    ['floor', 'Textured Non-Slip Cargo Floorboard', 'Provides flat tie-down deck space inside the open center bay.', 65],
-    ['centerstand', 'Heavy-Duty Dual-Leg Parking Center Stand', 'Holds the cargo scooter completely upright during loading.', 48],
-    ['pegs', 'Folding Rider & Passenger Footpegs', 'Tucks flush when parked and locks open for two-up urban riding.', 34],
+    ['keel', 'Hydroformed Step-Through Keel Chassis', 'Low-CG reinforced twin-wall spine supporting dual battery packs and heavy utility loads.', 315],
+    ['headtube', 'Gusseted Headtube & Center-Mount Rack Yoke', 'Separates front cargo rack loads from fork steering sweep (38 mm @ ±28°).', 78],
+    ['centerstand', 'Grounded Double-Leg Parking Center Stand', 'Dual-foot steel stand stabilizing loaded utility deliveries flush at ground Y = 0.', 64],
+    ['pegs', 'Folding Rider & Passenger Footpegs', 'Tucks cleanly when parked and supports upright 1P or 2P urban riding.', 38],
+  ]),
+  m05_battery: entry('m05_battery', [
+    ['cells', 'Dual 48V 15Ah (1,440Wh) Hot-Swap Keel Packs', 'Twin low-CG slide-out packs housed below the deck for 70+ mile cargo range.', 680],
+    ['tray', 'Slide-Out IP66 EPDM Keel Drawer & Dual-BMS Rail', '260 mm lateral slide drawer with sealed contacts and load-sharing balancing.', 160],
   ]),
   m05_body_shell: entry('m05_body_shell', [
-    ['arch', 'Pearl-White Composite Monocoque C-Arch', 'Forms the iconic continuous weather-protective cargo frame.', 185],
-    ['organizer', 'Coral-Red Top Modular Organizer Tray', 'Holds small devices, gloves, and urban essentials right at hand.', 45],
-    ['lid', 'Hinged Top Hatch Access Cover', 'Seals the top organizer compartment cleanly flush with the body.', 38],
+    ['shrouds', 'Sculpted Utility Fairing Shrouds & Deck', 'Protects internal brake/HV conduits while shedding road splash cleanly.', 185],
+    ['glovebox', 'Flush Keel Glovebox & Hinged Top Hatch', '75° weather-sealed top utility compartment for cables, tools & small gear.', 68],
   ]),
   m05_cargo_doors: entry('m05_cargo_doors', [
-    ['panels', 'Twin Hinged Pearl-White Cargo Bay Doors', 'Converts the open step-through bay into a locked weatherproof trunk.', 135],
-    ['hardware', 'Latch Hardware & Neutral Trim Plates', 'Secures doors tightly over bumps with sleek monochrome badges.', 35],
+    ['lockers', 'Recessed 28L Twin Side Pannier Lockers', 'Twin flush side compartments integrated inside the rear utility hips.', 145],
+    ['doors', '75° Hinged Clam-Doors & Seal Latches', 'Lockable dust-resistant doors with EPDM lips and anodized pulls.', 58],
   ]),
   m05_seat: entry('m05_seat', [
-    ['saddle', 'Contoured Two-Up Light-Gray Saddle', 'Accommodates solo commuters or rider + passenger comfortably.', 92],
-    ['grab_bar', 'Charcoal Rear Passenger Grab Rail', 'Provides a sturdy passenger handhold and rear lifting handle.', 38],
+    ['bench', 'Sculpted Dark Hinged Rider Bench (58°)', 'Opens 58° for under-seat access with weatherproof dual-density foam.', 112],
+    ['backrest', 'Optional 2P Pillion Extension & Backrest', 'Snaps neatly onto the rear deck rail for passenger stability.', 62],
   ]),
   m05_swingarm: entry('m05_swingarm', [
-    ['arms', 'Cast Aluminum Rear Cargo Swingarm', 'Supports heavy rear rack and dual-rider loads cleanly.', 105],
-    ['caps_caliper', 'Axle Hub Caps & Rear Brake Caliper', 'Encloses axle nuts cleanly and provides hydraulic stopping power.', 68],
+    ['arms', 'Tapered Cast-Alloy Box Swingarm', 'High-stiffness hollow-section rear arm sized for heavy utility loads.', 128],
+    ['caliper', 'Torque Dropouts & Hydraulic Rear Caliper', 'Secures the 16" hub motor axle and clamps the 180 mm rear rotor.', 74],
   ]),
   m05_shocks: entry('m05_shocks', [
-    ['dampers', 'Dual Progressive Heavy-Load Dampers', 'Prevents bottoming out when carrying full rear rack cargo.', 110],
-    ['clevises', 'Forged Upper & Lower Shock Brackets', 'Distributes suspension loads cleanly into the rear chassis skirt.', 32],
+    ['dampers', 'Dual Heavy-Load Progressive Coil-Overs', 'Tuned spring rate prevents bottoming under full rack + 2P weight.', 124],
+    ['clevises', 'Forged Upper & Lower Shock Brackets', 'Transfers suspension loads cleanly into the hydroformed rear keel.', 34],
   ]),
   m05_fork: entry('m05_fork', [
-    ['fork', 'Reinforced Telescopic Cargo Scooter Fork', 'Resists nose-dive under heavy front braking with loaded bays.', 145],
-    ['caliper', 'Front Hydraulic Brake Caliper', 'Clamps the front ventilated rotor for short urban stopping distances.', 55],
+    ['fork', 'Dual-Crown Utility Suspension Fork', '98 mm half-stance telescopic legs resisting dive under loaded front stops.', 198],
+    ['caliper', 'Front Hydraulic Disc Caliper & Hose Guides', 'Clamps the 180 mm front rotor with clamped crown hose routing.', 64],
   ]),
   m05_front_wheel: entry('m05_front_wheel', [
-    ['tire', '14" Wide Urban Street Tire', 'Delivers nimble low-center-of-gravity cornering and wet grip.', 58],
-    ['disc_cover', 'Aero-Disc Solid Wheel Cover & 5-Lug Hub', 'Reduces aerodynamic drag and protects spokes from urban debris.', 95],
-    ['rotor', '180mm Drilled Stainless Brake Rotor', 'Provides crisp braking feel matched to urban cargo weights.', 35],
+    ['tire', '16 × 3.5" High-Load Cast Street Tire', 'Wide puncture-resistant urban casing tuned for low-CG cargo grip.', 68],
+    ['rim', 'Cast Split-5 Alloy Utility Rim', 'Eliminates spoke truing across curbs and heavy delivery routes.', 112],
+    ['rotor', '180 mm Ventilated Stainless Disc Rotor', 'Consistent wet and loaded front stopping power.', 38],
   ]),
   m05_rear_wheel: entry('m05_rear_wheel', [
-    ['motor', 'CF/Si Structural Hub: 18-Slot Stator & 24-Pole Halbach Rotor', 'Whisper-quiet beltless direct-drive hub core engineered for heavy utility loads.', 310],
-    ['rim_battery', 'Rim-Wall Si/C Anode, Electrolyte & CF Cathode Stack', 'Adds low-CG structural reserve capacity inside the 14-inch rear cargo wheel.', 225],
-    ['spokes_bms', '6-Spoke Twin-Rib CF Busbars, Annular BMS & COB LED Halos', 'Twin-rib CF spokes route rim-wall power inward to the 12-IC BMS with dual red LED halos.', 175],
-    ['rotor', '180mm Ventilated Rear Brake Rotor', 'Works alongside electronic regen braking on city hills.', 35],
+    ['motor', '16" Direct-Drive CF/Si Structural Hub (1000W)', 'High-torque silent hub core engineered for heavy stop-start hills.', 325],
+    ['rim_battery', 'Rim-Wall Solid-State Reserve Laminate', 'Concentric structural battery layer complementing dual keel packs.', 225],
+    ['spokes_bms', '6-Spoke Carbon Busbars, BMS & COB Halos', 'Sealed power conductors and dual crimson inner-rim safety rings.', 175],
+    ['rotor', '180 mm Rear Ventilated Brake Disc', 'Works alongside blended regenerative braking on descents.', 38],
   ]),
   m05_bars: entry('m05_bars', [
-    ['bars', 'Swept Commuter Handlebars & Stem', 'Keeps steering light and responsive even with a loaded cargo bay.', 52],
-    ['windscreen', 'Tall Contoured Clear Touring Windscreen', 'Shields the rider torso from wind chill and rain spray.', 78],
-    ['controls', 'Grips, Hydraulic Levers & Mount Hardware', 'Includes cutoff brake levers and billet windshield brackets.', 44],
+    ['bars', 'Utility Riser Cockpit & Lock-On Grips', 'Upright neutral reach keeping slow-speed loaded steering effortless.', 58],
+    ['console', 'Center TFT Telemetry Console & Switches', 'Displays live MPH, dual-pack SOC, cargo mode & lighting state.', 92],
+    ['mirrors', 'Wide-View Stalked Mirrors & Cutoff Levers', 'Clear rear urban sightlines plus motor-cutoff hydraulic levers.', 48],
   ]),
   m05_lights: entry('m05_lights', [
-    ['headlamp', 'Vertical Flush LED Headlamp Blade', 'Integrates cleanly into the front cowl for crisp modern visibility.', 72],
-    ['taillight', 'Rear LED Tail Bar & Rear Tag Bracket', 'Illuminates the cantilevered rear tail-tidy and plate mount.', 42],
+    ['headlamp', 'Rack-Nose Twin-Projector LED Headlamp', 'Integrated high-output low/high beam tucked neatly in the front rack shroud.', 94],
+    ['taillight', 'Full-Width Rear LED Tail & Brake Bar', 'Flush rack-end braking signal visible above rear cargo boxes.', 44],
   ]),
   m05_cargo_rack: entry('m05_cargo_rack', [
-    ['deck', 'Perforated Steel Rear Cargo Deck', 'Provides modular tie-down slots for top boxes or delivery crates.', 82],
-    ['wings', 'Side Perforated Pannier Carrier Wings', 'Supports side saddlebags or hard cases along the rear flank.', 56],
-    ['fenders', 'Wrap-Around Urban Mudguards & Stays', 'Keeps road grime off the white monocoque bodywork.', 48],
+    ['front_deck', 'Headtube-Mounted Slatted Front Cargo Deck', 'Frame-fixed load platform completely isolated from fork steering.', 98],
+    ['rear_deck', 'Modular Slatted Rear Utility Deck', 'Accepts quick-lock crates, panniers, or 2P pillion pad.', 92],
+    ['fenders', '16" Full-Coverage Urban Mudguards & Stays', 'Keeps spray off shoes, lockers, and cargo loads.', 54],
   ]),
 
   // =========================================================================
@@ -665,6 +676,84 @@ export const PART_CATALOG: Record<string, PartCatalogEntry> = {
   ]),
 
   // =========================================================================
+  // 10. MODEL 10 — HUBLESS VELOMOBILE (RECUMBENT AERO)
+  // =========================================================================
+  v10_frame: entry('v10_frame', [
+    ['keel', 'Carbon-Alloy Floor Keel & Rocker Spine', 'Forms the structural monocoque tub linking front suspension bulkhead to rear swingarm pivot.', 1450],
+    ['a_arms', 'Dual-Wishbone Front Suspension & Kingpins', 'Guides independent 20" front wheel travel with inboard coil-overs and tie-rod steering.', 540],
+    ['hoop', 'Integrated Cockpit Roll Hoop & Bulkhead', 'Provides occupant rollover protection and anchors the hinged canopy seam.', 280],
+  ]),
+  v10_body_shell: entry('v10_body_shell', [
+    ['shell', 'Continuous Teardrop Carbon Aero Monocoque', 'Low-drag full-length carbon shell streamlining nose, cockpit, and Kammback tail.', 2650],
+    ['trunk_lid', 'Hinged Rear Aero Trunk Hatch', 'Opens 62° for weatherproof gear access tucked above the rear hubless wheel.', 240],
+  ]),
+  v10_canopy: entry('v10_canopy', [
+    ['bubble', 'Smoked Polycarbonate Fighter Canopy Bubble', 'Flip-up curved polycarbonate canopy providing wide wrap-around visibility and rain protection.', 420],
+    ['frame', 'CNC Hinge Frame & Flush Latch Hardware', 'Secures single-bay or twin-bay tandem canopy halves neatly along the roll-hoop arch.', 145],
+  ]),
+  v10_battery: entry('v10_battery', [
+    ['pack', '400V Floor-Mounted Structural Cell Array', '20.4 kWh (1P) / 24.8 kWh (2P) low-CG under-seat lithium module with thermal louver fins.', 4850],
+    ['hatch', 'Flush Nose CCS / Type-2 Fast-Charge Hatch', 'Seals the DC fast-charge inlet seamlessly along the upper nose slope.', 240],
+  ]),
+  v10_seat: entry('v10_seat', [
+    ['shell', 'Reclined Carbon-Bucket Recumbent Seat Shell', 'Distributes rider load across the spine for long-distance aero touring comfort.', 340],
+    ['bolster', 'Breathable Lumbar Pad & Outboard Rail Mounts', 'Anchors seat frames cleanly clear of the floor battery enclosure.', 165],
+  ]),
+  v10_swingarm: entry('v10_swingarm', [
+    ['beams', 'CNC-Milled Wide-Clearance Billet Swingarm', 'Clears the 200mm rear tire while clamping the stationary hubless stator core.', 580],
+    ['pivot', 'Sealed Chassis Pivot Shaft & Stator Yokes', 'Transfers road and torque reactions directly into the carbon keel.', 220],
+  ]),
+  v10_shocks: entry('v10_shocks', [
+    ['damper', 'Adjustable Rear Coil-Over Monoshock', 'Controls rear suspension travel under enclosed aerodynamic chassis loads.', 640],
+    ['reservoir', 'Gold Piggyback Nitrogen Reservoir', 'Prevents damping fade on sustained highway and canyon descents.', 260],
+  ]),
+  v10_stator: entry('v10_stator', [
+    ['ring', 'Structural Aluminum Stator Axle Ring', 'Carries rear vehicle weight while remaining stationary inside the open bore.', 720],
+    ['coils', '36-Pole Silicon-Steel Core & Copper Windings', 'Delivers silent 3-phase high-torque direct drive at rim radius.', 1480],
+    ['fins', '48 Inner-Bore Radial Cooling Fins', 'Radiates inverter and stator heat straight into the open hubless airflow.', 240],
+  ]),
+  v10_cables: entry('v10_cables', [
+    ['leads', '3-Phase High-Voltage Shielded Orange Leads', 'Routes AC inverter power cleanly inboard of the right swingarm to the stator.', 240],
+    ['glands', 'IP67 Strain-Relief Terminal Glands', 'Seals phase entries against road spray and vibration.', 80],
+  ]),
+  v10_bearing: entry('v10_bearing', [
+    ['races', 'Hardened Crossed-Roller Slewing Bearing Races', 'Holds the exact 1.0 mm electromagnetic air gap under cornering thrust.', 640],
+    ['rollers', '44 Alternating Steel & Bronze Rollers', 'Handles combined radial, axial, and tipping moments in a single compact ring.', 540],
+  ]),
+  v10_rotor: entry('v10_rotor', [
+    ['carrier', 'Flux-Return Steel Rotor Carrier & Flange', 'Completes the magnetic circuit and bolts straight to the slewing bearing outer race.', 680],
+    ['magnets', '48 N52 Neodymium Curved Arc Magnets', 'Generates high rim-radius tangential torque with zero transmission loss.', 960],
+  ]),
+  v10_rear_wheel: entry('v10_rear_wheel', [
+    ['rim', 'Detachable CNC Outer Rim & 200mm Donut Tire', 'Allows lateral tire swaps without opening the motor or bearing assembly.', 980],
+    ['halos', 'Dual Inner-Rim Amber COB Halo Rings', 'Adds high-visibility lateral signature illumination framing the hollow wheel.', 85],
+  ]),
+  v10_brake_disc: entry('v10_brake_disc', [
+    ['ring', '24-Lobe Ventilated Perimeter Wave Rotor', 'Maximizes braking leverage around the open inner wheel bore.', 340],
+    ['bobbins', '12 Floating Stainless Carrier Bobbins', 'Allows thermal expansion without warping under repeated high-speed stops.', 80],
+  ]),
+  v10_caliper: entry('v10_caliper', [
+    ['body', '4-Piston Radial Inner Hydraulic Caliper', 'Clamps the wavy perimeter disc inside the stationary stator cavity.', 260],
+    ['hanger', 'Billet Stator-Anchored Caliper Bracket', 'Paths mechanical brake torque directly into the stationary axle ring.', 80],
+  ]),
+  v10_front_wheel_l: entry('v10_front_wheel_l', [
+    ['wheel', '20" Split-5 Aero Front Wheel & Street Tire', 'Low-rolling-resistance tire paired with a streamlined carbon cycle fender.', 245],
+    ['rotor', '160mm Inboard Disc Rotor & Steerable Caliper', 'Steers cleanly with the left kingpin upright and wheel knuckle.', 115],
+  ]),
+  v10_front_wheel_r: entry('v10_front_wheel_r', [
+    ['wheel', '20" Split-5 Aero Front Wheel & Street Tire', 'Low-rolling-resistance tire paired with a streamlined carbon cycle fender.', 245],
+    ['rotor', '160mm Inboard Disc Rotor & Steerable Caliper', 'Steers cleanly with the right kingpin upright and wheel knuckle.', 115],
+  ]),
+  v10_bars: entry('v10_bars', [
+    ['sticks', 'Dual Under-Seat Side-Stick Steering Grips', 'Ergonomic low-effort USS cockpit grips with anodized lock collars and hydraulic levers.', 195],
+    ['hud', 'Hooded Wide-Format Cockpit TFT HUD', 'Displays speed, SOC, drive mode, canopy status, and trip telemetry inside the nose.', 265],
+  ]),
+  v10_lights: entry('v10_lights', [
+    ['headlamps', 'Recessed Twin-Blade Nose LED Projectors', 'High-output flush aero headlights tucked inside the leading nose cone.', 260],
+    ['taillight', 'Kammback Rear LED Tail & Brake Bar', 'Full-width high-mounted rear light strip keeping the tail visible at speed.', 110],
+  ]),
+
+  // =========================================================================
   // 11. MODEL 11 — LONG-JOHN CARGO (CLASSIC FRONT-LOADER)
   // =========================================================================
   c11_frame: entry('c11_frame', [
@@ -729,6 +818,93 @@ export const PART_CATALOG: Record<string, PartCatalogEntry> = {
   t12_drivetrain: entry('t12_drivetrain', [
     ['cranksets', 'In-Phase Captain & Stoker Alloy Cranksets (36T + 48T)', 'Synchronized twin cranksets with 36T timing rings and 48T cutout drive ring.', 310],
     ['chains', 'Dual Gold ISO 12.70 mm Timing & Rear Drive Chains', 'Full-boom gold timing chain plus 48T/16T gold rear drive chain.', 112],
+  ]),
+
+  // =========================================================================
+  // 13. ROAD BIKE (road_aero_13) — AERO BEAM TT (PURE PEDAL CARBON)
+  // =========================================================================
+  r13_frame: entry('r13_frame', [
+    ['beam', 'Cantilever UD Carbon Aero Beam Chassis', 'Zero-downtube, zero-seatstay monocoque beam with Kammback vertical seat tower.', 1680],
+    ['bento_pod', 'Hinged Matte-Orange Top Nutrition Bento Pod', '68° flip-up aero storage lid housing gels cleanly behind the bayonet stem.', 145],
+    ['tool_bay', 'Vertical Seat-Tower Tool Bay & Direct-Mount Brake', '85° hinged rear hatch carrying CO₂/lever plus hidden under-BB aero caliper.', 165],
+  ]),
+  r13_fork: entry('r13_fork', [
+    ['blades', 'Bayonet NACA Bladed Carbon Aero Fork', 'Twin 68×24 mm airfoil blades with 45 mm rake and tapered crown fairing.', 420],
+    ['caliper', 'Hidden Behind-Crown Direct-Mount Aero Caliper', 'Tucks mechanical brake hardware out of the leading airflow.', 95],
+  ]),
+  r13_front_wheel: entry('r13_front_wheel', [
+    ['rim_tire', '80 mm Deep-Section Carbon Front Wheel & 25 mm Slick', 'Aero clincher carbon rim with threaded Presta valve locknut.', 540],
+    ['spokes_hub', '20 Bladed Stealth Spokes & Ceramic Front Hub', 'Low-drag radial lacing inside a 100 mm aero hub flange.', 165],
+  ]),
+  r13_rear_wheel: entry('r13_rear_wheel', [
+    ['disc', '700c Solid Lenticular UD Carbon Rear Disc Wheel', 'Full-face rear aerodynamic disc eliminating upper spoke turbulence.', 920],
+    ['cassette', 'Recessed 11-Speed 11–28T Stepped Cassette', '3.74 mm cog pitch seated flush inside the drive-side freehub well.', 185],
+  ]),
+  r13_seat: entry('r13_seat', [
+    ['post', 'Kammback Bladed Carbon Seatpost & Wedge Clamp', 'Internal seat-tower wedge adjusts height with zero external collar drag.', 135],
+    ['saddle', 'Split-Nose Aero TT Saddle (Titanium Rails)', 'Relieves soft-tissue pressure in aggressive flat-back aero tuck.', 165],
+  ]),
+  r13_bars: entry('r13_bars', [
+    ['basebar', '410 mm Bayonet Wing Carbon Pursuit Basebar', 'Airfoil basebar with integrated pursuit levers and internal stem routing.', 310],
+    ['extensions', 'Elevated Riser Towers, EVA Pads & S-Bend Extensions', 'Orange-piped forearm cups with Ø22.2 mm carbon ski-bend shifters.', 245],
+  ]),
+  r13_drivetrain: entry('r13_drivetrain', [
+    ['crankset', 'Hollow 2× Aero Crankset (52/36T, 165 mm)', 'Solid 4-arm spider guard, BSA 68 mm spindle & clipless aero pedals.', 340],
+    ['chain_rd', 'ISO 12.70 mm Chain & Carbon-Cage 11sp Derailleur', '11T/13T jockey pulleys with crisp narrow-profile rear shifting.', 215],
+  ]),
+  r13_lights: entry('r13_lights', [
+    ['headlamp', 'Flush Nose Micro-LED Safety Headlamp (0V)', 'USB-rechargeable aero nose beam clear of bayonet steering sweep.', 52],
+    ['taillight', 'Vertical Kammback Seat-Tower Tail LED Bar', 'Seated flush above the rear tool bay hatch for road visibility.', 38],
+  ]),
+
+  // =========================================================================
+  // 14. MODEL Y (model_y_14) — 1P/2P ELECTRIC AEROMOBILE (SHARED RECUMBENT CORE)
+  // =========================================================================
+  my14_frame: entry('my14_frame', [
+    ['spine', 'Shared 1P/2P Hydroformed Recumbent Spine & Coupler', 'Identical folding spine as Recumbent; +620 mm tandem stretch sleeve in 2P.', 540],
+    ['crossbeam', 'Bowed 890 mm Ackermann Crossbeam & Kingpins', '12° KPI / 8° caster front axle beam with 6 bolt-on fairing hardpoints.', 380],
+    ['boom', 'Telescoping BSA 68 mm Front Crank Boom', '120 mm Bike-Fit sliding boom syncing leg reach across 160–195 cm riders.', 120],
+  ]),
+  my14_front_wheel_left: entry('my14_front_wheel_left', [
+    ['wheel', '20" Reflective Street Wheel & 180 mm Rotor', 'Stub-axle 20" front wheel paired with inboard hydraulic kingpin caliper.', 160],
+    ['pant', 'Steerable Satin-Carbon Aero Wheel-Pant Mudguard', 'Rotates cleanly with the left kingpin to cut front wheel drag.', 75],
+  ]),
+  my14_front_wheel_right: entry('my14_front_wheel_right', [
+    ['wheel', '20" Reflective Street Wheel & 180 mm Rotor', 'Stub-axle 20" front wheel paired with inboard hydraulic kingpin caliper.', 160],
+    ['pant', 'Steerable Satin-Carbon Aero Wheel-Pant Mudguard', 'Rotates cleanly with the right kingpin to cut front wheel drag.', 75],
+  ]),
+  my14_rear_wheel: entry('my14_rear_wheel', [
+    ['motor', '26" CF/Si Structural Hub Motor (1000W)', 'Whisper-quiet direct-drive rear hub powering both 1P and 2P builds.', 340],
+    ['rim_battery', 'Rim-Wall Solid-State Laminate & 10-Spd Cassette', 'Low-CG rim energy storage paired with wide-range touring gears.', 265],
+    ['halos', '6-Spoke Carbon Busbars, BMS & COB LED Halos', 'Sealed hub conductors and dual crimson inner-rim visibility halos.', 175],
+  ]),
+  my14_seat: entry('my14_seat', [
+    ['bucket', 'Shared S-Curved Carbon/Mesh Bucket Seat(s)', 'Single-mold aero-recline pilot seat; +30 mm elevated stoker bucket in 2P.', 245],
+    ['rails', 'Aluminum Rail Mounts & 2P Folding Footrests', 'Quick-clamp frame mounting clear of the keel battery enclosure.', 85],
+  ]),
+  my14_bars: entry('my14_bars', [
+    ['sticks', 'Narrow 430 mm USS Side-Stick Steering Handles', 'Ergonomic low-effort cockpit grips tucked cleanly inside the fairing tub.', 115],
+    ['linkage', 'Live Ackermann Tie-Rods & 3-Wheel Brake Lines', 'P-clamped continuous hydraulic hoses to both kingpins and rear stay.', 140],
+  ]),
+  my14_drivetrain: entry('my14_drivetrain', [
+    ['crankset', 'Forward 48T Crankset & Dual/Triple Power Idlers', 'Analytic multi-idler ISO 606 chain routing spanning 1P or +620 mm 2P.', 225],
+    ['guides', 'PTFE Enclosed Chain Sleeve & 10-Spd Derailleur', 'Keeps calves grease-free inside the enclosed aeromobile cockpit.', 115],
+  ]),
+  my14_aero_shell: entry('my14_aero_shell', [
+    ['fairing', 'Bolt-On 3-Pc Sandwich Carbon Teardrop Fairing', 'Nose cone, center tub (+620 mm 2P insert) & Kammback tail on 6 hardpoints.', 1180],
+    ['trunk', 'Hinged Kammback Rear Trunk Hatch (58°)', 'EPDM-sealed cargo access with 4 diffuser strakes & NACA nose duct.', 210],
+  ]),
+  my14_canopy: entry('my14_canopy', [
+    ['front_bubble', 'Smoked Polycarbonate Pilot Canopy (62° Gas Struts)', 'Crown y = 1.03 m delivering +79 mm helmet clearance & EPDM coaming seal.', 295],
+    ['rear_bay', '2P Carbon Targa Roll-Hoop & Stoker Canopy (58°)', 'Modular rear passenger arch and bubble crown y = 1.06 m (+95 mm headroom).', 235],
+  ]),
+  my14_battery: entry('my14_battery', [
+    ['pack', '48V 20Ah (960Wh) Low-CG Under-Spine Keel Pack', 'Slide-out IP66 EPDM-sealed drawer centered clear of the +Z chainline.', 520],
+    ['thermal', '6061-T6 ESC Belly Chill-Plate & NACA Ducts', '145×76×8 mm conduction plate cooled by nose ram-air & belly gills.', 100],
+  ]),
+  my14_lights: entry('my14_lights', [
+    ['headlamp', 'Flush Twin-Projector Nose LED & U-DRL Bar', 'High-output aero nose lighting paired with stalkless fairing mirrors.', 145],
+    ['taillight', 'Full-Width Kammback Rear LED Brake Bar', 'Instant-on high-visibility tail bar framing the rear diffuser edge.', 72],
   ]),
 };
 

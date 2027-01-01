@@ -41,8 +41,10 @@ include <body/seats.scad>
 include <body/compartments.scad>
 include <body/cockpit_lighting.scad>
 
-// 7. Composite & Cast Frame / Fork Mold Tooling & Pre-Made Framebuilding Shells
+// 7. Composite & Cast Frame / Fork / Wheel Mold Tooling & Pre-Made Framebuilding Shells
 include <molds/mold_core.scad>
 include <molds/frame_mold.scad>
 include <molds/fork_mold.scad>
+include <molds/wheel_mold.scad>
 include <molds/frame_shells.scad>
+include <molds/recumbent_aeromobile_mold.scad>

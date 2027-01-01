@@ -1,17 +1,28 @@
-import { SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CadViewportToolbar } from './components/CadViewportToolbar';
 import { ControlDock } from './components/ControlDock';
-import { FrameStudioDrawer, type FrameStudioTab } from './components/FrameStudioDrawer';
-import { PartsExplorerDrawer } from './components/PartsExplorerDrawer';
+import { InspectorDrawer, type InspectorTab } from './components/InspectorDrawer';
+import type { BuildSubTab } from './components/inspector/BuildTab';
 import { TelemetryHud } from './components/TelemetryHud';
 import { TopBar } from './components/TopBar';
 import { ViewportLabelsOverlay } from './components/ViewportLabelsOverlay';
 import {
+  isClassicNonElectricModel,
   resolveCollectionViewForModel,
   resolveModelId,
   STUDIO_COLLECTION_VIEWS,
 } from './data/models';
+import type { PartLibraryItem } from './data/partLibrary';
+import {
+  clearFitProfile,
+  createDefaultFitProfile,
+  getModelAdjustments,
+  loadFitProfile,
+  saveFitProfile,
+  withModelAdjustments,
+  type SavedFitProfile,
+  type VehicleModelId,
+} from './logic/fitProfileStorage';
 import { DEFAULT_PAINT_CONFIG, type PaintShopConfig } from './logic/frameGeometry';
 import {
   getRecommendedShellForModel,
@@ -20,13 +31,11 @@ import {
 } from './logic/frameShellPresets';
 import {
   HANDLEBAR_CATALOG,
-  HANDLEBAR_TYPE_ORDER,
   type HandlebarStyleId,
 } from './logic/handlebarCatalog';
 import type { VehicleBuildArchitecture } from './logic/minimalistBom';
 import {
   DEFAULT_FIT_ADJUSTMENTS,
-  DEFAULT_RIDER_MEASUREMENTS,
   type FitAdjustments,
   type RiderMeasurements,
 } from './logic/riderErgonomics';
@@ -43,10 +52,13 @@ import type {
   CruiserTankMode,
   DragAxisMode,
   LabelMode,
+  ModelTTrim,
+  MoldMaterialTier,
   ProjectedCadTag,
   ProjectedCallout,
   SceneMetrics,
   ShellThicknessMode,
+  ShowcaseMode,
   StudioCollectionView,
 } from './types/studio';
 
@@ -54,12 +66,16 @@ function resolveInitialModelAndView(): {
   model: BikeModelId;
   view: StudioCollectionView;
   chainless: boolean;
+  showcase: ShowcaseMode;
 } {
   if (typeof window === 'undefined') {
-    return { model: 'cruiser_02', view: 'classics', chainless: false };
+    return { model: 'road_aero_13', view: 'classics', chainless: false, showcase: 'none' };
   }
   const params = new URLSearchParams(window.location.search);
   const viewParam = params.get('view');
+  const showcaseParam = params.get('showcase');
+  const showcase: ShowcaseMode =
+    showcaseParam === 'hubless_wheel' ? 'hubless_wheel' : 'none';
   const explicitView: StudioCollectionView | null =
     viewParam === 'classics' || viewParam === 'ebikes' || viewParam === 'emotos_velomobiles'
       ? viewParam
@@ -67,29 +83,69 @@ function resolveInitialModelAndView(): {
   const resolved = resolveModelId(params.get('model'));
   const chainless = params.get('drivetrain') === 'direct' || params.get('chainless') === '1';
 
+  if (showcase === 'hubless_wheel') {
+    return { model: 'hubless_09', view: 'emotos_velomobiles', chainless, showcase };
+  }
   if (resolved) {
     const view = explicitView ?? resolveCollectionViewForModel(resolved, false);
-    return { model: resolved, view, chainless };
+    return { model: resolved, view, chainless, showcase: 'none' };
   }
   if (explicitView) {
     return {
       model: STUDIO_COLLECTION_VIEWS[explicitView].items[0].modelId,
       view: explicitView,
       chainless,
+      showcase: 'none',
     };
   }
-  return { model: 'cruiser_02', view: 'classics', chainless: false };
+  return { model: 'road_aero_13', view: 'classics', chainless: false, showcase: 'none' };
+}
+
+function syncUrlQuery(
+  model: BikeModelId,
+  view: StudioCollectionView,
+  showcase: ShowcaseMode
+): void {
+  if (typeof window === 'undefined') return;
+  const params = new URLSearchParams(window.location.search);
+  if (showcase === 'hubless_wheel') {
+    params.set('showcase', 'hubless_wheel');
+    params.delete('model');
+    params.delete('view');
+  } else {
+    params.delete('showcase');
+    params.set('model', model);
+    params.set('view', view);
+  }
+  const qs = params.toString();
+  const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+  window.history.replaceState(null, '', nextUrl);
+}
+
+function asVehicleId(modelId: BikeModelId): VehicleModelId | null {
+  return modelId === 'wheel_00' ? null : modelId;
 }
 
 export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<EBikeSceneEngine | null>(null);
   const initialLaunchRef = useRef(resolveInitialModelAndView());
+  const initialProfileRef = useRef<SavedFitProfile>(loadFitProfile());
+
+  const initialModel = initialLaunchRef.current.model;
+  const initialVehicleId = asVehicleId(initialModel);
+  const initialAdj = initialVehicleId
+    ? getModelAdjustments(initialProfileRef.current, initialVehicleId)
+    : { ...DEFAULT_FIT_ADJUSTMENTS };
 
   const [collectionView, setCollectionView] = useState<StudioCollectionView>(
     initialLaunchRef.current.view
   );
-  const [activeModel, setActiveModel] = useState<BikeModelId>(initialLaunchRef.current.model);
+  const [activeModel, setActiveModel] = useState<BikeModelId>(initialModel);
+  const [activeShowcase, setActiveShowcase] = useState<ShowcaseMode>(
+    initialLaunchRef.current.showcase
+  );
+  const [modelTTrim, setModelTTrim] = useState<ModelTTrim>('standard');
   const [cruiserDrivetrainMode, setCruiserDrivetrainMode] = useState<CruiserDrivetrainMode>(
     initialLaunchRef.current.chainless ? 'direct_chainless' : 'hub_chain'
   );
@@ -120,25 +176,32 @@ export default function App() {
   const [metrics, setMetrics] = useState<SceneMetrics | null>(null);
   const [contextLost, setContextLost] = useState<boolean>(false);
 
-  // Collapsible HUD state: start collapsed to compact corner pills for maximum 3D viewport clarity
-  const [partsDrawerOpen, setPartsDrawerOpen] = useState<boolean>(false);
-  const [frameStudioOpen, setFrameStudioOpen] = useState<boolean>(false);
-  const [frameStudioTab, setFrameStudioTab] = useState<FrameStudioTab>('geometry');
+  // Unified Inspector Drawer + minimal HUD chrome state
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('parts');
+  const [buildSubTab, setBuildSubTab] = useState<BuildSubTab>('paint');
+  const [activeLibraryPreviewId, setActiveLibraryPreviewId] = useState<string | null>(null);
   const [hudMinimized, setHudMinimized] = useState<boolean>(true);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
 
-  // Frame Studio, Rider Fit, Fixtures, Paint Shop, Bespoke Bags & CAD Tools state
+  // Bike Fit (persisted locally), Fabrication, Paint, Shells, Molds & CAD Tools
+  const [fitProfile, setFitProfile] = useState<SavedFitProfile>(initialProfileRef.current);
   const [riderPreview, setRiderPreview] = useState<boolean>(false);
   const [riderMeasurements, setRiderMeasurements] = useState<RiderMeasurements>({
-    ...DEFAULT_RIDER_MEASUREMENTS,
+    ...initialProfileRef.current.riderMeasurements,
   });
-  const [fitAdjustments, setFitAdjustments] = useState<FitAdjustments>({
-    ...DEFAULT_FIT_ADJUSTMENTS,
-  });
+  const [posture01, setPosture01] = useState<number>(initialProfileRef.current.posture01);
+  const [passengerHeightCm, setPassengerHeightCm] = useState<number>(
+    initialProfileRef.current.passengerHeightCm
+  );
+  const [fitAdjustments, setFitAdjustments] = useState<FitAdjustments>(initialAdj);
+
   const [showFixtures, setShowFixtures] = useState<boolean>(false);
   const [showBespokeBag, setShowBespokeBag] = useState<boolean>(false);
   const [paintConfig, setPaintConfig] = useState<PaintShopConfig>({ ...DEFAULT_PAINT_CONFIG });
   const [moldViewMode, setMoldViewMode] = useState<MoldViewMode>('off');
+  const [moldMaterialTier, setMoldMaterialTier] = useState<MoldMaterialTier>('petg_t1');
   const [moldSplitPercent, setMoldSplitPercent] = useState<number>(45);
   const [moldTileSeams, setMoldTileSeams] = useState<boolean>(true);
   const [buildArchitecture, setBuildArchitecture] =
@@ -159,16 +222,31 @@ export default function App() {
   const [rulerHasPointA, setRulerHasPointA] = useState<boolean>(false);
   const [cadTags, setCadTags] = useState<ProjectedCadTag[]>([]);
 
+  // Persist Bike Fit profile whenever it updates
+  useEffect(() => {
+    saveFitProfile(fitProfile);
+  }, [fitProfile]);
+
+  // Keep 3D callout labels safely clear of open right-hand desktop drawer (344px + 16px)
+  const syncLabelInset = useCallback(() => {
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
+    engineRef.current?.setLabelsRightInset(inspectorOpen && isDesktop ? 360 : 16);
+  }, [inspectorOpen]);
+
+  useEffect(() => {
+    syncLabelInset();
+  }, [syncLabelInset]);
+
   useEffect(() => {
     const onResize = () => {
       if (window.innerWidth < 768) {
-        setPartsDrawerOpen(false);
         setHudMinimized(true);
       }
+      syncLabelInset();
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, []);
+  }, [syncLabelInset]);
 
   useEffect(() => {
     const mount = canvasMountRef.current;
@@ -195,6 +273,7 @@ export default function App() {
       initialLaunchRef.current.model
     );
     engineRef.current = engine;
+
     const isClassic = STUDIO_COLLECTION_VIEWS[initialLaunchRef.current.view].isNonElectric;
     const initMode: CruiserDrivetrainMode = initialLaunchRef.current.chainless
       ? 'direct_chainless'
@@ -205,6 +284,13 @@ export default function App() {
       cruiserTankMode: 'battery',
       modelId: initialLaunchRef.current.model,
     });
+    engine.setRiderMeasurements(initialProfileRef.current.riderMeasurements);
+    engine.setPassengerHeightCm(initialProfileRef.current.passengerHeightCm);
+    engine.setFitAdjustments(initialAdj);
+    engine.setMoldMaterialTier('petg_t1');
+    if (initialLaunchRef.current.showcase === 'hubless_wheel') {
+      engine.setHublessWheelShowcase(true);
+    }
 
     return () => {
       engine.dispose();
@@ -222,93 +308,36 @@ export default function App() {
     }
   }, [studioBright]);
 
-  // Keyboard shortcuts: 'H' toggles UI chrome, 'L' cycles 3D part & wheel labels
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
-        return;
-      }
-      const k = e.key.toLowerCase();
-      if (k === 'h') {
-        setDockCollapsed((prev) => !prev);
-      } else if (k === 'l') {
-        setLabelMode((prev) => {
-          const next: LabelMode = prev === 'off' ? 'parts' : prev === 'parts' ? 'detailed' : 'off';
-          userDismissedAutoLabelsRef.current = next === 'off';
-          engineRef.current?.setLabelMode(next);
-          if (next === 'off') setProjectedLabels([]);
-          return next;
-        });
-      } else if (k === 'r') {
-        setRiderPreview((prev) => {
-          const next = !prev;
-          engineRef.current?.setRiderPreview(next);
-          return next;
-        });
-      } else if (k === 'f') {
-        setShowFixtures((prev) => {
-          const next = !prev;
-          engineRef.current?.setShowFixtures(next);
-          return next;
-        });
-      } else if (k === 'd') {
-        setShowDimensions((prev) => {
-          const next = !prev;
-          engineRef.current?.setShowDimensions(next);
-          return next;
-        });
-      } else if (k === 'b') {
-        setShowBespokeBag((prev) => {
-          const next = !prev;
-          engineRef.current?.setShowBespokeBag(next);
-          return next;
-        });
-      } else if (k === 'm') {
-        setMoldViewMode((prev) => {
-          const next: MoldViewMode = prev === 'off' ? 'both' : 'off';
-          engineRef.current?.setMoldViewMode(next);
-          return next;
-        });
-      } else if (k === 's') {
-        setFrameShellPreset((prev) => {
-          const next: FrameShellPresetId =
-            prev === 'off' ? getRecommendedShellForModel(activeModel) : 'off';
-          engineRef.current?.setFrameShellPreset(next);
-          return next;
-        });
-      } else if (k === 'g') {
-        setHandlebarGallery((prev) => {
-          const next = !prev;
-          engineRef.current?.setHandlebarGallery(next);
-          return next;
-        });
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeModel]);
+  const applySavedModelFit = useCallback(
+    (modelId: BikeModelId, profile: SavedFitProfile) => {
+      const vid = asVehicleId(modelId);
+      const nextAdj = vid ? getModelAdjustments(profile, vid) : { ...DEFAULT_FIT_ADJUSTMENTS };
+      setFitAdjustments(nextAdj);
+      engineRef.current?.setFitAdjustments(nextAdj);
+    },
+    []
+  );
 
-  // Keep 3D callout labels safely clear of whichever right-hand drawer is open
-  useEffect(() => {
-    engineRef.current?.setLabelsRightInset(partsDrawerOpen || frameStudioOpen ? 348 : 16);
-  }, [partsDrawerOpen, frameStudioOpen]);
+  const handleExitLibraryPreview = useCallback(() => {
+    engineRef.current?.exitPartPreview();
+    setActiveLibraryPreviewId(null);
+  }, []);
 
   const handleSelectModel = useCallback(
     (modelId: BikeModelId, targetView?: StudioCollectionView) => {
-      const nextView = targetView ?? resolveCollectionViewForModel(modelId, collectionView === 'classics');
+      const nextView =
+        targetView ?? resolveCollectionViewForModel(modelId, collectionView === 'classics');
       const isClassic = STUDIO_COLLECTION_VIEWS[nextView].isNonElectric;
 
+      handleExitLibraryPreview();
+      setActiveShowcase('none');
+      engineRef.current?.setHublessWheelShowcase(false);
       setCollectionView(nextView);
       setActiveModel(modelId);
       setSelectedPartId(null);
-      setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
-      engineRef.current?.setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
-      if (modelId === 'wheel_00') {
-        setFrameStudioOpen(false);
-      }
+      applySavedModelFit(modelId, fitProfile);
+      syncUrlQuery(modelId, nextView, 'none');
+
       engineRef.current?.setDrivetrainOptions({
         classicNonElectric: isClassic,
         cruiserDrivetrainMode,
@@ -316,7 +345,14 @@ export default function App() {
         modelId,
       });
     },
-    [collectionView, cruiserDrivetrainMode, cruiserTankMode]
+    [
+      collectionView,
+      cruiserDrivetrainMode,
+      cruiserTankMode,
+      fitProfile,
+      applySavedModelFit,
+      handleExitLibraryPreview,
+    ]
   );
 
   const handleSelectCollectionView = useCallback(
@@ -326,14 +362,15 @@ export default function App() {
       const nextModel = allViewModels.includes(activeModel) ? activeModel : cfg.items[0].modelId;
       const isClassic = cfg.isNonElectric;
 
+      handleExitLibraryPreview();
+      setActiveShowcase('none');
+      engineRef.current?.setHublessWheelShowcase(false);
       setCollectionView(view);
       setActiveModel(nextModel);
       setSelectedPartId(null);
-      setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
-      engineRef.current?.setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
-      if (nextModel === 'wheel_00') {
-        setFrameStudioOpen(false);
-      }
+      applySavedModelFit(nextModel, fitProfile);
+      syncUrlQuery(nextModel, view, 'none');
+
       engineRef.current?.setDrivetrainOptions({
         classicNonElectric: isClassic,
         cruiserDrivetrainMode,
@@ -341,8 +378,43 @@ export default function App() {
         modelId: nextModel,
       });
     },
-    [activeModel, cruiserDrivetrainMode, cruiserTankMode]
+    [
+      activeModel,
+      cruiserDrivetrainMode,
+      cruiserTankMode,
+      fitProfile,
+      applySavedModelFit,
+      handleExitLibraryPreview,
+    ]
   );
+
+  const handleSelectShowcase = useCallback(
+    (showcase: ShowcaseMode) => {
+      handleExitLibraryPreview();
+      setActiveShowcase(showcase);
+      setSelectedPartId(null);
+      if (showcase === 'hubless_wheel') {
+        setCollectionView('emotos_velomobiles');
+        setActiveModel('hubless_09');
+        engineRef.current?.setHublessWheelShowcase(true);
+        syncUrlQuery('hubless_09', 'emotos_velomobiles', 'hubless_wheel');
+      } else {
+        engineRef.current?.setHublessWheelShowcase(false);
+        syncUrlQuery(activeModel, collectionView, 'none');
+      }
+    },
+    [activeModel, collectionView, handleExitLibraryPreview]
+  );
+
+  const handleSelectModelTTrim = useCallback((trim: ModelTTrim) => {
+    setModelTTrim(trim);
+    engineRef.current?.setModelTTrim(trim);
+  }, []);
+
+  const handleChangeMoldMaterialTier = useCallback((tier: MoldMaterialTier) => {
+    setMoldMaterialTier(tier);
+    engineRef.current?.setMoldMaterialTier(tier);
+  }, []);
 
   const handleSelectCruiserDrivetrain = useCallback(
     (mode: CruiserDrivetrainMode) => {
@@ -381,7 +453,6 @@ export default function App() {
   const handleExplodeChange = useCallback((percent: number) => {
     setExplodePercent(percent);
     engineRef.current?.setExplodeAmount(percent);
-    // Smart Auto-Labels: turn on crisp part callouts automatically when exploding > 15%
     if (percent > 15 && !userDismissedAutoLabelsRef.current) {
       setLabelMode((prev) => {
         if (prev === 'off') {
@@ -453,12 +524,44 @@ export default function App() {
 
   const handleChangeRiderMeasurements = useCallback((next: RiderMeasurements) => {
     setRiderMeasurements(next);
+    setFitProfile((prev) => ({ ...prev, riderMeasurements: next }));
     engineRef.current?.setRiderMeasurements(next);
   }, []);
 
-  const handleChangeFitAdjustments = useCallback((next: FitAdjustments) => {
-    setFitAdjustments(next);
-    engineRef.current?.setFitAdjustments(next);
+  const handleChangePosture01 = useCallback((next: number) => {
+    setPosture01(next);
+    setFitProfile((prev) => ({ ...prev, posture01: next }));
+  }, []);
+
+  const handleChangePassengerHeightCm = useCallback((cm: number) => {
+    setPassengerHeightCm(cm);
+    setFitProfile((prev) => ({ ...prev, passengerHeightCm: cm }));
+    engineRef.current?.setPassengerHeightCm(cm);
+  }, []);
+
+  const handleChangeFitAdjustments = useCallback(
+    (next: FitAdjustments) => {
+      setFitAdjustments(next);
+      const vid = asVehicleId(activeModel);
+      if (vid) {
+        setFitProfile((prev) => withModelAdjustments(prev, vid, next));
+      }
+      engineRef.current?.setFitAdjustments(next);
+    },
+    [activeModel]
+  );
+
+  const handleResetSavedFitProfile = useCallback(() => {
+    clearFitProfile();
+    const fresh = createDefaultFitProfile();
+    setFitProfile(fresh);
+    setRiderMeasurements({ ...fresh.riderMeasurements });
+    setPosture01(fresh.posture01);
+    setPassengerHeightCm(fresh.passengerHeightCm);
+    setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
+    engineRef.current?.setRiderMeasurements(fresh.riderMeasurements);
+    engineRef.current?.setPassengerHeightCm(fresh.passengerHeightCm);
+    engineRef.current?.setFitAdjustments({ ...DEFAULT_FIT_ADJUSTMENTS });
   }, []);
 
   const handleToggleFixtures = useCallback(() => {
@@ -510,12 +613,6 @@ export default function App() {
     engineRef.current?.clearRuler();
   }, []);
 
-  const handleOpenPaintShop = useCallback(() => {
-    setPartsDrawerOpen(false);
-    setFrameStudioTab('paint');
-    setFrameStudioOpen((prev) => (frameStudioTab === 'paint' ? !prev : true));
-  }, [frameStudioTab]);
-
   const handleChangeMoldViewMode = useCallback((mode: MoldViewMode) => {
     setMoldViewMode(mode);
     engineRef.current?.setMoldViewMode(mode);
@@ -537,17 +634,6 @@ export default function App() {
   const handleChangeBuildArchitecture = useCallback((arch: VehicleBuildArchitecture) => {
     setBuildArchitecture(arch);
     engineRef.current?.setBuildArchitecture(arch);
-  }, []);
-
-  const handleOpenMolds = useCallback(() => {
-    setPartsDrawerOpen(false);
-    setFrameStudioTab('molds');
-    setFrameStudioOpen(true);
-    setMoldViewMode((prev) => {
-      const next: MoldViewMode = prev === 'off' ? 'both' : prev;
-      engineRef.current?.setMoldViewMode(next);
-      return next;
-    });
   }, []);
 
   const handleChangeFrameShellPreset = useCallback((preset: FrameShellPresetId) => {
@@ -586,18 +672,6 @@ export default function App() {
     engineRef.current?.setFrameShellThickness(mode);
   }, []);
 
-  const handleOpenShells = useCallback(() => {
-    setPartsDrawerOpen(false);
-    setFrameStudioTab('shells');
-    setFrameStudioOpen(true);
-    setFrameShellPreset((prev) => {
-      const next: FrameShellPresetId =
-        prev === 'off' ? getRecommendedShellForModel(activeModel) : prev;
-      engineRef.current?.setFrameShellPreset(next);
-      return next;
-    });
-  }, [activeModel]);
-
   const handleChangeHandlebarStyle = useCallback((style: HandlebarStyleId) => {
     setHandlebarStyle(style);
     const defaultW = style === 'stock' ? null : HANDLEBAR_CATALOG[style].defaultWidthMm;
@@ -618,28 +692,68 @@ export default function App() {
     });
   }, []);
 
-  const handleOpenBars = useCallback(() => {
-    setPartsDrawerOpen(false);
-    setFrameStudioTab('geometry');
-    setFrameStudioOpen(true);
-    setHandlebarStyle((prev) => {
-      const next: HandlebarStyleId = prev === 'stock' ? 'bmx_high_rise' : prev;
-      if (next !== prev) {
-        setHandlebarWidthMm(HANDLEBAR_CATALOG[next].defaultWidthMm);
-        engineRef.current?.setHandlebarStyle(next);
+  const handlePreviewLibraryPart = useCallback(
+    (item: PartLibraryItem, mode: 'pedestal' | 'mount') => {
+      void engineRef.current?.previewLibraryPart(item, mode);
+      if (mode === 'pedestal') {
+        setActiveLibraryPreviewId(item.id);
+        return;
       }
-      return next;
-    });
-  }, []);
+      setActiveLibraryPreviewId(null);
+      if (item.preview.rigId === 'handlebar' && item.specs.handlebarStyleId) {
+        const sid = item.specs.handlebarStyleId as HandlebarStyleId;
+        setHandlebarStyle(sid);
+        setHandlebarWidthMm(
+          sid === 'stock' ? null : HANDLEBAR_CATALOG[sid].defaultWidthMm
+        );
+      } else if (item.preview.rigId === 'frame_shell' && item.specs.frameShellPresetId) {
+        setFrameShellPreset(item.specs.frameShellPresetId as FrameShellPresetId);
+      } else if (item.preview.rigId === 'fixture') {
+        setShowFixtures(true);
+      } else if (item.preview.rigId === 'mold' && item.specs.moldMode) {
+        setMoldViewMode(item.specs.moldMode as MoldViewMode);
+      } else if (item.preview.rigId === 'bag') {
+        setShowBespokeBag(true);
+      }
+    },
+    []
+  );
 
-  const handleSetTwoSeater = useCallback((next: boolean) => {
-    setTwoSeaterMode(next);
-    engineRef.current?.setTwoSeater(next);
-    if (next && activeModel !== 'velomobile_10') {
-      setActiveView('seat');
-      engineRef.current?.setCameraPreset('seat');
-    }
-  }, [activeModel]);
+  const handleResetAllBuild = useCallback(() => {
+    setPaintConfig({ ...DEFAULT_PAINT_CONFIG });
+    engineRef.current?.setPaintShopConfig({ ...DEFAULT_PAINT_CONFIG });
+    setShowBespokeBag(false);
+    engineRef.current?.setShowBespokeBag(false);
+    setShowFixtures(false);
+    engineRef.current?.setShowFixtures(false);
+    setMoldViewMode('off');
+    engineRef.current?.setMoldViewMode('off');
+    setFrameShellPreset('off');
+    engineRef.current?.setFrameShellPreset('off');
+    setHandlebarStyle('stock');
+    setHandlebarWidthMm(null);
+    engineRef.current?.setHandlebarStyle('stock');
+    setHandlebarGallery(false);
+    engineRef.current?.setHandlebarGallery(false);
+    handleExitLibraryPreview();
+  }, [handleExitLibraryPreview]);
+
+  const handleSetTwoSeater = useCallback(
+    (next: boolean) => {
+      setTwoSeaterMode(next);
+      engineRef.current?.setTwoSeater(next);
+      if (
+        next &&
+        activeModel !== 'velomobile_10' &&
+        activeModel !== 'model_y_14' &&
+        activeModel !== 'rtrike_08'
+      ) {
+        setActiveView('seat');
+        engineRef.current?.setCameraPreset('seat');
+      }
+    },
+    [activeModel]
+  );
 
   const handleSteerChange = useCallback((deg: number) => {
     setSteerDeg(deg);
@@ -713,202 +827,378 @@ export default function App() {
     });
   }, []);
 
+  // Guarded keyboard shortcuts (never hijack Cmd/Ctrl/Alt or form fields!)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement ||
+        (e.target instanceof HTMLElement && e.target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (shortcutsOpen) {
+          setShortcutsOpen(false);
+        } else if (rulerMode) {
+          setRulerMode(false);
+          engineRef.current?.setRulerMode(false);
+        } else if (activeLibraryPreviewId) {
+          handleExitLibraryPreview();
+        } else if (inspectorOpen) {
+          setInspectorOpen(false);
+        } else if (selectedPartId) {
+          handleSelectPart(null);
+        }
+        return;
+      }
+
+      const k = e.key.toLowerCase();
+      if (k === 'h') {
+        setDockCollapsed((prev) => !prev);
+      } else if (k === 'l') {
+        setLabelMode((prev) => {
+          const next: LabelMode = prev === 'off' ? 'parts' : prev === 'parts' ? 'detailed' : 'off';
+          userDismissedAutoLabelsRef.current = next === 'off';
+          engineRef.current?.setLabelMode(next);
+          if (next === 'off') setProjectedLabels([]);
+          return next;
+        });
+      } else if (k === 'r') {
+        setRiderPreview((prev) => {
+          const next = !prev;
+          engineRef.current?.setRiderPreview(next);
+          return next;
+        });
+      } else if (k === 'f') {
+        setShowFixtures((prev) => {
+          const next = !prev;
+          engineRef.current?.setShowFixtures(next);
+          return next;
+        });
+      } else if (k === 'd') {
+        setShowDimensions((prev) => {
+          const next = !prev;
+          engineRef.current?.setShowDimensions(next);
+          return next;
+        });
+      } else if (k === 'b') {
+        setShowBespokeBag((prev) => {
+          const next = !prev;
+          engineRef.current?.setShowBespokeBag(next);
+          return next;
+        });
+      } else if (k === 'm') {
+        setMoldViewMode((prev) => {
+          const next: MoldViewMode = prev === 'off' ? 'both' : 'off';
+          engineRef.current?.setMoldViewMode(next);
+          return next;
+        });
+      } else if (k === 's') {
+        setFrameShellPreset((prev) => {
+          const next: FrameShellPresetId =
+            prev === 'off' ? getRecommendedShellForModel(activeModel) : 'off';
+          engineRef.current?.setFrameShellPreset(next);
+          return next;
+        });
+      } else if (k === 'g') {
+        setHandlebarGallery((prev) => {
+          const next = !prev;
+          engineRef.current?.setHandlebarGallery(next);
+          return next;
+        });
+      } else if (k === '1') {
+        setInspectorTab('fit');
+        setInspectorOpen(true);
+      } else if (k === '2') {
+        setInspectorTab('parts');
+        setInspectorOpen(true);
+      } else if (k === '3') {
+        setInspectorTab('library');
+        setInspectorOpen(true);
+      } else if (k === '4') {
+        setInspectorTab('build');
+        setInspectorOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    activeModel,
+    shortcutsOpen,
+    rulerMode,
+    activeLibraryPreviewId,
+    inspectorOpen,
+    selectedPartId,
+    handleExitLibraryPreview,
+    handleSelectPart,
+  ]);
+
+  const isWheelOnly = activeModel === 'wheel_00' || activeShowcase === 'hubless_wheel';
+  const isNonElectric =
+    activeShowcase === 'none' && isClassicNonElectricModel(activeModel, collectionView);
+  const supportsTwoSeater =
+    !isWheelOnly &&
+    activeModel !== 'cargo_front_11' &&
+    activeModel !== 'tandem_12' &&
+    activeModel !== 'road_aero_13';
+  const supportsRimBattery =
+    !isNonElectric &&
+    !isWheelOnly &&
+    activeModel !== 'hubless_09' &&
+    activeModel !== 'velomobile_10';
+
+  const showCruiserPill =
+    activeShowcase === 'none' && collectionView === 'ebikes' && activeModel === 'cruiser_02';
+  const showModelTPill =
+    activeShowcase === 'none' && activeModel === 'scrambler_01';
+  const showModelYPill =
+    activeShowcase === 'none' && activeModel === 'model_y_14';
+  const showRecumbentPill =
+    activeShowcase === 'none' && activeModel === 'rtrike_08';
+  const showHublessPill =
+    activeShowcase === 'none' && collectionView === 'emotos_velomobiles' && activeModel === 'hubless_09';
+  const showVeloPill =
+    activeShowcase === 'none' && collectionView === 'emotos_velomobiles' && activeModel === 'velomobile_10';
+  const hasContextualPill =
+    showCruiserPill ||
+    showModelTPill ||
+    showModelYPill ||
+    showRecumbentPill ||
+    showHublessPill ||
+    showVeloPill;
+
   return (
     <div
       data-testid="app-shell"
-      data-model={activeModel}
-      className="relative w-full h-full overflow-hidden bg-[#0e1015] dark:bg-[#0e1015]"
+      data-model={activeShowcase === 'hubless_wheel' ? 'hubless_wheel' : activeModel}
+      className="relative w-full h-full overflow-hidden bg-slate-100 dark:bg-[#0e1015]"
     >
       <TopBar
         activeView={collectionView}
         activeModel={activeModel}
+        activeShowcase={activeShowcase}
         onSelectView={handleSelectCollectionView}
         onSelectModel={handleSelectModel}
+        onSelectShowcase={handleSelectShowcase}
       />
 
-      {/* Top-Center Contextual Active Vehicle Control Pill (cleanly hidden when static) */}
-      <div className="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex items-center gap-1.5 max-w-[60vw]">
-        {collectionView === 'ebikes' && activeModel === 'cruiser_02' && (
-          <div className="p-1 rounded-full border border-slate-200 dark:border-white/15 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1 flex-wrap justify-center">
-            {(
-              [
-                { id: 'hub_chain', label: 'Hub Chain' },
-                { id: 'mid_drive', label: 'Mid-Drive' },
-                { id: 'direct_chainless', label: 'Direct (No Chain)' },
-              ] as const
-            ).map((opt) => (
+      {/* Contextual Active Vehicle Pill — rendered ONLY when active vehicle has quick modes */}
+      {!dockCollapsed && hasContextualPill && (
+        <div className="fixed top-[106px] sm:top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[92vw] sm:max-w-[68vw]">
+          {showCruiserPill && (
+            <div className="p-1 rounded-full border border-slate-200 dark:border-white/15 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1 overflow-x-auto custom-scroll">
+              {(
+                [
+                  { id: 'hub_chain', label: 'Hub Chain' },
+                  { id: 'mid_drive', label: 'Mid-Drive' },
+                  { id: 'direct_chainless', label: 'Direct (No Chain)' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSelectCruiserDrivetrain(opt.id)}
+                  aria-pressed={cruiserDrivetrainMode === opt.id}
+                  className={`px-2 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    cruiserDrivetrainMode === opt.id
+                      ? opt.id === 'mid_drive'
+                        ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                        : opt.id === 'direct_chainless'
+                          ? 'bg-orange-500 text-white shadow-sm'
+                          : 'bg-sky-500 text-slate-950 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+
+              <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5 shrink-0" />
+
               <button
-                key={opt.id}
                 type="button"
-                onClick={() => handleSelectCruiserDrivetrain(opt.id)}
-                aria-pressed={cruiserDrivetrainMode === opt.id}
-                className={`px-2 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                  cruiserDrivetrainMode === opt.id
-                    ? opt.id === 'mid_drive'
-                      ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                      : opt.id === 'direct_chainless'
-                        ? 'bg-orange-500 text-white shadow-sm'
-                        : 'bg-sky-500 text-slate-950 shadow-sm'
+                onClick={() =>
+                  handleSelectCruiserTankMode(cruiserTankMode === 'battery' ? 'storage' : 'battery')
+                }
+                title="Toggle Candy-Red Teardrop Tank interior between 48V Battery Pack and Lockable Storage"
+                className="px-2 py-1 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-700 dark:text-red-300 hover:bg-red-500/25 transition-colors whitespace-nowrap shrink-0"
+              >
+                Tank: {cruiserTankMode === 'battery' ? 'Battery' : 'Storage'}
+              </button>
+            </div>
+          )}
+
+          {showModelTPill && (
+            <div className="p-1 rounded-full border border-orange-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1">
+              {(
+                [
+                  { id: 'standard', label: 'Standard' },
+                  { id: 'mx_trail', label: 'MX Trail' },
+                  { id: 'cafe_cargo', label: 'Cafe Cargo' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSelectModelTTrim(opt.id)}
+                  aria-pressed={modelTTrim === opt.id}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    modelTTrim === opt.id
+                      ? 'bg-orange-500 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {showModelYPill && (
+            <div className="p-1 rounded-full border border-emerald-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => handleSetTwoSeater(false)}
+                aria-pressed={!twoSeaterMode}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  !twoSeaterMode
+                    ? 'bg-orange-500 text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {opt.label}
+                1P Solo
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => handleSetTwoSeater(true)}
+                aria-pressed={twoSeaterMode}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  twoSeaterMode
+                    ? 'bg-orange-500 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                2P Double
+              </button>
+              <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => {
+                  handleToggleCompartment('my14_canopy_front');
+                  if (twoSeaterMode) handleToggleCompartment('my14_canopy_rear');
+                }}
+                className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30 transition-colors whitespace-nowrap"
+              >
+                {compartments.some((c) => c.id === 'my14_canopy_front' && c.openRatio > 0.5)
+                  ? 'Close Canopy'
+                  : 'Open Canopy'}
+              </button>
+            </div>
+          )}
 
-            <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5" />
+          {showRecumbentPill && (
+            <div className="p-1 rounded-full border border-emerald-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => handleSetTwoSeater(false)}
+                aria-pressed={!twoSeaterMode}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  !twoSeaterMode
+                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                1P Solo
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetTwoSeater(true)}
+                aria-pressed={twoSeaterMode}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  twoSeaterMode
+                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                2P Tandem
+              </button>
+            </div>
+          )}
 
-            <button
-              type="button"
-              onClick={() =>
-                handleSelectCruiserTankMode(cruiserTankMode === 'battery' ? 'storage' : 'battery')
-              }
-              title="Toggle Candy-Red Teardrop Tank interior between External 48V Battery Pack and Lockable Storage"
-              className="px-2 py-1 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-700 dark:text-red-300 hover:bg-red-500/25 transition-colors whitespace-nowrap"
-            >
-              Tank: {cruiserTankMode === 'battery' ? 'Battery' : 'Storage'}
-            </button>
+          {showHublessPill && (
+            <div className="p-1 pl-2.5 rounded-full border border-orange-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                Hollow Cargo Core
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  ['m09_panel_left', 'm09_panel_right', 'm09_cargo_lid'].forEach((id) =>
+                    handleToggleCompartment(id)
+                  );
+                }}
+                className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-orange-500 text-white hover:bg-orange-600 transition-colors whitespace-nowrap"
+              >
+                {compartments.some((c) => c.id === 'm09_cargo_lid' && c.openRatio > 0.5)
+                  ? 'Close Core'
+                  : 'Open Core'}
+              </button>
+            </div>
+          )}
 
-            <select
-              aria-label="Cruiser Handlebar Style"
-              value={handlebarStyle}
-              onChange={(e) => handleChangeHandlebarStyle(e.target.value as HandlebarStyleId)}
-              className="px-2 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-white/10 outline-none cursor-pointer"
-            >
-              <option value="stock">Bar: Ape-Hanger</option>
-              {HANDLEBAR_TYPE_ORDER.map((id) => (
-                <option key={id} value={id}>
-                  Bar: {HANDLEBAR_CATALOG[id].shortLabel}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {collectionView === 'ebikes' && activeModel === 'rtrike_06' && (
-          <div className="px-3 py-1 rounded-full border border-amber-500/35 bg-amber-500/15 backdrop-blur-md text-amber-800 dark:text-amber-300 text-[11px] font-semibold shadow-md whitespace-nowrap">
-            Electric Only · 1500W Direct-Drive Hub
-          </div>
-        )}
-
-        {collectionView === 'emotos_velomobiles' && activeModel === 'hubless_09' && (
-          <div className="p-1 pl-2.5 rounded-full border border-orange-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-              Hollow Cargo Core
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                ['m09_panel_left', 'm09_panel_right', 'm09_cargo_lid'].forEach((id) =>
-                  handleToggleCompartment(id)
-                );
-              }}
-              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-orange-500 text-white hover:bg-orange-600 transition-colors whitespace-nowrap"
-            >
-              {compartments.some((c) => c.id === 'm09_cargo_lid' && c.openRatio > 0.5)
-                ? 'Close Core'
-                : 'Open Core'}
-            </button>
-          </div>
-        )}
-
-        {collectionView === 'emotos_velomobiles' && activeModel === 'velomobile_10' && (
-          <div className="p-1 rounded-full border border-orange-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => handleSetTwoSeater(false)}
-              aria-pressed={!twoSeaterMode}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                !twoSeaterMode
-                  ? 'bg-orange-500 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              1P Solo
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSetTwoSeater(true)}
-              aria-pressed={twoSeaterMode}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                twoSeaterMode
-                  ? 'bg-orange-500 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              2P Double
-            </button>
-            <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5" />
-            <button
-              type="button"
-              onClick={() => {
-                handleToggleCompartment('v10_canopy_lid');
-                if (twoSeaterMode) handleToggleCompartment('v10_canopy_rear');
-              }}
-              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30 transition-colors whitespace-nowrap"
-            >
-              {compartments.some((c) => c.id === 'v10_canopy_lid' && c.openRatio > 0.5)
-                ? 'Close Canopy'
-                : 'Open Canopy'}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Unified Top-Right Inspector Switcher Pill (replaces two competing corner pills!) */}
-      <div className="fixed top-16 right-3 sm:right-4 z-20 pointer-events-auto flex items-center p-0.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/92 shadow-lg">
-        {activeModel !== 'wheel_00' && (
-          <button
-            type="button"
-            onClick={() =>
-              setFrameStudioOpen((v) => {
-                const next = !v;
-                if (next) setPartsDrawerOpen(false);
-                return next;
-              })
-            }
-            aria-expanded={frameStudioOpen}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-              frameStudioOpen
-                ? 'bg-violet-500 text-white shadow-sm'
-                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Studio</span>
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() =>
-            setPartsDrawerOpen((v) => {
-              const next = !v;
-              if (next) {
-                setFrameStudioOpen(false);
-                if (window.innerWidth < 640) setHudMinimized(true);
-              }
-              return next;
-            })
-          }
-          aria-expanded={partsDrawerOpen}
-          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-            partsDrawerOpen
-              ? 'bg-orange-500 text-white shadow-sm'
-              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
-          }`}
-        >
-          <span>Parts</span>
-          <span
-            className={`font-mono text-[10px] px-1 rounded ${
-              partsDrawerOpen
-                ? 'bg-white/20 text-white'
-                : 'bg-orange-500/15 text-orange-600 dark:text-orange-400'
-            }`}
-          >
-            {parts.length}
-          </span>
-        </button>
-      </div>
+          {showVeloPill && (
+            <div className="p-1 rounded-full border border-orange-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => handleSetTwoSeater(false)}
+                aria-pressed={!twoSeaterMode}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  !twoSeaterMode
+                    ? 'bg-orange-500 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                1P Solo
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetTwoSeater(true)}
+                aria-pressed={twoSeaterMode}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  twoSeaterMode
+                    ? 'bg-orange-500 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                2P Double
+              </button>
+              <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => {
+                  handleToggleCompartment('v10_canopy_lid');
+                  if (twoSeaterMode) handleToggleCompartment('v10_canopy_rear');
+                }}
+                className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30 transition-colors whitespace-nowrap"
+              >
+                {compartments.some((c) => c.id === 'v10_canopy_lid' && c.openRatio > 0.5)
+                  ? 'Close Canopy'
+                  : 'Open Canopy'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="fixed inset-0 pt-14">
         <div
@@ -918,7 +1208,7 @@ export default function App() {
         />
 
         {contextLost && (
-          <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/90 text-white p-6">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 text-white p-6">
             <div className="max-w-sm text-center space-y-2">
               <h2 className="font-display text-lg font-bold">WebGL Context Paused</h2>
               <p className="text-xs text-slate-300">
@@ -938,118 +1228,148 @@ export default function App() {
         onClearSelection={() => handleSelectPart(null)}
       />
 
-      <CadViewportToolbar
-        isWheelOnly={activeModel === 'wheel_00'}
-        showDimensions={showDimensions}
-        onToggleDimensions={handleToggleDimensions}
-        showAngles={showAngles}
-        onToggleAngles={handleToggleAngles}
-        rulerMode={rulerMode}
-        onToggleRulerMode={handleToggleRulerMode}
-        rulerMeasurement={rulerMeasurement}
-        rulerHasPointA={rulerHasPointA}
-        onClearRuler={handleClearRuler}
-        onZoomIn={() => engineRef.current?.zoomBy(-0.45)}
-        onZoomOut={() => engineRef.current?.zoomBy(0.45)}
-        cadTags={cadTags}
-      />
+      {!dockCollapsed && (
+        <>
+          <CadViewportToolbar
+            isWheelOnly={isWheelOnly}
+            showDimensions={showDimensions}
+            onToggleDimensions={handleToggleDimensions}
+            showAngles={showAngles}
+            onToggleAngles={handleToggleAngles}
+            rulerMode={rulerMode}
+            onToggleRulerMode={handleToggleRulerMode}
+            rulerMeasurement={rulerMeasurement}
+            rulerHasPointA={rulerHasPointA}
+            onClearRuler={handleClearRuler}
+            onZoomIn={() => engineRef.current?.zoomBy(-0.45)}
+            onZoomOut={() => engineRef.current?.zoomBy(0.45)}
+            cadTags={cadTags}
+          />
 
-      <FrameStudioDrawer
-        modelId={activeModel}
-        isOpen={frameStudioOpen}
-        hideTrigger
-        onToggleOpen={() =>
-          setFrameStudioOpen((v) => {
-            const next = !v;
-            if (next) setPartsDrawerOpen(false);
-            return next;
-          })
-        }
-        activeTab={frameStudioTab}
-        onChangeTab={setFrameStudioTab}
-        riderPreview={riderPreview}
-        onToggleRiderPreview={handleToggleRiderPreview}
-        riderMeasurements={riderMeasurements}
-        onChangeRiderMeasurements={handleChangeRiderMeasurements}
-        fitAdjustments={fitAdjustments}
-        onChangeFitAdjustments={handleChangeFitAdjustments}
-        showFixtures={showFixtures}
-        onToggleFixtures={handleToggleFixtures}
-        showBespokeBag={showBespokeBag}
-        onToggleBespokeBag={handleToggleBespokeBag}
-        paintConfig={paintConfig}
-        onChangePaintConfig={handleChangePaintConfig}
-        moldViewMode={moldViewMode}
-        onChangeMoldViewMode={handleChangeMoldViewMode}
-        moldSplitPercent={moldSplitPercent}
-        onChangeMoldSplitPercent={handleChangeMoldSplitPercent}
-        moldTileSeams={moldTileSeams}
-        onToggleMoldTileSeams={handleToggleMoldTileSeams}
-        buildArchitecture={buildArchitecture}
-        onChangeBuildArchitecture={handleChangeBuildArchitecture}
-        onExportMoldHalfSTL={(half) => engineRef.current?.exportMoldHalfSTL(half)}
-        frameShellPreset={frameShellPreset}
-        onChangeFrameShellPreset={handleChangeFrameShellPreset}
-        frameShellFinish={frameShellFinish}
-        onChangeFrameShellFinish={handleChangeFrameShellFinish}
-        frameShellSplitPercent={frameShellSplitPercent}
-        onChangeFrameShellSplitPercent={handleChangeFrameShellSplitPercent}
-        frameShellShowHardware={frameShellShowHardware}
-        onToggleFrameShellShowHardware={handleToggleFrameShellShowHardware}
-        frameShellShowForks={frameShellShowForks}
-        onToggleFrameShellShowForks={handleToggleFrameShellShowForks}
-        frameShellThickness={frameShellThickness}
-        onChangeFrameShellThickness={handleChangeFrameShellThickness}
-        onExportFrameShellSTL={(part) => engineRef.current?.exportFrameShellSTL(part)}
-        handlebarStyle={handlebarStyle}
-        onChangeHandlebarStyle={handleChangeHandlebarStyle}
-        handlebarWidthMm={handlebarWidthMm}
-        onChangeHandlebarWidthMm={handleChangeHandlebarWidthMm}
-        handlebarGallery={handlebarGallery}
-        onToggleHandlebarGallery={handleToggleHandlebarGallery}
-        onExportHandlebarSTL={() => engineRef.current?.exportHandlebarSTL()}
-      />
+          <TelemetryHud
+            modelId={activeModel}
+            collectionView={collectionView}
+            activeShowcase={activeShowcase}
+            speedMph={speedMph}
+            minimized={hudMinimized}
+            onToggleMinimized={() => setHudMinimized((v) => !v)}
+            metrics={metrics}
+            totalPriceUsd={parts.reduce((sum, p) => sum + p.priceUsd, 0)}
+            isNonElectric={isNonElectric}
+            displayName={
+              [
+                ...STUDIO_COLLECTION_VIEWS[collectionView].items,
+                ...(STUDIO_COLLECTION_VIEWS[collectionView].extraItems ?? []),
+              ].find((item) => item.modelId === activeModel)?.label
+            }
+            drivetrainBadge={
+              isNonElectric
+                ? 'Classic Human-Powered · Non-Electric'
+                : collectionView === 'ebikes' && activeModel === 'cruiser_02'
+                  ? cruiserDrivetrainMode === 'mid_drive'
+                    ? 'Cruiser E-Bike · 1000W BB Mid-Drive'
+                    : cruiserDrivetrainMode === 'direct_chainless'
+                      ? 'Cruiser E-Bike · Direct-Drive (No Chain)'
+                      : 'Cruiser E-Bike · Hub Motor + 7-Speed'
+                  : collectionView === 'ebikes' && activeModel === 'rtrike_06'
+                    ? 'Electric Only · Direct-Drive 1500W Hub'
+                    : undefined
+            }
+          />
 
-      <TelemetryHud
-        modelId={activeModel}
-        onSelectModel={handleSelectModel}
-        speedMph={speedMph}
-        driveActive={driveActive}
-        onToggleDrive={handleToggleDrive}
-        lightsOn={lightsOn}
-        onToggleLights={handleToggleLights}
-        minimized={hudMinimized}
-        onToggleMinimized={() => setHudMinimized((v) => !v)}
-        metrics={metrics}
-        totalPriceUsd={parts.reduce((sum, p) => sum + p.priceUsd, 0)}
-        isNonElectric={STUDIO_COLLECTION_VIEWS[collectionView].isNonElectric}
-        displayName={
-          [
-            ...STUDIO_COLLECTION_VIEWS[collectionView].items,
-            ...(STUDIO_COLLECTION_VIEWS[collectionView].extraItems ?? []),
-          ].find((item) => item.modelId === activeModel)?.label
-        }
-        drivetrainBadge={
-          STUDIO_COLLECTION_VIEWS[collectionView].isNonElectric
-            ? 'Classic Human-Powered · Non-Electric'
-            : collectionView === 'ebikes' && activeModel === 'cruiser_02'
-              ? cruiserDrivetrainMode === 'mid_drive'
-                ? 'Cruiser E-Bike · 1000W BB Mid-Drive'
-                : cruiserDrivetrainMode === 'direct_chainless'
-                  ? 'Cruiser E-Bike · Direct-Drive (No Chain)'
-                  : 'Cruiser E-Bike · Hub Motor + 7-Speed'
-              : collectionView === 'ebikes' && activeModel === 'rtrike_06'
-                ? 'Electric Only · Direct-Drive 1500W Hub'
-                : undefined
-        }
-      />
+          <InspectorDrawer
+            modelId={activeModel}
+            collectionView={collectionView}
+            activeShowcase={activeShowcase}
+            isOpen={inspectorOpen}
+            onToggleOpen={() =>
+              setInspectorOpen((v) => {
+                const next = !v;
+                if (next && typeof window !== 'undefined' && window.innerWidth < 640) {
+                  setHudMinimized(true);
+                }
+                return next;
+              })
+            }
+            activeTab={inspectorTab}
+            onChangeTab={setInspectorTab}
+            buildSubTab={buildSubTab}
+            onChangeBuildSubTab={setBuildSubTab}
+            parts={parts}
+            selectedPartId={selectedPartId}
+            onSelectPart={handleSelectPart}
+            onToggleVisibility={handleToggleVisibility}
+            explodePercent={explodePercent}
+            dragAxisMode={dragAxisMode}
+            onResetPartMove={handleResetPartMove}
+            onNudgePart={handleNudgePart}
+            collisionFeedback={collisionFeedback}
+            onExportPartSTL={(partId) => engineRef.current?.exportSelectedPartSTL(partId)}
+            twoSeaterMode={twoSeaterMode}
+            riderPreview={riderPreview}
+            onToggleRiderPreview={handleToggleRiderPreview}
+            riderMeasurements={riderMeasurements}
+            onChangeRiderMeasurements={handleChangeRiderMeasurements}
+            posture01={posture01}
+            onChangePosture01={handleChangePosture01}
+            passengerHeightCm={passengerHeightCm}
+            onChangePassengerHeightCm={handleChangePassengerHeightCm}
+            fitAdjustments={fitAdjustments}
+            onChangeFitAdjustments={handleChangeFitAdjustments}
+            onResetSavedFitProfile={handleResetSavedFitProfile}
+            activeLibraryPreviewId={activeLibraryPreviewId}
+            onPreviewLibraryPart={handlePreviewLibraryPart}
+            onExitLibraryPreview={handleExitLibraryPreview}
+            handlebarStyle={handlebarStyle}
+            onChangeHandlebarStyle={handleChangeHandlebarStyle}
+            handlebarWidthMm={handlebarWidthMm}
+            onChangeHandlebarWidthMm={handleChangeHandlebarWidthMm}
+            handlebarGallery={handlebarGallery}
+            onToggleHandlebarGallery={handleToggleHandlebarGallery}
+            onExportHandlebarSTL={() => engineRef.current?.exportHandlebarSTL()}
+            frameShellPreset={frameShellPreset}
+            onChangeFrameShellPreset={handleChangeFrameShellPreset}
+            frameShellFinish={frameShellFinish}
+            onChangeFrameShellFinish={handleChangeFrameShellFinish}
+            frameShellSplitPercent={frameShellSplitPercent}
+            onChangeFrameShellSplitPercent={handleChangeFrameShellSplitPercent}
+            frameShellShowHardware={frameShellShowHardware}
+            onToggleFrameShellShowHardware={handleToggleFrameShellShowHardware}
+            frameShellShowForks={frameShellShowForks}
+            onToggleFrameShellShowForks={handleToggleFrameShellShowForks}
+            frameShellThickness={frameShellThickness}
+            onChangeFrameShellThickness={handleChangeFrameShellThickness}
+            onExportFrameShellSTL={(part) => engineRef.current?.exportFrameShellSTL(part)}
+            showFixtures={showFixtures}
+            onToggleFixtures={handleToggleFixtures}
+            paintConfig={paintConfig}
+            onChangePaintConfig={handleChangePaintConfig}
+            showBespokeBag={showBespokeBag}
+            onToggleBespokeBag={handleToggleBespokeBag}
+            moldViewMode={moldViewMode}
+            onChangeMoldViewMode={handleChangeMoldViewMode}
+            moldMaterialTier={moldMaterialTier}
+            onChangeMoldMaterialTier={handleChangeMoldMaterialTier}
+            moldSplitPercent={moldSplitPercent}
+            onChangeMoldSplitPercent={handleChangeMoldSplitPercent}
+            moldTileSeams={moldTileSeams}
+            onToggleMoldTileSeams={handleToggleMoldTileSeams}
+            buildArchitecture={buildArchitecture}
+            onChangeBuildArchitecture={handleChangeBuildArchitecture}
+            onExportGLB={() => void engineRef.current?.exportActiveModelGLB()}
+            onExportMoldHalfSTL={(half) => engineRef.current?.exportMoldHalfSTL(half)}
+            onResetAllBuild={handleResetAllBuild}
+          />
+        </>
+      )}
 
-      <PartsExplorerDrawer
-        modelId={activeModel}
-        parts={parts}
-        selectedPartId={selectedPartId}
-        onSelectPart={handleSelectPart}
-        onToggleVisibility={handleToggleVisibility}
+      <ControlDock
+        activeView={activeView}
+        onSelectView={handleSelectView}
+        isWheelOnly={isWheelOnly}
+        isNonElectric={isNonElectric}
+        supportsTwoSeater={supportsTwoSeater}
+        supportsRimBattery={supportsRimBattery}
         explodePercent={explodePercent}
         onExplodeChange={handleExplodeChange}
         dragAxisMode={dragAxisMode}
@@ -1058,34 +1378,6 @@ export default function App() {
         onToggleCollision={handleToggleCollision}
         hasAnyMovedPart={hasAnyMovedPart}
         onResetAllMoved={handleResetAllMoved}
-        onResetPartMove={handleResetPartMove}
-        onNudgePart={handleNudgePart}
-        collisionFeedback={collisionFeedback}
-        onToggleCompartment={handleToggleCompartment}
-        onExportSTL={(partId) => engineRef.current?.exportSelectedPartSTL(partId)}
-        isOpen={partsDrawerOpen}
-        hideTrigger
-        onToggleOpen={() =>
-          setPartsDrawerOpen((v) => {
-            const next = !v;
-            if (next) {
-              setFrameStudioOpen(false);
-              if (window.innerWidth < 640) {
-                setHudMinimized(true);
-              }
-            }
-            return next;
-          })
-        }
-      />
-
-      <ControlDock
-        activeView={activeView}
-        onSelectView={handleSelectView}
-        isWheelOnly={activeModel === 'wheel_00'}
-        isNonElectric={STUDIO_COLLECTION_VIEWS[collectionView].isNonElectric}
-        explodePercent={explodePercent}
-        onExplodeChange={handleExplodeChange}
         twoSeaterMode={twoSeaterMode}
         onSetTwoSeater={handleSetTwoSeater}
         steerDeg={steerDeg}
@@ -1116,14 +1408,10 @@ export default function App() {
         onToggleFixtures={handleToggleFixtures}
         showBespokeBag={showBespokeBag}
         onToggleBespokeBag={handleToggleBespokeBag}
-        paintShopOpen={frameStudioOpen && frameStudioTab === 'paint'}
-        onOpenPaintShop={handleOpenPaintShop}
-        moldsActive={moldViewMode !== 'off'}
-        onOpenMolds={handleOpenMolds}
-        shellsActive={frameShellPreset !== 'off'}
-        onOpenShells={handleOpenShells}
-        barsActive={handlebarStyle !== 'stock' || handlebarGallery}
-        onOpenBars={handleOpenBars}
+        handlebarGallery={handlebarGallery}
+        onToggleHandlebarGallery={handleToggleHandlebarGallery}
+        shortcutsOpen={shortcutsOpen}
+        onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
         collapsed={dockCollapsed}
         onToggleCollapsed={() => setDockCollapsed((v) => !v)}
         onExportGLB={() => void engineRef.current?.exportActiveModelGLB()}

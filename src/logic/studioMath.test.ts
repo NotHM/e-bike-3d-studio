@@ -54,7 +54,7 @@ test('stepDriveSpeed and computeWheelSpinDelta follow drive kinematics', () => {
 
   const spin = computeWheelSpinDelta(20, 0.016);
   assert.ok(spin.wheelDeltaRad < 0);
-  assert.ok(Math.abs(spin.crankDeltaRad - spin.wheelDeltaRad * 0.35) < 1e-9);
+  assert.ok(Math.abs(spin.crankDeltaRad - spin.wheelDeltaRad * (16 / 48)) < 1e-9);
 });
 
 test('filterParts filters by query and category accurately', () => {

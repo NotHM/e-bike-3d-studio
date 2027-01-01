@@ -27,35 +27,35 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
   },
   scrambler_01: {
     id: 'scrambler_01',
-    shortName: 'Model 01 — Trail Scrambler',
-    tabLabel: 'Scrambler',
-    mobileLabel: 'Scram',
+    shortName: 'Model T — Trail Scrambler',
+    tabLabel: 'Model T',
+    mobileLabel: 'Model T',
     accentHex: '#f97316',
-    subtitle: 'Dual-Suspension Fat-Tire Scrambler',
-    hudLabel: 'Model 01 Telemetry',
+    subtitle: 'USD-Fork Dual-Suspension Scrambler (Standard / MX Trail / Cafe Cargo)',
+    hudLabel: 'Model T Telemetry',
     batPct: 86,
     mode: '1',
     maxSpeed: 28.4,
-    fullTitle: 'Full Assembly (Model 01)',
+    fullTitle: 'Full Assembly (Model T — 3 Trims)',
     specs: {
       motorWatts: 1000,
       batteryWh: 748,
       tireSpec: '20 x 4.0" Knobby',
-      frameType: 'Double-Cradle Steel',
+      frameType: 'Double-Cradle + Slotted Truss',
     },
   },
   cruiser_02: {
     id: 'cruiser_02',
-    shortName: 'The Cruiser — Fat-Tire Chopper',
-    tabLabel: '02 Cruiser',
-    mobileLabel: 'Cruiser',
+    shortName: 'Model H — Fat-Tire Chopper',
+    tabLabel: 'Model H',
+    mobileLabel: 'Model H',
     accentHex: '#ef4444',
-    subtitle: 'Long-Rake Red Fat-Tire Cruiser',
-    hudLabel: 'Model 02 Telemetry',
+    subtitle: 'Long-Rake Red Fat-Tire Electric Cruiser',
+    hudLabel: 'Model H Telemetry',
     batPct: 84,
     mode: '3',
     maxSpeed: 31.0,
-    fullTitle: 'Full Assembly (Model 02)',
+    fullTitle: 'Full Assembly (Model H)',
     specs: {
       motorWatts: 1200,
       batteryWh: 960,
@@ -63,75 +63,37 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
       frameType: 'Hydroformed Cruiser',
     },
   },
-  moped_03: {
-    id: 'moped_03',
-    shortName: 'Model 03 — Cafe Cargo Moped',
-    tabLabel: 'Cafe Moped',
-    mobileLabel: 'Moped',
-    accentHex: '#38bdf8',
-    subtitle: 'Sloped Frame + Smart Storage Pod',
-    hudLabel: 'Model 03 Telemetry',
-    batPct: 92,
-    mode: '2',
-    maxSpeed: 25.0,
-    fullTitle: 'Full Assembly (Model 03)',
-    specs: {
-      motorWatts: 750,
-      batteryWh: 720,
-      tireSpec: '20 x 4.0" Split-Spoke',
-      frameType: 'Sloped Cafe-Moped',
-    },
-  },
-  pitbike_04: {
-    id: 'pitbike_04',
-    shortName: 'Model 04 — Electric Pit Bike',
-    tabLabel: 'Pit Bike',
-    mobileLabel: 'Pit',
-    accentHex: '#22c55e',
-    subtitle: 'USD Fork U-Loop Electric Pit Bike',
-    hudLabel: 'Model 04 Telemetry',
-    batPct: 89,
-    mode: '3',
-    maxSpeed: 33.5,
-    fullTitle: 'Full Assembly (Model 04)',
-    specs: {
-      motorWatts: 1500,
-      batteryWh: 1080,
-      tireSpec: '16" / 12" Off-Road Knobby',
-      frameType: 'U-Loop Perimeter Truss',
-    },
-  },
   cargo_05: {
     id: 'cargo_05',
-    shortName: 'Model 05 — Modular Utility Moped',
+    shortName: 'Utility Cargo — Step-Through Moped',
     tabLabel: 'Utility Cargo',
-    mobileLabel: 'Cargo',
+    mobileLabel: 'Utility',
     accentHex: '#eab308',
-    subtitle: 'Step-Through Monocoque Cargo Moped',
-    hudLabel: 'Model 05 Telemetry',
+    subtitle: 'Low-CG Dual-Battery Hydroformed Utility Cargo Moped',
+    hudLabel: 'Utility Cargo Telemetry',
     batPct: 96,
     mode: '2',
-    maxSpeed: 26.0,
-    fullTitle: 'Full Assembly (Model 05)',
+    maxSpeed: 28.0,
+    fullTitle: 'Full Assembly (Utility Cargo)',
     specs: {
       motorWatts: 1000,
-      batteryWh: 1152,
-      tireSpec: '14" Aero-Disc Street',
-      frameType: 'Composite Monocoque',
+      batteryWh: 1440,
+      tireSpec: '16 × 3.5" Cast Street',
+      frameType: 'Hydroformed Step-Through Keel',
     },
   },
   rtrike_06: {
     id: 'rtrike_06',
-    shortName: 'Cruiser Trike — Electric Tadpole',
-    tabLabel: 'Cruiser Trike',
-    mobileLabel: 'Trike',
+    shortName: 'Model O — Electric Tadpole Trike',
+    tabLabel: 'Model O',
+    mobileLabel: 'Model O',
     accentHex: '#eab308',
     subtitle: 'Electric-Only Pushrod Direct-Drive Tadpole Cruiser',
-    hudLabel: 'Model 06 Telemetry',
+    hudLabel: 'Model O Telemetry',
     batPct: 87,
     mode: '3',
     maxSpeed: 32.0,
-    fullTitle: 'Full Assembly (Model 06 — Electric Only)',
+    fullTitle: 'Full Assembly (Model O — Electric Only)',
     specs: {
       motorWatts: 1500,
       batteryWh: 960,
@@ -141,38 +103,38 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
   },
   rtrike_07: {
     id: 'rtrike_07',
-    shortName: 'Model 07 — Trail Reverse Trike',
+    shortName: 'Trail Trike — Classic Reverse Trike',
     tabLabel: 'Trail Trike',
-    mobileLabel: 'Trail',
+    mobileLabel: 'Trail Trike',
     accentHex: '#dc2626',
-    subtitle: 'Independent Dual-A-Arm Knobby Reverse Trike',
-    hudLabel: 'Model 07 Telemetry',
-    batPct: 91,
-    mode: '3',
-    maxSpeed: 30.0,
-    fullTitle: 'Full Assembly (Model 07)',
+    subtitle: 'Independent Dual-A-Arm Human-Powered Trail Reverse Trike',
+    hudLabel: 'Trail Trike Telemetry',
+    batPct: 0,
+    mode: 'PEDAL',
+    maxSpeed: 19.0,
+    fullTitle: 'Full Assembly (Trail Trike — Classic Pedal)',
     specs: {
-      motorWatts: 1200,
-      batteryWh: 840,
+      motorWatts: 0,
+      batteryWh: 0,
       tireSpec: '24" Trail Knobby Wire',
       frameType: 'Dual-A-Arm Tubular Steel',
     },
   },
   rtrike_08: {
     id: 'rtrike_08',
-    shortName: 'Chill Ride — Folding Recumbent',
-    tabLabel: '05 Chill Ride',
-    mobileLabel: 'Chill',
+    shortName: 'Recumbent — Folding Tadpole Trike',
+    tabLabel: 'Recumbent',
+    mobileLabel: 'Recumbent',
     accentHex: '#a3e635',
-    subtitle: 'Hydroformed Lime Folding Tadpole Trike',
-    hudLabel: 'Model 08 Telemetry',
-    batPct: 94,
-    mode: '2',
-    maxSpeed: 25.0,
-    fullTitle: 'Full Assembly (Model 08)',
+    subtitle: 'Hydroformed Lime Human-Powered Folding 1P/2P Tadpole Trike',
+    hudLabel: 'Recumbent Telemetry',
+    batPct: 0,
+    mode: 'PEDAL',
+    maxSpeed: 22.0,
+    fullTitle: 'Full Assembly (Recumbent — Classic Pedal)',
     specs: {
-      motorWatts: 750,
-      batteryWh: 720,
+      motorWatts: 0,
+      batteryWh: 0,
       tireSpec: '20" / 26" Reflective Street',
       frameType: 'Hydroformed Aluminum Cross',
     },
@@ -184,11 +146,11 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
     mobileLabel: 'Hubless',
     accentHex: '#f97316',
     subtitle: 'Direct-Drive Donut Motor & Hubless Architecture',
-    hudLabel: 'Model 09 Telemetry',
+    hudLabel: 'Hubless Moto Telemetry',
     batPct: 95,
     mode: '3',
     maxSpeed: 38.0,
-    fullTitle: 'Full Assembly (Model 09)',
+    fullTitle: 'Full Assembly (Hubless Moto)',
     specs: {
       motorWatts: 3000,
       batteryWh: 2040,
@@ -203,11 +165,11 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
     mobileLabel: 'Velomobile',
     accentHex: '#f97316',
     subtitle: 'Enclosed Recumbent Tadpole with Rear Hubless Donut Motor',
-    hudLabel: 'Model 10 Telemetry',
+    hudLabel: 'Velomobile Telemetry',
     batPct: 97,
     mode: '3',
     maxSpeed: 42.0,
-    fullTitle: 'Full Assembly (Model 10 — Velomobile)',
+    fullTitle: 'Full Assembly (Velomobile)',
     specs: {
       motorWatts: 3000,
       batteryWh: 2040,
@@ -218,15 +180,15 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
   cargo_front_11: {
     id: 'cargo_front_11',
     shortName: 'Long-John Cargo — Front-Loader Pedal',
-    tabLabel: 'Long-John Cargo',
-    mobileLabel: 'Cargo',
+    tabLabel: 'Long-John',
+    mobileLabel: 'Long-John',
     accentHex: '#8b5cf6',
     subtitle: 'Lugged Raw-Alloy Front-Loader with Slatted Cargo Deck & Indirect Steering',
-    hudLabel: 'Model 11 Telemetry',
+    hudLabel: 'Long-John Telemetry',
     batPct: 0,
     mode: 'PEDAL',
     maxSpeed: 18.0,
-    fullTitle: 'Full Assembly (Model 11 — Long-John Cargo)',
+    fullTitle: 'Full Assembly (Long-John Cargo — Pedal)',
     specs: {
       motorWatts: 0,
       batteryWh: 0,
@@ -237,20 +199,58 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
   tandem_12: {
     id: 'tandem_12',
     shortName: 'Classic Tandem — Twin-Rider Pedal',
-    tabLabel: 'Classic Tandem',
+    tabLabel: 'Tandem',
     mobileLabel: 'Tandem',
     accentHex: '#eab308',
     subtitle: 'Brushed-Alloy Inline Two-Rider Frame with Dual Gold Timing & Drive Chains',
-    hudLabel: 'Model 12 Telemetry',
+    hudLabel: 'Tandem Telemetry',
     batPct: 0,
     mode: 'PEDAL',
     maxSpeed: 24.0,
-    fullTitle: 'Full Assembly (Model 12 — Classic Tandem)',
+    fullTitle: 'Full Assembly (Classic Tandem — 2P Pedal)',
     specs: {
       motorWatts: 0,
       batteryWh: 0,
       tireSpec: '700c × 28mm Deep-V Road Pair',
       frameType: 'Double-Diamond Inline Tandem',
+    },
+  },
+  road_aero_13: {
+    id: 'road_aero_13',
+    shortName: 'Road Bike — Aero Beam TT',
+    tabLabel: 'Road Bike',
+    mobileLabel: 'Road',
+    accentHex: '#f97316',
+    subtitle: 'Cantilever UD Carbon Beam with Bayonet Aero Fork & Rear Disc Wheel',
+    hudLabel: 'Road Bike Telemetry',
+    batPct: 0,
+    mode: 'PEDAL',
+    maxSpeed: 31.0,
+    fullTitle: 'Full Assembly (Aero Beam Road — Pedal)',
+    specs: {
+      motorWatts: 0,
+      batteryWh: 0,
+      tireSpec: '700c 80mm Front / Solid Carbon Disc Rear',
+      frameType: 'Cantilever UD Carbon Aero Beam',
+    },
+  },
+  model_y_14: {
+    id: 'model_y_14',
+    shortName: 'Model Y — Electric Aeromobile',
+    tabLabel: 'Model Y',
+    mobileLabel: 'Model Y',
+    accentHex: '#a3e635',
+    subtitle: 'Shared 1P/2P Recumbent Spine with Bolt-On Sandwich Aero Fairing & Canopy',
+    hudLabel: 'Model Y Telemetry',
+    batPct: 95,
+    mode: '3',
+    maxSpeed: 36.0,
+    fullTitle: 'Full Assembly (Model Y — 1P/2P Electric Aeromobile)',
+    specs: {
+      motorWatts: 1000,
+      batteryWh: 960,
+      tireSpec: '20" Aero Front / 26" Structural Hub Rear',
+      frameType: 'Shared Recumbent Spine + 3-Pc Fairing',
     },
   },
 };
@@ -280,28 +280,27 @@ export const STUDIO_COLLECTION_VIEWS: Record<StudioCollectionView, CollectionVie
     description: 'Non-electric pure human-powered pedal classics',
     isNonElectric: true,
     items: [
-      { modelId: 'cruiser_02', label: 'The Cruiser', mobileLabel: 'Cruiser', badge: 'Pedal' },
-      { modelId: 'rtrike_08', label: 'The Recumbent', mobileLabel: 'Recumbent', badge: 'Pedal' },
-      { modelId: 'rtrike_07', label: 'The Trail Trike', mobileLabel: 'Trail Trike', badge: 'Pedal' },
-      { modelId: 'cargo_front_11', label: 'Long-John Cargo', mobileLabel: 'Cargo', badge: 'Pedal' },
-      { modelId: 'tandem_12', label: 'Classic Tandem', mobileLabel: 'Tandem', badge: '2P Pedal' },
+      { modelId: 'road_aero_13', label: 'Road Bike', mobileLabel: 'Road', badge: 'Pedal' },
+      { modelId: 'rtrike_08', label: 'Recumbent', mobileLabel: 'Recumbent', badge: 'Pedal' },
+      { modelId: 'cargo_front_11', label: 'Long-John', mobileLabel: 'Long-John', badge: 'Pedal' },
+      { modelId: 'tandem_12', label: 'Tandem', mobileLabel: 'Tandem', badge: '2P Pedal' },
+      { modelId: 'rtrike_07', label: 'Trail Trike', mobileLabel: 'Trail Trike', badge: 'Pedal' },
     ],
   },
   ebikes: {
     id: 'ebikes',
     label: 'E-Bikes',
     shortLabel: 'E-Bikes',
-    description: 'Electric cruisers, trikes, scramblers & utility builds',
+    description: 'Electric cruisers, trikes, multi-trim scramblers, cargo & aeromobile builds',
     isNonElectric: false,
     items: [
-      { modelId: 'cruiser_02', label: 'Cruiser E-Bike', mobileLabel: 'Cruiser E', badge: 'Chain / Direct' },
-      { modelId: 'rtrike_06', label: 'Cruiser Trike', mobileLabel: 'E-Trike', badge: 'Electric Only' },
+      { modelId: 'cruiser_02', label: 'Model H', mobileLabel: 'Model H', badge: 'Chain / Direct' },
+      { modelId: 'rtrike_06', label: 'Model O', mobileLabel: 'Model O', badge: 'Electric Only' },
+      { modelId: 'scrambler_01', label: 'Model T', mobileLabel: 'Model T', badge: '3 Trims' },
+      { modelId: 'cargo_05', label: 'Utility Cargo', mobileLabel: 'Utility', badge: '16" Cargo' },
+      { modelId: 'model_y_14', label: 'Model Y', mobileLabel: 'Model Y', badge: '1P / 2P Aero' },
     ],
     extraItems: [
-      { modelId: 'scrambler_01', label: 'Trail Scrambler', mobileLabel: 'Scram' },
-      { modelId: 'moped_03', label: 'Cafe Moped', mobileLabel: 'Cafe' },
-      { modelId: 'pitbike_04', label: 'Electric Pit Bike', mobileLabel: 'Pit Bike' },
-      { modelId: 'cargo_05', label: 'Utility Cargo', mobileLabel: 'Cargo' },
       { modelId: 'wheel_00', label: '01 Structural Wheel', mobileLabel: 'Wheel' },
     ],
   },
@@ -326,20 +325,18 @@ export const COLLECTION_VIEW_ORDER: StudioCollectionView[] = [
 
 export function resolveCollectionViewForModel(
   modelId: BikeModelId,
-  preferNonElectric = false
+  _preferNonElectric = false
 ): StudioCollectionView {
   if (modelId === 'hubless_09' || modelId === 'velomobile_10') {
     return 'emotos_velomobiles';
   }
   if (
+    modelId === 'road_aero_13' ||
     modelId === 'rtrike_08' ||
-    modelId === 'rtrike_07' ||
     modelId === 'cargo_front_11' ||
-    modelId === 'tandem_12'
+    modelId === 'tandem_12' ||
+    modelId === 'rtrike_07'
   ) {
-    return 'classics';
-  }
-  if (modelId === 'cruiser_02' && preferNonElectric) {
     return 'classics';
   }
   return 'ebikes';
@@ -350,35 +347,39 @@ export const PRIMARY_MODEL_ORDER: BikeModelId[] = [
   'wheel_00',
   'cruiser_02',
   'rtrike_06',
+  'scrambler_01',
+  'cargo_05',
+  'model_y_14',
   'hubless_09',
   'velomobile_10',
+  'road_aero_13',
   'rtrike_08',
   'cargo_front_11',
   'tandem_12',
 ];
 
 /** Additional studio models. */
-export const SECONDARY_MODEL_ORDER: BikeModelId[] = [
-  'scrambler_01',
-  'moped_03',
-  'pitbike_04',
-  'cargo_05',
-  'rtrike_07',
-];
+export const SECONDARY_MODEL_ORDER: BikeModelId[] = ['rtrike_07'];
 
 export const MODEL_ORDER: BikeModelId[] = [...PRIMARY_MODEL_ORDER, ...SECONDARY_MODEL_ORDER];
 
-/** Maps legacy URL query slugs to white-labeled model IDs. */
+/** Maps legacy URL query slugs to white-labeled active model IDs. */
 export const LEGACY_MODEL_ALIASES: Record<string, BikeModelId> = {
   wheel: 'wheel_00',
   hub: 'wheel_00',
   t73: 'scrambler_01',
+  model_t: 'scrambler_01',
+  s7: 'scrambler_01',
+  moped_03: 'scrambler_01',
+  mt1: 'scrambler_01',
+  pitbike_04: 'scrambler_01',
   bigniu: 'cruiser_02',
   cruiser: 'cruiser_02',
-  s7: 'moped_03',
-  mt1: 'pitbike_04',
+  model_h: 'cruiser_02',
   aww: 'cargo_05',
+  utility: 'cargo_05',
   av_trike: 'rtrike_06',
+  model_o: 'rtrike_06',
   stealth_trike: 'rtrike_07',
   gekko: 'rtrike_08',
   chill: 'rtrike_08',
@@ -390,6 +391,11 @@ export const LEGACY_MODEL_ALIASES: Record<string, BikeModelId> = {
   cargo_front: 'cargo_front_11',
   longjohn: 'cargo_front_11',
   tandem: 'tandem_12',
+  aero_beam: 'road_aero_13',
+  road_aero: 'road_aero_13',
+  tt_beam: 'road_aero_13',
+  model_y: 'model_y_14',
+  aeromobile: 'model_y_14',
 };
 
 export function resolveModelId(raw: string | null | undefined): BikeModelId | null {
@@ -415,3 +421,85 @@ export const CAMERA_PRESETS: CameraPresetConfig[] = [
   { id: 'rear', label: 'Rear', theta: -Math.PI / 2, phi: 1.35, radius: 2.85, target: [0, 0.58, 0] },
   { id: 'seat', label: 'Rear Seat', theta: 0.45, phi: 1.36, radius: 1.95, target: [-0.48, 0.68, 0] },
 ];
+
+export type ModelPowerClass =
+  | 'non_electric'
+  | 'ebike_48v'
+  | 'emoto_400v'
+  | 'standalone_hub';
+
+export const MODEL_POWER_CLASS: Record<BikeModelId, ModelPowerClass> = {
+  wheel_00: 'standalone_hub',
+  scrambler_01: 'ebike_48v',
+  cruiser_02: 'ebike_48v',
+  cargo_05: 'ebike_48v',
+  rtrike_06: 'ebike_48v',
+  rtrike_07: 'non_electric',
+  rtrike_08: 'non_electric',
+  hubless_09: 'emoto_400v',
+  velomobile_10: 'emoto_400v',
+  cargo_front_11: 'non_electric',
+  tandem_12: 'non_electric',
+  road_aero_13: 'non_electric',
+  model_y_14: 'ebike_48v',
+};
+
+const CLASSIC_MODEL_META_OVERRIDES: Partial<Record<BikeModelId, Partial<BikeModelMeta>>> = {
+  cruiser_02: {
+    shortName: 'Model H — Classic Pedal Chopper',
+    subtitle: 'Long-Rake Red Fat-Tire Human-Powered Cruiser',
+    batPct: 0,
+    mode: 'PEDAL',
+    maxSpeed: 20.0,
+    fullTitle: 'Full Assembly (Model H — Classic Pedal)',
+    specs: {
+      motorWatts: 0,
+      batteryWh: 0,
+      tireSpec: '20 x 4.0" Street Wire',
+      frameType: 'Hydroformed Cruiser',
+    },
+  },
+};
+
+export function isClassicNonElectricModel(
+  modelId: BikeModelId,
+  collectionView?: StudioCollectionView
+): boolean {
+  if (collectionView === 'classics') {
+    return (
+      modelId === 'road_aero_13' ||
+      modelId === 'rtrike_08' ||
+      modelId === 'cargo_front_11' ||
+      modelId === 'tandem_12' ||
+      modelId === 'rtrike_07' ||
+      modelId === 'cruiser_02'
+    );
+  }
+  return MODEL_POWER_CLASS[modelId] === 'non_electric';
+}
+
+export function getEffectiveModelMeta(
+  modelId: BikeModelId,
+  collectionView?: StudioCollectionView
+): BikeModelMeta {
+  const base = MODEL_META[modelId];
+  const classic = isClassicNonElectricModel(modelId, collectionView);
+  if (!classic) return base;
+  const override = CLASSIC_MODEL_META_OVERRIDES[modelId];
+  if (!override) return base;
+  return {
+    ...base,
+    ...override,
+    specs: override.specs ? { ...override.specs } : { ...base.specs },
+  };
+}
+
+export function getEffectivePowerClass(
+  modelId: BikeModelId,
+  cruiserPowerMode: 'pedal' | 'electric' = 'electric'
+): ModelPowerClass {
+  if (modelId === 'cruiser_02' && cruiserPowerMode === 'pedal') {
+    return 'non_electric';
+  }
+  return MODEL_POWER_CLASS[modelId];
+}

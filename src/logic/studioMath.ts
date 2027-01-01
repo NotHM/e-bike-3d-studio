@@ -61,9 +61,9 @@ export function computeWheelSpinDelta(speedMph: number, dt: number): {
   if (speedMph <= 0.05 || dt <= 0) {
     return { wheelDeltaRad: 0, crankDeltaRad: 0 };
   }
-  // Normalized visual spin rate calibrated to 60fps baseline
+  // Normalized visual spin rate calibrated to 60fps baseline; 16T/48T matches chain velocity
   const wheelDeltaRad = -speedMph * 0.51 * dt;
-  const crankDeltaRad = wheelDeltaRad * 0.35;
+  const crankDeltaRad = wheelDeltaRad * (16 / 48);
   return { wheelDeltaRad, crankDeltaRad };
 }
 

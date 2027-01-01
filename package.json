@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test:unit": "bun test src/logic/studioMath.test.ts && bun test src/logic/partPhysics.test.ts && bun test src/logic/swarmOrchestrator.test.ts && bun test src/logic/labelLayout.test.ts && bun test src/logic/riderErgonomics.test.ts && bun test src/logic/minimalistBom.test.ts && bun test src/logic/frameShellPresets.test.ts && bun test src/logic/handlebarCatalog.test.ts",
+    "test:unit": "bun test src/logic/studioMath.test.ts && bun test src/logic/partPhysics.test.ts && bun test src/logic/swarmOrchestrator.test.ts && bun test src/logic/labelLayout.test.ts && bun test src/logic/riderErgonomics.test.ts && bun test src/logic/minimalistBom.test.ts && bun test src/logic/frameShellPresets.test.ts && bun test src/logic/handlebarCatalog.test.ts && bun test src/logic/autoFit.test.ts && bun test src/logic/partCompatibility.test.ts",
     "orchestrate": "bun scripts/orchestrate-swarm.ts"
   },
   "dependencies": {

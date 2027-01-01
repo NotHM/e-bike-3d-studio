@@ -2,7 +2,7 @@ import type { BikeModelId } from '../types/studio';
 
 export type Vec3 = [number, number, number];
 
-export type PostureStyle = 'upright' | 'cruiser' | 'sport' | 'recumbent' | 'moto';
+export type PostureStyle = 'upright' | 'cruiser' | 'sport' | 'recumbent' | 'moto' | 'aero_tt';
 
 export type RiderPresetId = 'small' | 'average' | 'tall';
 
@@ -37,14 +37,20 @@ export const DEFAULT_RIDER_MEASUREMENTS: RiderMeasurements = {
 };
 
 export interface FitAdjustments {
-  /** Vertical saddle offset in mm (-60 to +80) */
+  /** Vertical saddle offset in mm (-60 to +240) */
   seatHeightMm: number;
   /** Fore/aft handlebar reach offset in mm (-80 to +80) */
   barReachMm: number;
-  /** Vertical handlebar rise offset in mm (-60 to +100) */
+  /** Vertical handlebar rise offset in mm (-60 to +140) */
   barRiseMm: number;
   /** Total handlebar width offset in mm (-100 to +100) */
   barWidthMm: number;
+  /** Fore/aft saddle rail offset in mm (-40 to +40) */
+  saddleForeAftMm?: number;
+  /** Recumbent telescoping crank boom length offset in mm (-120 to +120) */
+  boomLengthMm?: number;
+  /** Optional 2P stoker/passenger height in cm (140 to 200) */
+  passengerHeightCm?: number;
 }
 
 export const DEFAULT_FIT_ADJUSTMENTS: FitAdjustments = {
@@ -52,6 +58,9 @@ export const DEFAULT_FIT_ADJUSTMENTS: FitAdjustments = {
   barReachMm: 0,
   barRiseMm: 0,
   barWidthMm: 0,
+  saddleForeAftMm: 0,
+  boomLengthMm: 0,
+  passengerHeightCm: 170,
 };
 
 export interface BikeErgonomicSpec {
@@ -64,6 +73,9 @@ export interface BikeErgonomicSpec {
   /** Nominal center of left (-Z) and right (+Z) handlebar grips in meters */
   barGripLeft: Vec3;
   barGripRight: Vec3;
+  /** Optional aero TT forearm pad centers (left -Z, right +Z) where elbows rest */
+  padAnchorLeft?: Vec3;
+  padAnchorRight?: Vec3;
   /** Stem / bar center clamp for steering & reach telemetry */
   barClamp: Vec3;
   /** Pedaled crank vs fixed moto/scooter footpegs */
@@ -79,8 +91,21 @@ export interface BikeErgonomicSpec {
   pegRight?: Vec3;
   /** Optional pillion passenger saddle & pegs when 2P Extended is active */
   passengerSeatAnchor?: Vec3;
+  passengerBackrestTop?: Vec3;
+  passengerGripLeft?: Vec3;
+  passengerGripRight?: Vec3;
   passengerPegLeft?: Vec3;
   passengerPegRight?: Vec3;
+  /** Optional closed canopy crown height in meters for headroom clearance checks */
+  canopyCrownY?: number;
+  /** Optional rear canopy crown height in meters for 2P enclosed velomobiles */
+  passengerCanopyCrownY?: number;
+  /** Optional battery rear edge X / top Y / half-width Z for boot-overlap checks */
+  batteryRearX?: number;
+  batteryMaxY?: number;
+  batteryHalfZ?: number;
+  /** Unit slope (dy/dx) of a recumbent telescoping crank boom */
+  boomSlope?: number;
 }
 
 export interface RiderAnthropometrics {
@@ -146,9 +171,12 @@ export interface ErgonomicIssue {
     | 'arm_cramped'
     | 'leg_overextended'
     | 'leg_cramped'
+    | 'leg_too_low'
     | 'torso_overlean'
     | 'moto_peg_forward'
-    | 'seat_too_high';
+    | 'seat_too_high'
+    | 'canopy_collision'
+    | 'boot_battery_overlap';
   message: string;
   suggestedFix: string;
 }
@@ -173,6 +201,10 @@ export interface RiderFitEvaluation {
   cockpitReachMm: number;
   /** Vertical grip-minus-seat rise in mm */
   cockpitDropRiseMm: number;
+  /** Optional headroom between helmet crown and closed canopy in mm */
+  headroomMm?: number;
+  /** Optional horizontal clearance from boot toe to battery rear face in mm */
+  bootBatteryClearanceMm?: number;
   issues: ErgonomicIssue[];
 }
 
@@ -319,16 +351,31 @@ export function applyFitAdjustments(
   adj: FitAdjustments
 ): BikeErgonomicSpec {
   const dySeat = adj.seatHeightMm / 1000;
+  const dxSeat = (adj.saddleForeAftMm ?? 0) / 1000;
   const dxBar = adj.barReachMm / 1000;
   const dyBar = adj.barRiseMm / 1000;
   const dzHalf = adj.barWidthMm / 2000;
+  const dBoom = (adj.boomLengthMm ?? 0) / 1000;
+  const boomSlope = spec.boomSlope ?? (spec.postureStyle === 'recumbent' ? 0.375 : 0);
 
   return {
     ...spec,
-    seatAnchor: [spec.seatAnchor[0], spec.seatAnchor[1] + dySeat, spec.seatAnchor[2]],
+    seatAnchor: [spec.seatAnchor[0] + dxSeat, spec.seatAnchor[1] + dySeat, spec.seatAnchor[2]],
     backrestTop: spec.backrestTop
-      ? [spec.backrestTop[0], spec.backrestTop[1] + dySeat, spec.backrestTop[2]]
+      ? [spec.backrestTop[0] + dxSeat, spec.backrestTop[1] + dySeat, spec.backrestTop[2]]
       : undefined,
+    bbPos:
+      spec.bbPos && spec.postureStyle === 'recumbent'
+        ? [spec.bbPos[0] + dBoom, spec.bbPos[1] + dBoom * boomSlope, spec.bbPos[2]]
+        : spec.bbPos,
+    pegLeft:
+      spec.pegLeft && spec.postureStyle === 'recumbent'
+        ? [spec.pegLeft[0] + dBoom, spec.pegLeft[1] + dBoom * boomSlope, spec.pegLeft[2]]
+        : spec.pegLeft,
+    pegRight:
+      spec.pegRight && spec.postureStyle === 'recumbent'
+        ? [spec.pegRight[0] + dBoom, spec.pegRight[1] + dBoom * boomSlope, spec.pegRight[2]]
+        : spec.pegRight,
     barClamp: [spec.barClamp[0] + dxBar, spec.barClamp[1] + dyBar, spec.barClamp[2]],
     barGripLeft: [
       spec.barGripLeft[0] + dxBar,
@@ -340,6 +387,20 @@ export function applyFitAdjustments(
       spec.barGripRight[1] + dyBar,
       spec.barGripRight[2] + dzHalf,
     ],
+    padAnchorLeft: spec.padAnchorLeft
+      ? [
+          spec.padAnchorLeft[0] + dxBar,
+          spec.padAnchorLeft[1] + dyBar,
+          spec.padAnchorLeft[2] - dzHalf * 0.35,
+        ]
+      : undefined,
+    padAnchorRight: spec.padAnchorRight
+      ? [
+          spec.padAnchorRight[0] + dxBar,
+          spec.padAnchorRight[1] + dyBar,
+          spec.padAnchorRight[2] + dzHalf * 0.35,
+        ]
+      : undefined,
   };
 }
 
@@ -349,8 +410,8 @@ function computeFootTargets(
   anthro: RiderAnthropometrics
 ): { ankleL: Vec3; ankleR: Vec3; toeL: Vec3; toeR: Vec3 } {
   if (spec.footMode === 'pedals' && spec.bbPos) {
-    const r = spec.crankRadius ?? 0.13;
-    const zHalf = spec.pedalHalfZ ?? 0.165;
+    const r = spec.crankRadius ?? 0.153;
+    const zHalf = spec.pedalHalfZ ?? 0.168;
     const bb = spec.bbPos;
     // Right crank at crankAngleRad (+Z side), left crank opposite (crankAngleRad + PI, -Z side)
     const rx = bb[0] + Math.sin(crankAngleRad) * r;
@@ -359,14 +420,15 @@ function computeFootTargets(
     const ly = bb[1] - Math.cos(crankAngleRad) * r;
 
     if (spec.postureStyle === 'recumbent') {
-      // Recumbent soles press forward (+X) against vertical pedals; ankle sits slightly rearward of pedal spindle
-      const ankleOffsetX = -anthro.footDrop * 0.9;
-      const ankleOffsetY = -0.02;
+      // Recumbent soles sit flush against vertical pedals facing forward (+X):
+      // heel/ankle aft & slightly below spindle, toe upward along the vertical pedal plane
+      const ankleOffsetX = -0.052;
+      const ankleOffsetY = -0.048;
       return {
         ankleL: [lx + ankleOffsetX, ly + ankleOffsetY, -zHalf],
         ankleR: [rx + ankleOffsetX, ry + ankleOffsetY, zHalf],
-        toeL: [lx + 0.02, ly + 0.08, -zHalf],
-        toeR: [rx + 0.02, ry + 0.08, zHalf],
+        toeL: [lx - 0.008, ly + 0.095, -zHalf],
+        toeR: [rx - 0.008, ry + 0.095, zHalf],
       };
     }
 
@@ -379,14 +441,22 @@ function computeFootTargets(
     };
   }
 
-  // Fixed moto / utility scooter pegs
+  // Fixed moto / utility scooter pegs (recumbent footrest vs upright level boot)
   const pL = spec.pegLeft ?? [spec.seatAnchor[0] + 0.15, 0.28, -0.17];
   const pR = spec.pegRight ?? [spec.seatAnchor[0] + 0.15, 0.28, 0.17];
+  if (spec.postureStyle === 'recumbent') {
+    return {
+      ankleL: [pL[0] - 0.048, pL[1] - 0.042, pL[2]],
+      ankleR: [pR[0] - 0.048, pR[1] - 0.042, pR[2]],
+      toeL: [pL[0] - 0.004, pL[1] + 0.092, pL[2]],
+      toeR: [pR[0] - 0.004, pR[1] + 0.092, pR[2]],
+    };
+  }
   return {
-    ankleL: [pL[0] - 0.045, pL[1] + anthro.footDrop, pL[2]],
-    ankleR: [pR[0] - 0.045, pR[1] + anthro.footDrop, pR[2]],
-    toeL: [pL[0] + 0.075, pL[1] + 0.018, pL[2]],
-    toeR: [pR[0] + 0.075, pR[1] + 0.018, pR[2]],
+    ankleL: [pL[0] - 0.048, pL[1] + anthro.footDrop, pL[2]],
+    ankleR: [pR[0] - 0.048, pR[1] + anthro.footDrop, pR[2]],
+    toeL: [pL[0] + 0.088, pL[1] + anthro.footDrop * 0.42, pL[2]],
+    toeR: [pR[0] + 0.088, pR[1] + anthro.footDrop * 0.42, pR[2]],
   };
 }
 
@@ -421,10 +491,14 @@ export function solveRiderPose(
 
   // Choose biomechanically realistic torso lean angle (radians from +Y toward +X; negative = reclined)
   let leanRad: number;
-  if (spec.postureStyle === 'recumbent' && spec.backrestTop) {
-    const bx = spec.backrestTop[0] - pelvis[0];
-    const by = Math.max(0.05, spec.backrestTop[1] - pelvis[1]);
-    leanRad = Math.atan2(bx, by); // negative (reclined rearward ~ -30° to -38°)
+  if (spec.postureStyle === 'recumbent') {
+    if (spec.backrestTop) {
+      const bx = spec.backrestTop[0] - pelvis[0];
+      const by = Math.max(0.05, spec.backrestTop[1] - pelvis[1]);
+      leanRad = Math.atan2(bx, by); // negative (reclined rearward ~ -30° to -46°)
+    } else {
+      leanRad = (-38 * Math.PI) / 180;
+    }
   } else {
     // Baseline posture preference by vehicle class
     const preferredDeg: Record<PostureStyle, number> = {
@@ -433,10 +507,21 @@ export function solveRiderPose(
       moto: 18,
       sport: 32,
       recumbent: -32,
+      aero_tt: 76,
     };
     let bestLean = (preferredDeg[spec.postureStyle] * Math.PI) / 180;
-    const minLean = spec.postureStyle === 'cruiser' ? -0.14 : 0.04;
-    const maxLean = spec.postureStyle === 'sport' ? 1.05 : 0.85;
+    const minLean =
+      spec.postureStyle === 'cruiser'
+        ? -0.14
+        : spec.postureStyle === 'aero_tt'
+          ? 1.05
+          : 0.04;
+    const maxLean =
+      spec.postureStyle === 'aero_tt'
+        ? 1.42
+        : spec.postureStyle === 'sport'
+          ? 1.05
+          : 0.85;
     // Target ~84% arm reach (~140° comfortable elbow bend) without over-leaning unless needed
     const targetArmDist = maxArmReach * 0.84;
 
@@ -445,19 +530,33 @@ export function solveRiderPose(
       const rad = (deg * Math.PI) / 180;
       const sx = pelvis[0] + Math.sin(rad) * a.torsoLen;
       const sy = pelvis[1] + Math.cos(rad) * a.torsoLen;
-      const shMid: Vec3 = [sx, sy, 0];
-      const dL = len3(sub3(gripL, [shMid[0], shMid[1], -a.shoulderHalfW]));
-      const dR = len3(sub3(gripR, [shMid[0], shMid[1], a.shoulderHalfW]));
-      const dMax = Math.max(dL, dR);
+      if (spec.postureStyle === 'aero_tt' && spec.padAnchorLeft && spec.padAnchorRight) {
+        const dPadL = len3(sub3(spec.padAnchorLeft, [sx, sy, -a.shoulderHalfW]));
+        const dPadR = len3(sub3(spec.padAnchorRight, [sx, sy, a.shoulderHalfW]));
+        const dPad = Math.max(dPadL, dPadR);
+        // Position shoulder naturally so upper arm drops straight onto forearm pad (~85-96% upper arm length)
+        const targetUpper = a.upperArmLen * 0.92;
+        const overPen = dPad > a.upperArmLen ? (dPad - a.upperArmLen) * 20 : 0;
+        const score = Math.abs(dPad - targetUpper) + overPen + Math.abs(deg - 76) * 0.0025;
+        if (score < bestScore) {
+          bestScore = score;
+          bestLean = rad;
+        }
+      } else {
+        const shMid: Vec3 = [sx, sy, 0];
+        const dL = len3(sub3(gripL, [shMid[0], shMid[1], -a.shoulderHalfW]));
+        const dR = len3(sub3(gripR, [shMid[0], shMid[1], a.shoulderHalfW]));
+        const dMax = Math.max(dL, dR);
 
-      // Penalize unreachable / hyper-extended arms heavily, then bias gently toward preferred class lean
-      const reachErr = Math.abs(dMax - targetArmDist);
-      const overPenalty = dMax > maxArmReach * 0.94 ? (dMax - maxArmReach * 0.94) * 20 : 0;
-      const postureBias = Math.abs(deg - preferredDeg[spec.postureStyle]) * 0.0045;
-      const score = reachErr + overPenalty + postureBias;
-      if (score < bestScore) {
-        bestScore = score;
-        bestLean = rad;
+        // Penalize unreachable / hyper-extended arms heavily, then bias gently toward preferred class lean
+        const reachErr = Math.abs(dMax - targetArmDist);
+        const overPenalty = dMax > maxArmReach * 0.94 ? (dMax - maxArmReach * 0.94) * 20 : 0;
+        const postureBias = Math.abs(deg - preferredDeg[spec.postureStyle]) * 0.0045;
+        const score = reachErr + overPenalty + postureBias;
+        if (score < bestScore) {
+          bestScore = score;
+          bestLean = rad;
+        }
       }
     }
     leanRad = bestLean;
@@ -469,7 +568,12 @@ export function solveRiderPose(
   const shoulderMid = add3(pelvis, scale3(spineDir, a.torsoLen));
 
   // Neck stays slightly more upright than torso so rider looks forward at the road
-  const neckLean = spec.postureStyle === 'recumbent' ? Math.max(-0.22, leanRad * 0.35) : leanRad * 0.45;
+  const neckLean =
+    spec.postureStyle === 'recumbent'
+      ? Math.max(-0.22, leanRad * 0.35)
+      : spec.postureStyle === 'aero_tt'
+        ? Math.min(0.72, leanRad * 0.52)
+        : leanRad * 0.45;
   const neckDir: Vec3 = [Math.sin(neckLean), Math.cos(neckLean), 0];
   const neck = add3(shoulderMid, scale3(neckDir, a.neckLen));
   const head = add3(neck, scale3(neckDir, a.headRadius * 1.15));
@@ -479,9 +583,47 @@ export function solveRiderPose(
   const hipL: Vec3 = [pelvis[0], pelvis[1], -a.hipHalfW];
   const hipR: Vec3 = [pelvis[0], pelvis[1], a.hipHalfW];
 
-  // Solve 2-bone Arm IK (elbows bend downward and slightly outboard)
-  const leftArmIK = solveTwoBoneIK(shoulderL, gripL, a.upperArmLen, a.forearmLen, [-0.15, -1.0, -0.35]);
-  const rightArmIK = solveTwoBoneIK(shoulderR, gripR, a.upperArmLen, a.forearmLen, [-0.15, -1.0, 0.35]);
+  // Solve 2-bone Arm IK:
+  // - Aero TT (`aero_tt` + `padAnchorLeft/Right`): lock elbows onto forearm pads, hands onto extension grips
+  // - Enclosed velomobiles (`canopyCrownY` defined): tuck elbows inboard & downward inside cockpit walls
+  // - Open recumbents: elbow slightly outboard to clear side-stick shafts
+  let leftArmIK: TwoBoneIKResult;
+  let rightArmIK: TwoBoneIKResult;
+  if (spec.postureStyle === 'aero_tt' && spec.padAnchorLeft && spec.padAnchorRight && !steerOverride) {
+    const solveAeroPadArm = (sh: Vec3, pad: Vec3, grip: Vec3): TwoBoneIKResult => {
+      const upperV = sub3(sh, pad);
+      const foreV = sub3(grip, pad);
+      const cosA = clamp(dot3(norm3(upperV), norm3(foreV)), -1, 1);
+      const angleDeg = (Math.acos(cosA) * 180) / Math.PI;
+      const stretchRatio =
+        (len3(sub3(grip, sh)) / Math.max(1e-6, a.upperArmLen + a.forearmLen));
+      const padReachOk =
+        len3(upperV) <= a.upperArmLen * 1.06 && len3(foreV) <= a.forearmLen * 1.06;
+      return {
+        mid: pad,
+        end: grip,
+        angleDeg,
+        stretchRatio,
+        reachable: padReachOk,
+      };
+    };
+    leftArmIK = solveAeroPadArm(shoulderL, spec.padAnchorLeft, gripL);
+    rightArmIK = solveAeroPadArm(shoulderR, spec.padAnchorRight, gripR);
+  } else {
+    const isEnclosedCockpit = spec.canopyCrownY !== undefined;
+    const armPoleL: Vec3 = isEnclosedCockpit
+      ? [0.22, -0.95, 0.14]
+      : spec.postureStyle === 'recumbent'
+        ? [-0.12, -0.95, -0.58]
+        : [-0.15, -1.0, -0.35];
+    const armPoleR: Vec3 = isEnclosedCockpit
+      ? [0.22, -0.95, -0.14]
+      : spec.postureStyle === 'recumbent'
+        ? [-0.12, -0.95, 0.58]
+        : [-0.15, -1.0, 0.35];
+    leftArmIK = solveTwoBoneIK(shoulderL, gripL, a.upperArmLen, a.forearmLen, armPoleL);
+    rightArmIK = solveTwoBoneIK(shoulderR, gripR, a.upperArmLen, a.forearmLen, armPoleR);
+  }
 
   // Solve 2-bone Leg IK (knees bend forward & upward on bikes; upward on recumbent)
   const { ankleL, ankleR, toeL, toeR } = computeFootTargets(spec, crankAngleRad, a);
@@ -521,6 +663,54 @@ export function solveRiderPose(
     leftLegIK,
     rightLegIK,
   };
+}
+
+/**
+ * Solves a realistic 2P passenger/stoker skeleton pose anchored on `passengerSeatAnchor`.
+ */
+export function solvePassengerPose(
+  spec: BikeErgonomicSpec,
+  passengerHeightCm = 170,
+  crankAngleRad = 0
+): RiderSkeletonPose | null {
+  if (!spec.passengerSeatAnchor) return null;
+  const h = clamp(passengerHeightCm, 140, 205);
+  const meas: RiderMeasurements = {
+    heightCm: h,
+    inseamCm: Math.round(h * 0.468),
+    torsoRatio: 1.0,
+    armRatio: 1.0,
+  };
+  const paxPegL: Vec3 = spec.passengerPegLeft ?? [spec.passengerSeatAnchor[0] + 0.16, 0.3, -0.16];
+  const paxPegR: Vec3 = spec.passengerPegRight ?? [spec.passengerSeatAnchor[0] + 0.16, 0.3, 0.16];
+  const isOpenRecumbent = spec.postureStyle === 'recumbent' && spec.canopyCrownY === undefined;
+  const gripL: Vec3 = spec.passengerGripLeft ?? [
+    spec.passengerSeatAnchor[0] + (isOpenRecumbent ? 0.16 : 0.08),
+    spec.passengerSeatAnchor[1] + (isOpenRecumbent ? 0.12 : 0.18),
+    isOpenRecumbent ? -0.19 : -0.21,
+  ];
+  const gripR: Vec3 = spec.passengerGripRight ?? [
+    spec.passengerSeatAnchor[0] + (isOpenRecumbent ? 0.16 : 0.08),
+    spec.passengerSeatAnchor[1] + (isOpenRecumbent ? 0.12 : 0.18),
+    isOpenRecumbent ? 0.19 : 0.21,
+  ];
+  const isTandemPedal = spec.modelId === 'tandem_12';
+  const paxSpec: BikeErgonomicSpec = {
+    ...spec,
+    seatAnchor: spec.passengerSeatAnchor,
+    backrestTop: spec.passengerBackrestTop,
+    barGripLeft: gripL,
+    barGripRight: gripR,
+    barClamp: [(gripL[0] + gripR[0]) * 0.5, (gripL[1] + gripR[1]) * 0.5, 0],
+    footMode: isTandemPedal ? 'pedals' : 'pegs',
+    bbPos: isTandemPedal ? [-0.485, 0.29, 0] : undefined,
+    crankRadius: isTandemPedal ? spec.crankRadius : undefined,
+    pedalHalfZ: isTandemPedal ? spec.pedalHalfZ : undefined,
+    pegLeft: isTandemPedal ? undefined : paxPegL,
+    pegRight: isTandemPedal ? undefined : paxPegR,
+    canopyCrownY: spec.passengerCanopyCrownY,
+  };
+  return solveRiderPose(paxSpec, meas, DEFAULT_FIT_ADJUSTMENTS, crankAngleRad);
 }
 
 /**
@@ -569,10 +759,15 @@ export function evaluateRiderFit(
       for (const knee of [pose.kneeL, pose.kneeR]) {
         const kneeTopY = knee[1] + 0.055;
         const kneeFrontX = knee[0] + 0.055;
-        // Handlebar sweep spans between stem clamp and grips; check if knee overlaps horizontally & laterally
-        const barMinX = Math.min(spec.barGripLeft[0], spec.barClamp[0]) - 0.03;
-        const barMaxX = Math.max(spec.barGripLeft[0], spec.barClamp[0]) + 0.03;
-        const kneeWithinBarZ = Math.abs(knee[2]) <= gripHalfZ + 0.06;
+        // On aero_tt bikes, check against the swept basebar clamp rather than narrow ski extensions
+        const refGripX = spec.postureStyle === 'aero_tt' ? spec.barClamp[0] : spec.barGripLeft[0];
+        const refGripY = spec.postureStyle === 'aero_tt' ? spec.barClamp[1] : gripMidY;
+        const barMinX = Math.min(refGripX, spec.barClamp[0]) - 0.03;
+        const barMaxX = Math.max(refGripX, spec.barClamp[0]) + 0.03;
+        const kneeWithinBarZ =
+          spec.postureStyle === 'aero_tt'
+            ? Math.abs(knee[2]) <= 0.22
+            : Math.abs(knee[2]) <= gripHalfZ + 0.06;
         if (kneeWithinBarZ) {
           // Distance from knee front/top to grip-plane vertical height and bar sweep X
           const dxClear =
@@ -581,7 +776,7 @@ export function evaluateRiderFit(
               : knee[0] - 0.055 > barMaxX
                 ? knee[0] - 0.055 - barMaxX
                 : 0;
-          const dyClear = gripMidY - 0.022 - kneeTopY;
+          const dyClear = refGripY - 0.022 - kneeTopY;
           const clearance =
             dxClear > 0 && dyClear < 0
               ? dxClear
@@ -613,14 +808,25 @@ export function evaluateRiderFit(
           : 'Lower saddle height or move bottom bracket / footpegs closer to the seat.',
     });
     penalty += 45;
-  } else if (maxLegStretch > 0.955 || kneeMax > 164) {
+  } else if (maxLegStretch > 0.975 || kneeMax > 158) {
     issues.push({
       severity: 'warning',
       code: 'leg_overextended',
       message: `Leg nearly locked out at peak extension (max knee ${round1(kneeMax)}°, ${Math.round(maxLegStretch * 100)}% reach).`,
-      suggestedFix: 'Reduce seat-to-pedal distance by 20–35 mm.',
+      suggestedFix: 'Reduce seat-to-pedal distance by 15–30 mm.',
     });
     penalty += 15;
+  } else if (spec.footMode === 'pedals' && kneeMax < 128) {
+    issues.push({
+      severity: 'warning',
+      code: 'leg_too_low',
+      message: `Saddle/boom too close to pedals (max knee extension ${round1(kneeMax)}° < 128°).`,
+      suggestedFix:
+        spec.postureStyle === 'recumbent'
+          ? 'Extend the front crank boom forward for 140°–150° knee extension.'
+          : 'Raise seatpost extension toward LeMond height (0.883 × inseam).',
+    });
+    penalty += 18;
   } else if (spec.footMode === 'pedals' && kneeMin < 48) {
     issues.push({
       severity: 'warning',
@@ -673,6 +879,7 @@ export function evaluateRiderFit(
     moto: 42,
     sport: 50,
     recumbent: 10,
+    aero_tt: 84,
   };
   if (spec.postureStyle !== 'recumbent' && basePose.torsoLeanDeg > maxLeanByStyle[spec.postureStyle]) {
     issues.push({
@@ -697,7 +904,7 @@ export function evaluateRiderFit(
     }
   }
 
-  if (spec.postureStyle !== 'recumbent' && standoverDeltaMm > 140) {
+  if (spec.postureStyle !== 'recumbent' && standoverDeltaMm > 260) {
     issues.push({
       severity: 'warning',
       code: 'seat_too_high',
@@ -705,6 +912,42 @@ export function evaluateRiderFit(
       suggestedFix: 'Slim saddle foam profile or lower top rail height.',
     });
     penalty += 10;
+  }
+
+  let headroomMm: number | undefined;
+  if (spec.canopyCrownY !== undefined) {
+    const anthro = computeAnthropometrics(measurements);
+    const helmetTopY = basePose.head[1] + anthro.headRadius * 1.12;
+    headroomMm = Math.round((spec.canopyCrownY - helmetTopY) * 1000);
+    if (headroomMm < 20) {
+      issues.push({
+        severity: 'critical',
+        code: 'canopy_collision',
+        message: `Rider helmet breaches closed canopy by ${Math.max(0, -headroomMm)} mm (headroom ${headroomMm} mm < 20 mm).`,
+        suggestedFix: 'Recline bucket seat further, lower seat pan, or raise canopy crown.',
+      });
+      penalty += 45;
+    }
+  }
+
+  let bootBatteryClearanceMm: number | undefined;
+  if (spec.batteryRearX !== undefined && spec.batteryMaxY !== undefined && spec.batteryHalfZ !== undefined) {
+    const bootMinZ = Math.abs(basePose.toeR[2]) - 0.036;
+    const bootBotY = basePose.toeR[1] - 0.036;
+    if (bootMinZ < spec.batteryHalfZ + 0.04 && bootBotY < spec.batteryMaxY) {
+      bootBatteryClearanceMm = Math.round((spec.batteryRearX - basePose.toeR[0]) * 1000);
+      if (bootBatteryClearanceMm < -40) {
+        issues.push({
+          severity: 'warning',
+          code: 'boot_battery_overlap',
+          message: `Boot overlaps side profile of floor battery pack by ${-bootBatteryClearanceMm} mm.`,
+          suggestedFix: 'Relocate footpeg rearward or taper the battery pack rear corner.',
+        });
+        penalty += 12;
+      }
+    } else {
+      bootBatteryClearanceMm = Math.round((bootMinZ - spec.batteryHalfZ) * 1000);
+    }
   }
 
   const fitScore = clamp(Math.round(100 - penalty), 0, 100);
@@ -730,6 +973,8 @@ export function evaluateRiderFit(
     standoverDeltaMm,
     cockpitReachMm,
     cockpitDropRiseMm,
+    headroomMm,
+    bootBatteryClearanceMm,
     issues,
   };
 }

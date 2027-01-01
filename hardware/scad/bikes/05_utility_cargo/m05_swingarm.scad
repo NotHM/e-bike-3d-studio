@@ -1,13 +1,18 @@
 include <params.scad>
 module part_m05_swingarm() {
-    for (sy = [-114, 114]) {
-        tube_between([-260, sy * 0.9, 290], [M05_REAR_AXLE[0], sy, M05_REAR_AXLE[2]], r = 22);
-        translate([M05_REAR_AXLE[0], sy, M05_REAR_AXLE[2]]) rotate([90, 0, 0]) cylinder(d = 76, h = 24, center = true, $fn = FN_LOW);
+    // Pivot barrel & stiffener yoke bridge ahead of rear tire
+    translate([-250, 0, 310]) rotate([90, 0, 0]) cylinder(d = 50, h = 214, center = true, $fn = FN_LOW);
+    translate([-335, 0, 308]) chamfered_box([44, 206, 42], bevel = 3, r = 8);
+    // Tapered cast-alloy box-section arms & CNC axle blocks
+    for (sy = [-104, 104]) {
+        hull() {
+            translate([-250, sy * 0.94, 310]) chamfered_box([32, 32, 60], bevel = 4, r = 6);
+            translate([M05_REAR_AXLE[0], sy, M05_REAR_AXLE[2]]) chamfered_box([48, 24, 44], bevel = 3, r = 6);
+        }
     }
-    // Rear hydraulic brake caliper aligned at y = +74 mm (z_3 = -0.074), r = 95 mm on disc_r = 105 mm
-    cal_pos = [M05_REAR_AXLE[0] + 58.5, 74, M05_REAR_AXLE[2] + 74.9];
+    // Post-mount rear hydraulic caliper at y = +72 mm (z_three = -0.072), disc_r = 90 mm
+    cal_pos = [M05_REAR_AXLE[0] + 52, 72, M05_REAR_AXLE[2] + 64];
     translate(cal_pos) hydraulic_caliper();
-    tube_between([cal_pos[0], 108, M05_REAR_AXLE[2] + 2],
-                 [cal_pos[0], 88, cal_pos[2] - 6], r = 11);
+    translate([cal_pos[0], 94, M05_REAR_AXLE[2] + 36]) chamfered_box([62, 14, 56], bevel = 2, r = 6);
 }
 if (is_undef(SUPPRESS_TOPLEVEL)) part_m05_swingarm();

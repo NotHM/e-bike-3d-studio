@@ -22,9 +22,11 @@ import {
   applyFitAdjustments,
   DEFAULT_FIT_ADJUSTMENTS,
   DEFAULT_RIDER_MEASUREMENTS,
+  solvePassengerPose,
   type FitAdjustments,
   type RiderMeasurements,
 } from '../logic/riderErgonomics';
+import type { PartLibraryItem } from '../data/partLibrary';
 import {
   clampPhi,
   clampRadius,
@@ -44,6 +46,8 @@ import type {
   LabelMode,
   LocalBoxBounds,
   MechanicalFitRule,
+  ModelTTrim,
+  MoldMaterialTier,
   PartCategory,
   ProjectedCadTag,
   ProjectedCallout,
@@ -52,19 +56,23 @@ import type {
   ShellThicknessMode,
 } from '../types/studio';
 import { BespokeBagRig } from './bespokeBags';
+import { buildAeroRoadClassic } from './builders/buildAeroRoadClassic';
 import { buildAVReverseTrike } from './builders/buildAVReverseTrike';
-import { buildAWWCargoMoped } from './builders/buildAWWCargoMoped';
 import { buildBigniuChopper } from './builders/buildBigniuChopper';
 import { buildCargoFrontClassic } from './builders/buildCargoFrontClassic';
 import { buildClassicTandem } from './builders/buildClassicTandem';
 import { buildGekkoTrike } from './builders/buildGekkoTrike';
 import { buildHublessVelomobile } from './builders/buildHublessVelomobile';
-import { buildMT1DirtBike } from './builders/buildMT1DirtBike';
-import { buildS7Moped } from './builders/buildS7Moped';
+import { buildModelYAeromobile } from './builders/buildModelYAeromobile';
 import { buildStealthTrike } from './builders/buildStealthTrike';
 import { buildStructuralWheel00 } from './builders/buildStructuralWheel00';
 import { buildTamobykeT73 } from './builders/buildTamobykeT73';
+import { buildUtilityCargoMoped } from './builders/buildUtilityCargoMoped';
 import { buildVergeTS } from './builders/buildVergeTS';
+import {
+  buildHublessDonutWheelAssembly,
+  createHublessMaterials,
+} from './modules/hublessModules';
 import { CadDimensionOverlayRig, type RulerMeasurement } from './cadDimensions';
 import {
   smoothstep01,
@@ -93,6 +101,7 @@ import {
 import { FrameShellRig } from './frameShells';
 import { HandlebarSwapRig } from './handlebarRig';
 import { MoldToolingRig, type MoldViewMode } from './moldTooling';
+import { PartPreviewRig } from './partPreviewRig';
 import { RiderPreviewRig } from './riderPreview';
 import { createContactShadowTexture } from './textures';
 import { WorkshopFixtureRig } from './workshopFixtures';
@@ -176,6 +185,27 @@ export class EBikeSceneEngine {
   private guideLines: THREE.LineSegments;
   private guideLinesMat: THREE.LineDashedMaterial;
   private riderRig: RiderPreviewRig;
+  private passengerRig: RiderPreviewRig;
+  private fitHardwareGroup = new THREE.Group();
+  private fitHardwareMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    metalness: 0.72,
+    roughness: 0.28,
+  });
+  private fitCollarMat = new THREE.MeshStandardMaterial({
+    color: 0x94a3b8,
+    metalness: 0.85,
+    roughness: 0.22,
+  });
+  private partPreviewRig: PartPreviewRig | null = null;
+  private partPreviewActive = false;
+  private previewSeqToken = 0;
+  private savedCamBeforePreview: {
+    theta: number;
+    phi: number;
+    radius: number;
+    target: THREE.Vector3;
+  } | null = null;
   private fixtureRig: WorkshopFixtureRig;
   private bagRig: BespokeBagRig;
   private cadDimRig: CadDimensionOverlayRig;
@@ -212,6 +242,7 @@ export class EBikeSceneEngine {
   private headlightLensMeshes: THREE.Mesh[] = [];
   private taillightLensMeshes: THREE.Mesh[] = [];
   private steeringTargets: SteeringTargetSpec[] = [];
+  private linkageCallbacks: Array<(steerRad: number) => void> = [];
   private compartmentTargets: Array<{
     spec: CompartmentTargetSpec;
     goalRatio: number;
@@ -239,6 +270,9 @@ export class EBikeSceneEngine {
   private chainlessDirectDrive = false;
   private cruiserDrivetrainMode: CruiserDrivetrainMode = 'hub_chain';
   private cruiserTankMode: CruiserTankMode = 'battery';
+  private modelTTrim: ModelTTrim = 'standard';
+  private moldMaterialTier: MoldMaterialTier = 'pa12cf_t2';
+  private hublessWheelShowcase = false;
   private structuralHubMode = true;
   private structuralCutaway = false;
   private structuralCutawayPlane = new THREE.Plane(new THREE.Vector3(-0.7, -0.7, 0).normalize(), 0.255);
@@ -267,6 +301,7 @@ export class EBikeSceneEngine {
   private lastCadTagsSignature = '';
   private riderMeasurements: RiderMeasurements = { ...DEFAULT_RIDER_MEASUREMENTS };
   private fitAdjustments: FitAdjustments = { ...DEFAULT_FIT_ADJUSTMENTS };
+  private passengerHeightCm = 170;
   private paintShopConfig: PaintShopConfig = { ...DEFAULT_PAINT_CONFIG };
   private moldViewMode: MoldViewMode = 'off';
   private moldSplitPercent = 45;
@@ -459,7 +494,10 @@ export class EBikeSceneEngine {
       });
     });
 
-    this.riderRig = new RiderPreviewRig();
+    this.riderRig = new RiderPreviewRig(false);
+    this.passengerRig = new RiderPreviewRig(true);
+    this.fitHardwareGroup.name = 'bike_fit_hardware';
+    this.fitHardwareGroup.userData.isNonSolidHelper = true;
     this.fixtureRig = new WorkshopFixtureRig();
     this.bagRig = new BespokeBagRig();
     this.cadDimRig = new CadDimensionOverlayRig();
@@ -468,6 +506,8 @@ export class EBikeSceneEngine {
     this.handlebarRig = new HandlebarSwapRig();
     this.scene.add(
       this.riderRig.group,
+      this.passengerRig.group,
+      this.fitHardwareGroup,
       this.fixtureRig.group,
       this.bagRig.group,
       this.cadDimRig.dimGroup,
@@ -1072,6 +1112,7 @@ export class EBikeSceneEngine {
     this.headlightLensMeshes = [];
     this.taillightLensMeshes = [];
     this.steeringTargets = [];
+    this.linkageCallbacks = [];
     this.compartmentTargets = [];
 
     const ctx: BuildContext = {
@@ -1082,6 +1123,7 @@ export class EBikeSceneEngine {
       chainlessDirectDrive: this.chainlessDirectDrive,
       cruiserDrivetrainMode: this.cruiserDrivetrainMode,
       cruiserTankMode: this.cruiserTankMode,
+      modelTTrim: this.modelTTrim,
       structuralHubMode: this.structuralHubMode,
       cutawayPlane: this.structuralCutawayPlane,
       cutawayPlanes: this.structuralCutawayPlanes,
@@ -1104,6 +1146,7 @@ export class EBikeSceneEngine {
         mechanicalFits: Record<string, MechanicalFitRule> = {},
         details?: PartCostAndSubcomponents
       ) => {
+        group.userData.partId = id;
         const meshes: THREE.Mesh[] = [];
         group.traverse((child) => {
           if ((child as THREE.Mesh).isMesh) {
@@ -1158,6 +1201,9 @@ export class EBikeSceneEngine {
       addSteeringTarget: (spec) => {
         this.steeringTargets.push(spec);
       },
+      addLinkageCallback: (fn) => {
+        this.linkageCallbacks.push(fn);
+      },
       addCompartmentTarget: (spec) => {
         this.compartmentTargets.push({
           spec,
@@ -1189,21 +1235,39 @@ export class EBikeSceneEngine {
       },
     };
 
-    if (modelId === 'wheel_00') buildStructuralWheel00(ctx);
+    if (modelId === 'wheel_00' && this.hublessWheelShowcase) {
+      const hm = createHublessMaterials();
+      buildHublessDonutWheelAssembly(ctx, hm, {
+        prefix: 'm09',
+        rearCenter: [0, 0.34, 0],
+        cableTerminalWorld: [0.3, 0.42, 0.1],
+        curveSegments: 64,
+        showRimHalos: true,
+        enableStructuralRimBattery: true,
+      });
+    } else if (modelId === 'wheel_00') buildStructuralWheel00(ctx);
     else if (modelId === 'scrambler_01') buildTamobykeT73(ctx);
     else if (modelId === 'cruiser_02') buildBigniuChopper(ctx);
-    else if (modelId === 'moped_03') buildS7Moped(ctx);
-    else if (modelId === 'pitbike_04') buildMT1DirtBike(ctx);
-    else if (modelId === 'cargo_05') buildAWWCargoMoped(ctx);
+    else if (modelId === 'cargo_05') buildUtilityCargoMoped(ctx);
     else if (modelId === 'rtrike_06') buildAVReverseTrike(ctx);
     else if (modelId === 'rtrike_07') buildStealthTrike(ctx);
     else if (modelId === 'hubless_09') buildVergeTS(ctx);
     else if (modelId === 'velomobile_10') buildHublessVelomobile(ctx);
     else if (modelId === 'cargo_front_11') buildCargoFrontClassic(ctx);
     else if (modelId === 'tandem_12') buildClassicTandem(ctx);
+    else if (modelId === 'road_aero_13') buildAeroRoadClassic(ctx);
+    else if (modelId === 'model_y_14') buildModelYAeromobile(ctx);
     else buildGekkoTrike(ctx);
 
     // Preserve active explode offset, steering angle & compartment state immediately on rebuild
+    const crankSpin = this.crankSpinGroup as THREE.Group | null;
+    if (crankSpin && this.currentSpeed <= 0.05) {
+      // Natural horizontal 3/9 o'clock resting power stance (synced with rider IK)
+      crankSpin.rotation.z = -Math.PI * 0.5;
+      this.pedalCounterGroups.forEach((p) => {
+        p.rotation.z = Math.PI * 0.5;
+      });
+    }
     this.applyExplodePose(this.explodeCurrent);
     this.applySteeringPose(this.steerCurrentRad);
     this.applyCompartmentPoses();
@@ -1296,6 +1360,7 @@ export class EBikeSceneEngine {
       let fitDy = 0;
       if (this.modelId !== 'wheel_00') {
         if (p.id.endsWith('_seat')) {
+          fitDx = (this.fitAdjustments.saddleForeAftMm ?? 0) / 1000;
           fitDy = this.fitAdjustments.seatHeightMm / 1000;
         } else if (p.id.endsWith('_bars')) {
           fitDx = this.fitAdjustments.barReachMm / 1000;
@@ -1310,6 +1375,25 @@ export class EBikeSceneEngine {
       p.group.position.y += fitDy;
     });
 
+    // Slide recumbent telescoping crank boom subgroup along boomSlope when present (rtrike_08 & model_y_14)
+    if (this.bikeRoot && this.modelId !== 'wheel_00') {
+      const boomObj =
+        this.bikeRoot.getObjectByName('m08_crank_boom') ??
+        this.bikeRoot.getObjectByName('my14_crank_boom');
+      if (boomObj) {
+        const rest = (boomObj.userData.fitRestPos as Vec3Tuple | undefined) ?? [
+          boomObj.position.x,
+          boomObj.position.y,
+          boomObj.position.z,
+        ];
+        boomObj.userData.fitRestPos = rest;
+        const spec = BIKE_FRAME_SPECS[this.modelId];
+        const dBoom = (this.fitAdjustments.boomLengthMm ?? 0) / 1000;
+        const slope = spec.ergo.boomSlope ?? 0.375;
+        boomObj.position.set(rest[0] + dBoom, rest[1] + dBoom * slope, rest[2]);
+      }
+    }
+
     for (const sub of this.subgroupExplodes) {
       const f = sub.stage === 'macro' ? macroRatio : detailRatio;
       sub.group.position.set(
@@ -1321,9 +1405,94 @@ export class EBikeSceneEngine {
 
     this.explodeCallbacks.forEach((cb) => cb(ratio));
     this.handlebarRig.setExplodeLiftY(this.bikeRoot ? this.bikeRoot.position.y : 0);
+    this.syncFitHardware();
     this.syncCutawayPlaneToWheel();
     this.emitViewState();
     this.labelsDirty = true;
+  }
+
+  private clearFitHardware(): void {
+    while (this.fitHardwareGroup.children.length > 0) {
+      const child = this.fitHardwareGroup.children[0];
+      this.fitHardwareGroup.remove(child);
+      child.traverse((obj) => {
+        if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
+      });
+    }
+  }
+
+  private addFitTubeBridge(
+    a: Vec3,
+    b: Vec3,
+    radius: number,
+    mat: THREE.Material
+  ): void {
+    _vA.set(a[0], a[1], a[2]);
+    _vB.set(b[0], b[1], b[2]);
+    const len = _vA.distanceTo(_vB);
+    if (len < 0.004) return;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 14), mat);
+    cyl.position.addVectors(_vA, _vB).multiplyScalar(0.5);
+    cyl.quaternion.setFromUnitVectors(_vC.set(0, 1, 0), _vB.clone().sub(_vA).normalize());
+    cyl.userData.isNonSolidHelper = true;
+    this.fitHardwareGroup.add(cyl);
+  }
+
+  private syncFitHardware(): void {
+    this.clearFitHardware();
+    if (this.modelId === 'wheel_00' || this.partPreviewActive || this.explodeCurrent > 0.05) {
+      this.fitHardwareGroup.visible = false;
+      return;
+    }
+    const spec = BIKE_FRAME_SPECS[this.modelId];
+    if (spec.ergo.postureStyle === 'recumbent') {
+      this.fitHardwareGroup.visible = false;
+      return;
+    }
+    const dySeat = this.fitAdjustments.seatHeightMm / 1000;
+    const dxSeat = (this.fitAdjustments.saddleForeAftMm ?? 0) / 1000;
+    const dxBar = this.fitAdjustments.barReachMm / 1000;
+    const dyBar = this.fitAdjustments.barRiseMm / 1000;
+
+    // Telescopic seatpost extension sleeve bridging frame seatTop -> raised saddle clamp
+    if (dySeat > 0.004 || Math.abs(dxSeat) > 0.004) {
+      const topTarget: Vec3 = [
+        spec.seatTop[0] + dxSeat,
+        spec.seatTop[1] + Math.max(0.012, dySeat + 0.014),
+        spec.seatTop[2],
+      ];
+      this.addFitTubeBridge(spec.seatTop, topTarget, 0.0155, this.fitHardwareMat);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.018, 16), this.fitCollarMat);
+      collar.position.set(spec.seatTop[0], spec.seatTop[1] + 0.004, spec.seatTop[2]);
+      collar.userData.isNonSolidHelper = true;
+      this.fitHardwareGroup.add(collar);
+    }
+
+    // Dynamic stem spacer stack / riser bridge connecting headTop -> adjusted bar clamp
+    if (dyBar > 0.004 || Math.abs(dxBar) > 0.004) {
+      const clampTarget: Vec3 = [
+        spec.headTop[0] + dxBar,
+        spec.headTop[1] + Math.max(0.012, dyBar + 0.01),
+        spec.headTop[2],
+      ];
+      this.addFitTubeBridge(spec.headTop, clampTarget, 0.0145, this.fitHardwareMat);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.014, 16), this.fitCollarMat);
+      cap.position.set(spec.headTop[0], spec.headTop[1] + 0.005, spec.headTop[2]);
+      cap.userData.isNonSolidHelper = true;
+      this.fitHardwareGroup.add(cap);
+    }
+
+    this.fitHardwareGroup.position.y = this.bikeRoot ? this.bikeRoot.position.y : 0;
+    this.fitHardwareGroup.visible = this.fitHardwareGroup.children.length > 0;
+  }
+
+  private resolvePrimaryBarTarget(): SteeringTargetSpec | undefined {
+    return (
+      this.steeringTargets.find((t) => t.role === 'bars') ??
+      this.steeringTargets.find((t) => t.group.parent?.userData?.partId?.endsWith?.('_bars')) ??
+      this.steeringTargets.find((t) => t.role === 'fork') ??
+      this.steeringTargets[0]
+    );
   }
 
   private isObjectVisibleInHierarchy(obj: THREE.Object3D): boolean {
@@ -1816,9 +1985,7 @@ export class EBikeSceneEngine {
         .negate()
         .add(_steerPivot);
     }
-    const primaryBarTarget =
-      this.steeringTargets.find((t) => t.group.parent?.userData?.partId?.endsWith?.('_bars')) ??
-      this.steeringTargets[0];
+    const primaryBarTarget = this.resolvePrimaryBarTarget();
     if (primaryBarTarget) {
       this.handlebarRig.setSteeringPose(
         steerRad * (primaryBarTarget.gain ?? 1),
@@ -1834,6 +2001,7 @@ export class EBikeSceneEngine {
       this.handlebarRig.setSteeringPose(steerRad);
       this.shellRig.setSteeringPose(steerRad);
     }
+    this.linkageCallbacks.forEach((fn) => fn(steerRad));
     this.labelsDirty = true;
   }
 
@@ -1941,19 +2109,26 @@ export class EBikeSceneEngine {
     this.activePreset = presetId;
     const isWheelOnly = this.modelId === 'wheel_00';
     const isLongClassic = this.modelId === 'cargo_front_11' || this.modelId === 'tandem_12';
+    const padForRider =
+      this.riderPreviewOn &&
+      !isWheelOnly &&
+      this.modelId !== 'velomobile_10' &&
+      this.modelId !== 'model_y_14';
     this.cam.goalTheta = isWheelOnly && presetId === 'hero' ? 0.72 : preset.theta;
     this.cam.goalPhi = isWheelOnly && presetId === 'hero' ? 1.24 : preset.phi;
-    this.cam.goalRadius = isWheelOnly
+    const baseRadius = isWheelOnly
       ? Math.min(1.12, preset.radius * 0.38)
       : isLongClassic
         ? preset.radius * 1.16
         : preset.radius;
+    this.cam.goalRadius = padForRider ? clampRadius(baseRadius * 1.18) : baseRadius;
+    const yLift = padForRider ? 0.16 : 0;
     if (isWheelOnly) {
       this.cam.goalTarget.set(0, 0.34, 0);
     } else if (this.modelId === 'cargo_front_11') {
-      this.cam.goalTarget.set(preset.target[0] - 0.1, preset.target[1] - 0.04, preset.target[2]);
+      this.cam.goalTarget.set(preset.target[0] - 0.1, preset.target[1] - 0.04 + yLift, preset.target[2]);
     } else {
-      this.cam.goalTarget.set(preset.target[0], preset.target[1], preset.target[2]);
+      this.cam.goalTarget.set(preset.target[0], preset.target[1] + yLift, preset.target[2]);
     }
     if (snapImmediate) {
       this.cam.theta = this.cam.goalTheta;
@@ -2069,9 +2244,13 @@ export class EBikeSceneEngine {
   }
 
   public setRiderPreview(on: boolean): void {
+    const changed = this.riderPreviewOn !== on;
     this.riderPreviewOn = on;
     this.syncWorkshopVisibility();
     this.updateRiderPoseLive();
+    if (changed && this.modelId !== 'wheel_00' && this.modelId !== 'velomobile_10' && !this.partPreviewActive) {
+      this.setCameraPreset(this.activePreset);
+    }
     this.requestRender();
   }
 
@@ -2081,10 +2260,104 @@ export class EBikeSceneEngine {
     this.requestRender();
   }
 
+  public setPassengerHeightCm(cm: number): void {
+    this.passengerHeightCm = Math.max(140, Math.min(205, cm));
+    this.updateRiderPoseLive();
+    this.requestRender();
+  }
+
   public setFitAdjustments(adj: FitAdjustments): void {
     this.fitAdjustments = { ...adj };
+    if (typeof adj.passengerHeightCm === 'number' && Number.isFinite(adj.passengerHeightCm)) {
+      this.passengerHeightCm = Math.max(140, Math.min(205, adj.passengerHeightCm));
+    }
     this.applyExplodePose(this.explodeCurrent);
     this.rebuildWorkshopAccessories();
+    this.updateRiderPoseLive();
+    this.requestRender();
+  }
+
+  public async previewLibraryPart(
+    item: PartLibraryItem | null,
+    mode: 'pedestal' | 'mount'
+  ): Promise<void> {
+    if (!item) {
+      this.exitPartPreview();
+      return;
+    }
+
+    if (mode === 'mount') {
+      if (this.partPreviewActive) this.exitPartPreview();
+      const pv = item.preview;
+      if (pv.rigId === 'handlebar' && item.specs.handlebarStyleId) {
+        this.setHandlebarStyle(item.specs.handlebarStyleId as HandlebarStyleId);
+      } else if (pv.rigId === 'frame_shell' && item.specs.frameShellPresetId) {
+        this.setFrameShellPreset(item.specs.frameShellPresetId as FrameShellPresetId);
+      } else if (pv.rigId === 'fixture') {
+        this.setShowFixtures(true);
+      } else if (pv.rigId === 'mold' && item.specs.moldMode) {
+        this.setMoldViewMode(item.specs.moldMode as MoldViewMode);
+      } else if (pv.rigId === 'bag') {
+        this.setShowBespokeBag(true);
+      }
+      return;
+    }
+
+    const token = ++this.previewSeqToken;
+    if (!this.savedCamBeforePreview) {
+      this.savedCamBeforePreview = {
+        theta: this.cam.theta,
+        phi: this.cam.phi,
+        radius: this.cam.radius,
+        target: this.cam.target.clone(),
+      };
+    }
+    this.partPreviewActive = true;
+    if (this.bikeRoot) this.bikeRoot.visible = false;
+    this.guideLines.visible = false;
+    this.fitHardwareGroup.visible = false;
+    this.syncWorkshopVisibility();
+
+    if (!this.partPreviewRig) {
+      this.partPreviewRig = new PartPreviewRig();
+      this.scene.add(this.partPreviewRig.group);
+    }
+
+    const { buildPartPreviewObject } = await import('./partPreviewFactory');
+    if (token !== this.previewSeqToken || this.disposed) return;
+
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    const built = buildPartPreviewObject(item, maxAniso);
+    const fit = this.partPreviewRig.mountObject(built.group, built.dispose);
+    this.partPreviewRig.group.visible = true;
+
+    this.cam.goalTheta = fit.theta;
+    this.cam.goalPhi = fit.phi;
+    this.cam.goalRadius = fit.radius;
+    this.cam.goalTarget.set(fit.target[0], fit.target[1], fit.target[2]);
+    this.requestRender();
+  }
+
+  public exitPartPreview(): void {
+    this.previewSeqToken += 1;
+    if (!this.partPreviewActive && !this.savedCamBeforePreview) return;
+    this.partPreviewActive = false;
+    if (this.partPreviewRig) {
+      this.partPreviewRig.clear();
+      this.partPreviewRig.group.visible = false;
+    }
+    if (this.bikeRoot) this.bikeRoot.visible = true;
+    this.guideLines.visible = this.explodeCurrent > 0.02;
+    if (this.savedCamBeforePreview) {
+      const c = this.savedCamBeforePreview;
+      this.cam.goalTheta = c.theta;
+      this.cam.goalPhi = c.phi;
+      this.cam.goalRadius = c.radius;
+      this.cam.goalTarget.copy(c.target);
+      this.savedCamBeforePreview = null;
+    }
+    this.syncWorkshopVisibility();
+    this.syncFitHardware();
     this.updateRiderPoseLive();
     this.requestRender();
   }
@@ -2168,7 +2441,53 @@ export class EBikeSceneEngine {
 
   public setMoldViewMode(mode: MoldViewMode): void {
     this.moldViewMode = mode;
-    this.moldRig.setMode(this.modelId === 'wheel_00' ? 'off' : mode);
+    if (this.modelId === 'wheel_00' && mode !== 'off') {
+      this.moldRig.rebuildForWheelShowcase(
+        this.hublessWheelShowcase ? 'hubless_wheel' : 'wheel_00',
+        { materialTier: this.moldMaterialTier }
+      );
+      this.moldRig.setSplitPercent(this.moldSplitPercent);
+      this.moldRig.setShowTileSeams(this.moldTileSeamsOn);
+    }
+    this.moldRig.setMode(mode);
+    this.requestRender();
+  }
+
+  public setMoldMaterialTier(tier: MoldMaterialTier): void {
+    this.moldMaterialTier = tier;
+    this.moldRig.setMaterialTier(tier);
+    this.requestRender();
+  }
+
+  public setModelTTrim(trim: ModelTTrim): void {
+    if (this.modelTTrim === trim) return;
+    this.modelTTrim = trim;
+    if (this.modelId === 'scrambler_01') {
+      this.loadModel(this.modelId);
+    }
+    this.requestRender();
+  }
+
+  public getHublessWheelShowcase(): boolean {
+    return this.hublessWheelShowcase;
+  }
+
+  public setHublessWheelShowcase(on: boolean): void {
+    if (this.hublessWheelShowcase === on && this.modelId === 'wheel_00') return;
+    this.hublessWheelShowcase = on;
+    if (on) {
+      this.loadModel('wheel_00');
+      this.explodeGoal = 0.45;
+      this.explodeCurrent = 0.45;
+      this.applyExplodePose(0.45);
+      this.updateGuideLines();
+      this.cam.goalTheta = 0.72;
+      this.cam.goalPhi = 1.32;
+      this.cam.goalRadius = 1.65;
+      this.cam.goalTarget.set(0, 0.34, 0);
+    } else if (this.modelId === 'wheel_00') {
+      this.loadModel('wheel_00');
+    }
     this.requestRender();
   }
 
@@ -2401,22 +2720,35 @@ export class EBikeSceneEngine {
   }
 
   private syncWorkshopVisibility(): void {
-    const hasBikeSpec = this.modelId !== 'wheel_00';
-    this.riderRig.group.visible = hasBikeSpec && this.riderPreviewOn;
-    this.fixtureRig.group.visible = hasBikeSpec && this.showFixturesOn;
-    this.bagRig.group.visible = hasBikeSpec && this.showBespokeBagOn;
-    this.cadDimRig.dimGroup.visible = hasBikeSpec && this.showDimensionsOn;
-    this.cadDimRig.angleGroup.visible = hasBikeSpec && this.showAnglesOn;
-    this.moldRig.setMode(hasBikeSpec ? this.moldViewMode : 'off');
-    this.shellRig.setPreset(hasBikeSpec ? this.frameShellPreset : 'off');
-    this.handlebarRig.setStyle(hasBikeSpec ? this.handlebarStyle : 'stock', this.handlebarWidthMm);
-    this.handlebarRig.setGalleryVisible(this.handlebarGalleryOn);
+    const showBikes = this.modelId !== 'wheel_00' && !this.partPreviewActive;
+    const hasPax =
+      showBikes &&
+      this.riderPreviewOn &&
+      this.twoSeaterMode &&
+      Boolean(BIKE_FRAME_SPECS[this.modelId as Exclude<BikeModelId, 'wheel_00'>]?.ergo.passengerSeatAnchor);
+    this.riderRig.group.visible = showBikes && this.riderPreviewOn;
+    this.passengerRig.group.visible = hasPax;
+    this.fixtureRig.group.visible = showBikes && this.showFixturesOn;
+    this.bagRig.group.visible = showBikes && this.showBespokeBagOn;
+    this.cadDimRig.dimGroup.visible = showBikes && this.showDimensionsOn;
+    this.cadDimRig.angleGroup.visible = showBikes && this.showAnglesOn;
+    this.moldRig.setMode(this.partPreviewActive ? 'off' : this.moldViewMode);
+    this.shellRig.setPreset(showBikes ? this.frameShellPreset : 'off');
+    this.handlebarRig.setStyle(showBikes ? this.handlebarStyle : 'stock', this.handlebarWidthMm);
+    this.handlebarRig.setGalleryVisible(!this.partPreviewActive && this.handlebarGalleryOn);
     this.syncStockHandlebarsVisibility();
   }
 
   private rebuildWorkshopAccessories(): void {
     this.syncWorkshopVisibility();
     if (this.modelId === 'wheel_00') {
+      this.moldRig.rebuildForWheelShowcase(
+        this.hublessWheelShowcase ? 'hubless_wheel' : 'wheel_00',
+        { materialTier: this.moldMaterialTier }
+      );
+      this.moldRig.setMode(this.moldViewMode);
+      this.moldRig.setSplitPercent(this.moldSplitPercent);
+      this.moldRig.setShowTileSeams(this.moldTileSeamsOn);
       this.callbacks.onCadTagsProjected?.([]);
       return;
     }
@@ -2425,12 +2757,11 @@ export class EBikeSceneEngine {
     this.bagRig.rebuildForBag(spec.bespokeBag);
     this.cadDimRig.rebuildForSpec(spec, this.fitAdjustments);
     this.moldRig.rebuildForSpec(spec, this.buildArchitecture);
+    this.moldRig.setMaterialTier(this.moldMaterialTier);
     this.moldRig.setMode(this.moldViewMode);
     this.moldRig.setSplitPercent(this.moldSplitPercent);
     this.moldRig.setShowTileSeams(this.moldTileSeamsOn);
-    const barTarget =
-      this.steeringTargets.find((t) => t.group.parent?.userData?.partId?.endsWith?.('_bars')) ??
-      this.steeringTargets[0];
+    const barTarget = this.resolvePrimaryBarTarget();
     this.shellRig.setThicknessMode(this.frameShellThickness);
     this.shellRig.rebuildForSpec(
       spec,
@@ -2467,17 +2798,37 @@ export class EBikeSceneEngine {
   }
 
   private updateRiderPoseLive(): void {
-    if (this.modelId === 'wheel_00' || !this.riderPreviewOn) return;
+    if (this.modelId === 'wheel_00' || !this.riderPreviewOn || this.partPreviewActive) return;
     const spec = BIKE_FRAME_SPECS[this.modelId];
     const adjusted = applyFitAdjustments(spec.ergo, this.fitAdjustments);
-    const crankAngle = this.crankSpinGroup ? -this.crankSpinGroup.rotation.z : 0;
+    const crankAngle = this.crankSpinGroup ? -this.crankSpinGroup.rotation.z : Math.PI * 0.5;
+    const liftY = this.bikeRoot ? this.bikeRoot.position.y : 0;
 
-    // Rotate nominal handlebar grips live around the primary steering axis when turning,
-    // or track the live 3D swapped handlebar grip positions directly when a custom bar is mounted.
+    // Account for 2P Velomobile shifted front pilot bucket (panX = +0.02 vs 1P -0.04)
+    const pilotErgo =
+      this.modelId === 'velomobile_10' && this.twoSeaterMode
+        ? {
+            ...spec.ergo,
+            seatAnchor: [spec.ergo.seatAnchor[0] + 0.06, spec.ergo.seatAnchor[1], spec.ergo.seatAnchor[2]] as Vec3,
+            backrestTop: spec.ergo.backrestTop
+              ? ([spec.ergo.backrestTop[0] + 0.06, spec.ergo.backrestTop[1], spec.ergo.backrestTop[2]] as Vec3)
+              : undefined,
+          }
+        : spec.ergo;
+
+    const rotAround = (p: Vec3, piv: Vec3Tuple, axis: Vec3Tuple, ang: number): Vec3 => {
+      _steerAxis.set(axis[0], axis[1], axis[2]).normalize();
+      _steerQuat.setFromAxisAngle(_steerAxis, ang);
+      _steerPivot.set(piv[0], piv[1], piv[2]);
+      _vA.set(p[0], p[1], p[2]).sub(_steerPivot).applyQuaternion(_steerQuat).add(_steerPivot);
+      return [_vA.x, _vA.y, _vA.z];
+    };
+
+    // Rotate nominal handlebar grips live around the true steering bar axis (single bar OR dual side-sticks),
+    // or track live 3D swapped handlebar grip positions directly when a custom bar is mounted.
     let steerOverride: { leftGrip: Vec3; rightGrip: Vec3 } | undefined;
     const customBarGrips = this.handlebarRig.getWorldGripAnchors();
     if (customBarGrips) {
-      const liftY = this.bikeRoot ? this.bikeRoot.position.y : 0;
       steerOverride = {
         leftGrip: [
           customBarGrips.leftGrip[0],
@@ -2491,32 +2842,69 @@ export class EBikeSceneEngine {
         ],
       };
     } else if (Math.abs(this.steerCurrentRad) > 0.002 && this.steeringTargets.length > 0) {
-      const barTarget =
-        this.steeringTargets.find((t) => t.group.parent?.userData?.partId?.endsWith?.('_bars')) ??
-        this.steeringTargets[0];
-      _steerAxis.set(barTarget.axisLocal[0], barTarget.axisLocal[1], barTarget.axisLocal[2]).normalize();
-      _steerQuat.setFromAxisAngle(_steerAxis, this.steerCurrentRad * (barTarget.gain ?? 1));
-      _steerPivot.set(barTarget.pivotLocal[0], barTarget.pivotLocal[1], barTarget.pivotLocal[2]);
-
-      const rotPt = (p: Vec3): Vec3 => {
-        _vA.set(p[0], p[1], p[2]).sub(_steerPivot).applyQuaternion(_steerQuat).add(_steerPivot);
-        return [_vA.x, _vA.y, _vA.z];
-      };
-      steerOverride = {
-        leftGrip: rotPt(adjusted.barGripLeft),
-        rightGrip: rotPt(adjusted.barGripRight),
-      };
+      const stickL = this.steeringTargets.find((t) => t.role === 'bar_left');
+      const stickR = this.steeringTargets.find((t) => t.role === 'bar_right');
+      if (stickL && stickR) {
+        steerOverride = {
+          leftGrip: rotAround(
+            adjusted.barGripLeft,
+            stickL.pivotLocal,
+            stickL.axisLocal,
+            this.steerCurrentRad * (stickL.gain ?? 1)
+          ),
+          rightGrip: rotAround(
+            adjusted.barGripRight,
+            stickR.pivotLocal,
+            stickR.axisLocal,
+            this.steerCurrentRad * (stickR.gain ?? 1)
+          ),
+        };
+      } else {
+        const barTarget = this.resolvePrimaryBarTarget();
+        if (barTarget) {
+          const ang = this.steerCurrentRad * (barTarget.gain ?? 1);
+          const adjustedPivot: Vec3Tuple = [
+            barTarget.pivotLocal[0] + this.fitAdjustments.barReachMm / 1000,
+            barTarget.pivotLocal[1] + this.fitAdjustments.barRiseMm / 1000,
+            barTarget.pivotLocal[2],
+          ];
+          steerOverride = {
+            leftGrip: rotAround(adjusted.barGripLeft, adjustedPivot, barTarget.axisLocal, ang),
+            rightGrip: rotAround(adjusted.barGripRight, adjustedPivot, barTarget.axisLocal, ang),
+          };
+        }
+      }
     }
 
     this.riderRig.updatePose(
-      spec.ergo,
+      pilotErgo,
       this.riderMeasurements,
       this.fitAdjustments,
       crankAngle,
       steerOverride
     );
-    // Lift rider cleanly alongside bike when exploded
-    this.riderRig.group.position.y = this.bikeRoot ? this.bikeRoot.position.y : 0;
+    this.riderRig.group.position.y = liftY;
+
+    // Update 2P passenger / stoker mannequin cleanly when active
+    if (this.twoSeaterMode && pilotErgo.passengerSeatAnchor) {
+      const paxPose = solvePassengerPose(pilotErgo, this.passengerHeightCm, crankAngle);
+      if (paxPose) {
+        this.passengerRig.applySolvedPose(
+          paxPose,
+          {
+            heightCm: this.passengerHeightCm,
+            inseamCm: Math.round(this.passengerHeightCm * 0.468),
+            torsoRatio: 1.0,
+            armRatio: 1.0,
+          },
+          pilotErgo.postureStyle
+        );
+        this.passengerRig.group.position.y = liftY;
+        this.passengerRig.group.visible = true;
+      }
+    } else {
+      this.passengerRig.group.visible = false;
+    }
   }
 
   private emitProjectedCadTags(): void {
@@ -2819,6 +3207,11 @@ export class EBikeSceneEngine {
     this.guideLines.geometry.dispose();
     this.guideLinesMat.dispose();
     this.riderRig.dispose();
+    this.passengerRig.dispose();
+    this.clearFitHardware();
+    this.fitHardwareMat.dispose();
+    this.fitCollarMat.dispose();
+    this.partPreviewRig?.dispose();
     this.fixtureRig.dispose();
     this.bagRig.dispose();
     this.cadDimRig.dispose();

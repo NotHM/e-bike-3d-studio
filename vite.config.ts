@@ -14,4 +14,21 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, '.'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'three';
+          if (
+            id.includes('/src/data/partLibrary') ||
+            id.includes('/src/logic/partCompatibility') ||
+            id.includes('/src/three/partPreviewFactory')
+          ) {
+            return 'part-library';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 });

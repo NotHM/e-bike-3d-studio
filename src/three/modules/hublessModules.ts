@@ -80,12 +80,12 @@ export function createHublessMaterials(): HublessMaterialSet {
       roughness: 0.24,
     }),
     smokedCargoGlassMat: new THREE.MeshPhysicalMaterial({
-      color: 0x111827,
-      metalness: 0.1,
-      roughness: 0.08,
-      transmission: 0.58,
+      color: 0x64748b,
+      metalness: 0.0,
+      roughness: 0.05,
+      transmission: 0.48,
       transparent: true,
-      opacity: 0.44,
+      opacity: 0.32,
       clearcoat: 1.0,
       side: THREE.DoubleSide,
     }),
@@ -279,23 +279,24 @@ export function buildHublessDonutWheelAssembly(
   yOffsets.forEach((yo, idx) => {
     const mid1X = 0.162 + (termDx - 0.162) * 0.4;
     const mid2X = 0.162 + (termDx - 0.162) * 0.74;
+    // Route strictly inboard (z = 0.092..0.104) to clear widened swingarm beams (inner face z = ±0.138)
     const pts: Vec3Tuple[] = [
       [0.162, yo, 0.048],
-      [0.162, yo, 0.126],
-      [mid1X, yo + termDy * 0.3, 0.132],
-      [mid2X, yo + termDy * 0.65, Math.max(0.08, termDz + 0.025)],
-      [termDx, termDy + yo * 0.45, termDz],
+      [0.162, yo, 0.094],
+      [mid1X, yo + termDy * 0.3 + 0.036, 0.104],
+      [mid2X, yo + termDy * 0.65 + 0.022, Math.min(0.102, Math.max(0.075, termDz + 0.015))],
+      [termDx, termDy + yo * 0.45, Math.min(0.102, termDz)],
     ];
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
     cablesG.add(
       createCableHarness(
         pts,
-        0.0115,
+        0.0095,
         hm.orangeCableMat,
         idx === 1
           ? [
-              [mid1X, yo + termDy * 0.3, 0.132],
-              [mid2X, yo + termDy * 0.65, Math.max(0.08, termDz + 0.025)],
+              [mid1X, yo + termDy * 0.3 + 0.036, 0.104],
+              [mid2X, yo + termDy * 0.65 + 0.022, Math.min(0.102, Math.max(0.075, termDz + 0.015))],
             ]
           : undefined,
         machinedAlumMat
@@ -747,7 +748,7 @@ export function buildHublessSwingarmAndShock(
   const swingG = new THREE.Group();
 
   const pivotShaft = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.024, 0.024, 0.295, 16),
+    new THREE.CylinderGeometry(0.024, 0.024, 0.312, 16),
     darkAlumMat
   );
   pivotShaft.rotation.x = Math.PI / 2;
@@ -761,11 +762,12 @@ export function buildHublessSwingarmAndShock(
   armBeamShape.lineTo(pivotX, pivotY + 0.035);
   armBeamShape.closePath();
 
+  // Slimmed 20mm billet beam centered at z = ±0.148 (inner face ±0.138 => 20mm tire clearance!)
   const armBeamGeo = new THREE.ExtrudeGeometry(armBeamShape, {
-    depth: 0.026,
+    depth: 0.02,
     bevelEnabled: true,
-    bevelThickness: 0.004,
-    bevelSize: 0.004,
+    bevelThickness: 0.0035,
+    bevelSize: 0.0035,
     bevelSegments: 2,
   });
 
@@ -775,9 +777,9 @@ export function buildHublessSwingarmAndShock(
   const halfInlay = Math.min(0.125, armSpan * 0.36);
 
   const swingBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
-  [-0.138, 0.138].forEach((z) => {
+  [-0.148, 0.148].forEach((z) => {
     const beam = new THREE.Mesh(armBeamGeo, darkAlumMat);
-    beam.position.z = z - 0.013;
+    beam.position.z = z - 0.01;
     beam.castShadow = true;
     swingG.add(beam);
 
@@ -806,12 +808,12 @@ export function buildHublessSwingarmAndShock(
       m.carbonTwill
     );
     scaleGeometryUvs(inlay.geometry, 5.5, 5.5);
-    inlay.position.set(midArmX, midArmY + 0.002, z > 0 ? z + 0.015 : z - 0.015);
+    inlay.position.set(midArmX, midArmY + 0.002, z > 0 ? z + 0.012 : z - 0.012);
     swingG.add(inlay);
 
     const outDir = z > 0 ? 1 : -1;
     [midArmX - halfInlay * 0.85, midArmX + halfInlay * 0.85].forEach((bx) => {
-      swingBolts.push({ pos: [bx, midArmY + 0.002, z + outDir * 0.018], dir: [0, 0, outDir] });
+      swingBolts.push({ pos: [bx, midArmY + 0.002, z + outDir * 0.015], dir: [0, 0, outDir] });
     });
 
     const zIn = z > 0 ? 0.062 : -0.062;
@@ -825,7 +827,7 @@ export function buildHublessSwingarmAndShock(
   swingG.add(createHardwareFasteners(swingBolts, 0.0046, 0.0042, machinedAlumMat));
 
   // Cross-bridge & clevis ears tying monoshock solidly into twin swingarm beams
-  swingG.add(createTubeBetween([shockLowX, pivotY, -0.138], [shockLowX, pivotY, 0.138], 0.016, m.matteBlack, 10));
+  swingG.add(createTubeBetween([shockLowX, pivotY, -0.148], [shockLowX, pivotY, 0.148], 0.016, m.matteBlack, 10));
   const shockLowerClevis = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.042, 0.065), darkAlumMat);
   shockLowerClevis.position.set(shockLowX, shockLowY, 0);
   swingG.add(shockLowerClevis);
@@ -891,26 +893,45 @@ export function buildHublessFloorBatteryMesh(
   body.receiveShadow = true;
   g.add(body);
 
-  // Lower mounting rails seated flush at bottomY
-  [-widthZ * 0.44, widthZ * 0.44].forEach((z) => {
+  // Lower mounting rails seated flush at bottomY (recessed inside battery width)
+  [-widthZ * 0.42, widthZ * 0.42].forEach((z) => {
     const rail = new THREE.Mesh(
-      new THREE.BoxGeometry(lengthX + 0.02, 0.014, 0.022),
-      m.cncBillet
+      new THREE.BoxGeometry(lengthX - 0.01, 0.012, 0.018),
+      m.anodizedGunmetal
     );
-    rail.position.set(centerX, bottomY + 0.007, z);
+    rail.position.set(centerX, bottomY + 0.006, z);
     g.add(rail);
   });
 
-  // Lateral vertical aluminum cooling fins & laminated orange HV busbars along both sides
+  // Recessed anodized gunmetal horizontal aero louver ribs with subtle machined bevel trim
+  const louverCount = Math.max(3, Math.min(5, Math.round(heightY / 0.026)));
   [-1, 1].forEach((side) => {
-    for (let i = 0; i < finCount; i++) {
-      const fx = centerX - lengthX * 0.44 + (i / Math.max(1, finCount - 1)) * lengthX * 0.88;
-      const fin = new THREE.Mesh(
-        new THREE.BoxGeometry(0.011, heightY * 0.76, 0.01),
-        m.cncBillet
+    for (let i = 0; i < louverCount; i++) {
+      const ly = bottomY + heightY * (0.2 + (i / Math.max(1, louverCount - 1)) * 0.6);
+      const rib = new THREE.Mesh(
+        new THREE.BoxGeometry(lengthX * 0.9, 0.0075, 0.0055),
+        m.matteBlack
       );
-      fin.position.set(fx, cy, side * (widthZ * 0.5 + 0.004));
-      g.add(fin);
+      rib.position.set(centerX, ly, side * (widthZ * 0.5 + 0.001));
+      g.add(rib);
+    }
+    // Subtle dark-anodized longitudinal perimeter bezel frame
+    const edgeTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(lengthX * 0.94, 0.0045, 0.006),
+      m.cncBillet
+    );
+    edgeTrim.position.set(centerX, bottomY + heightY * 0.9, side * (widthZ * 0.5 + 0.0015));
+    g.add(edgeTrim);
+    // Keep finCount parameter referenced cleanly as subtle vertical internal thermal dividers
+    const ventSlots = Math.max(4, Math.min(8, Math.round(finCount * 0.5)));
+    for (let i = 0; i < ventSlots; i++) {
+      const fx = centerX - lengthX * 0.4 + (i / Math.max(1, ventSlots - 1)) * lengthX * 0.8;
+      const divider = new THREE.Mesh(
+        new THREE.BoxGeometry(0.005, heightY * 0.56, 0.004),
+        m.anodizedGunmetal
+      );
+      divider.position.set(fx, cy, side * (widthZ * 0.5 + 0.0015));
+      g.add(divider);
     }
     const bus = new THREE.Mesh(
       new THREE.BoxGeometry(lengthX * 0.86, 0.012, 0.014),

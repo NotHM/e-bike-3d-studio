@@ -1,11 +1,104 @@
 {
   "bike_id": "scrambler_01",
   "dir_name": "01_scrambler",
+  "marketing_name": "Model T",
   "chain": {
     "n_front": 46,
     "n_rear": 16,
     "even_links": 102,
     "exact_c_mm": 446.301
+  },
+  "trims": [
+    "standard",
+    "mx_trail",
+    "cafe_cargo"
+  ],
+  "harvested_refs": {
+    "policy": "zero_deletion_preserve_all_source_scad_stl_fea",
+    "from_moped_03": {
+      "scad_dir": "hardware/scad/bikes/03_cafe_moped",
+      "mujoco_dir": "hardware/mujoco/03_cafe_moped",
+      "components": [
+        {
+          "feature": "Hinged top-tube smartphone storage pod & glare visor",
+          "model_t_part": "m01_tank",
+          "scad_file": "hardware/scad/bikes/03_cafe_moped/m03_phone_pod.scad",
+          "visual_stl": "hardware/mujoco/03_cafe_moped/m03_phone_pod/m03_phone_pod_visual.stl",
+          "trim": "all"
+        },
+        {
+          "feature": "Laser-cut slotted cargo basket (adapted as tail carrier)",
+          "model_t_part": "m01_basket",
+          "scad_file": "hardware/scad/bikes/03_cafe_moped/m03_basket.scad",
+          "visual_stl": "hardware/mujoco/03_cafe_moped/m03_basket/m03_basket_visual.stl",
+          "trim": "cafe_cargo"
+        },
+        {
+          "feature": "Piggyback rear coil-over shocks",
+          "model_t_part": "m01_shocks",
+          "scad_file": "hardware/scad/bikes/03_cafe_moped/m03_shocks.scad",
+          "trim": "all"
+        },
+        {
+          "feature": "Split-spoke silver-pinstripe wheels",
+          "model_t_part": "m01_front_wheel / m01_rear_wheel",
+          "scad_file": "hardware/scad/bikes/03_cafe_moped/m03_front_wheel.scad",
+          "secondary_scad_file": "hardware/scad/bikes/03_cafe_moped/m03_rear_wheel.scad",
+          "trim": "all"
+        },
+        {
+          "feature": "Low-swept cafe tracker handlebars & Y-DRL halo insert",
+          "model_t_part": "m01_bars / m01_lights",
+          "scad_file": "hardware/scad/bikes/03_cafe_moped/m03_bars.scad",
+          "secondary_scad_file": "hardware/scad/bikes/03_cafe_moped/m03_lights.scad",
+          "trim": "cafe_cargo / standard"
+        }
+      ],
+      "preserved_battery_stl": "hardware/mujoco/03_cafe_moped/m03_battery/m03_battery_visual.stl"
+    },
+    "from_pitbike_04": {
+      "scad_dir": "hardware/scad/bikes/04_pit_bike",
+      "mujoco_dir": "hardware/mujoco/04_pit_bike",
+      "fea_files": [
+        "hardware/fea/mt1_truss_c3d10.inp",
+        "hardware/fea/mt1_truss_mesh_stats.json"
+      ],
+      "components": [
+        {
+          "feature": "Inverted USD billet fork, axle lugs & twin-strut radial caliper",
+          "model_t_part": "m01_fork",
+          "scad_file": "hardware/scad/bikes/04_pit_bike/m04_fork.scad",
+          "trim": "all"
+        },
+        {
+          "feature": "Slotted rear truss tail subframe, grab loop, bash lip & MX footpegs",
+          "model_t_part": "m01_frame / m01_swingarm / m01_drivetrain",
+          "scad_file": "hardware/scad/bikes/04_pit_bike/m04_frame.scad",
+          "trim": "all (mid-pegs in mx_trail)"
+        },
+        {
+          "feature": "Hinged side storage & Bluetooth speaker pod hatch",
+          "model_t_part": "m01_side_pod",
+          "scad_file": "hardware/scad/bikes/04_pit_bike/m04_side_pod.scad",
+          "visual_stl": "hardware/mujoco/04_pit_bike/m04_side_pod/m04_side_pod_visual.stl",
+          "trim": "all"
+        },
+        {
+          "feature": "High-mount MX beak fender & rectangular rock-guard headlamp",
+          "model_t_part": "m01_fenders / m01_lights",
+          "scad_file": "hardware/scad/bikes/04_pit_bike/m04_fenders.scad",
+          "secondary_scad_file": "hardware/scad/bikes/04_pit_bike/m04_lights.scad",
+          "trim": "mx_trail"
+        },
+        {
+          "feature": "Ribbed tapered MX trail saddle",
+          "model_t_part": "m01_seat",
+          "scad_file": "hardware/scad/bikes/04_pit_bike/m04_seat.scad",
+          "trim": "mx_trail"
+        }
+      ],
+      "preserved_battery_stl": "hardware/mujoco/04_pit_bike/m04_battery/m04_battery_visual.stl"
+    }
   },
   "build_targets": [
     {
@@ -39,6 +132,14 @@
       "web_glb": true,
       "mujoco_bundle": true,
       "mass_kg": 4.0
+    },
+    {
+      "name": "m01_side_pod",
+      "scad": "../04_pit_bike/m04_side_pod.scad",
+      "printable": true,
+      "web_glb": true,
+      "mujoco_bundle": true,
+      "mass_kg": 0.14
     },
     {
       "name": "m01_seat",

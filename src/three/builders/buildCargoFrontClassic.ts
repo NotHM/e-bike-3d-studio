@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import {
   attachHeadlightBeam,
   buildSprocketGeometry,
+  createCableHarness,
   createCurvedTube,
   createHydraulicCaliper,
   createRollerChainLoop,
   createTubeBetween,
   registerCompartmentSubgroup,
   registerLabelAnchor,
-  wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
@@ -46,7 +46,8 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
 
   const cargoHalfW = 0.195;
   const cargoRearX = -0.115;
-  const cargoFrontX = 0.553;
+  // Shortened cargo bed front to 0.508 so 20" front wheel clears header & struts across full lock
+  const cargoFrontX = 0.508;
   const cargoRearY = 0.375;
   const cargoFrontY = 0.365;
 
@@ -137,11 +138,74 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   frameG.add(createTubeBetween([-0.92, 0.56, -0.044], [-0.92, 0.56, 0.044], 0.007, cm.brushedAlloy, 8, true));
   frameG.add(createTubeBetween([-0.74, 0.3, -0.036], [-0.74, 0.3, 0.036], 0.008, cm.brushedAlloy, 8, true));
 
-  // Rear left hydraulic disc brake caliper on chainstay/seatstay triangle
+  // Rear left hydraulic disc brake caliper aligned exact radial/axial to 156mm rotor (z = -0.0487, r = 0.0695)
+  const rearRotorZ = -0.116 * 0.42;
+  const rearCalDX = 0.053;
+  const rearCalDY = 0.045;
+  frameG.add(
+    createTubeBetween(
+      [-0.955, 0.355, -0.062],
+      [rearAxle[0] + rearCalDX, rearAxle[1] + rearCalDY - 0.012, rearRotorZ - 0.008],
+      0.0055,
+      cm.violetLug,
+      8,
+      false
+    )
+  );
+  frameG.add(
+    createTubeBetween(
+      [-0.995, 0.415, -0.056],
+      [rearAxle[0] + rearCalDX - 0.014, rearAxle[1] + rearCalDY + 0.008, rearRotorZ - 0.008],
+      0.005,
+      cm.violetLug,
+      8,
+      false
+    )
+  );
   const rearCaliper = createHydraulicCaliper(m.matteBlack, cm.violetLug);
-  rearCaliper.position.set(rearAxle[0] + 0.066, rearAxle[1] + 0.056, -0.052);
-  rearCaliper.rotation.z = -0.78;
+  rearCaliper.position.set(rearAxle[0] + rearCalDX, rearAxle[1] + rearCalDY, rearRotorZ);
+  rearCaliper.rotation.z = Math.atan2(rearCalDY, rearCalDX) - Math.PI / 2;
   frameG.add(rearCaliper);
+
+  // Rear hydraulic brake hose routed from cockpit downtube under cargo rail to rear caliper
+  frameG.add(
+    createCableHarness(
+      [
+        [-0.195, 0.695, -0.028],
+        [-0.14, 0.48, -0.06],
+        [-0.24, 0.35, -0.058],
+        [-0.635, 0.275, -0.056],
+        [-0.92, 0.338, -0.064],
+        [rearAxle[0] + 0.0801, rearAxle[1] + 0.0509, rearRotorZ],
+      ],
+      0.0032,
+      m.matteBlack,
+      [
+        [-0.24, 0.35, -0.058],
+        [-0.635, 0.275, -0.056],
+      ],
+      cm.violetLug
+    )
+  );
+  // Front hydraulic brake hose routed under deck left rail toward front headtube
+  frameG.add(
+    createCableHarness(
+      [
+        [-0.195, 0.695, -0.036],
+        [-0.12, 0.362, -0.175],
+        [0.2, 0.354, -0.175],
+        [0.49, 0.352, -0.165],
+        [0.68, 0.47, -0.036],
+      ],
+      0.0032,
+      m.matteBlack,
+      [
+        [0.08, 0.356, -0.175],
+        [0.36, 0.352, -0.172],
+      ],
+      cm.violetLug
+    )
+  );
 
   // Twin-Rail Forward Long-John Cargo Cradle & Triangulated Truss Stays
   const frontMidNode: Vec3Tuple = [0.695, 0.5, 0];
@@ -247,18 +311,20 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   frameG.add(createTubeBetween([cargoRearX, cargoRearY, -cargoHalfW], [cargoRearX, cargoRearY, cargoHalfW], 0.013, cm.brushedAlloy, 10, true));
   frameG.add(createTubeBetween([cargoFrontX, cargoFrontY, -cargoHalfW], [cargoFrontX, cargoFrontY, cargoHalfW], 0.013, cm.brushedAlloy, 10, true));
 
-  // 4 Anodized Violet Tie-Down Anchor Rings along deck perimeter
+  // 4 Anodized Violet Tie-Down Anchor Rings interpolated cleanly to deck slope
   for (const sx of [cargoRearX + 0.06, cargoFrontX - 0.06]) {
+    const tRing = (sx - cargoRearX) / (cargoFrontX - cargoRearX);
+    const syRing = cargoRearY + tRing * (cargoFrontY - cargoRearY) - 0.004;
     for (const sz of [-cargoHalfW - 0.009, cargoHalfW + 0.009]) {
       const eye = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0028, 6, 12), cm.violetLug);
       eye.rotation.x = Math.PI / 2;
-      eye.position.set(sx, cargoRearY - 0.004, sz);
+      eye.position.set(sx, syRing, sz);
       eye.userData.isNonSolidHelper = true;
       frameG.add(eye);
     }
   }
 
-  // Retractable Center Double-Leg Cargo Kickstand (openRatio 0 = tucked cleanly under deck; 1 = deployed to floor)
+  // Retractable Center Double-Leg Cargo Kickstand (openRatio 0 = tucked cleanly; 1 = foot flush at y = 0.000)
   const standPivot = new THREE.Group();
   standPivot.position.set(0.22, 0.348, 0);
   const standAxle = new THREE.Mesh(
@@ -268,15 +334,15 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   standAxle.rotation.x = Math.PI / 2;
   standPivot.add(standAxle);
   [-1, 1].forEach((side) => {
-    // When tucked (rotation.z = 0), legs run rearward along -X tucked flush under cargo bed
+    // At 83 deg deployment, leg length 0.326m puts rubber footpad bottom flush at y = 0.000
     standPivot.add(
-      createTubeBetween([0, 0, side * 0.1], [-0.34, -0.018, side * 0.17], 0.0085, m.matteBlack, 10, true)
+      createTubeBetween([0, 0, side * 0.1], [-0.326, -0.016, side * 0.17], 0.0085, m.matteBlack, 10, true)
     );
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.014, 0.028), m.tireRubber);
-    foot.position.set(-0.342, -0.018, side * 0.17);
+    foot.position.set(-0.328, -0.016, side * 0.17);
     standPivot.add(foot);
   });
-  standPivot.add(createTubeBetween([-0.26, -0.014, -0.15], [-0.26, -0.014, 0.15], 0.0065, m.matteBlack, 8, true));
+  standPivot.add(createTubeBetween([-0.25, -0.012, -0.15], [-0.25, -0.012, 0.15], 0.0065, m.matteBlack, 8, true));
   frameG.add(standPivot);
 
   registerCompartmentSubgroup(ctx, {
@@ -286,47 +352,70 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     group: standPivot,
     pivotLocal: [0, 0, 0],
     axisLocal: [0, 0, 1],
-    maxAngleDeg: 86,
+    maxAngleDeg: 83,
     motionType: 'hinge',
   });
 
-  // Under-deck Indirect Steering Tie-Rod Linkage (steerer extension drops below deck; tie-rod runs flat underneath slats!)
-  const steerExtEnd: Vec3Tuple = [-0.088, 0.342, 0];
-  const steerExt = createTubeBetween(rearHeadBot, steerExtEnd, 0.0115, cm.brushedAlloy, 10, true);
-  const rearPitman = createTubeBetween(
-    steerExtEnd,
-    [-0.068, 0.338, -0.102],
-    0.007,
-    cm.violetLug,
-    8,
-    true
-  );
-  const tieRod = createTubeBetween(
-    [-0.068, 0.338, -0.102],
-    [0.655, 0.336, -0.102],
-    0.0065,
-    cm.satinSilver,
-    8,
-    true
-  );
-  const frontSteerArm = createTubeBetween(
-    [0.655, 0.336, -0.102],
-    [0.716, 0.432, 0],
-    0.007,
-    cm.violetLug,
-    8,
-    true
-  );
-  frameG.add(steerExt, rearPitman, tieRod, frontSteerArm);
+  // Animated Under-Deck Indirect Steering Tie-Rod Linkage (clears rear deck header x = -0.115!)
+  // Rear drop clears behind cargoRearX (-0.115) via offset drop at x = -0.175 -> under-deck tie-rod -> front steer arm
+  const rearPitmanG = new THREE.Group();
+  rearPitmanG.position.set(rearHeadBot[0], rearHeadBot[1], 0);
+  const steerDropOffset: Vec3Tuple = [-0.026, -0.228, 0]; // world [-0.175, 0.342, 0], 60mm behind header!
+  rearPitmanG.add(createTubeBetween([0, 0, 0], steerDropOffset, 0.0115, cm.brushedAlloy, 10, true));
+  const rearArmTipLocal: Vec3Tuple = [-0.006, -0.232, -0.102]; // world [-0.181, 0.338, -0.102]
+  rearPitmanG.add(createTubeBetween(steerDropOffset, rearArmTipLocal, 0.007, cm.violetLug, 8, true));
+  const rearBallJoint = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), cm.violetLug);
+  rearBallJoint.position.set(rearArmTipLocal[0], rearArmTipLocal[1], rearArmTipLocal[2]);
+  rearPitmanG.add(rearBallJoint);
+  frameG.add(rearPitmanG);
+
+  const frontPitmanG = new THREE.Group();
+  frontPitmanG.position.set(frontHeadBot[0], frontHeadBot[1], 0);
+  const frontArmTipLocal: Vec3Tuple = [-0.055, -0.114, -0.102]; // world [0.655, 0.336, -0.102]
+  frontPitmanG.add(createTubeBetween([0.006, -0.018, 0], frontArmTipLocal, 0.007, cm.violetLug, 8, true));
+  const frontBallJoint = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), cm.violetLug);
+  frontBallJoint.position.set(frontArmTipLocal[0], frontArmTipLocal[1], frontArmTipLocal[2]);
+  frontPitmanG.add(frontBallJoint);
+  frameG.add(frontPitmanG);
+
+  const tieRodGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 1, 8);
+  const tieRodMesh = new THREE.Mesh(tieRodGeo, cm.satinSilver);
+  tieRodMesh.castShadow = true;
+  frameG.add(tieRodMesh);
+
+  const rearSteerAxisNorm = new THREE.Vector3(...rearSteerAxis).normalize();
+  const frontSteerAxisNorm = new THREE.Vector3(...frontSteerAxis).normalize();
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const tmpP0 = new THREE.Vector3();
+  const tmpP1 = new THREE.Vector3();
+  const tmpDir = new THREE.Vector3();
+  const tmpQ = new THREE.Quaternion();
+  const updateC11Linkage = (steerRad: number) => {
+    tmpQ.setFromAxisAngle(rearSteerAxisNorm, steerRad);
+    rearPitmanG.quaternion.copy(tmpQ);
+    tmpP0.set(...rearArmTipLocal).applyQuaternion(tmpQ).add(rearPitmanG.position);
+
+    tmpQ.setFromAxisAngle(frontSteerAxisNorm, steerRad);
+    frontPitmanG.quaternion.copy(tmpQ);
+    tmpP1.set(...frontArmTipLocal).applyQuaternion(tmpQ).add(frontPitmanG.position);
+
+    tmpDir.subVectors(tmpP1, tmpP0);
+    const len = Math.max(0.01, tmpDir.length());
+    tieRodMesh.position.copy(tmpP0).add(tmpP1).multiplyScalar(0.5);
+    tieRodMesh.scale.set(1, len, 1);
+    tieRodMesh.quaternion.setFromUnitVectors(upVec, tmpDir.normalize());
+  };
+  updateC11Linkage(0);
+  ctx.addLinkageCallback?.(updateC11Linkage);
 
   registerLabelAnchor(ctx, {
     id: 'c11_lbl_deck',
     partId: 'c11_frame',
     label: 'Slatted Tubular Cargo Bed',
-    detail: '668 × 390 mm 20-slat raw alloy front-loader platform',
+    detail: '623 × 390 mm 20-slat raw alloy front-loader platform',
     category: 'Chassis',
     targetObject: frameG,
-    localOffset: [0.22, 0.39, 0],
+    localOffset: [0.2, 0.39, 0],
     leaderDir: [0, 1, 0.4],
   });
   registerLabelAnchor(ctx, {
@@ -393,11 +482,49 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     forkG.add(tip);
   });
 
-  // Front left hydraulic caliper
+  // Front left hydraulic caliper aligned exact radial/axial to 150mm rotor (z = -0.042, r = 0.0679)
+  const frontRotorZ = -0.1 * 0.42;
+  const fCalDX = -0.047;
+  const fCalDY = 0.049;
+  forkG.add(
+    createTubeBetween(
+      [frontAxle[0] - 0.022, frontAxle[1] + 0.058, -0.056],
+      [frontAxle[0] + fCalDX, frontAxle[1] + fCalDY + 0.012, frontRotorZ - 0.008],
+      0.0052,
+      cm.violetLug,
+      8,
+      false
+    )
+  );
+  forkG.add(
+    createTubeBetween(
+      [frontAxle[0] - 0.01, frontAxle[1] + 0.024, -0.056],
+      [frontAxle[0] + fCalDX - 0.008, frontAxle[1] + fCalDY - 0.012, frontRotorZ - 0.008],
+      0.005,
+      cm.violetLug,
+      8,
+      false
+    )
+  );
   const frontCaliper = createHydraulicCaliper(m.matteBlack, cm.violetLug);
-  frontCaliper.position.set(frontAxle[0] - 0.058, frontAxle[1] + 0.052, -0.048);
-  frontCaliper.rotation.z = 0.72;
+  frontCaliper.position.set(frontAxle[0] + fCalDX, frontAxle[1] + fCalDY, frontRotorZ);
+  frontCaliper.rotation.z = Math.atan2(fCalDY, fCalDX) - Math.PI / 2;
   forkG.add(frontCaliper);
+  // Fork-side brake hose routing up left blade
+  forkG.add(
+    createCableHarness(
+      [
+        [frontHeadTop[0] + 0.008, frontHeadTop[1] - 0.05, -0.036],
+        [crownCenter[0], crownCenter[1], -0.06],
+        [frontAxle[0] - 0.032, frontAxle[1] + 0.09, -0.058],
+        [frontAxle[0] - 0.0546, frontAxle[1] + 0.0757, frontRotorZ],
+      ],
+      0.003,
+      m.matteBlack,
+      [[frontAxle[0] - 0.032, frontAxle[1] + 0.09, -0.058]],
+      cm.violetLug
+    )
+  );
 
   // Minimalist front dynamo headlamp mounted at front head tube nose
   const lampBody = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.038, 16), m.matteBlack);
@@ -414,7 +541,27 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   ctx.addHeadlightLens(lampLens);
   attachHeadlightBeam(ctx, forkG, frontHeadTop[0] + 0.06, frontHeadTop[1] - 0.01, 0);
 
-  wrapPartSteerPivot(ctx, forkG, [0, 0, 0], frontHeadBot, frontSteerAxis, 1);
+  const addRoleTarget = (
+    group: THREE.Group,
+    pivotWorld: Vec3Tuple,
+    axisWorld: Vec3Tuple,
+    gain: number,
+    role: 'fork' | 'wheel' | 'bars'
+  ) => {
+    const carrier = new THREE.Group();
+    const children = [...group.children];
+    for (const c of children) carrier.add(c);
+    group.add(carrier);
+    const len = Math.hypot(axisWorld[0], axisWorld[1], axisWorld[2]) || 1;
+    ctx.addSteeringTarget?.({
+      group: carrier,
+      pivotLocal: pivotWorld,
+      axisLocal: [axisWorld[0] / len, axisWorld[1] / len, axisWorld[2] / len],
+      gain,
+      role,
+    });
+  };
+  addRoleTarget(forkG, frontHeadBot, frontSteerAxis, 1, 'fork');
 
   ctx.registerPart(
     'c11_fork',
@@ -451,7 +598,24 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   );
   fwG.add(fwSpin);
   ctx.setFrontWheelSpin(fwSpin);
-  wrapPartSteerPivot(ctx, fwG, frontAxle, frontHeadBot, frontSteerAxis, 1);
+  {
+    const carrier = new THREE.Group();
+    const children = [...fwG.children];
+    for (const c of children) carrier.add(c);
+    fwG.add(carrier);
+    const len = Math.hypot(frontSteerAxis[0], frontSteerAxis[1], frontSteerAxis[2]) || 1;
+    ctx.addSteeringTarget?.({
+      group: carrier,
+      pivotLocal: [
+        frontHeadBot[0] - frontAxle[0],
+        frontHeadBot[1] - frontAxle[1],
+        frontHeadBot[2] - frontAxle[2],
+      ],
+      axisLocal: [frontSteerAxis[0] / len, frontSteerAxis[1] / len, frontSteerAxis[2] / len],
+      gain: 1,
+      role: 'wheel',
+    });
+  }
 
   ctx.registerPart(
     'c11_front_wheel',
@@ -477,6 +641,8 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
       hubMat: cm.violetLug,
       discSide: -1,
       discR: 0.078,
+      singleSpeedCogTeeth: 16,
+      cogZ: 0.056,
       partId: 'c11_rear_wheel',
       ctx,
     },
@@ -574,13 +740,60 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     );
     barsG.add(grip);
 
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.012, 0.072), m.matteBlack);
-    lever.position.set(-0.228, 0.946, side * 0.215);
-    lever.rotation.y = side * -0.18;
-    barsG.add(lever);
+    // Sculpted hydraulic brake lever clamp collar, master cylinder & contoured pull blade
+    const clamp = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0165, 0.0165, 0.016, 12),
+      cm.violetLug
+    );
+    clamp.rotation.x = Math.PI / 2;
+    clamp.position.set(-0.256, 0.952, side * 0.194);
+    barsG.add(clamp);
+
+    const masterCyl = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.02, 0.032), m.matteBlack);
+    masterCyl.position.set(-0.242, 0.954, side * 0.198);
+    barsG.add(masterCyl);
+
+    barsG.add(
+      createCurvedTube(
+        [
+          [-0.23, 0.95, side * 0.204],
+          [-0.214, 0.946, side * 0.238],
+          [-0.218, 0.945, side * 0.285],
+        ],
+        0.0055,
+        m.matteBlack,
+        10,
+        8,
+        false
+      )
+    );
+    barsG.add(
+      createCableHarness(
+        [
+          [-0.228, 0.95, side * 0.188],
+          [-0.224, 0.875, side * 0.095],
+          [-0.198, 0.72, side * -0.032],
+        ],
+        0.003,
+        m.matteBlack
+      )
+    );
   });
 
-  wrapPartSteerPivot(ctx, barsG, [0, 0, 0], rearHeadBot, rearSteerAxis, 1);
+  {
+    const carrier = new THREE.Group();
+    const children = [...barsG.children];
+    for (const c of children) carrier.add(c);
+    barsG.add(carrier);
+    const len = Math.hypot(rearSteerAxis[0], rearSteerAxis[1], rearSteerAxis[2]) || 1;
+    ctx.addSteeringTarget?.({
+      group: carrier,
+      pivotLocal: rearHeadBot,
+      axisLocal: [rearSteerAxis[0] / len, rearSteerAxis[1] / len, rearSteerAxis[2] / len],
+      gain: 1,
+      role: 'bars',
+    });
+  }
 
   ctx.registerPart(
     'c11_bars',
@@ -635,7 +848,7 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   spiderRing.position.z = chainZ + 0.002;
   crankSpin.add(spiderRing);
 
-  const armLen = 0.145;
+  const armLen = 0.17;
   [1, -1].forEach((side) => {
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.022, armLen, 0.012), cm.satinSilver);
     arm.position.set(0, side * (armLen * 0.45), side * armZ);

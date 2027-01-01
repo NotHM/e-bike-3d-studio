@@ -3,18 +3,22 @@ import { MODEL_ORDER } from '../src/data/models';
 import { BIKE_FRAME_SPECS } from '../src/logic/frameGeometry';
 import { DEFAULT_RIDER_MEASUREMENTS, evaluateRiderFit } from '../src/logic/riderErgonomics';
 import { buildAVReverseTrike } from '../src/three/builders/buildAVReverseTrike';
-import { buildAWWCargoMoped } from '../src/three/builders/buildAWWCargoMoped';
+import { buildAeroRoadClassic } from '../src/three/builders/buildAeroRoadClassic';
 import { buildBigniuChopper } from '../src/three/builders/buildBigniuChopper';
 import { buildCargoFrontClassic } from '../src/three/builders/buildCargoFrontClassic';
 import { buildClassicTandem } from '../src/three/builders/buildClassicTandem';
 import { buildGekkoTrike } from '../src/three/builders/buildGekkoTrike';
 import { buildHublessVelomobile } from '../src/three/builders/buildHublessVelomobile';
-import { buildMT1DirtBike } from '../src/three/builders/buildMT1DirtBike';
-import { buildS7Moped } from '../src/three/builders/buildS7Moped';
+import { buildModelYAeromobile } from '../src/three/builders/buildModelYAeromobile';
 import { buildStealthTrike } from '../src/three/builders/buildStealthTrike';
 import { buildStructuralWheel00 } from '../src/three/builders/buildStructuralWheel00';
 import { buildTamobykeT73 } from '../src/three/builders/buildTamobykeT73';
+import { buildUtilityCargoMoped } from '../src/three/builders/buildUtilityCargoMoped';
 import { buildVergeTS } from '../src/three/builders/buildVergeTS';
+import {
+  buildHublessDonutWheelAssembly,
+  createHublessMaterials,
+} from '../src/three/modules/hublessModules';
 import type { BuildContext, CompartmentTargetSpec, SteeringTargetSpec, Vec3Tuple } from '../src/three/geometryHelpers';
 import { createStudioMaterials, disposeStudioMaterials } from '../src/three/materials';
 import type {
@@ -22,6 +26,7 @@ import type {
   CruiserDrivetrainMode,
   CruiserTankMode,
   MechanicalFitRule,
+  ModelTTrim,
   PartCategory,
 } from '../src/types/studio';
 import type { GeometryFinding, ModelAuditReport, PartAuditSummary } from './types';
@@ -33,6 +38,7 @@ export interface AuditOptions {
   chainlessDirectDrive?: boolean;
   cruiserDrivetrainMode?: CruiserDrivetrainMode;
   cruiserTankMode?: CruiserTankMode;
+  modelTTrim?: ModelTTrim;
   checkSteeringSweep?: boolean;
 }
 
@@ -348,21 +354,22 @@ export function auditBikeModelGeometry(
     chainlessDirectDrive: opts?.chainlessDirectDrive ?? false,
     cruiserDrivetrainMode: opts?.cruiserDrivetrainMode,
     cruiserTankMode: opts?.cruiserTankMode,
+    modelTTrim: opts?.modelTTrim,
   };
 
   try {
     if (modelId === 'wheel_00') buildStructuralWheel00(ctx);
     else if (modelId === 'scrambler_01') buildTamobykeT73(ctx);
     else if (modelId === 'cruiser_02') buildBigniuChopper(ctx);
-    else if (modelId === 'moped_03') buildS7Moped(ctx);
-    else if (modelId === 'pitbike_04') buildMT1DirtBike(ctx);
-    else if (modelId === 'cargo_05') buildAWWCargoMoped(ctx);
+    else if (modelId === 'cargo_05') buildUtilityCargoMoped(ctx);
     else if (modelId === 'rtrike_06') buildAVReverseTrike(ctx);
     else if (modelId === 'rtrike_07') buildStealthTrike(ctx);
     else if (modelId === 'hubless_09') buildVergeTS(ctx);
     else if (modelId === 'velomobile_10') buildHublessVelomobile(ctx);
     else if (modelId === 'cargo_front_11') buildCargoFrontClassic(ctx);
     else if (modelId === 'tandem_12') buildClassicTandem(ctx);
+    else if (modelId === 'road_aero_13') buildAeroRoadClassic(ctx);
+    else if (modelId === 'model_y_14') buildModelYAeromobile(ctx);
     else buildGekkoTrike(ctx);
 
     root.updateMatrixWorld(true);
@@ -460,10 +467,7 @@ export function auditBikeModelGeometry(
     const standParts = new Set([
       'm01_fenders',
       'm02_fenders',
-      'm03_fenders',
-      'm04_fenders',
       'm05_frame',
-      'm07_frame',
       'm09_fenders',
     ]);
     for (const summary of partSummaries) {
@@ -883,7 +887,8 @@ export function auditBikeModelGeometry(
       dtPart &&
       dtEntries.length > 0 &&
       !opts?.chainlessDirectDrive &&
-      opts?.cruiserDrivetrainMode !== 'direct_chainless'
+      opts?.cruiserDrivetrainMode !== 'direct_chainless' &&
+      !(modelId === 'scrambler_01' && opts?.modelTTrim === 'mx_trail')
     ) {
       const chainInstMeshes: THREE.InstancedMesh[] = [];
       dtPart.group.traverse((obj) => {
@@ -968,4 +973,148 @@ export function auditAllBikeModels(
     out[id] = auditBikeModelGeometry(id, opts);
   }
   return out;
+}
+
+/**
+ * Audits the standalone isolated/exploded Hubless Moto Wheel Design showcase
+ * (`?showcase=hubless_wheel`), reusing `buildHublessDonutWheelAssembly` verbatim.
+ */
+export function auditHublessWheelShowcase(
+  opts?: Pick<AuditOptions, 'structuralHubMode'>
+): ExtendedModelAuditReport {
+  installHeadlessCanvasShim();
+
+  const structuralHubMode = opts?.structuralHubMode ?? true;
+  const materials = createStudioMaterials(1);
+  const hm = createHublessMaterials();
+  const parts: AuditRegisteredPart[] = [];
+  const root = new THREE.Group();
+
+  const ctx: BuildContext = {
+    mat: materials,
+    registerPart: (id, name, category, _desc, group, explodeVec, mechanicalFits) => {
+      root.add(group);
+      parts.push({ id, name, category, group, explodeVec, mechanicalFits });
+    },
+    setFrontWheelSpin: () => undefined,
+    setRearWheelSpin: () => undefined,
+    setCrankSpin: () => undefined,
+    addPedalCounter: () => undefined,
+    addHeadlightLens: () => undefined,
+    addTaillightLens: () => undefined,
+    setHeadlightBeam: () => undefined,
+    lightsOn: false,
+    twoSeaterMode: false,
+    structuralHubMode,
+    classicNonElectric: false,
+  };
+
+  try {
+    buildHublessDonutWheelAssembly(ctx, hm, {
+      prefix: 'm09',
+      rearCenter: [0, 0.34, 0],
+      cableTerminalWorld: [0.3, 0.42, 0.1],
+      curveSegments: 64,
+      showRimHalos: true,
+      enableStructuralRimBattery: true,
+    });
+    root.updateMatrixWorld(true);
+
+    const allMeshesByPart = new Map<string, MeshEntry[]>();
+    const partSummaries: PartAuditSummary[] = [];
+    const findings: GeometryFinding[] = [];
+    let totalMeshes = 0;
+    let triangleCount = 0;
+    let drawCalls = 0;
+    let findingCounter = 0;
+    const nextFindingId = () => `hubless_wheel-geo-${++findingCounter}`;
+
+    for (const part of parts) {
+      const entries: MeshEntry[] = [];
+      let idx = 0;
+      const partUnion = new THREE.Box3();
+      part.group.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        triangleCount += computeMeshTriangles(mesh);
+        drawCalls += 1;
+        if (mesh.userData?.isNonSolidHelper) return;
+        const box = new THREE.Box3().setFromObject(mesh);
+        if (box.isEmpty()) return;
+        const center = new THREE.Vector3();
+        const size = new THREE.Vector3();
+        box.getCenter(center);
+        box.getSize(size);
+        const { triangles, samplePoints } = extractWorldTrianglesAndSamples(mesh);
+        entries.push({ partId: part.id, partName: part.name, meshIndex: idx++, mesh, box, center, size, triangles, samplePoints });
+        partUnion.union(box);
+        totalMeshes++;
+      });
+      allMeshesByPart.set(part.id, entries);
+      partSummaries.push({
+        partId: part.id,
+        partName: part.name,
+        category: part.category,
+        meshCount: entries.length,
+        subClusterCount: clusterMeshes(entries, 0.012).length,
+        disconnectedClusters: 0,
+        minY: partUnion.isEmpty() ? 0 : round3(partUnion.min.y),
+        maxY: partUnion.isEmpty() ? 0 : round3(partUnion.max.y),
+        boundsMin: partUnion.isEmpty() ? [0, 0, 0] : [round3(partUnion.min.x), round3(partUnion.min.y), round3(partUnion.min.z)],
+        boundsMax: partUnion.isEmpty() ? [0, 0, 0] : [round3(partUnion.max.x), round3(partUnion.max.y), round3(partUnion.max.z)],
+      });
+    }
+
+    const rearSummary = partSummaries.find((s) => s.partId === 'm09_rear_wheel');
+    if (!rearSummary || rearSummary.minY > 0.015 || rearSummary.minY < -0.018) {
+      findings.push({
+        id: nextFindingId(),
+        modelId: 'hubless_09',
+        partId: 'm09_rear_wheel',
+        partName: rearSummary?.partName ?? 'Hubless Wheel',
+        severity: 'critical',
+        category: 'grounding',
+        message: `Hubless wheel showcase contact minY=${rearSummary?.minY ?? 'missing'}m (expected ~0.00m).`,
+        gapMeters: rearSummary?.minY ?? 0,
+        suggestedFix: 'Center buildHublessDonutWheelAssembly at y = 0.340 m.',
+      });
+    }
+
+    const bannedBrandRe = /tamobyke|bigniu|gekko|verge|aww|schwalbe|ohlins|öhlins|sram|boa-g|bosozoku|\bhp\b/i;
+    for (const part of parts) {
+      if (bannedBrandRe.test(part.id) || bannedBrandRe.test(part.name)) {
+        findings.push({
+          id: nextFindingId(),
+          modelId: 'hubless_09',
+          partId: part.id,
+          partName: part.name,
+          severity: 'critical',
+          category: 'geometry_topology',
+          message: `White-label violation in showcase part "${part.id}" / "${part.name}".`,
+          suggestedFix: 'Use neutral white-label terminology.',
+        });
+      }
+    }
+
+    const criticalCount = findings.filter((f) => f.severity === 'critical').length;
+    const warningCount = findings.filter((f) => f.severity === 'warning').length;
+
+    return {
+      modelId: 'hubless_09',
+      timestamp: new Date().toISOString(),
+      partCount: parts.length,
+      totalMeshes,
+      triangleCount,
+      drawCalls,
+      twoSeaterMode: false,
+      criticalCount,
+      warningCount,
+      passed: criticalCount === 0 && warningCount === 0,
+      findings,
+      parts: partSummaries,
+    };
+  } finally {
+    disposeStudioMaterials(materials);
+    Object.values(hm).forEach((m) => m.dispose());
+  }
 }

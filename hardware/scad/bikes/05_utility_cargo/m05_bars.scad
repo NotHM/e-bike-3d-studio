@@ -1,13 +1,17 @@
 include <params.scad>
 module part_m05_bars() {
-    translate([410, 0, 980]) chamfered_box([58, 114, 38], bevel = 4, r = 12);
+    // 4-bolt CNC riser stem + swept 31.8 mm utility riser bars (640 mm grip c-to-c)
+    translate([408, 0, 942]) chamfered_box([56, 88, 58], bevel = 4, r = 12);
+    translate([395, 0, 968]) chamfered_box([44, 112, 36], bevel = 4, r = 12);
     for (s = [-1, 1]) {
-        curved_tube([[410, s * 45, 980], [350, s * 180, 1030], [280, s * 360, 1070]], r = 15);
-        bar_grip_and_lever([280, s * 310, 1070], side = s);
+        curved_tube([[395, s * 42, 968], [335, s * 165, 1028], [255, s * 365, 1055]], r = 14.5);
+        bar_grip_and_lever([255, s * 312, 1055], side = s);
+        // Bar-end utility mirror
+        curved_tube([[255, s * 368, 1055], [265, s * 388, 1095], [280, s * 376, 1132]], r = 4.5);
+        translate([284, s * 355, 1136]) chamfered_box([18, 104, 68], bevel = 3, r = 20);
     }
-    // Smoked tall front windscreen mounted clear of front cowl at +/-25 deg lock
-    translate([470, 0, 1130]) rotate([0, -20.6, 0]) rounded_box([6, 290, 340], r = 4, segs = 2);
-    for (sy = [-48, 48])
-        tube_between([415, sy, 980], [465, sy, 990], r = 7.5);
+    // 4.5-inch angled TFT cockpit console & compact 42 deg smoked aero brow
+    translate([415, 0, 1016]) rotate([0, 26.4, 0]) chamfered_box([36, 114, 72], bevel = 3, r = 10);
+    translate([462, 0, 1005]) rotate([0, -39.0, 0]) rounded_box([5, 176, 108], r = 3, segs = 2);
 }
 if (is_undef(SUPPRESS_TOPLEVEL)) part_m05_bars();

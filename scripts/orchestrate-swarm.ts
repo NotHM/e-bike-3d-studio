@@ -31,7 +31,7 @@ if (!dag.valid) {
 
 const audits = auditAllBikeModels();
 const reports = Object.values(audits);
-const showcaseIds = new Set<BikeModelId>(['hubless_09', 'velomobile_10']);
+const showcaseIds = new Set<BikeModelId>(['hubless_09', 'velomobile_10', 'model_y_14']);
 let heaviestStandard = reports[0];
 let heaviestShowcase = reports[0];
 let totalTris = 0;

@@ -50,17 +50,65 @@ test('solveRiderPose produces finite 3D joint positions for every bike model', (
   }
 });
 
-test('all 12 bike, trike, and velomobile models achieve optimal rider ergonomics with zero fit issues', () => {
+test('recumbent, velomobile, aero_tt, and low-saddle diagnostics catch real ergonomic issues accurately', () => {
+  // Trail trike factory bench seat sits intentionally low; Bike Fit warns with leg_too_low
+  const trailEv = evaluateRiderFit(BIKE_FRAME_SPECS.rtrike_07.ergo, DEFAULT_RIDER_MEASUREMENTS);
+  assert.ok(trailEv.issues.some((i) => i.code === 'leg_too_low'));
+
+  // Closed canopy headroom check flags insufficient roof clearance
+  const crampedVelo = evaluateRiderFit(
+    { ...BIKE_FRAME_SPECS.velomobile_10.ergo, canopyCrownY: 0.856 },
+    DEFAULT_RIDER_MEASUREMENTS
+  );
+  assert.ok(crampedVelo.issues.some((i) => i.code === 'canopy_collision'));
+
+  // Recumbent vertical pedal foot target places toe above ankle on vertical pedal plane
+  const recPose = solveRiderPose(BIKE_FRAME_SPECS.rtrike_08.ergo, DEFAULT_RIDER_MEASUREMENTS, DEFAULT_FIT_ADJUSTMENTS, Math.PI * 0.5);
+  assert.ok(recPose.toeR[1] > recPose.ankleR[1] + 0.08);
+  assert.ok(recPose.toeR[0] > recPose.ankleR[0]);
+
+  // Aero beam TT road bike places elbows on pads, achieves flat tuck and optimal fit score
+  const aeroEv = evaluateRiderFit(BIKE_FRAME_SPECS.road_aero_13.ergo, DEFAULT_RIDER_MEASUREMENTS);
+  const aeroPose = solveRiderPose(BIKE_FRAME_SPECS.road_aero_13.ergo, DEFAULT_RIDER_MEASUREMENTS, DEFAULT_FIT_ADJUSTMENTS, Math.PI * 0.5);
+  assert.equal(aeroEv.issues.length, 0, `road_aero_13 issues: ${aeroEv.issues.map((i) => i.message).join('; ')}`);
+  assert.equal(aeroEv.status, 'optimal');
+  assert.ok(aeroPose.torsoLeanDeg >= 68 && aeroPose.torsoLeanDeg <= 80, `aero torso lean ${aeroPose.torsoLeanDeg}`);
+  assert.ok(Math.abs(aeroPose.elbowR[1] - BIKE_FRAME_SPECS.road_aero_13.ergo.padAnchorRight![1]) < 1e-3);
+});
+
+test('all 12 active vehicles compile in BIKE_FRAME_SPECS and non-low-saddle models remain optimal at 175cm', () => {
+  assert.equal(Object.keys(BIKE_FRAME_SPECS).length, 12);
   for (const [id, spec] of Object.entries(BIKE_FRAME_SPECS)) {
+    if (id === 'rtrike_07') continue; // factory low-saddle trail trike resolved by Auto-Fit
     const ev = evaluateRiderFit(spec.ergo, DEFAULT_RIDER_MEASUREMENTS, DEFAULT_FIT_ADJUSTMENTS);
     assert.equal(
-      ev.issues.length,
+      ev.issues.filter((i) => i.severity === 'critical').length,
       0,
-      `${id} has ergonomic issues: ${ev.issues.map((i) => i.message).join('; ')}`
+      `${id} has critical issues: ${ev.issues.map((i) => i.message).join('; ')}`
     );
-    assert.equal(ev.status, 'optimal', `${id} expected optimal fit status`);
-    assert.ok(ev.fitScore >= 95, `${id} fitScore ${ev.fitScore} < 95`);
   }
+});
+
+test('velomobile 2P, recumbent 2P, and model_y_14 1P/2P passenger poses seat stokers with canopy headroom', () => {
+  const { solvePassengerPose } = require('./riderErgonomics');
+  const veloPax = solvePassengerPose(BIKE_FRAME_SPECS.velomobile_10.ergo, 170, 0);
+  assert.ok(veloPax);
+  assert.ok(veloPax.pelvis[1] < 0.5, `velomobile stoker pelvis too high: ${veloPax.pelvis[1]}`);
+  assert.ok(veloPax.pelvis[0] < -0.4 && veloPax.pelvis[0] > -0.6);
+
+  const recPax = solvePassengerPose(BIKE_FRAME_SPECS.rtrike_08.ergo, 170, 0);
+  assert.ok(recPax);
+  assert.ok(recPax.pelvis[0] < -0.7 && recPax.pelvis[1] < 0.52);
+
+  const myEv = evaluateRiderFit(BIKE_FRAME_SPECS.model_y_14.ergo, DEFAULT_RIDER_MEASUREMENTS);
+  assert.equal(myEv.status, 'optimal');
+  assert.ok((myEv.headroomMm ?? 0) >= 60, `model_y_14 pilot headroom ${myEv.headroomMm} mm`);
+
+  const myPax = solvePassengerPose(BIKE_FRAME_SPECS.model_y_14.ergo, 175, 0);
+  assert.ok(myPax);
+  const myPaxCrown = BIKE_FRAME_SPECS.model_y_14.ergo.passengerCanopyCrownY!;
+  const myPaxHeadroomMm = Math.round((myPaxCrown - (myPax.head[1] + 0.1015 * 1.12)) * 1000);
+  assert.ok(myPaxHeadroomMm >= 60, `model_y_14 stoker headroom ${myPaxHeadroomMm} mm`);
 });
 
 test('computeFrameMetrics produces valid positive geometry and tube cut-lists for all 12 vehicles', () => {

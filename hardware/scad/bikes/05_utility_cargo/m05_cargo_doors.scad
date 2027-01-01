@@ -1,23 +1,28 @@
 include <params.scad>
-module m05_single_door(side = -1) {
+module m05_pannier_clam_door(side = -1) {
+    // Compound-curved trapezoidal clam-door parallel to rear shock inclination
     hull() {
-        translate([-160, 0, 325]) sphere(r = 12, $fn = FN_LOW);
-        translate([255, 0, 325])  sphere(r = 12, $fn = FN_LOW);
-        translate([255, 0, 695])  sphere(r = 12, $fn = FN_LOW);
-        translate([20, 0, 775])   sphere(r = 12, $fn = FN_LOW);
-        translate([-165, 0, 470]) sphere(r = 12, $fn = FN_LOW);
+        translate([-328, side * 12, -100]) sphere(r = 12, $fn = FN_LOW);
+        translate([-228, side * 26, -124]) sphere(r = 12, $fn = FN_LOW);
+        translate([-228, side * 26, 124])  sphere(r = 12, $fn = FN_LOW);
+        translate([-10,  side * 16, -122]) sphere(r = 12, $fn = FN_LOW);
+        translate([-10,  side * 16, 122])  sphere(r = 12, $fn = FN_LOW);
     }
-    // Recessed pull handle pocket
-    translate([205, side * 14, 655]) rounded_box([54, 14, 24], r = 4, segs = 2);
+    translate([-185, side * 34, 78]) rounded_box([56, 12, 28], r = 4, segs = 2);
 }
 module part_m05_cargo_doors() {
     for (side = [-1, 1]) {
-        translate([274, side * 127, 0])
-            rotate([0, 0, side * M05_DOOR_OPEN])
-                translate([-274, 0, 0])
-                    m05_single_door(side);
-        for (hz = [420, 640])
-            translate([274, side * 126, hz]) cylinder(d = 14, h = 28, center = true, $fn = FN_LOW);
+        // Stationary recessed hard-shell inner pannier tub bolted to rear subframe
+        translate([0, side * 112, 0])
+            rotate([90, 0, 0])
+                linear_extrude(height = 36, center = true)
+                    polygon([[-505, 378], [-175, 378], [-175, 646], [-410, 646]]);
+        // Hinged clam-door pivoting 75 deg around forward vertical spine [-174, side * 134, 512]
+        translate([-174, side * 134, 512])
+            rotate([0, 0, -side * M05_DOOR_OPEN])
+                m05_pannier_clam_door(side);
+        for (hz = [445, 585])
+            translate([-174, side * 134, hz]) cylinder(d = 14, h = 26, center = true, $fn = FN_LOW);
     }
 }
 if (is_undef(SUPPRESS_TOPLEVEL)) part_m05_cargo_doors();

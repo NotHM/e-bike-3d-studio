@@ -2,117 +2,104 @@
 
 **Live 3D Studio (GitHub Pages):** **[https://nothm.github.io/e-bike-3d-studio/](https://nothm.github.io/e-bike-3d-studio/)**
 
-**Sparky** is an interactive white-labeled Three.js 3D studio spanning **3 curated collections** — **Classics** (pure non-electric pedal bikes & trikes), **E-Bikes**, and **E-Motos & Velomobiles** (`01 Wheel` structural battery hub showcase + 12 full vehicles). It features **reusable pre-made Frame & Fork shells** (thick e-bike monocoque clamshells + steering-synced fork armor shrouds + drop-in CNC hardware shells), **3D composite frame & fork clamshell molds**, an **8-subsystem minimalist BOM reducer**, **9 swappable handlebars** with twist-throttle support, **bike-specific openable Bays**, live **Rider Fit IK**, parametric OpenSCAD (`--backend Manifold`) solid tooling, sub-millimeter ISO 606 / ANSI #410 (`12.70 mm` pitch) roller chain & sprocket verification, and MuJoCo physics validation.
+**Sparky v3** is an interactive white-labeled Three.js 3D studio spanning **3 curated collections** — **Classics** (pure non-electric `0W` pedal bikes & trikes), **E-Bikes** (`Model H`, `Model O`, `Model T`, rebuilt `Utility Cargo`, and the new **`Model Y` 1P/2P Electric Aeromobile**), and **E-Motos & Velomobiles** — plus a persistent **"One Last Thing"** TopBar dropdown unlocking the standalone **Structural Battery Wheel** (`wheel_00`) and **Hubless Moto Wheel Design** (`?showcase=hubless_wheel`) interactive showcases.
+
+It combines **shared 1P/2P Recumbent ↔ Model Y modular engineering** (chassis, molds, shells & parts), **5-zone DFM composite clamshell molds & wheel molds** (`T1–T4` materials, `15°` X/Z dovetail 220 mm FDM tiles), **8 reusable pre-made Frame & Fork shell families**, a **15-archetype handlebar pairing catalog**, upgraded **2-piece floating disc brakes & continuous clamped hydraulic brake lines**, a **106-part white-label Part Library**, live **Bike Fit IK**, parametric OpenSCAD (`--backend Manifold`) solid tooling, and MuJoCo physics validation.
 
 ## Showcase Gallery (Live Interactive 3D Models)
 
 Click any render below to launch that exact model live on **[Sparky GitHub Pages](https://nothm.github.io/e-bike-3d-studio/)**:
 
-| **01 Wheel — Structural Battery Hub** | **Cruiser E-Bike — Mid-Drive & Smart Teardrop Tank** |
+| **Road Bike (`road_aero_13`) — Default #1 Classic** | **Utility Cargo (`cargo_05`) — Ground-Up Rebuild** |
 | :---: | :---: |
-| [![01 Wheel — Structural Battery Hub](docs/screenshots/01_wheel_structural_hub.png)](https://nothm.github.io/e-bike-3d-studio/?model=wheel_00)<br>[Launch `wheel_00` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=wheel_00) | [![Cruiser E-Bike — Mid-Drive & Smart Tank](docs/screenshots/02_cruiser_chopper.png)](https://nothm.github.io/e-bike-3d-studio/?model=cruiser_02)<br>[Launch `cruiser_02` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=cruiser_02) |
+| [![Road Bike — Aero Beam Classic](docs/screenshots/v3_road_bike_hero.png)](https://nothm.github.io/e-bike-3d-studio/?model=road_aero_13)<br>[Launch `road_aero_13` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=road_aero_13) | [![Utility Cargo — Step-Through Keel](docs/screenshots/v3_utility_cargo_hero.png)](https://nothm.github.io/e-bike-3d-studio/?model=cargo_05)<br>[Launch `cargo_05` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=cargo_05) |
+
+| **Model T (`scrambler_01`) — `Cafe Cargo` Harvest Trim** | **Model Y (`model_y_14`) — 1P Solo Electric Aeromobile** |
+| :---: | :---: |
+| [![Model T — Cafe Cargo Trim](docs/screenshots/v3_model_t_cafe_cargo.png)](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01)<br>[Launch `scrambler_01` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01) | [![Model Y — 1P Solo Aeromobile](docs/screenshots/v3_model_y_1p.png)](https://nothm.github.io/e-bike-3d-studio/?model=model_y_14)<br>[Launch `model_y_14` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=model_y_14) |
+
+| **Model Y (`model_y_14`) — 2P Inline Tandem (Open Canopies)** | **Recumbent (`rtrike_08`) — Shared 2P Inline Tandem Core** |
+| :---: | :---: |
+| [![Model Y — 2P Double Open Canopy](docs/screenshots/v3_model_y_2p_open.png)](https://nothm.github.io/e-bike-3d-studio/?model=model_y_14)<br>Dual flip-up canopies, carbon targa hoop & reused Recumbent core | [![Recumbent — 2P Inline Tandem](docs/screenshots/v3_recumbent_2p.png)](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_08)<br>[Launch `rtrike_08` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_08) |
+
+| **2-Piece Floating Rotor, Caliper & Clamped Hose Close-Up** | **One Last Thing — Hubless Moto Wheel Design** |
+| :---: | :---: |
+| [![Floating Rotor and Hydraulic Brake Close-Up](docs/screenshots/v3_brake_detail_closeup.png)](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01)<br>6-bobbin floating disc, banjo/crush-washer caliper, P-clamped hose & valve locknut | [![Hubless Moto Wheel Design Showcase](docs/screenshots/v3_hubless_wheel_showcase.png)](https://nothm.github.io/e-bike-3d-studio/?showcase=hubless_wheel)<br>[Launch `hubless_wheel` Showcase →](https://nothm.github.io/e-bike-3d-studio/?showcase=hubless_wheel) |
+
+| **5-Zone Stepped Molds & Shared Recumbent ↔ Model Y Tooling** | **15-Archetype Handlebar Library & Pairing Badges** |
+| :---: | :---: |
+| [![5-Zone Composite Molds on Model Y](docs/screenshots/v3_molds_modely.png)](https://nothm.github.io/e-bike-3d-studio/?model=model_y_14)<br>T1–T4 mold materials, cyan O-ring, amber moat, 220 mm dovetail tiles & shared die summary | [![15-Bar Library with Pairing Badges](docs/screenshots/v3_library_bars_pairing.png)](https://nothm.github.io/e-bike-3d-studio/?model=road_aero_13)<br>106 open-source white-label parts with Recommended / Avoid pairing badges |
+
+| **01 Wheel — Structural Battery Hub** | **Model H (`cruiser_02`) — Smart Teardrop Tank & Mid-Drive** |
+| :---: | :---: |
+| [![01 Wheel — Structural Battery Hub](docs/screenshots/01_wheel_structural_hub.png)](https://nothm.github.io/e-bike-3d-studio/?model=wheel_00)<br>[Launch `wheel_00` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=wheel_00) | [![Model H — Cruiser E-Bike](docs/screenshots/02_cruiser_chopper.png)](https://nothm.github.io/e-bike-3d-studio/?model=cruiser_02)<br>[Launch `cruiser_02` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=cruiser_02) |
 
 | **Hubless Moto — Standalone Trellis & Hollow Cargo Core** | **Hubless Velomobile — 1P Solo & 2P Inline Tandem** |
 | :---: | :---: |
 | [![Hubless Moto — Hollow Cargo Core](docs/screenshots/08_hubless_moto.png)](https://nothm.github.io/e-bike-3d-studio/?model=hubless_09)<br>[Launch `hubless_09` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=hubless_09) | [![Hubless Velomobile — 2P Tandem](docs/screenshots/09_hubless_velomobile.png)](https://nothm.github.io/e-bike-3d-studio/?model=velomobile_10)<br>[Launch `velomobile_10` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=velomobile_10) |
 
-| **Classic: Long-John Cargo (Front-Loader Pedal)** | **Classic: Inline Tandem (Dual Gold Chains)** |
-| :---: | :---: |
-| [![Long-John Cargo Classic](docs/screenshots/10_long_john_cargo.png)](https://nothm.github.io/e-bike-3d-studio/?model=cargo_front_11)<br>[Launch `cargo_front_11` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=cargo_front_11) | [![Classic Tandem Pedal](docs/screenshots/11_classic_tandem.png)](https://nothm.github.io/e-bike-3d-studio/?model=tandem_12)<br>[Launch `tandem_12` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=tandem_12) |
+## Streamlined Lineup (12 Vehicles + 2 "One Last Thing" Wheel Showcases)
 
-| **Model 01 — Trail Scrambler** | **Model 03 — Cafe Cargo Moped** |
-| :---: | :---: |
-| [![Model 01 — Trail Scrambler](docs/screenshots/03_trail_scrambler.png)](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01)<br>[Launch `scrambler_01` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01) | [![Model 03 — Cafe Cargo Moped](docs/screenshots/04_cafe_moped.png)](https://nothm.github.io/e-bike-3d-studio/?model=moped_03)<br>[Launch `moped_03` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=moped_03) |
-
-| **Model 05 — Modular Utility Moped** | **Model 04 — Electric Pit Bike** |
-| :---: | :---: |
-| [![Model 05 — Modular Utility Moped](docs/screenshots/05_utility_cargo.png)](https://nothm.github.io/e-bike-3d-studio/?model=cargo_05)<br>[Launch `cargo_05` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=cargo_05) | [![Model 04 — Electric Pit Bike](docs/screenshots/07_electric_pit_bike.png)](https://nothm.github.io/e-bike-3d-studio/?model=pitbike_04)<br>[Launch `pitbike_04` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=pitbike_04) |
-
-| **03 Cruiser Trike — Pushrod Tadpole** | **9-Type Handlebar Studio & 3×3 Gallery (`G`)** |
-| :---: | :---: |
-| [![03 Cruiser Trike — Pushrod Tadpole](docs/screenshots/06_cruiser_trike.png)](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_06)<br>[Launch `rtrike_06` in 3D →](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_06) | [![9-Type Handlebar Studio & 3x3 Gallery](docs/screenshots/feature_9_handlebars.png)](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01)<br>Live-swappable 9 handlebar types (BMX, Flat, Road/Classic Drop, Riser, V High-Rise, Goat-Horn, Butterfly, Bullhorn) with Rider IK & STL export |
-
-### Composite Mold Tooling, BOM Reducer & Pre-Made Framebuilding Shells
-
-| **3D Clamshell Molds & 8-Subsystem BOM Reducer (`M`)** | **Pre-Made Framebuilding Shells & Drop-In Hardware Kit (`S`)** |
-| :---: | :---: |
-| [![3D Clamshell Molds & BOM Reducer](docs/screenshots/feature_clamshell_molds.png)](https://nothm.github.io/e-bike-3d-studio/?model=cruiser_02)<br>Translucent Left/Right frame & Front/Rear fork molds, 220 mm FDM tiles, silicone bladder cores & `-60%` BOM reducer | [![Pre-Made Frame & Fork Shells](docs/screenshots/feature_frame_shells.png)](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01)<br>Reusable thick e-bike Frame + USD Fork armor shells (including dedicated Scrambler shell) with steering sync & STL export |
-
-## White-Labeled Lineup (01 Structural Wheel + 12 Vehicles Across 3 Views)
-
-| ID | Collection | Display Name | Parts | Drivetrain | Key Articulated Bays | Live 3D |
+| Collection | Display Name | ID | Tris (1P) | Drivetrain / Spec | Key Articulated Bays | Live 3D |
 | --- | --- | --- | ---: | --- | --- | --- |
-| `cargo_front_11` | Classics | Long-John Cargo — Front-Loader Pedal | 7 | Pure pedal `46T→16T` gold ISO chain + indirect steering linkage | Center double-leg cargo kickstand | [Open](https://nothm.github.io/e-bike-3d-studio/?model=cargo_front_11) |
-| `tandem_12` | Classics | Classic Tandem — Twin-Rider Pedal | 7 | Synchronized Captain/Stoker cranks + dual gold timing & drive chains | Boom parking kickstand | [Open](https://nothm.github.io/e-bike-3d-studio/?model=tandem_12) |
-| `rtrike_08` | Classics | The Recumbent — Folding Tadpole | 9 | Dual-idler under-seat ISO 12.70 mm `48T→16T` (`318` links) | Frame fold hinge | [Open](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_08) |
-| `rtrike_07` | Classics | The Trail Trike — Dual-A-Arm | 13 | ISO 12.70 mm `42T→16T` (`L=108`) | Hinged backbone access hatch | [Open](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_07) |
-| `cruiser_02` | Classics / E-Bikes | The Cruiser / Cruiser E-Bike | 13 | Classic Pedal, Hub Chain, BB 1000W Mid-Drive, or Chainless Direct | Smart Candy-Red Tank (Battery/Storage, Qi/USB-C, OLED) & flush folding backrest | [Open](https://nothm.github.io/e-bike-3d-studio/?model=cruiser_02) |
-| `rtrike_06` | E-Bikes | Cruiser Trike — Electric Tadpole | 10 | Electric-only 1500W direct-drive hub | Hinged battery/controller service hatch | [Open](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_06) |
-| `scrambler_01` | E-Bikes | Model 01 — Trail Scrambler | 13 | ISO 12.70 mm `46T→16T` (`L=102`) | Slide-out battery pack + dedicated Scrambler Frame/Fork Shell | [Open](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01) |
-| `moped_03` | E-Bikes | Model 03 — Cafe Cargo Moped | 14 | ISO 12.70 mm `44T→16T` (`L=100`) | Hinged top-tube phone pod & slide-out battery | [Open](https://nothm.github.io/e-bike-3d-studio/?model=moped_03) |
-| `pitbike_04` | E-Bikes | Model 04 — Electric Pit Bike | 13 | Rear hub motor | Hinged side storage/speaker pod hatch | [Open](https://nothm.github.io/e-bike-3d-studio/?model=pitbike_04) |
-| `cargo_05` | E-Bikes | Model 05 — Modular Utility Moped | 13 | Rear hub motor (`1.28 m` wheelbase) | Hinged cargo doors, top organizer hatch, two-up seat & slide-out battery | [Open](https://nothm.github.io/e-bike-3d-studio/?model=cargo_05) |
-| `wheel_00` | E-Bikes | 01 Wheel — Structural Battery Hub Motor | 14 | Direct-drive 18-slot Halbach hub + 3-layer solid-state rim battery | Sealed-by-default layers, 90° stepped quarter cutaway, hinged hub cover | [Open](https://nothm.github.io/e-bike-3d-studio/?model=wheel_00) |
-| `hubless_09` | E-Motos & Velo | Hubless Moto — Direct-Drive Donut | 19 | Standalone trellis + shared 7-layer Hubless Donut Motor | See-through Hollow Cargo Core (gullwing side doors + top lid) & CCS hatch | [Open](https://nothm.github.io/e-bike-3d-studio/?model=hubless_09) |
-| `velomobile_10` | E-Motos & Velo | Hubless Velomobile — 1P Solo & 2P Tandem | 14 | Shared 7-layer Hubless Donut Motor + billet swingarm + 400V keel pack | Fighter-jet canopy (twin independent canopies in 2P) & rear trunk lid | [Open](https://nothm.github.io/e-bike-3d-studio/?model=velomobile_10) |
+| **Classics** (`0W`) | **Road Bike** *(default)* | `road_aero_13` | 31,368 | Pure pedal `52/36T` 2×11 aero beam, solid carbon rear disc, 80 mm front aero wheel | Orange top bento pod (`68°`) & rear seat-tower tool bay (`85°`) | [Open](https://nothm.github.io/e-bike-3d-studio/?model=road_aero_13) |
+| **Classics** (`0W`) | **Recumbent** (`1P` / `2P`) | `rtrike_08` | 53,616 | Shared folding tadpole core (`+620 mm` 2P stretch), dual-idler ISO `48T→16T` | Left-stay touring tool box (1P & 2P) | [Open](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_08) |
+| **Classics** (`0W`) | **Long-John** | `cargo_front_11` | 41,440 | Pure pedal `46T→16T` gold ISO chain + indirect steering linkage | Center double-leg cargo stand | [Open](https://nothm.github.io/e-bike-3d-studio/?model=cargo_front_11) |
+| **Classics** (`0W`) | **Tandem** (`2P`) | `tandem_12` | 42,564 | Twin cranks + dual gold timing & drive chains + clamped hydraulic hoses | Boom parking stand | [Open](https://nothm.github.io/e-bike-3d-studio/?model=tandem_12) |
+| **Classics** (`0W`) | **Trail Trike** | `rtrike_07` | 58,336 | Dual-A-arm reverse trike, ISO `42T→16T` | Hinged backbone access hatch | [Open](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_07) |
+| **E-Bikes** | **Model H** | `cruiser_02` | 64,876 | Rear hub chain, BB `1000W` mid-drive, or chainless direct-drive | Smart candy-red teardrop tank (`720Wh`/storage, Qi2, USB-C, OLED) & folding backrest | [Open](https://nothm.github.io/e-bike-3d-studio/?model=cruiser_02) |
+| **E-Bikes** | **Model O** | `rtrike_06` | 54,120 | Electric-only `1500W` direct-drive pushrod tadpole | Hinged battery/controller service hatch | [Open](https://nothm.github.io/e-bike-3d-studio/?model=rtrike_06) |
+| **E-Bikes** | **Model T** (`3` trims) | `scrambler_01` | 65,212 | `Standard`, `MX Trail` (mid-pegs/beak fender) & `Cafe Cargo` (tracker bars/basket) | Slide-out battery, hinged tank phone pod & side speaker/storage pod | [Open](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01) |
+| **E-Bikes** | **Utility Cargo** | `cargo_05` | 50,274 | Rebuilt step-through keel, `1000W` / `1440Wh` dual keel packs, `16"×3.5"` cast street | Dual 28 L rear panniers, flush top glovebox, seat hatch, keel battery slide & grounded stand | [Open](https://nothm.github.io/e-bike-3d-studio/?model=cargo_05) |
+| **E-Bikes** | **Model Y** (`1P` / `2P`) | `model_y_14` | 69,528 | Electric Aeromobile reusing `rtrike_08` 1P/2P core + `48V 20Ah (960Wh)` keel pack | Flip-up fighter canopy (twin canopies in 2P), rear trunk hatch & keel battery slide | [Open](https://nothm.github.io/e-bike-3d-studio/?model=model_y_14) |
+| **E-Motos & Velo** | **Hubless Moto** | `hubless_09` | 73,074 | Standalone trellis + shared 7-layer 400V Donut Motor | See-through Hollow Cargo Core (gullwing doors + top lid) & CCS hatch | [Open](https://nothm.github.io/e-bike-3d-studio/?model=hubless_09) |
+| **E-Motos & Velo** | **Hubless Velomobile** (`1P` / `2P`) | `velomobile_10` | 85,710 | Shared 7-layer 400V Donut Motor + billet swingarm + clamped hydraulic hoses | Fighter-jet canopy (twin independent canopies in 2P) & rear trunk lid | [Open](https://nothm.github.io/e-bike-3d-studio/?model=velomobile_10) |
+| **One Last Thing** | **Structural Battery Wheel** | `wheel_00` | — | Direct-drive Halbach hub + 3-layer solid-state rim battery + 90° cutaway | Hinged hub cover & wheel mold mode | [Open](https://nothm.github.io/e-bike-3d-studio/?model=wheel_00) |
+| **One Last Thing** | **Hubless Moto Wheel Design** | `hubless_wheel` | 27,404 | Isolated 7-layer 400V Donut Motor showcase (`45%` auto-explode) | Full layer picking, drive spin & wheel mold mode | [Open](https://nothm.github.io/e-bike-3d-studio/?showcase=hubless_wheel) |
 
-### Studio Shortcuts & Interactive Tools
+*Note: Retired `moped_03` & `pitbike_04` URLs redirect cleanly to **Model T** (`scrambler_01`), and **100% of their 31 `.scad` & 55 `.stl` hardware files + FEA meshes remain preserved on disk** and referenced by Model T's `manifest.json` & the Part Library.*
 
-- **`G` — 9-Type Handlebar Studio & 3×3 Gallery:** Swap any of 9 classic & modern handlebars onto the active bike with live steering, bar-width tuning, Rider IK hand tracking, and STL export.
-- **`S` — Pre-Made Framebuilding Shells:** Snap 6 pre-made monocoque clamshell & machined hardware shell kits (`Diamond`, `Step-Thru`, `Moto Cradle`, `Cargo Spine`, `Trike Keel`, `HW Shells`) onto any bike with bond-split preview and STL export.
-- **`M` — 3D Clamshell Molds & BOM Reducer:** Inspect split composite frame/fork molds, 220 mm FDM tiles, silicone bladder cores, alloy mandrels, and the 8-subsystem minimalist BOM reducer (`-60%` part count).
-- **`R` / `F` / `B` / `D` / `L` / `H`:** Toggle Rider Fit IK mannequin (`R`), Workshop Alignment Fixtures (`F`), Bespoke Frame Bags (`B`), 3D CAD Dimensions (`D`), Part Callout Labels (`L`), and clean HUD hide (`H`).
+## Key Engineering Highlights in Sparky v3
+
+- **Shared 1P/2P Recumbent ↔ Model Y Platform:** A single modular tadpole core (`recumbentCoreModule.ts`, `recumbentPlatformSpecs.ts`, `recumbent_aeromobile_mold.scad`) drives both the Classic **Recumbent** (`rtrike_08`) and **Model Y Electric Aeromobile** (`model_y_14`) in **1P Solo (`1,140 mm` WB)** and **2P Inline Tandem (`+620 mm` stretch, `1,760 mm` WB)** with 6 exact bolt-on fairing hardpoints, matching mesh bucket seats, and shared mold/shell overlays (`14/14` OpenSCAD Manifold exports with `0.000000 mm³` overlap).
+- **5-Zone DFM Molds & Wheel Molds (`Build` Tab):** `≥3.0°` / `4.0°` FDM draft, 58 mm 5-zone flange stack (pinch-off land → resin moat → strictly inboard O-ring → outboard M8 bolts & asymmetric dowels → R6 vac-bag skirt), `15°` X/Z dovetail 220 mm interlocking FDM tiles, AN-4 bladder stems & washout ports, `T1–T4` mold material selector, plus new **`wheel_mold.scad`** (`wheel_00` & `hubless_wheel` 1.00 mm airgap potting fixture).
+- **8 Reusable Frame/Fork Shell Families & 15 Handlebars:** Graduated 3-zone wall schedules (`joint / tube / fairing`), 18° alloy scarf sleeves + `0.15 mm` E-glass galvanic isolation veils, internal cable tunnels, EPDM battery/canopy seals, and ESC chill-plate louvers — paired with **15 swappable handlebar archetypes** (`aero_tt_basebar`, `swept_cruiser_ape`, `moto_fatbar`, `clip_on_sport`, `uss_twinstick`, `velo_tiller`, etc.) and live `Recommended` / `Avoid` badges inside the **106-part white-label Library**.
+- **Global Mechanical Fidelity:** 2-piece floating rotors (12 angled radial slots, dark 6-arm carrier spider, 6 steel bobbins), detailed hydraulic calipers (banjo eyelet, twin copper crush washers, bleed dust cap, pad retaining pin), continuous P-clamped lever-to-banjo hydraulic brake lines across every vehicle (including newly routed Tandem & Velomobile hoses), and bead-step tires with threaded valve locknuts — while **saving >111,000 triangles across existing builders**.
+
+### Inspector & Studio Controls
+
+- **Unified 4-Tab Inspector:** `Bike Fit` (height/inseam IK solver & live boom slide) · `Parts` (visibility, cost & drag physics) · `Library` (106 open-source parts, compatibility & pairing badges) · `Build` (Paint Shop, `T1–T4` 3D Molds, Pre-Made Shells, BOM Reducer, Blueprint & STL Export).
+- **Adaptive TopBar & Shortcuts:** `Classics` · `E-Bikes` · `E-Motos & Velomobiles` + persistent **`One Last Thing`** wheel showcase dropdown. Shortcuts: `R` (Rider Fit), `G` (15-Bar Gallery), `S` (Frame Shells), `M` (Molds), `F` (Fixtures), `B` (Bags), `D` (CAD Dimensions), `L` (Callouts), `H` (Clean HUD).
 
 ## Pipeline & Verification Commands
 
 All TypeScript commands use **`bun`** and all Python CAD/MuJoCo commands use **`uv run`**:
 
 ```bash
-# OpenSCAD Manifold build (all 9 bikes + test coupon + chain rig)
+# Typecheck, 10 unit test suites (52 tests), hardware triangle budgets & GitHub Pages build
+npm run lint
+npm run test:unit
+npm run orchestrate -- --profile phone-edge --verify
+npm run orchestrate -- --profile macbook-pro
+npm run orchestrate -- --profile hybrid-cluster
+GITHUB_PAGES=true npm run build
+
+# Pure-OpenSCAD ebike_scad library, 5-zone molds, wheel molds & framebuilding shells QA
+uv run hardware/scad/ebike_scad/tests/verify_molds.py --all --strict
+uv run hardware/scad/ebike_scad/tests/verify_library.py --all --strict
+
+# Bike OpenSCAD Manifold build, CoACD export & MuJoCo physics
 uv run hardware/pipeline/build_scad.py --all --jobs 4
-
-# Watertightness, exact ISO 12.70 mm chain solver & strict FDM printability
 uv run hardware/pipeline/verify_cad_and_chain.py --all --strict
-
-# CoACD convex hull decomposition + cavity clearance probes
-uv run hardware/pipeline/export_mujoco_bundles.py --all --require-coacd
-
-# MuJoCo dynamic chain meshing, hubless airgap spin, cavity drops & grounding
 uv run hardware/pipeline/sim_mujoco_physics.py --all --seconds 2.0
 
 # Electrical (ngspice-47)
 ngspice -b hardware/electrical/ebike_48v_aux_dcdc.cir
-
-# Structural battery hub 14 sub-parts + 4 featured bike Manifold validation
-uv run python hardware/pipeline/verify_subparts.py
-
-# Web studio typecheck, unit tests, hardware triangle budgets & production build
-bun ./node_modules/typescript/bin/tsc --noEmit
-bun run test:unit
-bun run orchestrate -- --profile phone-edge --verify
-bun run orchestrate -- --profile macbook-pro
-bun run orchestrate -- --profile hybrid-cluster
-GITHUB_PAGES=true bun ./node_modules/vite/bin/vite.js build
-
-# Pure-OpenSCAD ebike_scad library, frame/fork molds & pre-made framebuilding shells QA
-uv run hardware/scad/ebike_scad/tests/verify_molds.py --all --strict
-uv run hardware/scad/ebike_scad/tests/verify_library.py --all --strict
-uv run hardware/publish/tests/test_publish_pipeline.py
-uv run hardware/publish/build_release_pack.py --drop ebike-calibration-coupon
-uv run hardware/publish/publish_thingiverse.py --drop ebike-calibration-coupon --dry-run
-uv run hardware/publish/publish_patreon.py --drop ebike-calibration-coupon
 ```
 
 ## Future CAD / Analytic B-Rep Roadmap (`Rust-build123D` / OCCT)
 
-We intentionally stay on **procedural Three.js + OpenSCAD `Manifold`** today (fastest STL iteration, 60 FPS live cutaways/kinematics, zero native C++/OCCT dependencies on GitHub Actions CI). Selective opt-in integration of an analytic B-Rep kernel such as [`Rust-build123D`](https://github.com/NotHM/Rust-build123D) (`OCCT 8.0.2`) or upstream Python `build123d` makes sense in the future specifically for:
-
-- **CNC billet & hydraulic sub-parts** needing true 3D topological edge fillets, chamfers, and internal pockets (slotted calipers, triple clamps, steering knuckles, folding clevises, chamfered ISO 606 sprockets).
-- **Hollow constant-wall enclosures & openable bays** (`offset_3d` shelling for the Cruiser teardrop tank, Utility Cargo monocoque & gull-wing doors, and Pit Bike side pod).
-- **Manufacturing STEP AP214/AP242 exports** (`0.001%` analytic volume accuracy vs OpenSCAD's `0.50%` polygonal chord error) feeding CNC machining, injection molding, and Gmsh/CalculiX FEA directly.
-- **Direct curvature-adaptive PBR `.glb` + pure-Rust `.3mf` export** (`export_gltf_nodes`) as a future option for loading optional WebGL hero overrides if a B-Rep CAD pipeline is introduced.
-
-See [`docs/FUTURE_BREP_CAD_ROADMAP.md`](docs/FUTURE_BREP_CAD_ROADMAP.md) for the full technical evaluation, benchmark numbers, non-goals, and guardrails.
+See [`docs/FUTURE_BREP_CAD_ROADMAP.md`](docs/FUTURE_BREP_CAD_ROADMAP.md) for the evaluation of optional future analytic B-Rep STEP exports alongside the procedural Three.js + OpenSCAD `Manifold` pipeline.
 
 ## Hardware Prototyping Milestones
 
@@ -130,6 +117,6 @@ See [BACKERS.md](BACKERS.md) and [`hardware/publish/README.md`](hardware/publish
 
 ## Honest Verification Status
 
-- **Digitally / Sim-Verified**: All 13 models (`wheel_00` + 12 full vehicles across Classics, E-Bikes, and E-Motos & Velomobiles) pass `scripts/geometryAudit.ts` grounding, connectivity, steering-sweep, compartment-ROM, chainline, rider-fit IK, and white-label audits plus triangle-budget verification (`avg 71,608`, `standardMax 83,642 <= 85,000` on `phone-edge`, `showcaseMax 96,378 <= 250,000` on `macbook-pro`), `40/40` unit tests across 8 suites, OpenSCAD Manifold watertight checks (`23/23` molds & pre-made framebuilding shells with `20/20` exact `0.000000 mm³` boolean clearances + full `ebike_scad` library + `7/7` standalone Customizers), ISO 606 `12.70 mm` dynamic chain-sprocket meshing, `m09_hubless` `1.0 mm` slip fit, CoACD hollow compartment cavity drops, `ngspice-47` auxiliary rail sim, and `Gmsh` `C3D10` mesh on the Model 04 slotted truss plate.
-- **Not Installed**: CalculiX (`ccx`) FEA solver is not installed on this host; structural stress bounds in `hardware/fea/README.md` are analytical hand calculations.
-- **Not Physically Verified Yet**: Print `hardware/parts/test_coupon.stl` first and complete the `0a–0f` dry-fit/caliper/multimeter checklist in `hardware/PRINT_AND_BUILD_README.txt` before printing full plates or energizing hardware.
+- **Digitally / Sim-Verified:** `npm run lint` (`0` errors), **`52/52`** unit tests across 10 suites, **`phone-edge`** (`standardMax = 65,212` tris / `85,000` cap), **`macbook-pro`** (`26%` std / `34%` showcase), **`hybrid-cluster`** (`16%` / `34%`), **`21/21`** headless geometry audits with **`0` critical findings** (incl. Model T 3 trims, `cargo_05` 1P/2P, `rtrike_08` 1P/2P, `model_y_14` 1P/2P, `cruiser_02` 3 modes, `velomobile_10` 1P/2P, `hubless_wheel`), **14/14** OpenSCAD Manifold Recumbent/Model Y mold exports + **23/23** mold/shell QA (`0.000000 mm³` interference), manifold `05_utility_cargo` printable STLs, **11/11** live WebGL screenshots inspected with **`0` console/page errors**, and `GITHUB_PAGES=true npm run build` green (`205 ms`).
+- **Not Installed:** CalculiX (`ccx`) FEA solver is not installed on this host; structural stress bounds in `hardware/fea/README.md` are analytical hand calculations.
+- **Not Physically Verified Yet:** Print `hardware/parts/test_coupon.stl` first and complete the `0a–0f` dry-fit/caliper/multimeter checklist in `hardware/PRINT_AND_BUILD_README.txt` before printing full plates or energizing hardware.

@@ -158,6 +158,25 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   frameG.add(createTubeBetween([-0.73, 0.41, -0.084], [-0.73, 0.395, -0.112], 0.0075, m.cncBillet, 6, false));
   frameG.add(createTubeBetween([-0.745, 0.395, -0.084], [-0.775, 0.36, -0.114], 0.007, m.cncBillet, 6, false));
 
+  // Continuous clamped rear hydraulic brake line from main cockpit spine -> rear caliper banjo
+  frameG.add(
+    createCableHarness(
+      [
+        [0.08, 0.33, -0.055],
+        [-0.18, 0.36, -0.078],
+        [-0.48, 0.385, -0.1],
+        [-0.7035, 0.4181, -0.074],
+      ],
+      0.0034,
+      m.matteBlack,
+      [
+        [-0.18, 0.36, -0.078],
+        [-0.48, 0.385, -0.1],
+      ],
+      m.cncBillet
+    )
+  );
+
   registerLabelAnchor(ctx, {
     id: 'm06_frame_boom',
     partId: 'm06_frame',
@@ -318,14 +337,14 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       suspG.add(heim);
     });
 
-    // Twin routed front hydraulic brake hoses from bulkhead along upper A-arms to inward calipers
+    // Twin routed front hydraulic brake hoses from bulkhead along upper A-arms to exact caliper banjos
     suspG.add(
       createCableHarness(
         [
           [frontX - 0.015, 0.34, side * 0.065],
           [frontX - 0.025, 0.345, side * 0.19],
           [frontX - 0.042, 0.342, side * 0.31],
-          [frontX - 0.056, frontY + 0.078, fCalZ],
+          [frontX - 0.0621, frontY + 0.092, fCalZ],
         ],
         0.0034,
         m.matteBlack,

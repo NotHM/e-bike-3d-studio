@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   attachHeadlightBeam,
+  createCableHarness,
   createChamferedEnclosure,
   createCoilShock,
   createCurvedTube,
@@ -12,7 +13,6 @@ import {
   createTubeBetween,
   registerCompartmentSubgroup,
   registerLabelAnchor,
-  registerSteerableSubgroup,
   registerSubgroupExplode,
   type BuildContext,
   type Vec3Tuple,
@@ -126,27 +126,28 @@ function buildBucketSeatUnit(
   const seatBack = createChamferedEnclosure(0.052, 0.44, 0.33, 0.022, m.stitchLeather, {
     bevel: 0.008,
   });
-  seatBack.position.set(panX - 0.22, panY + 0.205, 0);
-  seatBack.rotation.z = 0.52;
+  seatBack.position.set(panX - 0.23, panY + 0.195, 0);
+  seatBack.rotation.z = 0.58;
   seatG.add(seatBack);
 
-  const headRest = createChamferedEnclosure(0.055, 0.125, 0.195, 0.018, m.matteBlack, {
+  const headRest = createChamferedEnclosure(0.055, 0.12, 0.195, 0.018, m.matteBlack, {
     bevel: 0.008,
   });
-  headRest.position.set(panX - 0.33, panY + 0.415, 0);
-  headRest.rotation.z = 0.34;
+  headRest.position.set(panX - 0.355, panY + 0.395, 0);
+  headRest.rotation.z = 0.4;
   seatG.add(headRest);
 
-  // Side bolsters & seat rail mounts anchoring bucket pan solidly to floor keel
+  // Side bolsters & outboard flank rail brackets clearing the 400V floor battery (z = ±0.16)
   [-0.158, 0.158].forEach((z) => {
     const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.054, 0.026), labelPipingMat);
     bolster.position.set(panX, panY + 0.03, z);
     bolster.rotation.z = 0.14;
     seatG.add(bolster);
   });
-  [-0.11, 0.11].forEach((rz) => {
-    seatG.add(createTubeBetween([panX + 0.08, 0.196, rz], [panX + 0.08, panY, rz], 0.011, m.cncBillet, 8));
-    seatG.add(createTubeBetween([panX - 0.12, 0.196, rz], [panX - 0.12, panY + 0.02, rz], 0.011, m.cncBillet, 8));
+  [-0.185, 0.185].forEach((rz) => {
+    const rzIn = rz > 0 ? 0.15 : -0.15;
+    seatG.add(createTubeBetween([panX + 0.08, 0.196, rz], [panX + 0.08, panY, rzIn], 0.011, m.cncBillet, 8));
+    seatG.add(createTubeBetween([panX - 0.12, 0.196, rz], [panX - 0.12, panY + 0.02, rzIn], 0.011, m.cncBillet, 8));
   });
 }
 
@@ -205,20 +206,21 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
   // ===========================================================================
   const chassisG = new THREE.Group();
 
-  const keelLen = 1.36 + stretch;
+  const keelLen = 1.32 + stretch;
   const keelCenterX = 0.24 - stretch * 0.5;
-  const floorKeel = createChamferedEnclosure(keelLen, 0.048, 0.43, 0.022, m.anodizedGunmetal, {
+  // Inset keel strictly inside cockpitTub bottom curve (yBot 0.160..0.184) so zero flat slab pokes below belly
+  const floorKeel = createChamferedEnclosure(keelLen, 0.032, 0.34, 0.018, m.anodizedGunmetal, {
     seamMat: m.matteBlack,
     boltMat: m.cncBillet,
-    bevel: 0.008,
+    bevel: 0.006,
   });
-  floorKeel.position.set(keelCenterX, 0.172, 0);
+  floorKeel.position.set(keelCenterX, 0.182, 0);
   chassisG.add(floorKeel);
 
-  // Twin longitudinal alloy perimeter box-rails flanking cockpit & battery well
-  [-0.21, 0.21].forEach((z) => {
-    chassisG.add(createTubeBetween([0.88, 0.19, z * 0.72], [0.46, 0.195, z], 0.017, m.frameBlack, 12));
-    chassisG.add(createTubeBetween([0.46, 0.195, z], [pivotX - 0.04, 0.21, z * 0.78], 0.017, m.frameBlack, 12));
+  // Twin longitudinal alloy perimeter box-rails tucked inside monocoque wall (z = ±0.175)
+  [-0.175, 0.175].forEach((z) => {
+    chassisG.add(createTubeBetween([0.86, 0.196, z * 0.72], [0.46, 0.205, z], 0.015, m.frameBlack, 12));
+    chassisG.add(createTubeBetween([0.46, 0.205, z], [pivotX - 0.04, 0.215, z * 0.78], 0.015, m.frameBlack, 12));
   });
 
   // Structural rear swingarm pivot towers & upper monoshock bulkhead rising solidly from floor keel
@@ -240,23 +242,23 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
   shockUpperClevis.position.set(shockTopX, 0.58, 0);
   chassisG.add(shockUpperClevis);
 
-  // Pilot safety roll-hoop arch (plus second rear passenger roll-hoop in 2P Tandem!)
-  const hoopXs = isDouble ? [-0.26, cockpitRearX + 0.06] : [cockpitRearX + 0.06];
+  // Pilot safety roll-hoop arch (plus passenger hoop in 2P) sized to clear raised canopies (>=40mm helmet headroom)
+  const hoopXs = isDouble ? [-0.28, cockpitRearX + 0.04] : [cockpitRearX + 0.06];
   hoopXs.forEach((hx, idx) => {
-    const topY = isDouble && idx === 1 ? 0.875 : 0.83;
+    const topY = isDouble && idx === 1 ? 0.995 : isDouble ? 0.945 : 0.935;
     [-1, 1].forEach((side) => {
       chassisG.add(
-        createTubeBetween([hx + 0.02, 0.21, side * 0.185], [hx, topY - 0.13, side * 0.14], 0.014, m.frameBlack, 10)
+        createTubeBetween([hx + 0.02, 0.215, side * 0.17], [hx, topY - 0.14, side * 0.14], 0.014, m.frameBlack, 10)
       );
     });
     chassisG.add(
       createCurvedTube(
         [
-          [hx, topY - 0.13, -0.14],
-          [hx - 0.025, topY - 0.025, -0.09],
-          [hx - 0.032, topY, 0],
-          [hx - 0.025, topY - 0.025, 0.09],
-          [hx, topY - 0.13, 0.14],
+          [hx, topY - 0.14, -0.14],
+          [hx - 0.02, topY - 0.025, -0.09],
+          [hx - 0.026, topY, 0],
+          [hx - 0.02, topY - 0.025, 0.09],
+          [hx, topY - 0.14, 0.14],
         ],
         0.014,
         m.anodizedGunmetal,
@@ -283,41 +285,127 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
   frontBulkhead.position.set(frontAxleX, 0.295, 0);
   chassisG.add(frontBulkhead);
 
-  // Steering rack tube bridging forward bulkhead
-  chassisG.add(createTubeBetween([frontAxleX - 0.055, 0.25, -0.17], [frontAxleX - 0.055, 0.25, 0.17], 0.012, m.cncBillet, 10));
+  // Steering rack tube bridging forward bulkhead + animated Ackermann tie-rods
+  const steerRackMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, 0.31, 10),
+    m.cncBillet
+  );
+  steerRackMesh.rotation.x = Math.PI / 2;
+  steerRackMesh.position.set(frontAxleX - 0.055, 0.25, 0);
+  chassisG.add(steerRackMesh);
+
+  // Under-floor steering column linking USS cockpit shaft (x=0.08) to front rack pinion
+  chassisG.add(
+    createTubeBetween([0.08, 0.215, 0], [frontAxleX - 0.055, 0.25, 0], 0.009, m.anodizedGunmetal, 8)
+  );
+
+  const v10TieRods: Array<{
+    mesh: THREE.Mesh;
+    side: 1 | -1;
+    kpWorld: Vec3Tuple;
+    armLocal: Vec3Tuple;
+    rackAnchorZ: number;
+  }> = [];
 
   [-1, 1].forEach((side) => {
-    const kpZ = side * (frontTrackZ - 0.058);
+    const s = side as 1 | -1;
+    const kpZ = s * (frontTrackZ - 0.058);
     // Upper & lower triangulated billet A-arms
-    chassisG.add(createTubeBetween([frontAxleX + 0.09, 0.345, side * 0.16], [frontAxleX, 0.335, kpZ], 0.011, m.frameBlack, 10));
-    chassisG.add(createTubeBetween([frontAxleX - 0.09, 0.345, side * 0.16], [frontAxleX, 0.335, kpZ], 0.011, m.frameBlack, 10));
-    chassisG.add(createTubeBetween([frontAxleX + 0.1, 0.2, side * 0.16], [frontAxleX, 0.205, kpZ], 0.012, m.frameBlack, 10));
-    chassisG.add(createTubeBetween([frontAxleX - 0.1, 0.2, side * 0.16], [frontAxleX, 0.205, kpZ], 0.012, m.frameBlack, 10));
-    // Ackermann steering tie-rod with billet heim ends
-    chassisG.add(createTubeBetween([frontAxleX - 0.055, 0.25, side * 0.16], [frontAxleX - 0.04, 0.25, kpZ], 0.0075, m.cncBillet, 8));
+    chassisG.add(createTubeBetween([frontAxleX + 0.09, 0.345, s * 0.155], [frontAxleX, 0.335, kpZ], 0.011, m.frameBlack, 10));
+    chassisG.add(createTubeBetween([frontAxleX - 0.09, 0.345, s * 0.155], [frontAxleX, 0.335, kpZ], 0.011, m.frameBlack, 10));
+    chassisG.add(createTubeBetween([frontAxleX + 0.1, 0.2, s * 0.155], [frontAxleX, 0.205, kpZ], 0.012, m.frameBlack, 10));
+    chassisG.add(createTubeBetween([frontAxleX - 0.1, 0.2, s * 0.155], [frontAxleX, 0.205, kpZ], 0.012, m.frameBlack, 10));
 
-    // Billet CNC steering knuckle upright, kingpin post & inboard radial caliper
+    // Dynamic Ackermann steering tie-rod updated live in addLinkageCallback
+    const rodMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 1, 8), m.cncBillet);
+    chassisG.add(rodMesh);
+    v10TieRods.push({
+      mesh: rodMesh,
+      side: s,
+      kpWorld: [frontAxleX, frontAxleY, kpZ],
+      armLocal: [-0.04, -0.01, 0],
+      rackAnchorZ: s * 0.148,
+    });
+
+    // Fixed kingpin bearing post & suspension coilover (caliper moves inside steerWrap!)
     chassisG.add(createTubeBetween([frontAxleX, 0.345, kpZ], [frontAxleX, 0.195, kpZ], 0.013, m.cncBillet, 12));
-    const knuckleBlock = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.068, 0.032), m.cncBillet);
-    knuckleBlock.position.set(frontAxleX, frontAxleY, kpZ);
-    chassisG.add(knuckleBlock);
-
-    const fCal = createHydraulicCaliper(hm.anodizedGold, m.cncBillet);
-    fCal.position.set(frontAxleX - 0.056, frontAxleY + 0.052, side * (frontTrackZ - 0.065));
-    fCal.rotation.z = -0.8;
-    chassisG.add(fCal);
 
     // Anodized gold inclined front suspension coilover shock
     chassisG.add(
       createCoilShock(
-        [frontAxleX, 0.43, side * 0.15],
-        [frontAxleX, 0.24, side * 0.33],
+        [frontAxleX, 0.42, s * 0.152],
+        [frontAxleX, 0.24, s * 0.33],
         hm.anodizedGold,
         m,
         false
       )
     );
   });
+
+  // Kinematic update keeping tie-rods & rack pinned to rotating wheel knuckles
+  const v10Up = new THREE.Vector3(0, 1, 0);
+  const v10P0 = new THREE.Vector3();
+  const v10P1 = new THREE.Vector3();
+  const v10Dir = new THREE.Vector3();
+  const updateV10Steering = (steerRad: number) => {
+    steerRackMesh.position.z = Math.sin(steerRad) * 0.042;
+    for (const r of v10TieRods) {
+      const ca = Math.cos(steerRad);
+      const sa = Math.sin(steerRad);
+      const rx = r.armLocal[0] * ca + r.armLocal[2] * sa;
+      const rz = -r.armLocal[0] * sa + r.armLocal[2] * ca;
+      v10P0.set(frontAxleX - 0.055, 0.25, r.rackAnchorZ + steerRackMesh.position.z);
+      v10P1.set(r.kpWorld[0] + rx, r.kpWorld[1] + r.armLocal[1], r.kpWorld[2] + rz);
+      v10Dir.subVectors(v10P1, v10P0);
+      r.mesh.position.copy(v10P0).add(v10P1).multiplyScalar(0.5);
+      r.mesh.scale.set(1, Math.max(0.01, v10Dir.length()), 1);
+      r.mesh.quaternion.setFromUnitVectors(v10Up, v10Dir.normalize());
+    }
+  };
+  updateV10Steering(0);
+  ctx.addLinkageCallback?.(updateV10Steering);
+
+  // Continuous clamped hydraulic brake hoses: USS master cylinder -> front bulkhead grommets -> lower A-arms -> front caliper banjos
+  [-1, 1].forEach((side) => {
+    const s = side as 1 | -1;
+    chassisG.add(
+      createCableHarness(
+        [
+          [0.08, 0.23, s * 0.15],
+          [0.34, 0.212, s * 0.158],
+          [frontAxleX - 0.02, 0.215, s * 0.158],
+          [frontAxleX - 0.015, 0.228, s * 0.28],
+          [frontAxleX - 0.0294, frontAxleY + 0.0597, s * (frontTrackZ - 0.065)],
+        ],
+        0.0032,
+        m.matteBlack,
+        [
+          [0.34, 0.212, s * 0.158],
+          [frontAxleX - 0.015, 0.228, s * 0.28],
+        ],
+        m.cncBillet
+      )
+    );
+  });
+  // Continuous clamped rear hydraulic brake line along left floor keel -> swingarm -> hubless caliper banjo
+  chassisG.add(
+    createCableHarness(
+      [
+        [0.08, 0.23, -0.15],
+        [-0.12 - stretch * 0.5, 0.212, -0.156],
+        [pivotX, 0.34, -0.132],
+        [(pivotX + rearAxle[0]) * 0.5, 0.342, -0.126],
+        [rearAxle[0] - 0.209, rearAxle[1] + 0.055, -0.082],
+      ],
+      0.0034,
+      m.matteBlack,
+      [
+        [-0.12 - stretch * 0.5, 0.212, -0.156],
+        [(pivotX + rearAxle[0]) * 0.5, 0.342, -0.126],
+      ],
+      m.cncBillet
+    )
+  );
 
   registerLabelAnchor(ctx, {
     id: 'v10_chassis_keel',
@@ -358,15 +446,16 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
   const shellG = new THREE.Group();
 
   // A) Ultra-smooth 10-station × 48-seg shark-nose aero hood (x = 1.22 -> 0.42)
+  // Pinched nose waist around x ∈ [0.58, 0.70] creates recessed wheelhouse/wishbone suspension pockets
   const noseStations: Array<[number, number, number, number]> = [
     [1.22, 0.302, 0.348, 0.054],
     [1.16, 0.258, 0.402, 0.118],
     [1.06, 0.215, 0.452, 0.162],
-    [0.94, 0.186, 0.492, 0.192],
-    [0.82, 0.172, 0.522, 0.205],
-    [0.7, 0.166, 0.546, 0.212],
-    [0.58, 0.162, 0.568, 0.236],
-    [0.48, 0.162, 0.582, 0.258],
+    [0.94, 0.186, 0.492, 0.186],
+    [0.82, 0.172, 0.522, 0.172],
+    [0.7, 0.166, 0.546, 0.162],
+    [0.58, 0.162, 0.568, 0.178],
+    [0.48, 0.162, 0.582, 0.25],
     [0.42, 0.162, 0.59, 0.27],
   ];
   const noseLoft = createLoftedHull(
@@ -378,6 +467,13 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
     aeroShellMat
   );
   shellG.add(noseLoft);
+
+  // Dark carbon wishbone pocket boots framing suspension arm roots cleanly on both nose flanks
+  [-1, 1].forEach((side) => {
+    const pocket = createChamferedEnclosure(0.24, 0.19, 0.022, 0.014, carbonTrimMat, { bevel: 0.005 });
+    pocket.position.set(frontAxleX, 0.285, side * 0.162);
+    shellG.add(pocket);
+  });
 
   // Forward carbon nose chin splitter lip & intake grille louvers
   const splitter = createChamferedEnclosure(0.16, 0.014, 0.25, 0.012, carbonTrimMat, { bevel: 0.004 });
@@ -430,15 +526,15 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
 
   // C) High-poly 8-station × 48-seg teardrop rear aero tail arching cleanly over the 0.34m Hubless Donut Wheel!
   const tailStartX = cockpitRearX + 0.02;
-  const rearDeckTop = isDouble ? 0.875 : 0.825;
+  const rearDeckTop = isDouble ? 0.905 : 0.865;
   const tailStations: Array<[number, number, number, number]> = [
     [tailStartX, 0.195, rearDeckTop, 0.252],
     [tailStartX - 0.12, 0.38, rearDeckTop - 0.008, 0.224],
-    [tailStartX - 0.24, 0.61, rearDeckTop - 0.018, 0.19],
-    [tailStartX - 0.36, 0.705, rearDeckTop - 0.032, 0.158],
-    [tailStartX - 0.52, 0.712, rearDeckTop - 0.052, 0.126],
-    [tailStartX - 0.68, 0.715, rearDeckTop - 0.072, 0.092],
-    [tailTipX, 0.718, rearDeckTop - 0.095, 0.058],
+    [tailStartX - 0.24, 0.61, rearDeckTop - 0.022, 0.19],
+    [tailStartX - 0.36, 0.705, rearDeckTop - 0.04, 0.158],
+    [tailStartX - 0.52, 0.712, rearDeckTop - 0.062, 0.126],
+    [tailStartX - 0.68, 0.715, rearDeckTop - 0.085, 0.092],
+    [tailTipX, 0.718, rearDeckTop - 0.11, 0.058],
   ];
   const tailLoft = createLoftedHull(
     tailStations.map(([x, yBot, yTop, halfZ]) => ({
@@ -449,6 +545,20 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
     aeroShellMat
   );
   shellG.add(tailLoft);
+
+  // Inner rear wheel-well carbon splash liner arching over the 200mm rear donut tire
+  shellG.add(
+    createFenderArc(
+      rearAxle[0],
+      rearAxle[1],
+      0.362,
+      0.256,
+      Math.PI * 0.06,
+      Math.PI * 0.82,
+      carbonTrimMat,
+      0.009
+    )
+  );
 
   // 4 Vertical Rear Under-Tail Aero Diffuser Strakes cleanly behind the Hubless Donut Wheel
   [-0.068, -0.024, 0.024, 0.068].forEach((dz) => {
@@ -597,15 +707,16 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
   canopyPivot.position.set(0.44, 0.582, 0);
   canopyG.add(canopyPivot);
 
-  const frontSpan = isDouble ? 0.72 : 0.78;
+  // Raised fighter canopy domes (>=40mm helmet headroom) with fixed 0.08m T-bar bulkhead in 2P mode
+  const frontSpan = isDouble ? 0.68 : 0.78;
   const frontDomeStations: Array<[number, number, number, number]> = [
-    [0.0, -0.004, 0.028, 0.246],
-    [-0.08, -0.018, 0.128, 0.266],
-    [-0.18, -0.03, 0.21, 0.276],
-    [-0.3, -0.036, 0.258, 0.281],
-    [-0.44, -0.038, 0.274, 0.282],
-    [-0.58, -0.022, 0.268, 0.274],
-    [-frontSpan, isDouble ? -0.012 : 0.04, isDouble ? 0.255 : 0.242, isDouble ? 0.272 : 0.246],
+    [0.0, -0.004, 0.04, 0.246],
+    [-0.08, -0.018, 0.19, 0.266],
+    [-0.18, -0.03, 0.31, 0.276],
+    [-0.3, -0.036, 0.385, 0.281],
+    [-0.44, -0.038, 0.414, 0.282],
+    [-0.56, -0.024, 0.402, 0.275],
+    [-frontSpan, isDouble ? -0.012 : 0.04, isDouble ? 0.38 : 0.365, isDouble ? 0.272 : 0.246],
   ];
   const bubbleLoft = createLoftedHull(
     frontDomeStations.map(([x, ySill, yCrown, halfZ]) => ({
@@ -616,6 +727,25 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
     canopyGlassMat
   );
   canopyPivot.add(bubbleLoft);
+
+  // Fixed 80mm carbon T-bar roll-hoop fairing bulkhead separating front & rear 2P domes cleanly
+  if (isDouble) {
+    const tBarStations: Array<[number, number, number, number]> = [
+      [-0.24, 0.565, 0.962, 0.276],
+      [-0.28, 0.565, 0.972, 0.278],
+      [-0.32, 0.57, 0.968, 0.274],
+    ];
+    canopyG.add(
+      createLoftedHull(
+        tBarStations.map(([x, ySill, yCrown, halfZ]) => ({
+          x,
+          points: canopyDomeSectionYZ(ySill, yCrown, halfZ, 0.022, 20),
+        })),
+        true,
+        carbonTrimMat
+      )
+    );
+  }
 
   [-1, 1].forEach((side) => {
     canopyPivot.add(
@@ -649,9 +779,9 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
     );
   });
 
-  // Rear arch frame hoop & orange latch pull tab on pilot canopy
+  // Rear arch frame hoop & recessed flush orange latch tab on pilot canopy
   const archSillY = isDouble ? -0.012 : 0.04;
-  const archTopY = isDouble ? 0.255 : 0.242;
+  const archTopY = isDouble ? 0.38 : 0.365;
   const archHalfZ = isDouble ? 0.272 : 0.246;
   canopyPivot.add(
     createCurvedTube(
@@ -668,8 +798,8 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
       8
     )
   );
-  const pullTab = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.014, 0.056), m.orangeAccent);
-  pullTab.position.set(-frontSpan, archTopY + 0.008, 0);
+  const pullTab = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.008, 0.048), m.orangeAccent);
+  pullTab.position.set(-frontSpan, archTopY + 0.002, 0);
   canopyPivot.add(pullTab);
 
   registerCompartmentSubgroup(ctx, {
@@ -689,13 +819,13 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
     rearCanopyPivot.position.set(cockpitRearX + 0.02, 0.635, 0);
     canopyG.add(rearCanopyPivot);
 
-    const rearSpan = 0.6;
+    const rearSpan = 0.56;
     const rearDomeStations: Array<[number, number, number, number]> = [
-      [rearSpan, -0.065, 0.205, 0.272],
-      [rearSpan * 0.76, -0.06, 0.258, 0.276],
-      [rearSpan * 0.5, -0.048, 0.272, 0.274],
-      [rearSpan * 0.24, -0.028, 0.264, 0.266],
-      [0.0, 0.0, 0.24, 0.248],
+      [rearSpan, -0.065, 0.335, 0.272],
+      [rearSpan * 0.76, -0.06, 0.395, 0.276],
+      [rearSpan * 0.5, -0.048, 0.41, 0.274],
+      [rearSpan * 0.24, -0.028, 0.388, 0.266],
+      [0.0, 0.0, 0.325, 0.248],
     ];
     const rearBubble = createLoftedHull(
       rearDomeStations.map(([x, ySill, yCrown, halfZ]) => ({
@@ -726,8 +856,8 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
       rKnuckle.position.set(cockpitRearX + 0.02, 0.635, side * 0.12);
       canopyG.add(rKnuckle);
     });
-    const rTab = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.014, 0.056), m.orangeAccent);
-    rTab.position.set(rearSpan, 0.212, 0);
+    const rTab = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.008, 0.048), m.orangeAccent);
+    rTab.position.set(rearSpan, 0.337, 0);
     rearCanopyPivot.add(rTab);
 
     registerCompartmentSubgroup(ctx, {
@@ -783,13 +913,13 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
   batG.add(chargePivot);
 
   const chargeLid = createChamferedEnclosure(0.11, 0.012, 0.115, 0.01, carbonTrimMat, { bevel: 0.003 });
-  chargeLid.position.set(-0.052, 0.016, 0);
-  chargeLid.rotation.z = -0.31;
+  chargeLid.position.set(-0.052, 0.006, 0);
+  chargeLid.rotation.z = -0.245;
   chargePivot.add(chargeLid);
 
   const ccsTrim = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.004, 0.088), m.orangeAccent);
-  ccsTrim.position.set(-0.05, 0.023, 0);
-  ccsTrim.rotation.z = -0.31;
+  ccsTrim.position.set(-0.05, 0.013, 0);
+  ccsTrim.rotation.z = -0.245;
   chargePivot.add(ccsTrim);
 
   registerCompartmentSubgroup(ctx, {
@@ -905,6 +1035,24 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
 
     const steerWrap = new THREE.Group();
     steerWrap.add(wheelSpin);
+    // Steerable CNC knuckle block, steering arm & radial caliper mounted inside steerWrap so rotor never leaves caliper!
+    const knuckleBlock = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.068, 0.032), m.cncBillet);
+    knuckleBlock.position.set(0, 0, -side * 0.058);
+    steerWrap.add(knuckleBlock);
+    steerWrap.add(
+      createTubeBetween(
+        [-0.018, -0.01, -side * 0.058],
+        [-0.04, -0.01, -side * 0.058],
+        0.008,
+        m.cncBillet,
+        8
+      )
+    );
+    const fCal = createHydraulicCaliper(hm.anodizedGold, m.cncBillet);
+    fCal.position.set(-0.056, 0.052, -side * 0.065);
+    fCal.rotation.z = -0.8;
+    steerWrap.add(fCal);
+
     const cycleFender = createFenderArc(
       0,
       0,
@@ -934,7 +1082,13 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
       )
     );
     fwG.add(steerWrap);
-    registerSteerableSubgroup(ctx, steerWrap, [0, 0, -side * 0.058], [0, 1, 0], 1);
+    ctx.addSteeringTarget?.({
+      group: steerWrap,
+      pivotLocal: [0, 0, -side * 0.058],
+      axisLocal: [0, 1, 0],
+      gain: 1,
+      role: 'wheel',
+    });
 
     ctx.registerPart(
       side < 0 ? 'v10_front_wheel_l' : 'v10_front_wheel_r',
@@ -959,8 +1113,8 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
       createCurvedTube(
         [
           [0.08, 0.23, side * 0.19],
-          [0.08, 0.37, side * 0.22],
-          [0.06, 0.5, side * 0.21],
+          [0.08, 0.35, side * 0.215],
+          [0.06, 0.455, side * 0.205],
         ],
         0.012,
         m.frameBlack,
@@ -968,34 +1122,40 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
         10
       )
     );
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.11, 14), m.knurledGrip);
-    grip.position.set(0.06, 0.5, side * 0.21);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.1, 14), m.knurledGrip);
+    grip.position.set(0.06, 0.455, side * 0.205);
     grip.rotation.z = 0.25;
     barSteer.add(grip);
 
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0175, 0.0175, 0.009, 14), m.orangeAccent);
-    collar.position.set(0.048, 0.548, side * 0.21);
+    collar.position.set(0.049, 0.502, side * 0.205);
     collar.rotation.z = 0.25;
     barSteer.add(collar);
 
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.075, 0.022), m.cncBillet);
-    lever.position.set(0.088, 0.505, side * 0.21);
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.068, 0.022), m.cncBillet);
+    lever.position.set(0.088, 0.46, side * 0.205);
     lever.rotation.z = 0.18;
     barSteer.add(lever);
   });
 
   const hudBox = createChamferedEnclosure(0.044, 0.072, 0.175, 0.01, m.matteBlack, { bevel: 0.004 });
-  hudBox.position.set(0.36, 0.575, 0);
+  hudBox.position.set(0.33, 0.555, 0);
   hudBox.rotation.z = -0.38;
   barG.add(hudBox);
-  barG.add(createTubeBetween([0.38, 0.562, 0], [0.43, 0.575, 0], 0.011, m.cncBillet, 8));
+  barG.add(createTubeBetween([0.35, 0.542, 0], [0.43, 0.562, 0], 0.011, m.cncBillet, 8));
   const hudScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.056, 0.155), m.lcdScreen);
-  hudScreen.position.set(0.337, 0.583, 0);
+  hudScreen.position.set(0.307, 0.563, 0);
   hudScreen.rotation.y = -Math.PI / 2;
   hudScreen.rotation.x = 0.38;
   barG.add(hudScreen);
 
-  registerSteerableSubgroup(ctx, barSteer, [0.08, 0.23, 0], [0, 1, 0], 0.45);
+  ctx.addSteeringTarget?.({
+    group: barSteer,
+    pivotLocal: [0.08, 0.23, 0],
+    axisLocal: [0, 1, 0],
+    gain: 0.45,
+    role: 'bars',
+  });
   ctx.registerPart(
     'v10_bars',
     'USS Steering Cockpit & HUD Dash',
@@ -1043,8 +1203,8 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
     emissiveIntensity: 0.4,
     roughness: 0.16,
   });
-  const tlBar = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.028, 0.106), tlMat);
-  tlBar.position.set(tailTipX - 0.004, rearDeckTop - 0.118, 0);
+  const tlBar = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.026, 0.106), tlMat);
+  tlBar.position.set(tailTipX - 0.004, Math.max(0.735, rearDeckTop - 0.095), 0);
   tlExpG.add(tlBar);
   ctx.addTaillightLens(tlBar);
 

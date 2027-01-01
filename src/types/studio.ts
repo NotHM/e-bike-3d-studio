@@ -4,8 +4,6 @@ export type BikeModelId =
   | 'wheel_00'
   | 'scrambler_01'
   | 'cruiser_02'
-  | 'moped_03'
-  | 'pitbike_04'
   | 'cargo_05'
   | 'rtrike_06'
   | 'rtrike_07'
@@ -13,7 +11,13 @@ export type BikeModelId =
   | 'hubless_09'
   | 'velomobile_10'
   | 'cargo_front_11'
-  | 'tandem_12';
+  | 'tandem_12'
+  | 'road_aero_13'
+  | 'model_y_14';
+
+export type ModelTTrim = 'standard' | 'mx_trail' | 'cafe_cargo';
+export type ShowcaseMode = 'none' | 'hubless_wheel';
+export type MoldMaterialTier = 'petg_t1' | 'pa12cf_t2' | 'cfrp_splash_t3' | 'billet_7075_t4';
 
 export type StudioCollectionView = 'classics' | 'ebikes' | 'emotos_velomobiles';
 

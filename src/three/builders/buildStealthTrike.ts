@@ -16,9 +16,7 @@ import {
   createTubeBetween,
   registerCompartmentSubgroup,
   registerLabelAnchor,
-  registerSteerableSubgroup,
   registerSubgroupExplode,
-  wrapPartSteerPivot,
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
@@ -32,6 +30,9 @@ export function buildStealthTrike(ctx: BuildContext): void {
   const rearAxle: Vec3Tuple = [-0.68, 0.32, 0];
   const headPivot: Vec3Tuple = [0.42, 0.94, 0];
   const headAxis: Vec3Tuple = [-0.06, 0.7, 0];
+  const headAxisLen = Math.hypot(headAxis[0], headAxis[1], headAxis[2]);
+  const headAxisNorm: Vec3Tuple = [headAxis[0] / headAxisLen, headAxis[1] / headAxisLen, 0];
+  const isClassic = Boolean(ctx.classicNonElectric);
 
   // 1. Heavy-Duty Vertical Headstock & Dual-A-Arm Carrier Frame
   const frameG = new THREE.Group();
@@ -98,11 +99,50 @@ export function buildStealthTrike(ctx: BuildContext): void {
   bb.position.set(-0.18, 0.33, 0);
   frameG.add(bb);
 
-  // Grounded kickstand
-  frameG.add(createTubeBetween([-0.22, 0.31, -0.06], [-0.4, 0.012, -0.2], 0.011, m.frameBlack));
-  const standFoot = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.01, 0.036), m.matteBlack);
-  standFoot.position.set(-0.4, 0.005, -0.2);
-  frameG.add(standFoot);
+  // Fixed headstock cable guide & splash guard (mounted on frameG so it never clips backbone rails when steered)
+  const guideShape = new THREE.Shape();
+  guideShape.moveTo(-0.04, -0.006);
+  guideShape.lineTo(0.14, -0.004);
+  guideShape.lineTo(0.12, 0.008);
+  guideShape.lineTo(-0.04, 0.008);
+  guideShape.closePath();
+  const guideGeo = new THREE.ExtrudeGeometry(guideShape, {
+    depth: 0.075,
+    bevelEnabled: true,
+    bevelThickness: 0.004,
+    bevelSize: 0.004,
+    bevelSegments: 2,
+  });
+  guideGeo.translate(0, 0, -0.0375);
+  const nosePlate = new THREE.Mesh(guideGeo, m.matteBlack);
+  nosePlate.position.set(0.46, 0.73, 0);
+  nosePlate.rotation.z = -0.08;
+  nosePlate.castShadow = true;
+  frameG.add(nosePlate);
+
+  const steererCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.02, 0.032, 14),
+    m.silverAluminum
+  );
+  steererCap.position.set(0.44, 0.75, 0);
+  frameG.add(steererCap);
+
+  // Continuous fixed lower headstock-to-manifold brake hose bridge joining bar hoses to front caliper lines
+  [-1, 1].forEach((side) => {
+    frameG.add(
+      createCableHarness(
+        [
+          [0.48, 0.74, side * 0.022],
+          [0.5, 0.56, side * 0.048],
+          [0.55, 0.38, side * 0.072],
+        ],
+        0.0033,
+        m.matteBlack,
+        [[0.5, 0.56, side * 0.048]],
+        m.cncBillet
+      )
+    );
+  });
 
   registerLabelAnchor(ctx, {
     id: 'm07_frame_carrier',
@@ -124,28 +164,22 @@ export function buildStealthTrike(ctx: BuildContext): void {
     localOffset: [0.1, 0.68, 0.052],
     leaderDir: [0, 0.9, 0.4],
   });
-  registerLabelAnchor(ctx, {
-    id: 'm07_frame_stand',
-    partId: 'm07_frame',
-    label: 'Grounded Side Kickstand',
-    detail: 'Steel side stand integrated below the bottom bracket.',
-    category: 'Chassis',
-    targetObject: frameG,
-    localOffset: [-0.34, 0.12, -0.16],
-    leaderDir: [-0.3, -0.8, -0.5],
-  });
 
   ctx.registerPart(
     'm07_frame',
     'Headstock Carrier & Trail Frame',
     'Chassis',
-    'Heavy-duty matte-black tubular frame with bolted central dual-A-arm carrier tower, battery cradle, and grounded kickstand.',
+    'Heavy-duty matte-black tubular frame with bolted central dual-A-arm carrier tower and stable 3-wheel stance (no kickstand needed).',
     frameG,
     [0, 0.08, 0],
     {
       m07_front_suspension: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
       m07_swingarm: { maxSocketOverlap: 0.025, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
-      m07_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      ...(isClassic
+        ? {}
+        : {
+            m07_battery: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] as Vec3Tuple },
+          }),
       m07_seat: { maxSocketOverlap: 0.015, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       m07_bars: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       m07_drivetrain: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
@@ -158,19 +192,46 @@ export function buildStealthTrike(ctx: BuildContext): void {
   const frontCalDX = -0.072;
   const frontCalDY = 0.054;
   const frontCalRotZ = Math.atan2(frontCalDY, frontCalDX) - Math.PI / 2;
+  // Central rotating Pitman arm at steerer column base linked to dynamic tie-rods
+  const pitmanPivot = new THREE.Group();
+  pitmanPivot.position.set(0.476, 0.29, 0);
+  pitmanPivot.add(createTubeBetween([0, 0, -0.044], [0, 0, 0.044], 0.01, m.redAnodized, 8, false));
+  const pitmanCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.022, 10), m.anodizedGunmetal);
+  pitmanPivot.add(pitmanCollar);
+  suspG.add(pitmanPivot);
+
+  const m07TieRods: Array<{
+    mesh: THREE.Mesh;
+    side: 1 | -1;
+    pitmanLocal: Vec3Tuple;
+    knucklePivot: Vec3Tuple;
+    knuckleArmLocal: Vec3Tuple;
+  }> = [];
+
   [-1, 1].forEach((side) => {
-    const zIn = side * 0.068;
-    const zOut = side * knuckleZ;
-    const calZ = side * (trackHalf - 0.072);
+    const s = side as 1 | -1;
+    const zIn = s * 0.068;
+    const zOut = s * knuckleZ;
+    const calZ = s * (trackHalf - 0.072);
 
     // Lower & upper fabricated A-arms
     suspG.add(createTubeBetween([0.58, 0.25, zIn], [frontX, 0.24, zOut], 0.012, m.matteBlack));
     suspG.add(createTubeBetween([0.5, 0.25, zIn], [frontX, 0.24, zOut], 0.012, m.matteBlack));
     suspG.add(createTubeBetween([0.58, 0.38, zIn], [frontX, 0.38, zOut], 0.012, m.matteBlack));
     suspG.add(createTubeBetween([0.5, 0.38, zIn], [frontX, 0.38, zOut], 0.012, m.matteBlack));
+    // Welded transverse cross-bridge tying lower A-arm legs beneath shockTab (eliminates floating tab!)
+    suspG.add(createTubeBetween([0.589, 0.244, s * 0.27], [0.618, 0.244, s * 0.27], 0.011, m.matteBlack, 8, false));
 
-    // Steering tie-rod
-    suspG.add(createTubeBetween([0.49, 0.29, side * 0.04], [frontX - 0.05, 0.29, zOut], 0.007, m.steel));
+    // Animated steering tie-rod driven by rotating Pitman arm & knuckle steering arm
+    const rodMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1, 8), m.steel);
+    suspG.add(rodMesh);
+    m07TieRods.push({
+      mesh: rodMesh,
+      side: s,
+      pitmanLocal: [0.014, 0, s * 0.04],
+      knucklePivot: [frontX, frontY, zOut],
+      knuckleArmLocal: [-0.05, -0.03, 0],
+    });
 
     // Twin diagonal coil-over shocks from central tower out to gusseted lower A-arm shock mounts
     suspG.add(
@@ -211,7 +272,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
           [0.55, 0.38, side * 0.072],
           [0.575, 0.395, side * 0.21],
           [0.585, 0.405, side * 0.34],
-          [frontX - 0.084, frontY + 0.079, calZ],
+          [frontX - 0.0838, frontY + 0.0791, calZ],
         ],
         0.0034,
         m.matteBlack,
@@ -223,10 +284,66 @@ export function buildStealthTrike(ctx: BuildContext): void {
       )
     );
 
-    // Steerable Red Anodized Billet Steering Knuckle, Stub Axle & Caliper
+    // Steerable Red Anodized Billet Steering Knuckle, Stub Axle, Splash Guard & Caliper
     const knuckleSteerG = new THREE.Group();
     suspG.add(knuckleSteerG);
-    registerSteerableSubgroup(ctx, knuckleSteerG, [frontX, frontY, zOut], [0, 1, 0], 0.85);
+    ctx.addSteeringTarget?.({
+      group: knuckleSteerG,
+      pivotLocal: [frontX, frontY, zOut],
+      axisLocal: [0, 1, 0],
+      gain: 0.85,
+      role: 'fork',
+    });
+
+    // Compact knuckle-mounted front MTB splash guard centered over tire (lean 14-seg arc keeps budget crisp)
+    const gShape = new THREE.Shape();
+    const gSegs = 14;
+    const gA0 = Math.PI * 0.28;
+    const gA1 = Math.PI * 0.72;
+    for (let i = 0; i <= gSegs; i++) {
+      const a = gA0 + (gA1 - gA0) * (i / gSegs);
+      const gx = frontX + Math.cos(a) * 0.352;
+      const gy = frontY + Math.sin(a) * 0.352;
+      if (i === 0) gShape.moveTo(gx, gy);
+      else gShape.lineTo(gx, gy);
+    }
+    for (let i = gSegs; i >= 0; i--) {
+      const a = gA0 + (gA1 - gA0) * (i / gSegs);
+      gShape.lineTo(frontX + Math.cos(a) * 0.344, frontY + Math.sin(a) * 0.344);
+    }
+    gShape.closePath();
+    const gGeo = new THREE.ExtrudeGeometry(gShape, {
+      depth: 0.106,
+      bevelEnabled: true,
+      bevelThickness: 0.003,
+      bevelSize: 0.002,
+      bevelSegments: 1,
+    });
+    gGeo.translate(0, 0, -0.053);
+    const frontGuard = new THREE.Mesh(gGeo, m.matteBlack);
+    frontGuard.position.z = side * trackHalf;
+    frontGuard.castShadow = true;
+    knuckleSteerG.add(frontGuard);
+    const guardZ = side * (trackHalf - 0.052);
+    [
+      [0.015, Math.PI * 0.36],
+      [-0.015, Math.PI * 0.64],
+    ].forEach(([dxTop, ang]) => {
+      knuckleSteerG.add(
+        createTubeBetween(
+          [frontX + dxTop, frontY + 0.068, zOut],
+          [
+            frontX + Math.cos(ang) * 0.348,
+            frontY + Math.sin(ang) * 0.348,
+            guardZ,
+          ],
+          0.0055,
+          m.frameBlack,
+          6,
+          false
+        )
+      );
+    });
 
     const knuckle = createTrussPlateWithCutouts(
       [
@@ -314,6 +431,36 @@ export function buildStealthTrike(ctx: BuildContext): void {
     knuckleSteerG.add(fCal);
   });
 
+  // Live Pitman arm & dual tie-rod kinematic update
+  const m07Up = new THREE.Vector3(0, 1, 0);
+  const m07P0 = new THREE.Vector3();
+  const m07P1 = new THREE.Vector3();
+  const m07Dir = new THREE.Vector3();
+  const updateM07Linkage = (steerRad: number) => {
+    const theta = steerRad * 0.85;
+    pitmanPivot.rotation.y = theta;
+    const ca = Math.cos(theta);
+    const sa = Math.sin(theta);
+    for (const r of m07TieRods) {
+      m07P0.set(
+        pitmanPivot.position.x + r.pitmanLocal[0] * ca + r.pitmanLocal[2] * sa,
+        pitmanPivot.position.y + r.pitmanLocal[1],
+        pitmanPivot.position.z - r.pitmanLocal[0] * sa + r.pitmanLocal[2] * ca
+      );
+      m07P1.set(
+        r.knucklePivot[0] + r.knuckleArmLocal[0] * ca + r.knuckleArmLocal[2] * sa,
+        r.knucklePivot[1] + r.knuckleArmLocal[1],
+        r.knucklePivot[2] - r.knuckleArmLocal[0] * sa + r.knuckleArmLocal[2] * ca
+      );
+      m07Dir.subVectors(m07P1, m07P0);
+      r.mesh.position.copy(m07P0).add(m07P1).multiplyScalar(0.5);
+      r.mesh.scale.set(1, Math.max(0.01, m07Dir.length()), 1);
+      r.mesh.quaternion.setFromUnitVectors(m07Up, m07Dir.normalize());
+    }
+  };
+  updateM07Linkage(0);
+  ctx.addLinkageCallback?.(updateM07Linkage);
+
   registerLabelAnchor(ctx, {
     id: 'm07_susp_arms',
     partId: 'm07_front_suspension',
@@ -382,14 +529,18 @@ export function buildStealthTrike(ctx: BuildContext): void {
     );
     fwG.add(fwSpin);
     ctx.setFrontWheelSpin(fwSpin);
-    wrapPartSteerPivot(
-      ctx,
-      fwG,
-      [frontX, frontY, side * trackHalf],
-      [frontX, frontY, side * knuckleZ],
-      [0, 1, 0],
-      0.85
-    );
+    {
+      const carrier = new THREE.Group();
+      for (const c of [...fwG.children]) carrier.add(c);
+      fwG.add(carrier);
+      ctx.addSteeringTarget?.({
+        group: carrier,
+        pivotLocal: [0, 0, side * (knuckleZ - trackHalf)],
+        axisLocal: [0, 1, 0],
+        gain: 0.85,
+        role: 'wheel',
+      });
+    }
     ctx.registerPart(
       isLeft ? 'm07_front_wheel_left' : 'm07_front_wheel_right',
       isLeft ? 'Front Left 24" Knobby Wheel' : 'Front Right 24" Knobby Wheel',
@@ -438,6 +589,21 @@ export function buildStealthTrike(ctx: BuildContext): void {
   rCal.rotation.z = Math.atan2(rearCalDY, rearCalDX) - Math.PI / 2;
   swingG.add(rCal);
 
+  // Continuous clamped rear hydraulic brake line along left swingarm -> rear caliper banjo
+  swingG.add(
+    createCableHarness(
+      [
+        [-0.24, 0.33, -0.098],
+        [-0.44, 0.34, -0.108],
+        [rearAxle[0] + 0.0685, rearAxle[1] + 0.0927, -0.072],
+      ],
+      0.0034,
+      m.matteBlack,
+      [[-0.44, 0.34, -0.108]],
+      m.cncBillet
+    )
+  );
+
   ctx.registerPart(
     'm07_swingarm',
     'Rear Trail Swingarm',
@@ -461,8 +627,6 @@ export function buildStealthTrike(ctx: BuildContext): void {
     shockG,
     [-0.2, 0.14, 0.28]
   );
-
-  const isClassic = Boolean(ctx.classicNonElectric);
 
   const rwG = new THREE.Group();
   rwG.position.set(rearAxle[0], rearAxle[1], 0);
@@ -624,46 +788,75 @@ export function buildStealthTrike(ctx: BuildContext): void {
     [0.0, 0.04, 0.38]
   );
   } else {
-    // Pure non-electric Classic Trail Tool & Pump Case seated flush on lower backbone cradle rails
+    // Pure non-electric Classic matte olive/charcoal zippered canvas roll + bottle/pump cage (zero red battery look!)
     const toolG = new THREE.Group();
     const railSlope = Math.atan2(0.5 - 0.33, 0.46 - -0.18);
-    const railCenterT = 0.58;
+    const railCenterT = 0.56;
     const mountG = new THREE.Group();
     mountG.position.set(-0.18 + 0.64 * railCenterT, 0.33 + 0.17 * railCenterT, 0);
     mountG.rotation.z = railSlope;
     toolG.add(mountG);
 
-    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.014, 0.096), m.silverAluminum);
-    tray.position.set(0, 0.02, 0);
-    mountG.add(tray);
+    const oliveCanvasMat = new THREE.MeshStandardMaterial({
+      color: 0x3f4a3c,
+      roughness: 0.88,
+      metalness: 0.04,
+    });
+    // Cylindrical matte-olive canvas tool roll strapped directly atop lower rails
+    const toolRoll = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.036, 0.036, 0.21, 18),
+      oliveCanvasMat
+    );
+    toolRoll.rotation.z = Math.PI / 2;
+    toolRoll.position.set(-0.045, 0.052, 0);
+    toolRoll.castShadow = true;
+    mountG.add(toolRoll);
 
-    const caseBody = createChamferedEnclosure(0.26, 0.068, 0.088, 0.012, m.matteBlack, { bevel: 0.005 });
-    caseBody.position.set(0, 0.058, 0);
-    mountG.add(caseBody);
+    // Charcoal nylon retention straps
+    [-0.1, 0.01].forEach((sx) => {
+      const strap = new THREE.Mesh(
+        new THREE.TorusGeometry(0.037, 0.0045, 8, 18),
+        m.matteBlack
+      );
+      strap.rotation.y = Math.PI / 2;
+      strap.position.set(sx, 0.052, 0);
+      mountG.add(strap);
+    });
 
-    const lidPivot = new THREE.Group();
-    lidPivot.position.set(-0.125, 0.092, 0);
-    mountG.add(lidPivot);
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.255, 0.012, 0.086), m.redAnodized);
-    lid.position.set(0.125, 0.006, 0);
-    lidPivot.add(lid);
+    // Matte-charcoal mini bottle + hand-pump cage forward of canvas roll
+    const cageBase = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.012, 0.076), m.matteBlack);
+    cageBase.position.set(0.115, 0.022, 0);
+    mountG.add(cageBase);
+    const bottle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.029, 0.029, 0.11, 16),
+      m.anodizedGunmetal
+    );
+    bottle.position.set(0.115, 0.078, 0);
+    mountG.add(bottle);
+
+    const capPivot = new THREE.Group();
+    capPivot.position.set(0.115, 0.133, 0);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.018, 14), m.matteBlack);
+    cap.position.y = 0.009;
+    capPivot.add(cap);
+    mountG.add(capPivot);
 
     registerCompartmentSubgroup(ctx, {
       id: 'm07_classic_toolcase',
       partId: 'm07_toolbox',
-      label: 'Trail Tool Case',
-      group: lidPivot,
+      label: 'Tool Roll & Bottle',
+      group: capPivot,
       pivotLocal: [0, 0, 0],
       axisLocal: [0, 0, 1],
-      maxAngleDeg: 75,
+      maxAngleDeg: 55,
       motionType: 'hinge',
     });
 
     ctx.registerPart(
       'm07_toolbox',
-      'Classic Trail Tool & Pump Case',
+      'Classic Canvas Tool Roll & Bottle Cage',
       'Accessories',
-      'Pure mechanical trail tool and spare-tube case mounted along the lower backbone with a hinged red-anodized lid.',
+      'Pure mechanical matte-olive canvas tool roll with nylon straps paired with a charcoal water bottle and pump cage.',
       toolG,
       [0.0, 0.08, 0.32]
     );
@@ -766,39 +959,11 @@ export function buildStealthTrike(ctx: BuildContext): void {
     );
   }
 
-  // 7. Wide MTB Riser Handlebars, Red Lock-On Collars & Tapered Headstock Guide
+  // 7. Wide MTB Riser Handlebars & Red Lock-On Collars (nosePlate now fixed on frameG)
   const barG = new THREE.Group();
   const stem = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.036, 0.095), m.matteBlack);
   stem.position.set(0.42, 0.95, 0);
   barG.add(stem);
-
-  // Sleek tapered headstock cable guide & splash guard (matches real Utility Trike profile)
-  const guideShape = new THREE.Shape();
-  guideShape.moveTo(-0.04, -0.006);
-  guideShape.lineTo(0.14, -0.004);
-  guideShape.lineTo(0.12, 0.008);
-  guideShape.lineTo(-0.04, 0.008);
-  guideShape.closePath();
-  const guideGeo = new THREE.ExtrudeGeometry(guideShape, {
-    depth: 0.075,
-    bevelEnabled: true,
-    bevelThickness: 0.004,
-    bevelSize: 0.004,
-    bevelSegments: 2,
-  });
-  guideGeo.translate(0, 0, -0.0375);
-  const nosePlate = new THREE.Mesh(guideGeo, m.matteBlack);
-  nosePlate.position.set(0.46, 0.73, 0);
-  nosePlate.rotation.z = -0.08;
-  nosePlate.castShadow = true;
-  barG.add(nosePlate);
-
-  const steererCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.02, 0.02, 0.032, 14),
-    m.silverAluminum
-  );
-  steererCap.position.set(0.44, 0.75, 0);
-  barG.add(steererCap);
 
   [-1, 1].forEach((side) => {
     barG.add(
@@ -851,7 +1016,16 @@ export function buildStealthTrike(ctx: BuildContext): void {
     barG.add(lever);
   });
 
-  const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis);
+  const barSteer = new THREE.Group();
+  for (const c of [...barG.children]) barSteer.add(c);
+  barG.add(barSteer);
+  ctx.addSteeringTarget?.({
+    group: barSteer,
+    pivotLocal: headPivot,
+    axisLocal: headAxisNorm,
+    gain: 1,
+    role: 'bars',
+  });
   registerLabelAnchor(ctx, {
     id: 'm07_bars_riser',
     partId: 'm07_bars',
@@ -886,18 +1060,27 @@ export function buildStealthTrike(ctx: BuildContext): void {
   const hlExpG = new THREE.Group();
   lightG.add(hlExpG);
   registerSubgroupExplode(ctx, hlExpG, [0.38, 0.22, 0], 'macro');
-  hlExpG.add(createTubeBetween([0.45, 0.82, 0], [0.51, 0.82, 0], 0.008, m.frameBlack));
+  const hlSteerG = new THREE.Group();
+  hlExpG.add(hlSteerG);
+  ctx.addSteeringTarget?.({
+    group: hlSteerG,
+    pivotLocal: headPivot,
+    axisLocal: headAxisNorm,
+    gain: 1,
+    role: 'bars',
+  });
+  hlSteerG.add(createTubeBetween([0.45, 0.82, 0], [0.51, 0.82, 0], 0.008, m.frameBlack));
   const hlBody = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.042, 0.105), m.frameBlack);
   hlBody.position.set(0.53, 0.82, 0);
-  hlExpG.add(hlBody);
+  hlSteerG.add(hlBody);
 
   const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.092), m.ledDiffuser);
   hlLens.position.set(0.56, 0.82, 0);
-  hlExpG.add(hlLens);
+  hlSteerG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
   const hlShield = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.038, 0.1), m.smokedPolycarbonate);
   hlShield.position.set(0.567, 0.82, 0);
-  hlExpG.add(hlShield);
+  hlSteerG.add(hlShield);
 
   const tlExpG = new THREE.Group();
   lightG.add(tlExpG);
@@ -909,12 +1092,15 @@ export function buildStealthTrike(ctx: BuildContext): void {
     roughness: 0.2,
   });
   tlExpG.add(createTubeBetween([-0.28, 0.72, 0], [-0.36, 0.72, 0], 0.007, m.frameBlack));
-  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.022, 0.085), tlMat);
-  tl.position.set(-0.37, 0.72, 0);
+  const tlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.026, 0.086), m.matteBlack);
+  tlBezel.position.set(-0.365, 0.72, 0);
+  tlExpG.add(tlBezel);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.018, 0.072), tlMat);
+  tl.position.set(-0.376, 0.72, 0);
   tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
-  attachHeadlightBeam(ctx, hlExpG, 0.57, 0.82, 0);
+  attachHeadlightBeam(ctx, hlSteerG, 0.57, 0.82, 0);
 
   registerLabelAnchor(ctx, {
     id: 'm07_lights_part',

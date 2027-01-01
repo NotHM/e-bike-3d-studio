@@ -248,8 +248,10 @@ export function createStructuralBatteryHubWheel(
   // 1. Sleek Tire Carcass, Tread & Dual Amber Sidewall Pinstripes
   // =========================================================================
   const tireProfile: THREE.Vector2[] = [
-    new THREE.Vector2(2.61 * S, -hw * 0.93),
+    new THREE.Vector2(2.6 * S, -hw * 0.88),
+    new THREE.Vector2(2.64 * S, -hw * 0.96),
     new THREE.Vector2(2.74 * S, -tireHalfW * 0.95),
+    new THREE.Vector2(2.86 * S, -tireHalfW * 1.02), // molded sidewall scuff rib
     new THREE.Vector2(2.94 * S, -tireHalfW),
     new THREE.Vector2(3.12 * S, -tireHalfW * 0.84),
     new THREE.Vector2(crownR - 0.002, -tireHalfW * 0.42),
@@ -257,9 +259,11 @@ export function createStructuralBatteryHubWheel(
     new THREE.Vector2(crownR - 0.002, tireHalfW * 0.42),
     new THREE.Vector2(3.12 * S, tireHalfW * 0.84),
     new THREE.Vector2(2.94 * S, tireHalfW),
+    new THREE.Vector2(2.86 * S, tireHalfW * 1.02),
     new THREE.Vector2(2.74 * S, tireHalfW * 0.95),
-    new THREE.Vector2(2.61 * S, hw * 0.93),
-    new THREE.Vector2(2.61 * S, -hw * 0.93),
+    new THREE.Vector2(2.64 * S, hw * 0.96),
+    new THREE.Vector2(2.6 * S, hw * 0.88),
+    new THREE.Vector2(2.6 * S, -hw * 0.88),
   ];
   const tireGeo = new THREE.LatheGeometry(tireProfile, 26);
   tireGeo.rotateX(Math.PI / 2);
@@ -355,7 +359,7 @@ export function createStructuralBatteryHubWheel(
   rim.receiveShadow = true;
   rimLayerG.add(rim);
 
-  // Brass valve stem centered cleanly at 270° (-Y), midway between 240° & 300° spokes!
+  // Brass valve stem + threaded knurled alloy locknut centered cleanly at 270° (-Y)
   const valveStem = new THREE.Mesh(
     new THREE.CylinderGeometry(0.023 * S, 0.027 * S, 0.2 * S, 6),
     m.copperAnodized
@@ -363,6 +367,14 @@ export function createStructuralBatteryHubWheel(
   valveStem.position.set(0, -(rimLinerIn - 0.1 * S), 0);
   valveStem.userData.isNonSolidHelper = true;
   rimLayerG.add(valveStem);
+
+  const valveLocknut = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.048 * S, 0.048 * S, 0.026 * S, 6),
+    m.cncBillet
+  );
+  valveLocknut.position.set(0, -(rimLinerIn - 0.015 * S), 0);
+  valveLocknut.userData.isNonSolidHelper = true;
+  rimLayerG.add(valveLocknut);
 
   // =========================================================================
   // 3. Rim-Wall 3-Layer Structural Battery Stack (SEALED / HIDDEN BY DEFAULT!)

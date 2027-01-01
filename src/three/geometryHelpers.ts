@@ -5,6 +5,7 @@ import type {
   CruiserDrivetrainMode,
   CruiserTankMode,
   MechanicalFitRule,
+  ModelTTrim,
   PartCategory,
 } from '../types/studio';
 import type { StudioMaterialLibrary } from './materials';
@@ -17,6 +18,8 @@ export interface PartCostAndSubcomponents {
   subcomponents: BikeSubcomponentMeta[];
 }
 
+export type SteeringRole = 'fork' | 'wheel' | 'bars' | 'bar_left' | 'bar_right';
+
 export interface SteeringTargetSpec {
   group: THREE.Group;
   /** Pivot point in `group.parent` local coordinates (usually pivotWorld - parentGroupBasePos). */
@@ -25,6 +28,8 @@ export interface SteeringTargetSpec {
   axisLocal: Vec3Tuple;
   /** Optional steering ratio multiplier (e.g. kingpin wheel sweep on trikes). */
   gain?: number;
+  /** Explicit semantic steering role so rider IK always tracks handlebars, never fork/wheel fallback. */
+  role?: SteeringRole;
 }
 
 export interface CompartmentTargetSpec {
@@ -100,6 +105,7 @@ export interface BuildContext {
     fn: (dt: number, elapsedSec: number, speedMph: number, maxSpeed: number) => void
   ) => void;
   addSteeringTarget?: (spec: SteeringTargetSpec) => void;
+  addLinkageCallback?: (fn: (steerRad: number) => void) => void;
   addCompartmentTarget?: (spec: CompartmentTargetSpec) => void;
   addLabelAnchor?: (spec: LabelAnchorSpec) => void;
   addSubgroupExplode?: (spec: SubgroupExplodeSpec) => void;
@@ -119,6 +125,8 @@ export interface BuildContext {
   cruiserDrivetrainMode?: CruiserDrivetrainMode;
   /** Cruiser teardrop tank interior function: lockable storage glovebox or removable external battery pack */
   cruiserTankMode?: CruiserTankMode;
+  /** Optional Model T (scrambler_01) build trim variant */
+  modelTTrim?: ModelTTrim;
   cutawayPlane?: THREE.Plane;
   /** Two orthogonal planes for 90° upper-front quarter-section cutaway (use with clipIntersection: true). */
   cutawayPlanes?: THREE.Plane[];
@@ -221,7 +229,8 @@ export function registerSteerableSubgroup(
   group: THREE.Group,
   pivotLocal: Vec3Tuple,
   axisLocal: Vec3Tuple,
-  gain = 1
+  gain = 1,
+  role?: SteeringRole
 ): void {
   const len = Math.hypot(axisLocal[0], axisLocal[1], axisLocal[2]) || 1;
   ctx.addSteeringTarget?.({
@@ -229,6 +238,7 @@ export function registerSteerableSubgroup(
     pivotLocal,
     axisLocal: [axisLocal[0] / len, axisLocal[1] / len, axisLocal[2] / len],
     gain,
+    role,
   });
 }
 
@@ -242,7 +252,8 @@ export function wrapPartSteerPivot(
   partBasePos: Vec3Tuple,
   pivotWorld: Vec3Tuple,
   axisWorld: Vec3Tuple,
-  gain = 1
+  gain = 1,
+  role?: SteeringRole
 ): THREE.Group {
   const carrier = new THREE.Group();
   const children = [...partGroup.children];
@@ -259,7 +270,8 @@ export function wrapPartSteerPivot(
       pivotWorld[2] - partBasePos[2],
     ],
     axisWorld,
-    gain
+    gain,
+    role
   );
   return carrier;
 }
@@ -386,7 +398,70 @@ export function createFenderArc(
 }
 
 /**
- * Watertight solid 3D ventilated brake rotor with drilled cooling holes, 6 mounting bolts, and inner carrier spider.
+ * Watertight tapered structural tube (r1 at p1 -> r2 at p2) with optional hemispherical weld joints.
+ */
+export function createTaperedTubeBetween(
+  p1: Vec3Tuple,
+  p2: Vec3Tuple,
+  r1: number,
+  r2: number,
+  mat: THREE.Material,
+  radialSegs = 12,
+  capJoints = true
+): THREE.Object3D {
+  const v1 = new THREE.Vector3(p1[0], p1[1], p1[2]);
+  const v2 = new THREE.Vector3(p2[0], p2[1], p2[2]);
+  const dir = new THREE.Vector3().subVectors(v2, v1);
+  const len = dir.length();
+  if (len < 0.0001) return new THREE.Group();
+
+  const geo = new THREE.CylinderGeometry(r2, r1, len, radialSegs);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.copy(v1).add(v2).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  if (!capJoints) return mesh;
+
+  const group = new THREE.Group();
+  group.add(mesh);
+  const j1 = new THREE.Mesh(new THREE.SphereGeometry(r1 * 1.005, Math.max(8, radialSegs), 6), mat);
+  j1.position.copy(v1);
+  j1.castShadow = true;
+  const j2 = new THREE.Mesh(new THREE.SphereGeometry(r2 * 1.005, Math.max(8, radialSegs), 6), mat);
+  j2.position.copy(v2);
+  j2.castShadow = true;
+  group.add(j1, j2);
+  return group;
+}
+
+/**
+ * Compact chamfered TIG weld bead / reinforcement collar ring oriented along `axisDir`.
+ */
+export function createWeldCollar(
+  pos: Vec3Tuple,
+  axisDir: Vec3Tuple,
+  radius: number,
+  mat: THREE.Material
+): THREE.Mesh {
+  const beadR = Math.max(0.0022, radius * 0.14);
+  const geo = new THREE.TorusGeometry(radius + beadR * 0.35, beadR, 6, 14);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(pos[0], pos[1], pos[2]);
+  const dir = new THREE.Vector3(axisDir[0], axisDir[1], axisDir[2]);
+  if (dir.lengthSq() > 1e-6) {
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
+  }
+  mesh.userData.isNonSolidHelper = true;
+  return mesh;
+}
+
+/**
+ * Crisp 2-piece floating ventilated brake rotor (triangle-lean for phone-edge budgets):
+ * - Outer stainless braking track (0.65R..1.0R) with 12 angled radial heat-dissipation slots
+ * - Dark anodized scalloped 6-arm inner carrier spider (0.25R..0.67R) + T25 Torx bolts
+ * - 6 stainless floating bobbins at r = 0.655R linking carrier arms to braking track
  */
 export function createDiscBrake(
   radius: number,
@@ -395,62 +470,97 @@ export function createDiscBrake(
 ): THREE.Group {
   const g = new THREE.Group();
 
-  const rotorShape = new THREE.Shape();
-  rotorShape.absarc(0, 0, radius, 0, Math.PI * 2, false);
-  const holePath = new THREE.Path();
-  holePath.absarc(0, 0, radius * 0.64, 0, Math.PI * 2, true);
-  rotorShape.holes.push(holePath);
+  // Outer stainless braking track with 12 angled radial parallelogram cooling slots
+  const trackShape = new THREE.Shape();
+  trackShape.absarc(0, 0, radius, 0, Math.PI * 2, false);
+  const trackHole = new THREE.Path();
+  trackHole.absarc(0, 0, radius * 0.65, 0, Math.PI * 2, true);
+  trackShape.holes.push(trackHole);
 
-  // Staggered cross-drilled cooling & mud-clearing perforations on braking track
-  const ventCount = 18;
-  for (let i = 0; i < ventCount; i++) {
-    const a = (i / ventCount) * Math.PI * 2;
-    const rRing = i % 2 === 0 ? radius * 0.88 : radius * 0.76;
-    const vent = new THREE.Path();
-    vent.absarc(Math.cos(a) * rRing, Math.sin(a) * rRing, radius * 0.042, 0, Math.PI * 2, true);
-    rotorShape.holes.push(vent);
+  const slotCount = 12;
+  const rIn = radius * 0.72;
+  const rOut = radius * 0.93;
+  const wHalf = radius * 0.024;
+  const skew = 0.16;
+  for (let i = 0; i < slotCount; i++) {
+    const a0 = (i / slotCount) * Math.PI * 2;
+    const a1 = a0 + skew;
+    const cos0 = Math.cos(a0);
+    const sin0 = Math.sin(a0);
+    const cos1 = Math.cos(a1);
+    const sin1 = Math.sin(a1);
+    const slot = new THREE.Path();
+    slot.moveTo(cos0 * rIn - sin0 * wHalf, sin0 * rIn + cos0 * wHalf);
+    slot.lineTo(cos1 * rOut - sin1 * wHalf, sin1 * rOut + cos1 * wHalf);
+    slot.lineTo(cos1 * rOut + sin1 * wHalf, sin1 * rOut - cos1 * wHalf);
+    slot.lineTo(cos0 * rIn + sin0 * wHalf, sin0 * rIn - cos0 * wHalf);
+    slot.closePath();
+    trackShape.holes.push(slot);
   }
 
-  const rotorGeo = new THREE.ExtrudeGeometry(rotorShape, {
+  const trackGeo = new THREE.ExtrudeGeometry(trackShape, {
     depth: 0.004,
-    bevelEnabled: true,
-    bevelThickness: 0.0005,
-    bevelSize: 0.0005,
-    bevelSegments: 1,
-    curveSegments: 24,
+    bevelEnabled: false,
+    curveSegments: 16,
   });
-  rotorGeo.translate(0, 0, -0.002);
-  const outer = new THREE.Mesh(rotorGeo, mat);
+  trackGeo.translate(0, 0, -0.002);
+  const outer = new THREE.Mesh(trackGeo, mat);
   outer.castShadow = true;
   g.add(outer);
 
-  // Inner 6 swept carrier spider arms + mounting flange + hex bolts
+  // Scalloped 6-arm dark anodized inner carrier spider (r = 0.25R..0.67R)
+  const carrierShape = new THREE.Shape();
+  const cSteps = 24;
+  for (let i = 0; i <= cSteps; i++) {
+    const a = (i / cSteps) * Math.PI * 2;
+    const lobe = 0.5 + 0.5 * Math.cos(a * 6);
+    const rc = radius * (0.43 + Math.pow(lobe, 1.35) * 0.245);
+    const x = Math.cos(a) * rc;
+    const y = Math.sin(a) * rc;
+    if (i === 0) carrierShape.moveTo(x, y);
+    else carrierShape.lineTo(x, y);
+  }
+  const cBore = new THREE.Path();
+  cBore.absarc(0, 0, radius * 0.22, 0, Math.PI * 2, true);
+  carrierShape.holes.push(cBore);
+
+  const carrierGeo = new THREE.ExtrudeGeometry(carrierShape, {
+    depth: 0.0046,
+    bevelEnabled: false,
+    curveSegments: 10,
+  });
+  carrierGeo.translate(0, 0, -0.0023);
+  const carrier = new THREE.Mesh(carrierGeo, hubMat);
+  carrier.castShadow = true;
+  g.add(carrier);
+
+  // 6 stainless steel floating bobbins + 6 ISO 44mm BCD T25 Torx bolts (6-seg helpers)
+  const bobbinGeo = new THREE.CylinderGeometry(radius * 0.056, radius * 0.056, 0.0068, 6);
+  bobbinGeo.rotateX(Math.PI / 2);
+  const boltGeo = new THREE.CylinderGeometry(0.0038, 0.0038, 0.0074, 6);
+  boltGeo.rotateX(Math.PI / 2);
+  const bobbinR = radius * 0.655;
+  const bcdR = radius * 0.305;
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.64, 0.011, 0.0045), mat);
-    spoke.position.set(Math.cos(a) * radius * 0.36, Math.sin(a) * radius * 0.36, 0);
-    spoke.rotation.z = a + 0.16;
-    g.add(spoke);
+    const bobbin = new THREE.Mesh(bobbinGeo, mat);
+    bobbin.position.set(Math.cos(a) * bobbinR, Math.sin(a) * bobbinR, 0);
+    bobbin.userData.isNonSolidHelper = true;
+    g.add(bobbin);
 
-    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.007, 6), hubMat);
-    bolt.rotation.x = Math.PI / 2;
-    bolt.position.set(Math.cos(a) * radius * 0.24, Math.sin(a) * radius * 0.24, 0);
+    const bolt = new THREE.Mesh(boltGeo, mat);
+    bolt.position.set(Math.cos(a + Math.PI / 6) * bcdR, Math.sin(a + Math.PI / 6) * bcdR, 0);
+    bolt.userData.isNonSolidHelper = true;
     g.add(bolt);
   }
 
-  const hub = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius * 0.29, radius * 0.29, 0.006, 18),
-    hubMat
-  );
-  hub.rotation.x = Math.PI / 2;
-  g.add(hub);
   return g;
 }
 
 /**
  * Watertight slotted twin-piston hydraulic disc brake caliper with symmetric slim opposed
  * halves straddling a central 6mm rotor throat (total width 27mm, inboard protrusion <= 13.5mm),
- * upper radial bridge, opposed low-profile piston caps, stainless banjo bolt, and bleed nipple.
+ * upper radial bridge, banjo eyelet + copper crush washers + hose barb, bleed dust cap, and pad pin.
  */
 export function createHydraulicCaliper(
   mat: THREE.Material,
@@ -478,11 +588,9 @@ export function createHydraulicCaliper(
   halfGeo.translate(0, 0, -0.0045);
 
   const padGeo = new THREE.BoxGeometry(0.032, 0.022, 0.001);
-  const pistonGeo = new THREE.CylinderGeometry(0.0098, 0.0112, 0.002, 10);
+  const pistonGeo = new THREE.CylinderGeometry(0.0098, 0.0112, 0.002, 8);
 
-  // Symmetric slim opposed caliper halves at z = ±0.0085 (body ±0.0040..±0.0130),
-  // brake pads at z = ±0.0035 (leaving a 6mm central rotor throat z = -0.003..+0.003),
-  // and low-profile opposed piston caps extending strictly to |z| = 0.0135 (total width 27mm).
+  // Symmetric slim opposed caliper halves at z = ±0.0085 (total width <= 27mm)
   [-1, 1].forEach((side) => {
     const half = new THREE.Mesh(halfGeo, mat);
     half.position.z = side * 0.0085;
@@ -507,15 +615,49 @@ export function createHydraulicCaliper(
   bridge.receiveShadow = true;
   g.add(bridge);
 
-  // Compact stainless hex banjo bolt on top of upper bridge
-  const banjo = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.011, 6), boltMat);
+  // Stainless pad-retaining pin spanning both halves through upper bridge
+  const padPin = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.026, 6), boltMat);
+  padPin.rotation.x = Math.PI / 2;
+  padPin.position.set(0, 0.013, 0);
+  padPin.userData.isNonSolidHelper = true;
+  g.add(padPin);
+
+  // Stainless hex banjo bolt + copper crush washers + banjo eyelet + angled hose-exit barb
+  const copperMat = new THREE.MeshStandardMaterial({
+    color: 0xd97706,
+    metalness: 0.85,
+    roughness: 0.28,
+  });
+  const banjo = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.012, 6), boltMat);
   banjo.position.set(0.013, 0.0245, 0);
   g.add(banjo);
 
-  // Compact tapered stainless hydraulic bleed nipple on top of upper bridge
-  const bleedNipple = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0034, 0.009, 6), boltMat);
+  const washerGeo = new THREE.CylinderGeometry(0.0062, 0.0062, 0.0012, 8);
+  [0.0212, 0.0268].forEach((wy) => {
+    const w = new THREE.Mesh(washerGeo, copperMat);
+    w.position.set(0.013, wy, 0);
+    w.userData.isNonSolidHelper = true;
+    g.add(w);
+  });
+  const eyelet = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.0042, 8), boltMat);
+  eyelet.position.set(0.013, 0.024, 0);
+  eyelet.userData.isNonSolidHelper = true;
+  g.add(eyelet);
+
+  const barb = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0034, 0.011, 6), boltMat);
+  barb.rotation.z = -1.15;
+  barb.position.set(0.0195, 0.0262, 0);
+  barb.userData.isNonSolidHelper = true;
+  g.add(barb);
+
+  // Tapered stainless hydraulic bleed nipple + black rubber dust cap
+  const bleedNipple = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0034, 0.0085, 6), boltMat);
   bleedNipple.position.set(-0.012, 0.024, 0);
   g.add(bleedNipple);
+  const dustCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.003, 0.0055, 6), mat);
+  dustCap.position.set(-0.012, 0.0285, 0);
+  dustCap.userData.isNonSolidHelper = true;
+  g.add(dustCap);
 
   return g;
 }
@@ -586,9 +728,11 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   const beadR = rimOuterR - 0.001;
   const tireHalfW = tubeR * 0.98;
   const tireProfile: THREE.Vector2[] = [
-    new THREE.Vector2(beadR, -hw * 0.86),
+    new THREE.Vector2(beadR, -hw * 0.84),
+    new THREE.Vector2(rimOuterR + 0.003, -hw * 0.94),
     new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.14, -hw * 0.92),
-    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.36, -tireHalfW * 0.96),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.34, -tireHalfW * 0.99), // sidewall scuff rib
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.4, -tireHalfW * 0.95),
     new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.58, -tireHalfW),
     new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.78, -tireHalfW * 0.88),
     new THREE.Vector2(crownR - tubeR * 0.11, -tireHalfW * 0.62),
@@ -600,12 +744,14 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     new THREE.Vector2(crownR - tubeR * 0.11, tireHalfW * 0.62),
     new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.78, tireHalfW * 0.88),
     new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.58, tireHalfW),
-    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.36, tireHalfW * 0.96),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.4, tireHalfW * 0.95),
+    new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.34, tireHalfW * 0.99),
     new THREE.Vector2(rimOuterR + (crownR - rimOuterR) * 0.14, hw * 0.92),
-    new THREE.Vector2(beadR, hw * 0.86),
-    new THREE.Vector2(beadR, -hw * 0.86),
+    new THREE.Vector2(rimOuterR + 0.003, hw * 0.94),
+    new THREE.Vector2(beadR, hw * 0.84),
+    new THREE.Vector2(beadR, -hw * 0.84),
   ];
-  const tireGeo = new THREE.LatheGeometry(tireProfile, 44);
+  const tireGeo = new THREE.LatheGeometry(tireProfile, 40);
   tireGeo.rotateX(Math.PI / 2);
   tireGeo.computeVertexNormals();
   const tire = new THREE.Mesh(tireGeo, m.tireRubber);
@@ -713,16 +859,24 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
   rim.receiveShadow = true;
   rimLayerG.add(rim);
 
-  // Brass tire valve stem + knurled brass cap seated cleanly into rim inner bed
+  // Brass tire valve stem + threaded knurled locknut + cap seated cleanly into rim inner bed
   const valveStem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0034, 0.0038, 0.016, 8),
+    new THREE.CylinderGeometry(0.0034, 0.0038, 0.016, 6),
     m.copperAnodized
   );
   valveStem.position.set(0, -(rimInnerR - 0.007), 0);
   rimLayerG.add(valveStem);
 
+  const valveNut = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0062, 0.0062, 0.0032, 6),
+    m.cncBillet
+  );
+  valveNut.position.set(0, -(rimInnerR - 0.002), 0);
+  valveNut.userData.isNonSolidHelper = true;
+  rimLayerG.add(valveNut);
+
   const valveCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0048, 0.0048, 0.007, 10),
+    new THREE.CylinderGeometry(0.0048, 0.0048, 0.007, 6),
     m.copperAnodized
   );
   valveCap.position.set(0, -(rimInnerR - 0.017), 0);
@@ -1167,7 +1321,8 @@ export function buildDrivetrainAssembly(
   bbPos: Vec3Tuple,
   rearAxlePos: Vec3Tuple,
   ringR: number,
-  partId?: string
+  partId?: string,
+  armLen = 0.17
 ): THREE.Group {
   const { mat: m } = ctx;
   const dtG = new THREE.Group();
@@ -1215,7 +1370,6 @@ export function buildDrivetrainAssembly(
   guard.position.z = chainZ + 0.0065;
   crankSpinGroup.add(guard);
 
-  const armLen = 0.145;
   [1, -1].forEach((side) => {
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.026, armLen, 0.014), m.frameBlack);
     arm.position.set(0, side * (armLen * 0.45), side * armZ);
@@ -2025,27 +2179,45 @@ export function createCableHarness(
 
   const vecs = points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
   const curve = new THREE.CatmullRomCurve3(vecs);
-  const tubularSegs = Math.max(12, Math.min(48, points.length * 8));
-  const tubeGeo = new THREE.TubeGeometry(curve, tubularSegs, radius, 8, false);
+  const tubularSegs = Math.max(10, Math.min(36, points.length * 6));
+  const tubeGeo = new THREE.TubeGeometry(curve, tubularSegs, radius, 6, false);
   const tube = new THREE.Mesh(tubeGeo, mat);
   tube.castShadow = true;
   tube.userData.isNonSolidHelper = true;
   group.add(tube);
 
-  const capGeo = new THREE.SphereGeometry(radius, 8, 6);
-  const startCap = new THREE.Mesh(capGeo, mat);
-  startCap.position.copy(vecs[0]);
-  startCap.userData.isNonSolidHelper = true;
-  const endCap = new THREE.Mesh(capGeo, mat);
-  endCap.position.copy(vecs[vecs.length - 1]);
-  endCap.userData.isNonSolidHelper = true;
-  group.add(startCap, endCap);
+  // Metallic compression olives & tapered rubber strain-relief boots at both hose ends
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  const oliveMat = clampMat ?? mat;
+  const oliveGeo = new THREE.CylinderGeometry(radius * 1.38, radius * 1.38, Math.max(0.006, radius * 2.2), 6);
+  const bootGeo = new THREE.CylinderGeometry(radius * 1.15, radius * 1.55, Math.max(0.009, radius * 3.0), 6);
+  (
+    [
+      [vecs[0], curve.getTangent(0).normalize(), 1],
+      [vecs[vecs.length - 1], curve.getTangent(1).normalize(), -1],
+    ] as const
+  ).forEach(([pt, tan, sign]) => {
+    const endG = new THREE.Group();
+    endG.position.copy(pt);
+    endG.quaternion.setFromUnitVectors(yAxis, tan);
+    const olive = new THREE.Mesh(oliveGeo, oliveMat);
+    olive.position.y = sign * radius * 0.4;
+    olive.userData.isNonSolidHelper = true;
+    const boot = new THREE.Mesh(bootGeo, mat);
+    boot.position.y = sign * radius * 2.3;
+    if (sign < 0) boot.rotation.z = Math.PI;
+    boot.userData.isNonSolidHelper = true;
+    endG.add(olive, boot);
+    group.add(endG);
+  });
 
   if (clampAnchors && clampAnchors.length > 0) {
     const cMat = clampMat ?? mat;
-    const bandGeo = new THREE.TorusGeometry(radius * 1.45, Math.max(0.0016, radius * 0.42), 6, 12);
+    const bandGeo = new THREE.TorusGeometry(radius * 1.45, Math.max(0.0016, radius * 0.42), 5, 10);
     const tabGeo = new THREE.BoxGeometry(radius * 1.5, radius * 3.2, Math.max(0.003, radius * 1.1));
-    const samples = 24;
+    const screwGeo = new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, Math.max(0.004, radius * 1.5), 6);
+    screwGeo.rotateX(Math.PI / 2);
+    const samples = 20;
     const samplePts = curve.getPoints(samples);
     const zAxis = new THREE.Vector3(0, 0, 1);
 
@@ -2070,7 +2242,10 @@ export function createCableHarness(
       const tab = new THREE.Mesh(tabGeo, cMat);
       tab.position.set(0, radius * 1.6, 0);
       tab.userData.isNonSolidHelper = true;
-      clampGroup.add(band, tab);
+      const screw = new THREE.Mesh(screwGeo, mat);
+      screw.position.set(0, radius * 2.25, 0);
+      screw.userData.isNonSolidHelper = true;
+      clampGroup.add(band, tab, screw);
       group.add(clampGroup);
     }
   }
