@@ -1,0 +1,623 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "hubless_09",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 2.32,
+  "worst_peak_von_mises_mpa": 216.5,
+  "worst_load_case": "bump_25g",
+  "all_iso4210_pass": false,
+  "load_cases": [
+    {
+      "modelId": "hubless_09",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 110.53,
+      "maxDeflectionMm": 18.38,
+      "minFos": 4.55,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Steering head tube",
+          "a": [
+            0.515,
+            0.855,
+            0.0
+          ],
+          "b": [
+            0.605,
+            0.655,
+            0.0
+          ],
+          "axialForceN": 281.49,
+          "bendingMomentNm": 131.21,
+          "vonMisesMpa": 19.07,
+          "yieldMpa": 503.0,
+          "fos": 26.37,
+          "stressRatio": 0.038
+        },
+        {
+          "id": "neck_upper",
+          "label": "Upper neck gusset",
+          "a": [
+            0.34,
+            0.78,
+            0.0
+          ],
+          "b": [
+            0.535,
+            0.81,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 503.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "neck_lower",
+          "label": "Lower neck brace",
+          "a": [
+            0.4,
+            0.6,
+            0.0
+          ],
+          "b": [
+            0.58,
+            0.69,
+            0.0
+          ],
+          "axialForceN": 138.05,
+          "bendingMomentNm": 161.32,
+          "vonMisesMpa": 31.0,
+          "yieldMpa": 503.0,
+          "fos": 16.22,
+          "stressRatio": 0.062
+        },
+        {
+          "id": "monocoque",
+          "label": "Battery monocoque spine",
+          "a": [
+            0.42,
+            0.56,
+            0.0
+          ],
+          "b": [
+            -0.34,
+            0.46,
+            0.0
+          ],
+          "axialForceN": 40.27,
+          "bendingMomentNm": 388.51,
+          "vonMisesMpa": 10.74,
+          "yieldMpa": 503.0,
+          "fos": 46.82,
+          "stressRatio": 0.021
+        },
+        {
+          "id": "swingarm",
+          "label": "Billet hubless swingarm",
+          "a": [
+            -0.36,
+            0.35,
+            0.12
+          ],
+          "b": [
+            -0.74,
+            0.34,
+            0.13
+          ],
+          "axialForceN": 26.01,
+          "bendingMomentNm": 372.6,
+          "vonMisesMpa": 110.53,
+          "yieldMpa": 503.0,
+          "fos": 4.55,
+          "stressRatio": 0.22
+        },
+        {
+          "id": "usd_fork",
+          "label": "Inverted sport fork leg",
+          "a": [
+            0.53,
+            0.88,
+            0.1
+          ],
+          "b": [
+            0.79,
+            0.31,
+            0.1
+          ],
+          "axialForceN": 412.04,
+          "bendingMomentNm": 117.75,
+          "vonMisesMpa": 34.61,
+          "yieldMpa": 503.0,
+          "fos": 14.53,
+          "stressRatio": 0.069
+        },
+        {
+          "id": "handlebar",
+          "label": "Streetfighter bar span",
+          "a": [
+            0.405,
+            0.965,
+            -0.385
+          ],
+          "b": [
+            0.405,
+            0.965,
+            0.385
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 503.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "hubless_09",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 216.5,
+      "maxDeflectionMm": 36.489,
+      "minFos": 2.32,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Steering head tube",
+          "a": [
+            0.515,
+            0.855,
+            0.0
+          ],
+          "b": [
+            0.605,
+            0.655,
+            0.0
+          ],
+          "axialForceN": 483.09,
+          "bendingMomentNm": 296.9,
+          "vonMisesMpa": 42.71,
+          "yieldMpa": 503.0,
+          "fos": 11.78,
+          "stressRatio": 0.085
+        },
+        {
+          "id": "neck_upper",
+          "label": "Upper neck gusset",
+          "a": [
+            0.34,
+            0.78,
+            0.0
+          ],
+          "b": [
+            0.535,
+            0.81,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 503.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "neck_lower",
+          "label": "Lower neck brace",
+          "a": [
+            0.4,
+            0.6,
+            0.0
+          ],
+          "b": [
+            0.58,
+            0.69,
+            0.0
+          ],
+          "axialForceN": 237.1,
+          "bendingMomentNm": 373.95,
+          "vonMisesMpa": 71.81,
+          "yieldMpa": 503.0,
+          "fos": 7.0,
+          "stressRatio": 0.143
+        },
+        {
+          "id": "monocoque",
+          "label": "Battery monocoque spine",
+          "a": [
+            0.42,
+            0.56,
+            0.0
+          ],
+          "b": [
+            -0.34,
+            0.46,
+            0.0
+          ],
+          "axialForceN": 385.21,
+          "bendingMomentNm": 683.71,
+          "vonMisesMpa": 19.24,
+          "yieldMpa": 503.0,
+          "fos": 26.14,
+          "stressRatio": 0.038
+        },
+        {
+          "id": "swingarm",
+          "label": "Billet hubless swingarm",
+          "a": [
+            -0.36,
+            0.35,
+            0.12
+          ],
+          "b": [
+            -0.74,
+            0.34,
+            0.13
+          ],
+          "axialForceN": 725.24,
+          "bendingMomentNm": 727.94,
+          "vonMisesMpa": 216.5,
+          "yieldMpa": 503.0,
+          "fos": 2.32,
+          "stressRatio": 0.43
+        },
+        {
+          "id": "usd_fork",
+          "label": "Inverted sport fork leg",
+          "a": [
+            0.53,
+            0.88,
+            0.1
+          ],
+          "b": [
+            0.79,
+            0.31,
+            0.1
+          ],
+          "axialForceN": 742.19,
+          "bendingMomentNm": 215.1,
+          "vonMisesMpa": 63.19,
+          "yieldMpa": 503.0,
+          "fos": 7.96,
+          "stressRatio": 0.126
+        },
+        {
+          "id": "handlebar",
+          "label": "Streetfighter bar span",
+          "a": [
+            0.405,
+            0.965,
+            -0.385
+          ],
+          "b": [
+            0.405,
+            0.965,
+            0.385
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 503.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "hubless_09",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 31.47,
+      "maxDeflectionMm": 11.118,
+      "minFos": 15.98,
+      "iso4210Pass": true,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Steering head tube",
+          "a": [
+            0.515,
+            0.855,
+            0.0
+          ],
+          "b": [
+            0.605,
+            0.655,
+            0.0
+          ],
+          "axialForceN": 118.48,
+          "bendingMomentNm": 88.53,
+          "vonMisesMpa": 12.63,
+          "yieldMpa": 503.0,
+          "fos": 39.82,
+          "stressRatio": 0.025
+        },
+        {
+          "id": "neck_upper",
+          "label": "Upper neck gusset",
+          "a": [
+            0.34,
+            0.78,
+            0.0
+          ],
+          "b": [
+            0.535,
+            0.81,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 503.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "neck_lower",
+          "label": "Lower neck brace",
+          "a": [
+            0.4,
+            0.6,
+            0.0
+          ],
+          "b": [
+            0.58,
+            0.69,
+            0.0
+          ],
+          "axialForceN": 421.66,
+          "bendingMomentNm": 47.4,
+          "vonMisesMpa": 13.33,
+          "yieldMpa": 503.0,
+          "fos": 37.75,
+          "stressRatio": 0.026
+        },
+        {
+          "id": "monocoque",
+          "label": "Battery monocoque spine",
+          "a": [
+            0.42,
+            0.56,
+            0.0
+          ],
+          "b": [
+            -0.34,
+            0.46,
+            0.0
+          ],
+          "axialForceN": 365.4,
+          "bendingMomentNm": 145.11,
+          "vonMisesMpa": 4.57,
+          "yieldMpa": 503.0,
+          "fos": 99.9,
+          "stressRatio": 0.009
+        },
+        {
+          "id": "swingarm",
+          "label": "Billet hubless swingarm",
+          "a": [
+            -0.36,
+            0.35,
+            0.12
+          ],
+          "b": [
+            -0.74,
+            0.34,
+            0.13
+          ],
+          "axialForceN": 598.51,
+          "bendingMomentNm": 64.83,
+          "vonMisesMpa": 31.47,
+          "yieldMpa": 503.0,
+          "fos": 15.98,
+          "stressRatio": 0.063
+        },
+        {
+          "id": "usd_fork",
+          "label": "Inverted sport fork leg",
+          "a": [
+            0.53,
+            0.88,
+            0.1
+          ],
+          "b": [
+            0.79,
+            0.31,
+            0.1
+          ],
+          "axialForceN": 884.69,
+          "bendingMomentNm": 46.98,
+          "vonMisesMpa": 15.92,
+          "yieldMpa": 503.0,
+          "fos": 31.6,
+          "stressRatio": 0.032
+        },
+        {
+          "id": "handlebar",
+          "label": "Streetfighter bar span",
+          "a": [
+            0.405,
+            0.965,
+            -0.385
+          ],
+          "b": [
+            0.405,
+            0.965,
+            0.385
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 503.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "hubless_09",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 147.69,
+      "maxDeflectionMm": 11.948,
+      "minFos": 3.41,
+      "iso4210Pass": true,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Steering head tube",
+          "a": [
+            0.515,
+            0.855,
+            0.0
+          ],
+          "b": [
+            0.605,
+            0.655,
+            0.0
+          ],
+          "axialForceN": 329.57,
+          "bendingMomentNm": 107.08,
+          "vonMisesMpa": 15.76,
+          "yieldMpa": 503.0,
+          "fos": 31.91,
+          "stressRatio": 0.031
+        },
+        {
+          "id": "neck_upper",
+          "label": "Upper neck gusset",
+          "a": [
+            0.34,
+            0.78,
+            0.0
+          ],
+          "b": [
+            0.535,
+            0.81,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 503.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "neck_lower",
+          "label": "Lower neck brace",
+          "a": [
+            0.4,
+            0.6,
+            0.0
+          ],
+          "b": [
+            0.58,
+            0.69,
+            0.0
+          ],
+          "axialForceN": 161.62,
+          "bendingMomentNm": 141.61,
+          "vonMisesMpa": 27.37,
+          "yieldMpa": 503.0,
+          "fos": 18.38,
+          "stressRatio": 0.054
+        },
+        {
+          "id": "monocoque",
+          "label": "Battery monocoque spine",
+          "a": [
+            0.42,
+            0.56,
+            0.0
+          ],
+          "b": [
+            -0.34,
+            0.46,
+            0.0
+          ],
+          "axialForceN": 47.15,
+          "bendingMomentNm": 408.45,
+          "vonMisesMpa": 11.28,
+          "yieldMpa": 503.0,
+          "fos": 44.59,
+          "stressRatio": 0.022
+        },
+        {
+          "id": "swingarm",
+          "label": "Billet hubless swingarm",
+          "a": [
+            -0.36,
+            0.35,
+            0.12
+          ],
+          "b": [
+            -0.74,
+            0.34,
+            0.13
+          ],
+          "axialForceN": 28.65,
+          "bendingMomentNm": 518.71,
+          "vonMisesMpa": 147.69,
+          "yieldMpa": 503.0,
+          "fos": 3.41,
+          "stressRatio": 0.294
+        },
+        {
+          "id": "usd_fork",
+          "label": "Inverted sport fork leg",
+          "a": [
+            0.53,
+            0.88,
+            0.1
+          ],
+          "b": [
+            0.79,
+            0.31,
+            0.1
+          ],
+          "axialForceN": 328.81,
+          "bendingMomentNm": 94.23,
+          "vonMisesMpa": 27.69,
+          "yieldMpa": 503.0,
+          "fos": 18.16,
+          "stressRatio": 0.055
+        },
+        {
+          "id": "handlebar",
+          "label": "Streetfighter bar span",
+          "a": [
+            0.405,
+            0.965,
+            -0.385
+          ],
+          "b": [
+            0.405,
+            0.965,
+            0.385
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 503.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ]
+}

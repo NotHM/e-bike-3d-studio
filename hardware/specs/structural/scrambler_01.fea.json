@@ -1,0 +1,798 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "scrambler_01",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 0.57,
+  "worst_peak_von_mises_mpa": 808.83,
+  "worst_load_case": "bump_25g",
+  "all_iso4210_pass": false,
+  "load_cases": [
+    {
+      "modelId": "scrambler_01",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 375.71,
+      "maxDeflectionMm": 54.009,
+      "minFos": 1.22,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Head tube",
+          "a": [
+            0.36,
+            0.96,
+            0.0
+          ],
+          "b": [
+            0.43,
+            0.74,
+            0.0
+          ],
+          "axialForceN": 330.25,
+          "bendingMomentNm": 136.56,
+          "vonMisesMpa": 44.76,
+          "yieldMpa": 460.0,
+          "fos": 10.28,
+          "stressRatio": 0.097
+        },
+        {
+          "id": "top_rail",
+          "label": "Top cradle rail",
+          "a": [
+            0.24,
+            0.82,
+            0.096
+          ],
+          "b": [
+            -0.74,
+            0.81,
+            0.096
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "down_tube",
+          "label": "Front downtube",
+          "a": [
+            0.41,
+            0.77,
+            0.035
+          ],
+          "b": [
+            0.22,
+            0.34,
+            0.096
+          ],
+          "axialForceN": 314.36,
+          "bendingMomentNm": 174.49,
+          "vonMisesMpa": 170.62,
+          "yieldMpa": 460.0,
+          "fos": 2.7,
+          "stressRatio": 0.371
+        },
+        {
+          "id": "lower_cradle",
+          "label": "Lower cradle rail",
+          "a": [
+            0.22,
+            0.34,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.33,
+            0.096
+          ],
+          "axialForceN": 7.22,
+          "bendingMomentNm": 342.47,
+          "vonMisesMpa": 327.45,
+          "yieldMpa": 460.0,
+          "fos": 1.4,
+          "stressRatio": 0.712
+        },
+        {
+          "id": "seat_post",
+          "label": "Vertical cradle mast",
+          "a": [
+            -0.26,
+            0.33,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.81,
+            0.096
+          ],
+          "axialForceN": 937.35,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 6.52,
+          "yieldMpa": 460.0,
+          "fos": 70.53,
+          "stressRatio": 0.014
+        },
+        {
+          "id": "mid_brace",
+          "label": "Battery tray rail",
+          "a": [
+            0.29,
+            0.56,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.56,
+            0.096
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "swingarm",
+          "label": "Swingarm chainstay",
+          "a": [
+            -0.26,
+            0.34,
+            0.1
+          ],
+          "b": [
+            -0.62,
+            0.33,
+            0.114
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 341.15,
+          "vonMisesMpa": 375.71,
+          "yieldMpa": 460.0,
+          "fos": 1.22,
+          "stressRatio": 0.817
+        },
+        {
+          "id": "fork_leg",
+          "label": "Fork stanchion + slider",
+          "a": [
+            0.38,
+            1.0,
+            0.104
+          ],
+          "b": [
+            0.62,
+            0.33,
+            0.104
+          ],
+          "axialForceN": 462.02,
+          "bendingMomentNm": 117.78,
+          "vonMisesMpa": 80.68,
+          "yieldMpa": 460.0,
+          "fos": 5.7,
+          "stressRatio": 0.175
+        },
+        {
+          "id": "handlebar",
+          "label": "Handlebar span",
+          "a": [
+            0.27,
+            1.24,
+            -0.36
+          ],
+          "b": [
+            0.27,
+            1.24,
+            0.36
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "scrambler_01",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 808.83,
+      "maxDeflectionMm": 128.634,
+      "minFos": 0.57,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Head tube",
+          "a": [
+            0.36,
+            0.96,
+            0.0
+          ],
+          "b": [
+            0.43,
+            0.74,
+            0.0
+          ],
+          "axialForceN": 368.7,
+          "bendingMomentNm": 282.81,
+          "vonMisesMpa": 91.17,
+          "yieldMpa": 460.0,
+          "fos": 5.05,
+          "stressRatio": 0.198
+        },
+        {
+          "id": "top_rail",
+          "label": "Top cradle rail",
+          "a": [
+            0.24,
+            0.82,
+            0.096
+          ],
+          "b": [
+            -0.74,
+            0.81,
+            0.096
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "down_tube",
+          "label": "Front downtube",
+          "a": [
+            0.41,
+            0.77,
+            0.035
+          ],
+          "b": [
+            0.22,
+            0.34,
+            0.096
+          ],
+          "axialForceN": 47.14,
+          "bendingMomentNm": 492.33,
+          "vonMisesMpa": 473.35,
+          "yieldMpa": 460.0,
+          "fos": 0.97,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "lower_cradle",
+          "label": "Lower cradle rail",
+          "a": [
+            0.22,
+            0.34,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.33,
+            0.096
+          ],
+          "axialForceN": 427.34,
+          "bendingMomentNm": 616.9,
+          "vonMisesMpa": 593.69,
+          "yieldMpa": 460.0,
+          "fos": 0.77,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "seat_post",
+          "label": "Vertical cradle mast",
+          "a": [
+            -0.26,
+            0.33,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.81,
+            0.096
+          ],
+          "axialForceN": 1442.07,
+          "bendingMomentNm": 115.37,
+          "vonMisesMpa": 120.21,
+          "yieldMpa": 460.0,
+          "fos": 3.83,
+          "stressRatio": 0.261
+        },
+        {
+          "id": "mid_brace",
+          "label": "Battery tray rail",
+          "a": [
+            0.29,
+            0.56,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.56,
+            0.096
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "swingarm",
+          "label": "Swingarm chainstay",
+          "a": [
+            -0.26,
+            0.34,
+            0.1
+          ],
+          "b": [
+            -0.62,
+            0.33,
+            0.114
+          ],
+          "axialForceN": 674.29,
+          "bendingMomentNm": 728.74,
+          "vonMisesMpa": 808.83,
+          "yieldMpa": 460.0,
+          "fos": 0.57,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "fork_leg",
+          "label": "Fork stanchion + slider",
+          "a": [
+            0.38,
+            1.0,
+            0.104
+          ],
+          "b": [
+            0.62,
+            0.33,
+            0.104
+          ],
+          "axialForceN": 687.19,
+          "bendingMomentNm": 177.87,
+          "vonMisesMpa": 121.78,
+          "yieldMpa": 460.0,
+          "fos": 3.78,
+          "stressRatio": 0.265
+        },
+        {
+          "id": "handlebar",
+          "label": "Handlebar span",
+          "a": [
+            0.27,
+            1.24,
+            -0.36
+          ],
+          "b": [
+            0.27,
+            1.24,
+            0.36
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "scrambler_01",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 126.41,
+      "maxDeflectionMm": 32.459,
+      "minFos": 3.64,
+      "iso4210Pass": false,
+      "criticalTubeId": "seat_post",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Head tube",
+          "a": [
+            0.36,
+            0.96,
+            0.0
+          ],
+          "b": [
+            0.43,
+            0.74,
+            0.0
+          ],
+          "axialForceN": 329.09,
+          "bendingMomentNm": 96.3,
+          "vonMisesMpa": 31.85,
+          "yieldMpa": 460.0,
+          "fos": 14.44,
+          "stressRatio": 0.069
+        },
+        {
+          "id": "top_rail",
+          "label": "Top cradle rail",
+          "a": [
+            0.24,
+            0.82,
+            0.096
+          ],
+          "b": [
+            -0.74,
+            0.81,
+            0.096
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "down_tube",
+          "label": "Front downtube",
+          "a": [
+            0.41,
+            0.77,
+            0.035
+          ],
+          "b": [
+            0.22,
+            0.34,
+            0.096
+          ],
+          "axialForceN": 593.05,
+          "bendingMomentNm": 119.12,
+          "vonMisesMpa": 124.5,
+          "yieldMpa": 460.0,
+          "fos": 3.69,
+          "stressRatio": 0.271
+        },
+        {
+          "id": "lower_cradle",
+          "label": "Lower cradle rail",
+          "a": [
+            0.22,
+            0.34,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.33,
+            0.096
+          ],
+          "axialForceN": 403.39,
+          "bendingMomentNm": 115.99,
+          "vonMisesMpa": 123.62,
+          "yieldMpa": 460.0,
+          "fos": 3.72,
+          "stressRatio": 0.269
+        },
+        {
+          "id": "seat_post",
+          "label": "Vertical cradle mast",
+          "a": [
+            -0.26,
+            0.33,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.81,
+            0.096
+          ],
+          "axialForceN": 432.62,
+          "bendingMomentNm": 129.21,
+          "vonMisesMpa": 126.41,
+          "yieldMpa": 460.0,
+          "fos": 3.64,
+          "stressRatio": 0.275
+        },
+        {
+          "id": "mid_brace",
+          "label": "Battery tray rail",
+          "a": [
+            0.29,
+            0.56,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.56,
+            0.096
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "swingarm",
+          "label": "Swingarm chainstay",
+          "a": [
+            -0.26,
+            0.34,
+            0.1
+          ],
+          "b": [
+            -0.62,
+            0.33,
+            0.114
+          ],
+          "axialForceN": 665.29,
+          "bendingMomentNm": 20.2,
+          "vonMisesMpa": 61.41,
+          "yieldMpa": 460.0,
+          "fos": 7.49,
+          "stressRatio": 0.133
+        },
+        {
+          "id": "fork_leg",
+          "label": "Fork stanchion + slider",
+          "a": [
+            0.38,
+            1.0,
+            0.104
+          ],
+          "b": [
+            0.62,
+            0.33,
+            0.104
+          ],
+          "axialForceN": 1041.5,
+          "bendingMomentNm": 61.13,
+          "vonMisesMpa": 46.53,
+          "yieldMpa": 460.0,
+          "fos": 9.89,
+          "stressRatio": 0.101
+        },
+        {
+          "id": "handlebar",
+          "label": "Handlebar span",
+          "a": [
+            0.27,
+            1.24,
+            -0.36
+          ],
+          "b": [
+            0.27,
+            1.24,
+            0.36
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "scrambler_01",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 541.22,
+      "maxDeflectionMm": 49.754,
+      "minFos": 0.85,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Head tube",
+          "a": [
+            0.36,
+            0.96,
+            0.0
+          ],
+          "b": [
+            0.43,
+            0.74,
+            0.0
+          ],
+          "axialForceN": 356.63,
+          "bendingMomentNm": 104.13,
+          "vonMisesMpa": 34.55,
+          "yieldMpa": 460.0,
+          "fos": 13.31,
+          "stressRatio": 0.075
+        },
+        {
+          "id": "top_rail",
+          "label": "Top cradle rail",
+          "a": [
+            0.24,
+            0.82,
+            0.096
+          ],
+          "b": [
+            -0.74,
+            0.81,
+            0.096
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "down_tube",
+          "label": "Front downtube",
+          "a": [
+            0.41,
+            0.77,
+            0.035
+          ],
+          "b": [
+            0.22,
+            0.34,
+            0.096
+          ],
+          "axialForceN": 339.47,
+          "bendingMomentNm": 148.32,
+          "vonMisesMpa": 145.01,
+          "yieldMpa": 460.0,
+          "fos": 3.17,
+          "stressRatio": 0.315
+        },
+        {
+          "id": "lower_cradle",
+          "label": "Lower cradle rail",
+          "a": [
+            0.22,
+            0.34,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.33,
+            0.096
+          ],
+          "axialForceN": 7.8,
+          "bendingMomentNm": 329.33,
+          "vonMisesMpa": 314.59,
+          "yieldMpa": 460.0,
+          "fos": 1.46,
+          "stressRatio": 0.684
+        },
+        {
+          "id": "seat_post",
+          "label": "Vertical cradle mast",
+          "a": [
+            -0.26,
+            0.33,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.81,
+            0.096
+          ],
+          "axialForceN": 336.48,
+          "bendingMomentNm": 69.22,
+          "vonMisesMpa": 68.45,
+          "yieldMpa": 460.0,
+          "fos": 6.72,
+          "stressRatio": 0.149
+        },
+        {
+          "id": "mid_brace",
+          "label": "Battery tray rail",
+          "a": [
+            0.29,
+            0.56,
+            0.096
+          ],
+          "b": [
+            -0.26,
+            0.56,
+            0.096
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "swingarm",
+          "label": "Swingarm chainstay",
+          "a": [
+            -0.26,
+            0.34,
+            0.1
+          ],
+          "b": [
+            -0.62,
+            0.33,
+            0.114
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 492.79,
+          "vonMisesMpa": 541.22,
+          "yieldMpa": 460.0,
+          "fos": 0.85,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "fork_leg",
+          "label": "Fork stanchion + slider",
+          "a": [
+            0.38,
+            1.0,
+            0.104
+          ],
+          "b": [
+            0.62,
+            0.33,
+            0.104
+          ],
+          "axialForceN": 352.32,
+          "bendingMomentNm": 89.82,
+          "vonMisesMpa": 61.53,
+          "yieldMpa": 460.0,
+          "fos": 7.48,
+          "stressRatio": 0.134
+        },
+        {
+          "id": "handlebar",
+          "label": "Handlebar span",
+          "a": [
+            0.27,
+            1.24,
+            -0.36
+          ],
+          "b": [
+            0.27,
+            1.24,
+            0.36
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ],
+  "solid_fea": {
+    "part_id": "m01_tank",
+    "source_stl": "hardware/build/stl_lod0/01_scrambler/m01_tank_asm_frame.stl",
+    "inp_file": "hardware/fea/generated/01_scrambler_m01_tank_c3d10.inp",
+    "material_id": "pa12_cf",
+    "gmsh_binary": "/opt/homebrew/bin/gmsh",
+    "gmsh_version": "5.0.0-git",
+    "ccx_installed": false,
+    "status": "mesh_and_deck_ready_ccx_not_installed",
+    "total_nodes": 525,
+    "c3d10_elements": 234,
+    "fixed_nodes": 73,
+    "loaded_nodes": 73,
+    "applied_load_n": 1200.0
+  }
+}

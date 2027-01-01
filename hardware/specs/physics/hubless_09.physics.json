@@ -1,0 +1,138 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "hubless_09",
+  "source": "analytical_spec",
+  "stl_parts_integrated": 1,
+  "vehicle_report": {
+    "modelId": "hubless_09",
+    "totalMassKg": 39.46,
+    "cogWorld": [
+      -0.088,
+      0.437,
+      0.002
+    ],
+    "frontWeightPct": 42.63,
+    "rearWeightPct": 57.37,
+    "inertiaDiagKgM2": [
+      2.209,
+      11.625,
+      13.421
+    ],
+    "parts": [
+      {
+        "partId": "chassis_frame",
+        "label": "Main Chassis & Rear Triangle",
+        "materialId": "al_7075_t6",
+        "massKg": 4.492,
+        "cog": [
+          0.018,
+          0.522,
+          0.0
+        ]
+      },
+      {
+        "partId": "front_suspension_steering",
+        "label": "Front Fork & Triple Clamps",
+        "materialId": "al_7075_t6",
+        "massKg": 2.369,
+        "cog": [
+          0.66,
+          0.595,
+          0.0
+        ]
+      },
+      {
+        "partId": "front_wheels",
+        "label": "Front Wheel, Tire & Rotor",
+        "materialId": "rubber_epdm_tire",
+        "massKg": 3.278,
+        "cog": [
+          0.79,
+          0.31,
+          0.0
+        ]
+      },
+      {
+        "partId": "rear_drive_wheel",
+        "label": "Rear Wheel & Electric Hub Motor",
+        "materialId": "copper_winding",
+        "massKg": 11.06,
+        "cog": [
+          -0.74,
+          0.34,
+          0.0
+        ]
+      },
+      {
+        "partId": "battery_pack",
+        "label": "Lithium-Ion Battery Pack",
+        "materialId": "li_ion_21700_pack",
+        "massKg": 13.6,
+        "cog": [
+          0.08,
+          0.42,
+          0.0
+        ]
+      },
+      {
+        "partId": "cockpit_controls",
+        "label": "Handlebars, Stem & Hydraulic Controls",
+        "materialId": "al_6061_t6",
+        "massKg": 1.361,
+        "cog": [
+          0.405,
+          0.965,
+          0.0
+        ]
+      },
+      {
+        "partId": "saddle_seating",
+        "label": "Seat & Mounting Hardware",
+        "materialId": "cfrp_3k_twill",
+        "massKg": 1.45,
+        "cog": [
+          -0.25,
+          0.8,
+          0.0
+        ]
+      },
+      {
+        "partId": "drivetrain",
+        "label": "Crankset, Chain & Transmission",
+        "materialId": "al_7075_t6",
+        "massKg": 1.85,
+        "cog": [
+          -0.428,
+          0.275,
+          0.04
+        ]
+      }
+    ],
+    "solver": "rust_wasm"
+  },
+  "stl_part_details": [
+    {
+      "part_id": "m09_tank",
+      "material_id": "pa12_cf",
+      "hollow_shell": true,
+      "wall_mm": 2.8,
+      "volume_cm3": 28.568,
+      "surface_area_cm2": 102.028,
+      "mass_kg": 0.0354,
+      "centroid_m": [
+        0.0,
+        -0.0,
+        0.007
+      ],
+      "inertia_centroid_kg_m2": [
+        0.000015,
+        0.000015,
+        0.000026,
+        0.0,
+        -0.0,
+        -0.0
+      ]
+    }
+  ],
+  "mujoco_synced": []
+}

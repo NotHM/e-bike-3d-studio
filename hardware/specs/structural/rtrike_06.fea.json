@@ -1,0 +1,623 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "rtrike_06",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 0.41,
+  "worst_peak_von_mises_mpa": 676.79,
+  "worst_load_case": "motor_torque",
+  "all_iso4210_pass": false,
+  "load_cases": [
+    {
+      "modelId": "rtrike_06",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 221.45,
+      "maxDeflectionMm": 172.667,
+      "minFos": 1.25,
+      "iso4210Pass": false,
+      "criticalTubeId": "lower_cradle",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Steering column tower",
+          "a": [
+            0.3,
+            0.77,
+            0.0
+          ],
+          "b": [
+            0.33,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 285.76,
+          "bendingMomentNm": 156.75,
+          "vonMisesMpa": 42.31,
+          "yieldMpa": 276.0,
+          "fos": 6.52,
+          "stressRatio": 0.153
+        },
+        {
+          "id": "fwd_upper_boom",
+          "label": "Forward upper boom",
+          "a": [
+            0.3,
+            0.73,
+            0.032
+          ],
+          "b": [
+            0.82,
+            0.33,
+            0.055
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "fwd_lower_boom",
+          "label": "Forward lower boom",
+          "a": [
+            0.32,
+            0.62,
+            0.032
+          ],
+          "b": [
+            0.82,
+            0.24,
+            0.055
+          ],
+          "axialForceN": 93.29,
+          "bendingMomentNm": 80.09,
+          "vonMisesMpa": 69.78,
+          "yieldMpa": 276.0,
+          "fos": 3.96,
+          "stressRatio": 0.253
+        },
+        {
+          "id": "top_arch",
+          "label": "Sweeping cruiser arch",
+          "a": [
+            0.3,
+            0.74,
+            0.032
+          ],
+          "b": [
+            -0.8,
+            0.34,
+            0.114
+          ],
+          "axialForceN": 48.66,
+          "bendingMomentNm": 317.32,
+          "vonMisesMpa": 221.19,
+          "yieldMpa": 276.0,
+          "fos": 1.25,
+          "stressRatio": 0.801
+        },
+        {
+          "id": "lower_cradle",
+          "label": "BB cradle chainstay",
+          "a": [
+            0.08,
+            0.23,
+            0.06
+          ],
+          "b": [
+            -0.8,
+            0.34,
+            0.114
+          ],
+          "axialForceN": 44.63,
+          "bendingMomentNm": 317.85,
+          "vonMisesMpa": 221.45,
+          "yieldMpa": 276.0,
+          "fos": 1.25,
+          "stressRatio": 0.802
+        },
+        {
+          "id": "a_arm",
+          "label": "Front wishbone A-arm",
+          "a": [
+            0.84,
+            0.27,
+            0.06
+          ],
+          "b": [
+            0.84,
+            0.27,
+            0.35
+          ],
+          "axialForceN": 50.76,
+          "bendingMomentNm": 43.85,
+          "vonMisesMpa": 71.42,
+          "yieldMpa": 276.0,
+          "fos": 3.86,
+          "stressRatio": 0.259
+        },
+        {
+          "id": "handlebar",
+          "label": "Swept cruiser bar span",
+          "a": [
+            0.02,
+            0.98,
+            -0.35
+          ],
+          "b": [
+            0.02,
+            0.98,
+            0.35
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "rtrike_06",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 517.05,
+      "maxDeflectionMm": 403.657,
+      "minFos": 0.53,
+      "iso4210Pass": false,
+      "criticalTubeId": "top_arch",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Steering column tower",
+          "a": [
+            0.3,
+            0.77,
+            0.0
+          ],
+          "b": [
+            0.33,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 650.31,
+          "bendingMomentNm": 356.87,
+          "vonMisesMpa": 96.38,
+          "yieldMpa": 276.0,
+          "fos": 2.86,
+          "stressRatio": 0.349
+        },
+        {
+          "id": "fwd_upper_boom",
+          "label": "Forward upper boom",
+          "a": [
+            0.3,
+            0.73,
+            0.032
+          ],
+          "b": [
+            0.82,
+            0.33,
+            0.055
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "fwd_lower_boom",
+          "label": "Forward lower boom",
+          "a": [
+            0.32,
+            0.62,
+            0.032
+          ],
+          "b": [
+            0.82,
+            0.24,
+            0.055
+          ],
+          "axialForceN": 207.66,
+          "bendingMomentNm": 178.46,
+          "vonMisesMpa": 155.56,
+          "yieldMpa": 276.0,
+          "fos": 1.77,
+          "stressRatio": 0.564
+        },
+        {
+          "id": "top_arch",
+          "label": "Sweeping cruiser arch",
+          "a": [
+            0.3,
+            0.74,
+            0.032
+          ],
+          "b": [
+            -0.8,
+            0.34,
+            0.114
+          ],
+          "axialForceN": 348.96,
+          "bendingMomentNm": 739.94,
+          "vonMisesMpa": 517.05,
+          "yieldMpa": 276.0,
+          "fos": 0.53,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "lower_cradle",
+          "label": "BB cradle chainstay",
+          "a": [
+            0.08,
+            0.23,
+            0.06
+          ],
+          "b": [
+            -0.8,
+            0.34,
+            0.114
+          ],
+          "axialForceN": 104.15,
+          "bendingMomentNm": 741.66,
+          "vonMisesMpa": 516.72,
+          "yieldMpa": 276.0,
+          "fos": 0.53,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "a_arm",
+          "label": "Front wishbone A-arm",
+          "a": [
+            0.84,
+            0.27,
+            0.06
+          ],
+          "b": [
+            0.84,
+            0.27,
+            0.35
+          ],
+          "axialForceN": 130.54,
+          "bendingMomentNm": 97.3,
+          "vonMisesMpa": 158.61,
+          "yieldMpa": 276.0,
+          "fos": 1.74,
+          "stressRatio": 0.575
+        },
+        {
+          "id": "handlebar",
+          "label": "Swept cruiser bar span",
+          "a": [
+            0.02,
+            0.98,
+            -0.35
+          ],
+          "b": [
+            0.02,
+            0.98,
+            0.35
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "rtrike_06",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 189.66,
+      "maxDeflectionMm": 18.404,
+      "minFos": 1.46,
+      "iso4210Pass": false,
+      "criticalTubeId": "a_arm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Steering column tower",
+          "a": [
+            0.3,
+            0.77,
+            0.0
+          ],
+          "b": [
+            0.33,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 646.94,
+          "bendingMomentNm": 103.55,
+          "vonMisesMpa": 29.35,
+          "yieldMpa": 276.0,
+          "fos": 9.4,
+          "stressRatio": 0.106
+        },
+        {
+          "id": "fwd_upper_boom",
+          "label": "Forward upper boom",
+          "a": [
+            0.3,
+            0.73,
+            0.032
+          ],
+          "b": [
+            0.82,
+            0.33,
+            0.055
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "fwd_lower_boom",
+          "label": "Forward lower boom",
+          "a": [
+            0.32,
+            0.62,
+            0.032
+          ],
+          "b": [
+            0.82,
+            0.24,
+            0.055
+          ],
+          "axialForceN": 405.03,
+          "bendingMomentNm": 118.12,
+          "vonMisesMpa": 98.74,
+          "yieldMpa": 276.0,
+          "fos": 2.8,
+          "stressRatio": 0.358
+        },
+        {
+          "id": "top_arch",
+          "label": "Sweeping cruiser arch",
+          "a": [
+            0.3,
+            0.74,
+            0.032
+          ],
+          "b": [
+            -0.8,
+            0.34,
+            0.114
+          ],
+          "axialForceN": 143.71,
+          "bendingMomentNm": 21.15,
+          "vonMisesMpa": 15.42,
+          "yieldMpa": 276.0,
+          "fos": 17.9,
+          "stressRatio": 0.056
+        },
+        {
+          "id": "lower_cradle",
+          "label": "BB cradle chainstay",
+          "a": [
+            0.08,
+            0.23,
+            0.06
+          ],
+          "b": [
+            -0.8,
+            0.34,
+            0.114
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "a_arm",
+          "label": "Front wishbone A-arm",
+          "a": [
+            0.84,
+            0.27,
+            0.06
+          ],
+          "b": [
+            0.84,
+            0.27,
+            0.35
+          ],
+          "axialForceN": 281.35,
+          "bendingMomentNm": 115.79,
+          "vonMisesMpa": 189.66,
+          "yieldMpa": 276.0,
+          "fos": 1.46,
+          "stressRatio": 0.687
+        },
+        {
+          "id": "handlebar",
+          "label": "Swept cruiser bar span",
+          "a": [
+            0.02,
+            0.98,
+            -0.35
+          ],
+          "b": [
+            0.02,
+            0.98,
+            0.35
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "rtrike_06",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 676.79,
+      "maxDeflectionMm": 462.175,
+      "minFos": 0.41,
+      "iso4210Pass": false,
+      "criticalTubeId": "top_arch",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Steering column tower",
+          "a": [
+            0.3,
+            0.77,
+            0.0
+          ],
+          "b": [
+            0.33,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 582.43,
+          "bendingMomentNm": 319.93,
+          "vonMisesMpa": 86.36,
+          "yieldMpa": 276.0,
+          "fos": 3.2,
+          "stressRatio": 0.313
+        },
+        {
+          "id": "fwd_upper_boom",
+          "label": "Forward upper boom",
+          "a": [
+            0.3,
+            0.73,
+            0.032
+          ],
+          "b": [
+            0.82,
+            0.33,
+            0.055
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "fwd_lower_boom",
+          "label": "Forward lower boom",
+          "a": [
+            0.32,
+            0.62,
+            0.032
+          ],
+          "b": [
+            0.82,
+            0.24,
+            0.055
+          ],
+          "axialForceN": 201.7,
+          "bendingMomentNm": 173.21,
+          "vonMisesMpa": 150.88,
+          "yieldMpa": 276.0,
+          "fos": 1.83,
+          "stressRatio": 0.547
+        },
+        {
+          "id": "top_arch",
+          "label": "Sweeping cruiser arch",
+          "a": [
+            0.3,
+            0.74,
+            0.032
+          ],
+          "b": [
+            -0.8,
+            0.34,
+            0.114
+          ],
+          "axialForceN": 197.48,
+          "bendingMomentNm": 970.79,
+          "vonMisesMpa": 676.79,
+          "yieldMpa": 276.0,
+          "fos": 0.41,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "lower_cradle",
+          "label": "BB cradle chainstay",
+          "a": [
+            0.08,
+            0.23,
+            0.06
+          ],
+          "b": [
+            -0.8,
+            0.34,
+            0.114
+          ],
+          "axialForceN": 279.41,
+          "bendingMomentNm": 862.02,
+          "vonMisesMpa": 601.36,
+          "yieldMpa": 276.0,
+          "fos": 0.46,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "a_arm",
+          "label": "Front wishbone A-arm",
+          "a": [
+            0.84,
+            0.27,
+            0.06
+          ],
+          "b": [
+            0.84,
+            0.27,
+            0.35
+          ],
+          "axialForceN": 105.82,
+          "bendingMomentNm": 94.88,
+          "vonMisesMpa": 154.5,
+          "yieldMpa": 276.0,
+          "fos": 1.79,
+          "stressRatio": 0.56
+        },
+        {
+          "id": "handlebar",
+          "label": "Swept cruiser bar span",
+          "a": [
+            0.02,
+            0.98,
+            -0.35
+          ],
+          "b": [
+            0.02,
+            0.98,
+            0.35
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ]
+}

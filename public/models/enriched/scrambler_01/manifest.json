@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "modelId": "scrambler_01",
+  "generator": "sparky-cad 0.4.0",
+  "overrides": [
+    {
+      "partId": "m01_side_pod",
+      "file": "m01_side_pod_hero.glb",
+      "category": "composite_fairing",
+      "triangles": 712,
+      "watertight": true,
+      "bytes": 18012
+    },
+    {
+      "partId": "m01_tank",
+      "file": "m01_tank_hero.glb",
+      "category": "composite_fairing",
+      "triangles": 1148,
+      "watertight": true,
+      "bytes": 28620
+    }
+  ]
+}

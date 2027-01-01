@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "tandem_12",
+  "source": "analytical_spec",
+  "stl_parts_integrated": 0,
+  "vehicle_report": {
+    "modelId": "tandem_12",
+    "totalMassKg": 8.61,
+    "cogWorld": [
+      0.092,
+      0.5,
+      0.006
+    ],
+    "frontWeightPct": 55.1,
+    "rearWeightPct": 44.9,
+    "inertiaDiagKgM2": [
+      0.696,
+      3.943,
+      4.487
+    ],
+    "parts": [
+      {
+        "partId": "chassis_frame",
+        "label": "Main Chassis & Rear Triangle",
+        "materialId": "cfrp_ud_t800",
+        "massKg": 2.028,
+        "cog": [
+          -0.115,
+          0.539,
+          0.0
+        ]
+      },
+      {
+        "partId": "front_suspension_steering",
+        "label": "Front Fork & Triple Clamps",
+        "materialId": "al_7075_t6",
+        "massKg": 1.3,
+        "cog": [
+          0.799,
+          0.513,
+          0.0
+        ]
+      },
+      {
+        "partId": "front_wheels",
+        "label": "Front Wheel, Tire & Rotor",
+        "materialId": "rubber_epdm_tire",
+        "massKg": 1.15,
+        "cog": [
+          0.905,
+          0.345,
+          0.0
+        ]
+      },
+      {
+        "partId": "rear_drive_wheel",
+        "label": "Rear Cassette Drive Wheel",
+        "materialId": "rubber_epdm_tire",
+        "massKg": 1.45,
+        "cog": [
+          -0.905,
+          0.345,
+          0.0
+        ]
+      },
+      {
+        "partId": "cockpit_controls",
+        "label": "Handlebars, Stem & Hydraulic Controls",
+        "materialId": "al_6061_t6",
+        "massKg": 1.007,
+        "cog": [
+          0.576,
+          0.912,
+          0.0
+        ]
+      },
+      {
+        "partId": "saddle_seating",
+        "label": "Seat & Mounting Hardware",
+        "materialId": "cfrp_3k_twill",
+        "massKg": 0.42,
+        "cog": [
+          0.097,
+          0.874,
+          0.0
+        ]
+      },
+      {
+        "partId": "drivetrain",
+        "label": "Crankset, Chain & Transmission",
+        "materialId": "al_7075_t6",
+        "massKg": 1.25,
+        "cog": [
+          -0.288,
+          0.29,
+          0.04
+        ]
+      }
+    ],
+    "solver": "rust_wasm"
+  },
+  "stl_part_details": [],
+  "mujoco_synced": []
+}

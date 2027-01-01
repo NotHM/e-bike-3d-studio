@@ -252,3 +252,64 @@ export interface BudgetEvaluation {
   recommendedPixelRatio: number;
   notes: string[];
 }
+
+export type RenderQualityTier = 'performance' | 'balanced' | 'ultra';
+export type StructuralLoadCase = 'iso_vertical' | 'bump_25g' | 'brake_10g' | 'motor_torque';
+
+export interface VisualEffectsConfig {
+  quality: RenderQualityTier;
+  reflections: boolean;
+  bloom: boolean;
+  volumetricLight: boolean;
+  enrichedMeshes: boolean;
+  showCogOverlay: boolean;
+  showStressHeatmap: boolean;
+  loadCase: StructuralLoadCase;
+  riderMassKg: number;
+}
+
+export interface PartMassEntry {
+  partId: string;
+  label: string;
+  materialId: string;
+  massKg: number;
+  cog: [number, number, number];
+}
+
+export interface VehicleMassReport {
+  modelId: BikeModelId;
+  totalMassKg: number;
+  cogWorld: [number, number, number];
+  frontWeightPct: number;
+  rearWeightPct: number;
+  inertiaDiagKgM2: [number, number, number];
+  parts: PartMassEntry[];
+  solver: 'rust_wasm' | 'ts_fallback';
+}
+
+export interface TubeStressResult {
+  id: string;
+  label: string;
+  a: [number, number, number];
+  b: [number, number, number];
+  axialForceN: number;
+  bendingMomentNm: number;
+  vonMisesMpa: number;
+  yieldMpa: number;
+  fos: number;
+  /** 0..1 normalized stress intensity for heatmap coloring */
+  stressRatio: number;
+}
+
+export interface FrameStructuralReport {
+  modelId: Exclude<BikeModelId, 'wheel_00'>;
+  loadCase: StructuralLoadCase;
+  riderMassKg: number;
+  peakVonMisesMpa: number;
+  maxDeflectionMm: number;
+  minFos: number;
+  iso4210Pass: boolean;
+  criticalTubeId: string;
+  tubes: TubeStressResult[];
+  solver: 'rust_wasm_dsm_3d' | 'ts_fallback_dsm_3d';
+}

@@ -1,23 +1,16 @@
 import * as THREE from 'three';
+import { applyPbrTexturePipeline } from './pbrTexturePipeline';
 import {
   createBatteryTrimTexture,
   createBmsPcbTexture,
-  createBrushedMetalBumpTexture,
-  createCarbonTwillBumpTexture,
-  createCarbonTwillRoughnessTexture,
-  createCarbonTwillTexture,
   createCargoFloorTexture,
-  createDiamondKnurlBumpTexture,
   createLCDTexture,
-  createLeatherGrainBumpTexture,
   createNeutralBadgeTexture,
   createPerfMetalTexture,
   createPhoneScreenTexture,
   createPowderCoatBumpTexture,
-  createPowderCoatRoughnessTexture,
   createRecumbentMeshSeatTexture,
   createRgbStripTexture,
-  createTireRubberBumpTexture,
 } from './textures';
 
 export interface StudioMaterialLibrary {
@@ -47,6 +40,7 @@ export interface StudioMaterialLibrary {
   anodizedGunmetal: THREE.MeshStandardMaterial;
   cncBillet: THREE.MeshStandardMaterial;
   carbonTwill: THREE.MeshPhysicalMaterial;
+  udCarbon: THREE.MeshPhysicalMaterial;
   knurledGrip: THREE.MeshStandardMaterial;
   satinFairingWhite: THREE.MeshPhysicalMaterial;
   smokedPolycarbonate: THREE.MeshPhysicalMaterial;
@@ -71,25 +65,14 @@ export interface StudioMaterialLibrary {
 }
 
 export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibrary {
-  const bump = createBrushedMetalBumpTexture();
-  const tireBump = createTireRubberBumpTexture(6, 2);
-  const carbonMap = createCarbonTwillTexture(maxAnisotropy, 4, 4);
-  const carbonBump = createCarbonTwillBumpTexture(4, 4);
-  const carbonRough = createCarbonTwillRoughnessTexture(4, 4);
-  const leatherBump = createLeatherGrainBumpTexture(false, 3, 3);
-  const stitchBump = createLeatherGrainBumpTexture(true, 3, 3);
-  const knurlBump = createDiamondKnurlBumpTexture(4, 2);
   const powderBump = createPowderCoatBumpTexture(3, 3);
-  const powderRough = createPowderCoatRoughnessTexture(3, 3);
+  const rgbTex = createRgbStripTexture(maxAnisotropy);
 
-  return {
+  const lib: StudioMaterialLibrary = {
     frameBlack: new THREE.MeshStandardMaterial({
       color: 0x16181d,
       metalness: 0.62,
-      roughness: 0.38,
-      bumpMap: powderBump,
-      bumpScale: 0.0012,
-      roughnessMap: powderRough,
+      roughness: 0.72,
     }),
     matteBlack: new THREE.MeshStandardMaterial({
       color: 0x1e2026,
@@ -102,9 +85,7 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
     tireRubber: new THREE.MeshStandardMaterial({
       color: 0x151619,
       metalness: 0.04,
-      roughness: 0.9,
-      bumpMap: tireBump,
-      bumpScale: 0.0025,
+      roughness: 0.96,
     }),
     rimBlack: new THREE.MeshStandardMaterial({ color: 0x17191e, metalness: 0.68, roughness: 0.26 }),
     chrome: new THREE.MeshPhysicalMaterial({
@@ -115,33 +96,26 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
     }),
     steel: new THREE.MeshStandardMaterial({
       color: 0xa1a8b3,
-      metalness: 0.85,
-      roughness: 0.26,
-      bumpMap: bump,
-      bumpScale: 0.002,
+      metalness: 0.92,
+      roughness: 0.68,
     }),
     seatLeather: new THREE.MeshStandardMaterial({
       color: 0x18181b,
       metalness: 0.06,
-      roughness: 0.74,
-      bumpMap: leatherBump,
-      bumpScale: 0.003,
+      roughness: 0.92,
     }),
     stitchLeather: new THREE.MeshStandardMaterial({
       color: 0x141518,
-      metalness: 0.1,
-      roughness: 0.58,
-      bumpMap: stitchBump,
-      bumpScale: 0.004,
+      metalness: 0.08,
+      roughness: 0.82,
     }),
     redAnodized: new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.8, roughness: 0.24 }),
     candyRed: new THREE.MeshPhysicalMaterial({
       color: 0xc81d18,
       metalness: 0.74,
-      roughness: 0.16,
+      roughness: 0.34,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      roughnessMap: powderRough,
+      clearcoatRoughness: 0.07,
     }),
     copperAnodized: new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.84, roughness: 0.22 }),
     orangeAccent: new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.38, roughness: 0.32 }),
@@ -177,64 +151,68 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
     }),
     silverAluminum: new THREE.MeshStandardMaterial({
       color: 0xd1d5db,
-      metalness: 0.86,
-      roughness: 0.22,
-      bumpMap: bump,
-      bumpScale: 0.0015,
+      metalness: 0.94,
+      roughness: 0.62,
     }),
-    sandanWhite: new THREE.MeshStandardMaterial({ color: 0xf4f5f7, metalness: 0.06, roughness: 0.46 }),
+    // Strict zero emissive on all white bodywork so selective bloom (threshold 1.08) NEVER washes out fairings
+    sandanWhite: new THREE.MeshStandardMaterial({
+      color: 0xf4f5f7,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
+      metalness: 0.06,
+      roughness: 0.46,
+    }),
     pearlShellWhite: new THREE.MeshPhysicalMaterial({
       color: 0xe8eaef,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
       metalness: 0.12,
-      roughness: 0.32,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.2,
-      bumpMap: powderBump,
-      bumpScale: 0.0006,
+      roughness: 0.56,
+      clearcoat: 0.62,
+      clearcoatRoughness: 0.18,
     }),
     lightSeatGray: new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.04, roughness: 0.72 }),
     coralTray: new THREE.MeshStandardMaterial({ color: 0xe04f46, metalness: 0.08, roughness: 0.54 }),
     darkGrayPod: new THREE.MeshStandardMaterial({ color: 0x3b4049, metalness: 0.22, roughness: 0.48 }),
     anodizedGunmetal: new THREE.MeshStandardMaterial({
       color: 0x333942,
-      metalness: 0.88,
-      roughness: 0.26,
-      bumpMap: bump,
-      bumpScale: 0.0012,
+      metalness: 0.92,
+      roughness: 0.68,
     }),
     cncBillet: new THREE.MeshStandardMaterial({
       color: 0xcbd5e1,
-      metalness: 0.92,
-      roughness: 0.2,
-      bumpMap: bump,
-      bumpScale: 0.0018,
+      metalness: 0.96,
+      roughness: 0.58,
     }),
     carbonTwill: new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      map: carbonMap,
-      bumpMap: carbonBump,
-      bumpScale: 0.0022,
-      roughnessMap: carbonRough,
-      metalness: 0.28,
-      roughness: 0.38,
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.12,
+      metalness: 0.42,
+      roughness: 0.78,
+      clearcoat: 0.94,
+      clearcoatRoughness: 0.1,
+    }),
+    udCarbon: new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
+      metalness: 0.34,
+      roughness: 0.84,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.3,
     }),
     knurledGrip: new THREE.MeshStandardMaterial({
       color: 0x1a1c20,
       metalness: 0.12,
-      roughness: 0.86,
-      bumpMap: knurlBump,
-      bumpScale: 0.0038,
+      roughness: 0.94,
     }),
     satinFairingWhite: new THREE.MeshPhysicalMaterial({
       color: 0xf1f5f9,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
       metalness: 0.08,
-      roughness: 0.28,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.24,
-      bumpMap: powderBump,
-      bumpScale: 0.0005,
+      roughness: 0.54,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.22,
     }),
     smokedPolycarbonate: new THREE.MeshPhysicalMaterial({
       color: 0x1e293b,
@@ -246,6 +224,7 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
       clearcoatRoughness: 0.06,
       side: THREE.DoubleSide,
     }),
+    // Crisp white LED diffuser stays < 1.08 when Lights OFF; engine ramps active lamp lenses >= 2.6 when Lights ON
     ledDiffuser: new THREE.MeshStandardMaterial({
       color: 0xf8fafc,
       emissive: 0xfffbeb,
@@ -277,12 +256,14 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
       metalness: 0.18,
       roughness: 0.42,
     }),
+    // HDR selective-bloom accent strip (> 1.08 bloom threshold, toneMapped: false)
     rgbLightStrip: new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      map: createRgbStripTexture(maxAnisotropy),
-      emissiveMap: createRgbStripTexture(maxAnisotropy),
+      map: rgbTex,
+      emissiveMap: rgbTex,
       emissive: 0xffffff,
-      emissiveIntensity: 1.35,
+      emissiveIntensity: 1.8,
+      toneMapped: false,
       roughness: 0.16,
     }),
     perfRackMetal: new THREE.MeshStandardMaterial({
@@ -318,10 +299,10 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
     }),
     limeAnodized: new THREE.MeshPhysicalMaterial({
       color: 0xb6e026,
-      metalness: 0.25,
-      roughness: 0.24,
-      clearcoat: 0.75,
-      clearcoatRoughness: 0.14,
+      metalness: 0.28,
+      roughness: 0.46,
+      clearcoat: 0.78,
+      clearcoatRoughness: 0.12,
     }),
     recumbentMeshSeat: new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -361,17 +342,33 @@ export function createStudioMaterials(maxAnisotropy: number): StudioMaterialLibr
       roughness: 0.18,
     }),
   };
+
+  // Attach procedural multi-channel PBR Normal + ORM + Clearcoat maps immediately
+  // (fast deterministic TS fallback on boot/headless; upgraded to 512px WASM via upgradeMaterialsWithWasmPbr)
+  applyPbrTexturePipeline(lib, maxAnisotropy);
+
+  return lib;
 }
 
 export function disposeStudioMaterials(lib: StudioMaterialLibrary): void {
   const textures = new Set<THREE.Texture>();
+  const collect = (tex: THREE.Texture | null | undefined) => {
+    if (tex) textures.add(tex);
+  };
   Object.values(lib).forEach((mat) => {
-    if (mat.map) textures.add(mat.map);
-    if (mat.emissiveMap) textures.add(mat.emissiveMap);
-    if (mat.bumpMap) textures.add(mat.bumpMap);
-    if (mat.roughnessMap) textures.add(mat.roughnessMap);
-    if (mat.normalMap) textures.add(mat.normalMap);
-    if (mat.metalnessMap) textures.add(mat.metalnessMap);
+    collect(mat.map);
+    collect(mat.emissiveMap);
+    collect(mat.bumpMap);
+    collect(mat.roughnessMap);
+    collect(mat.normalMap);
+    collect(mat.metalnessMap);
+    collect(mat.aoMap);
+    if ('clearcoatMap' in mat) {
+      const phys = mat as THREE.MeshPhysicalMaterial;
+      collect(phys.clearcoatMap);
+      collect(phys.clearcoatRoughnessMap);
+      collect(phys.clearcoatNormalMap);
+    }
     mat.dispose();
   });
   textures.forEach((tex) => tex.dispose());

@@ -1,0 +1,318 @@
+{
+  "schema_version": "1.0.0",
+  "coordinate_transform": {
+    "source_space": "openscad_z_up_mm",
+    "target_space": "gltf_y_up_meters",
+    "scale_factor": 0.001,
+    "axis_map": "[x * 0.001, z * 0.001, -y * 0.001]",
+    "enriched_glb_output_root": "public/models/enriched"
+  },
+  "global_constraints": {
+    "require_watertight_manifold": true,
+    "weld_epsilon_mm": 0.0001,
+    "max_bevel_edge_fraction": 0.4,
+    "max_total_hero_tris_per_model": 18000,
+    "preserve_source_stl_untouched": true
+  },
+  "categories": {
+    "cnc_billet": {
+      "label": "CNC Machined Billet Hardware",
+      "bevel_radius_mm": 1.0,
+      "crease_angle_deg": 38.0,
+      "subdiv_level": 0,
+      "tolerance_mm": 0.05,
+      "export_hero_glb": true,
+      "max_web_tris": 4200,
+      "pbr_preset": {
+        "kind": "cnc_billet",
+        "base_color_rgba": [0.78, 0.81, 0.86, 1.0],
+        "metallic": 0.88,
+        "roughness": 0.24
+      }
+    },
+    "tubular_frame": {
+      "label": "Hydroformed / Welded Tubular Frame",
+      "bevel_radius_mm": 0.6,
+      "crease_angle_deg": 40.0,
+      "subdiv_level": 0,
+      "weld_fillet_radius_mm": 3.5,
+      "hollow_wall_mm": 2.2,
+      "tolerance_mm": 0.08,
+      "export_hero_glb": false,
+      "max_web_tris": 5200,
+      "pbr_preset": {
+        "kind": "powder_coat",
+        "base_color_rgba": [0.22, 0.25, 0.3, 1.0],
+        "metallic": 0.35,
+        "roughness": 0.42
+      }
+    },
+    "composite_fairing": {
+      "label": "Molded Carbon / Composite Fairing & Pod",
+      "bevel_radius_mm": 1.2,
+      "crease_angle_deg": 42.0,
+      "subdiv_level": 1,
+      "wall_zones_mm": [5.8, 2.8, 1.5],
+      "tolerance_mm": 0.1,
+      "export_hero_glb": true,
+      "max_web_tris": 4500,
+      "pbr_preset": {
+        "kind": "carbon_twill",
+        "base_color_rgba": [0.16, 0.18, 0.22, 1.0],
+        "metallic": 0.24,
+        "roughness": 0.3
+      }
+    },
+    "grip_and_pegs": {
+      "label": "Knurled Cockpits, Grips & Billet Footpegs",
+      "bevel_radius_mm": 0.5,
+      "crease_angle_deg": 36.0,
+      "subdiv_level": 0,
+      "knurl_depth_mm": 0.35,
+      "knurl_pitch_mm": 2.2,
+      "tolerance_mm": 0.05,
+      "export_hero_glb": true,
+      "max_web_tris": 3500,
+      "pbr_preset": {
+        "kind": "diamond_knurl",
+        "base_color_rgba": [0.28, 0.31, 0.36, 1.0],
+        "metallic": 0.72,
+        "roughness": 0.4
+      }
+    },
+    "rotor_and_sprocket": {
+      "label": "Laser-Cut Disc Rotors, Cassettes & ISO 606 Sprockets",
+      "bevel_radius_mm": 0.4,
+      "crease_angle_deg": 35.0,
+      "subdiv_level": 0,
+      "tolerance_mm": 0.05,
+      "export_hero_glb": true,
+      "max_web_tris": 4000,
+      "pbr_preset": {
+        "kind": "brushed_alloy",
+        "base_color_rgba": [0.74, 0.77, 0.82, 1.0],
+        "metallic": 0.9,
+        "roughness": 0.22
+      }
+    }
+  },
+  "part_category_patterns": {
+    "fork": "cnc_billet",
+    "caliper": "cnc_billet",
+    "hub_barrel": "cnc_billet",
+    "endcaps": "cnc_billet",
+    "spokes_busbars": "cnc_billet",
+    "cargo_rack": "cnc_billet",
+    "frame": "tubular_frame",
+    "swingarm": "tubular_frame",
+    "sissybar": "tubular_frame",
+    "aero_shell": "composite_fairing",
+    "body_shell": "composite_fairing",
+    "top_hatch_lid": "composite_fairing",
+    "side_pod": "composite_fairing",
+    "phone_pod": "composite_fairing",
+    "tank": "composite_fairing",
+    "seat": "composite_fairing",
+    "tire_rim": "composite_fairing",
+    "bars": "grip_and_pegs",
+    "pegs": "grip_and_pegs",
+    "rotor": "rotor_and_sprocket",
+    "brake_disc": "rotor_and_sprocket",
+    "cassette": "rotor_and_sprocket",
+    "drivetrain": "rotor_and_sprocket"
+  },
+  "hero_overrides": {
+    "01_scrambler": {
+      "model_id": "scrambler_01",
+      "scad_dir": "hardware/scad/bikes/01_scrambler",
+      "stl_dir": "hardware/build/stl_lod0/01_scrambler",
+      "manifest_out": "public/models/enriched/scrambler_01/manifest.json",
+      "targets": [
+        {
+          "part_id": "m01_fork",
+          "stl_stem": "m01_fork_asm_frame",
+          "category": "cnc_billet",
+          "glb_name": "m01_fork_hero.glb",
+          "material_id": "al_7075_t6",
+          "notes": "USD inverted fork legs, billet triple clamps & radial caliper ears"
+        },
+        {
+          "part_id": "m01_side_pod",
+          "stl_stem": "m01_side_pod_asm_frame",
+          "category": "composite_fairing",
+          "glb_name": "m01_side_pod_hero.glb",
+          "material_id": "pa12_cf",
+          "notes": "Harvested hinged side storage & speaker pod hatch"
+        },
+        {
+          "part_id": "m01_tank",
+          "stl_stem": "m01_tank_asm_frame",
+          "category": "composite_fairing",
+          "glb_name": "m01_tank_hero.glb",
+          "material_id": "pa12_cf",
+          "notes": "Top-tube hinged smartphone storage console & visor"
+        },
+        {
+          "part_id": "m01_bars",
+          "stl_stem": "m01_bars_asm_frame",
+          "category": "grip_and_pegs",
+          "glb_name": "m01_bars_hero.glb",
+          "material_id": "al_6061_t6",
+          "notes": "Tapered 28.6 mm fatbar with diamond-knurled grips"
+        },
+        {
+          "part_id": "m01_drivetrain",
+          "stl_stem": "m01_drivetrain_asm_frame",
+          "category": "rotor_and_sprocket",
+          "glb_name": "m01_drivetrain_hero.glb",
+          "material_id": "steel_4130_crmo",
+          "notes": "ISO 606 46T/16T toothed sprockets & crankset assembly"
+        }
+      ]
+    },
+    "05_utility_cargo": {
+      "model_id": "cargo_05",
+      "scad_dir": "hardware/scad/bikes/05_utility_cargo",
+      "stl_dir": "hardware/build/stl_lod0/05_utility_cargo",
+      "manifest_out": "public/models/enriched/cargo_05/manifest.json",
+      "targets": [
+        {
+          "part_id": "m05_body_shell",
+          "stl_stem": "m05_body_shell_asm_frame",
+          "category": "composite_fairing",
+          "glb_name": "m05_body_shell_hero.glb",
+          "material_id": "pa12_cf",
+          "notes": "Flush step-through keel glovebox shell with bevelled perimeter"
+        },
+        {
+          "part_id": "m05_top_hatch_lid",
+          "stl_stem": "m05_top_hatch_lid_asm_frame",
+          "category": "composite_fairing",
+          "glb_name": "m05_top_hatch_lid_hero.glb",
+          "material_id": "pa12_cf",
+          "notes": "Hinged top glovebox lid with latch recess"
+        },
+        {
+          "part_id": "m05_fork",
+          "stl_stem": "m05_fork_asm_frame",
+          "category": "cnc_billet",
+          "glb_name": "m05_fork_hero.glb",
+          "material_id": "al_7075_t6",
+          "notes": "16-inch dual-crown telescopic utility fork & CNC crowns"
+        },
+        {
+          "part_id": "m05_cargo_rack",
+          "stl_stem": "m05_cargo_rack_asm_frame",
+          "category": "cnc_billet",
+          "glb_name": "m05_cargo_rack_hero.glb",
+          "material_id": "al_6061_t6",
+          "notes": "Frame-mounted front & rear slatted modular cargo decks"
+        },
+        {
+          "part_id": "m05_bars",
+          "stl_stem": "m05_bars_asm_frame",
+          "category": "grip_and_pegs",
+          "glb_name": "m05_bars_hero.glb",
+          "material_id": "al_6061_t6",
+          "notes": "Courier upright cockpit bar with knurled grips"
+        }
+      ]
+    },
+    "08_recumbent_trike": {
+      "model_id": "rtrike_08",
+      "scad_dir": "hardware/scad/bikes/08_recumbent_trike",
+      "stl_dir": "hardware/build/stl_lod0/08_recumbent_trike",
+      "manifest_out": "public/models/enriched/rtrike_08/manifest.json",
+      "targets": [
+        {
+          "part_id": "m08_seat",
+          "stl_stem": "m08_seat_asm_frame",
+          "category": "composite_fairing",
+          "glb_name": "m08_seat_hero.glb",
+          "material_id": "cfrp_3k_twill",
+          "notes": "Contoured S-curved carbon/mesh recumbent bucket seat (shared 1P/2P)"
+        },
+        {
+          "part_id": "m08_bars",
+          "stl_stem": "m08_bars_asm_frame",
+          "category": "grip_and_pegs",
+          "glb_name": "m08_bars_hero.glb",
+          "material_id": "al_6061_t6",
+          "notes": "Under-seat side-stick steering joysticks with diamond-knurled grips"
+        },
+        {
+          "part_id": "m08_drivetrain",
+          "stl_stem": "m08_drivetrain_asm_frame",
+          "category": "rotor_and_sprocket",
+          "glb_name": "m08_drivetrain_hero.glb",
+          "material_id": "steel_4130_crmo",
+          "notes": "Telescoping boom 48T chainring, dual idlers & 16T cassette"
+        },
+        {
+          "part_id": "m08_frame",
+          "stl_stem": "m08_frame_asm_frame",
+          "category": "tubular_frame",
+          "glb_name": "m08_frame_hero.glb",
+          "material_id": "al_6061_t6",
+          "notes": "Shared hydroformed folding spine & Ackermann crossbeam"
+        }
+      ]
+    },
+    "wheel_00": {
+      "model_id": "wheel_00",
+      "scad_dir": "hardware/scad/structural_battery_hub",
+      "stl_dir": "hardware/build/stl_lod0/wheel_00",
+      "manifest_out": "public/models/enriched/wheel_00/manifest.json",
+      "targets": [
+        {
+          "part_id": "w00_brake_disc",
+          "stl_stem": "w00_brake_disc_asm_frame",
+          "category": "rotor_and_sprocket",
+          "glb_name": "w00_brake_disc_hero.glb",
+          "material_id": "steel_4130_crmo",
+          "notes": "2-piece floating 210 mm ventilated rotor"
+        },
+        {
+          "part_id": "w00_cassette",
+          "stl_stem": "w00_cassette_asm_frame",
+          "category": "rotor_and_sprocket",
+          "glb_name": "w00_cassette_hero.glb",
+          "material_id": "steel_4130_crmo",
+          "notes": "Stepped precision ISO 606 freehub cassette"
+        },
+        {
+          "part_id": "w00_hub_barrel",
+          "stl_stem": "w00_hub_barrel_asm_frame",
+          "category": "cnc_billet",
+          "glb_name": "w00_hub_barrel_hero.glb",
+          "material_id": "al_7075_t6",
+          "notes": "CNC 7075-T6 structural hub barrel housing"
+        },
+        {
+          "part_id": "w00_endcaps",
+          "stl_stem": "w00_endcaps_asm_frame",
+          "category": "cnc_billet",
+          "glb_name": "w00_endcaps_hero.glb",
+          "material_id": "al_6061_t6",
+          "notes": "Machined billet axle endcaps & bearing seals"
+        },
+        {
+          "part_id": "w00_spokes_busbars",
+          "stl_stem": "w00_spokes_busbars_asm_frame",
+          "category": "cnc_billet",
+          "glb_name": "w00_spokes_busbars_hero.glb",
+          "material_id": "copper_winding",
+          "notes": "6-spoke laminated copper busbar spider"
+        },
+        {
+          "part_id": "w00_tire_rim",
+          "stl_stem": "w00_tire_rim_asm_frame",
+          "category": "composite_fairing",
+          "glb_name": "w00_tire_rim_hero.glb",
+          "material_id": "cfrp_3k_twill",
+          "notes": "Box-section carbon structural battery rim shell"
+        }
+      ]
+    }
+  }
+}

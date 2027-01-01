@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "model_y_14",
+  "source": "analytical_spec",
+  "stl_parts_integrated": 0,
+  "vehicle_report": {
+    "modelId": "model_y_14",
+    "totalMassKg": 36.66,
+    "cogWorld": [
+      -0.185,
+      0.363,
+      -0.007
+    ],
+    "frontWeightPct": 52.23,
+    "rearWeightPct": 47.77,
+    "inertiaDiagKgM2": [
+      2.354,
+      9.574,
+      11.242
+    ],
+    "parts": [
+      {
+        "partId": "chassis_frame",
+        "label": "Main Chassis & Rear Triangle",
+        "materialId": "al_6061_t6",
+        "massKg": 1.959,
+        "cog": [
+          -0.209,
+          0.346,
+          0.0
+        ]
+      },
+      {
+        "partId": "front_suspension_steering",
+        "label": "Front Crossbeam & Kingpins",
+        "materialId": "al_7075_t6",
+        "massKg": 1.745,
+        "cog": [
+          0.383,
+          0.301,
+          0.0
+        ]
+      },
+      {
+        "partId": "front_wheels",
+        "label": "Dual Front Wheels & Brakes",
+        "materialId": "rubber_epdm_tire",
+        "massKg": 6.176,
+        "cog": [
+          0.36,
+          0.26,
+          0.0
+        ]
+      },
+      {
+        "partId": "rear_drive_wheel",
+        "label": "Rear Wheel & Electric Hub Motor",
+        "materialId": "copper_winding",
+        "massKg": 8.22,
+        "cog": [
+          -0.78,
+          0.33,
+          0.0
+        ]
+      },
+      {
+        "partId": "battery_pack",
+        "label": "Lithium-Ion Battery Pack",
+        "materialId": "li_ion_21700_pack",
+        "massKg": 6.4,
+        "cog": [
+          -0.07,
+          0.204,
+          -0.05
+        ]
+      },
+      {
+        "partId": "cockpit_controls",
+        "label": "Handlebars, Stem & Hydraulic Controls",
+        "materialId": "al_6061_t6",
+        "massKg": 1.056,
+        "cog": [
+          -0.045,
+          0.5,
+          0.0
+        ]
+      },
+      {
+        "partId": "saddle_seating",
+        "label": "Seat & Mounting Hardware",
+        "materialId": "cfrp_3k_twill",
+        "massKg": 1.45,
+        "cog": [
+          -0.54,
+          0.615,
+          0.0
+        ]
+      },
+      {
+        "partId": "drivetrain",
+        "label": "Crankset, Chain & Transmission",
+        "materialId": "al_7075_t6",
+        "massKg": 1.85,
+        "cog": [
+          -0.099,
+          0.38,
+          0.04
+        ]
+      },
+      {
+        "partId": "aero_fairing_canopy",
+        "label": "Composite Aero Fairing & Polycarbonate Canopy",
+        "materialId": "cfrp_3k_twill",
+        "massKg": 7.8,
+        "cog": [
+          -0.176,
+          0.56,
+          0.0
+        ]
+      }
+    ],
+    "solver": "rust_wasm"
+  },
+  "stl_part_details": [],
+  "mujoco_synced": []
+}

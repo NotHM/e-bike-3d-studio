@@ -16,6 +16,10 @@ interface TelemetryHudProps {
   onToggleMinimized: () => void;
   metrics: SceneMetrics | null;
   totalPriceUsd?: number;
+  massKg?: number;
+  wasmReady?: boolean;
+  cogActive?: boolean;
+  stressActive?: boolean;
   isNonElectric?: boolean;
   displayName?: string;
   drivetrainBadge?: string;
@@ -30,6 +34,10 @@ export function TelemetryHud({
   onToggleMinimized,
   metrics,
   totalPriceUsd = 0,
+  massKg,
+  wasmReady = false,
+  cogActive = false,
+  stressActive = false,
   isNonElectric = false,
   displayName,
   drivetrainBadge,
@@ -151,12 +159,37 @@ export function TelemetryHud({
       )}
 
       {metrics && (
-        <div className="mt-2 pt-1.5 border-t border-slate-200/70 dark:border-white/5 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between font-mono tabular-nums">
+        <div className="mt-2 pt-1.5 border-t border-slate-200/70 dark:border-white/5 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1 font-mono tabular-nums">
           <span>{effectiveWatts}W</span>
-          <span>{(metrics.triangleCount / 1000).toFixed(1)}k tris</span>
+          {typeof massKg === 'number' && massKg > 0 && (
+            <span className="text-slate-700 dark:text-slate-200 font-semibold">
+              {massKg.toFixed(1)}kg
+            </span>
+          )}
+          <span>{(metrics.triangleCount / 1000).toFixed(1)}k</span>
           {totalPriceUsd > 0 && (
             <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
               ${totalPriceUsd.toLocaleString()}
+            </span>
+          )}
+        </div>
+      )}
+
+      {(wasmReady || cogActive || stressActive) && (
+        <div className="mt-1.5 flex items-center gap-1 flex-wrap font-mono text-[8.5px] font-bold">
+          {wasmReady && (
+            <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+              WASM
+            </span>
+          )}
+          {cogActive && (
+            <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
+              CoG
+            </span>
+          )}
+          {stressActive && (
+            <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-700 dark:text-rose-300">
+              FEA
             </span>
           )}
         </div>

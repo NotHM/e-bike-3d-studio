@@ -1,0 +1,703 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "cruiser_02",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 0.44,
+  "worst_peak_von_mises_mpa": 621.69,
+  "worst_load_case": "bump_25g",
+  "all_iso4210_pass": false,
+  "load_cases": [
+    {
+      "modelId": "cruiser_02",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 280.35,
+      "maxDeflectionMm": 47.239,
+      "minFos": 0.98,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Raked head tube",
+          "a": [
+            0.34,
+            0.97,
+            0.0
+          ],
+          "b": [
+            0.43,
+            0.77,
+            0.0
+          ],
+          "axialForceN": 311.17,
+          "bendingMomentNm": 209.01,
+          "vonMisesMpa": 38.45,
+          "yieldMpa": 276.0,
+          "fos": 7.18,
+          "stressRatio": 0.139
+        },
+        {
+          "id": "down_tube",
+          "label": "Curved downtube spine",
+          "a": [
+            0.41,
+            0.82,
+            0.0
+          ],
+          "b": [
+            0.24,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 327.45,
+          "bendingMomentNm": 242.88,
+          "vonMisesMpa": 44.49,
+          "yieldMpa": 276.0,
+          "fos": 6.2,
+          "stressRatio": 0.161
+        },
+        {
+          "id": "lower_keel",
+          "label": "Lower keel tube",
+          "a": [
+            0.24,
+            0.24,
+            0.0
+          ],
+          "b": [
+            -0.28,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 415.44,
+          "vonMisesMpa": 75.01,
+          "yieldMpa": 276.0,
+          "fos": 3.68,
+          "stressRatio": 0.272
+        },
+        {
+          "id": "backbone",
+          "label": "Sweeping backbone rail",
+          "a": [
+            0.37,
+            0.86,
+            0.03
+          ],
+          "b": [
+            -0.64,
+            0.692,
+            0.088
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "seat_mast",
+          "label": "Seat mast vertical",
+          "a": [
+            -0.24,
+            0.25,
+            0.088
+          ],
+          "b": [
+            -0.24,
+            0.68,
+            0.088
+          ],
+          "axialForceN": 937.35,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 4.88,
+          "yieldMpa": 276.0,
+          "fos": 56.58,
+          "stressRatio": 0.018
+        },
+        {
+          "id": "swingarm",
+          "label": "Curved swingarm",
+          "a": [
+            -0.26,
+            0.25,
+            0.1
+          ],
+          "b": [
+            -0.66,
+            0.32,
+            0.114
+          ],
+          "axialForceN": 156.98,
+          "bendingMomentNm": 399.83,
+          "vonMisesMpa": 280.35,
+          "yieldMpa": 276.0,
+          "fos": 0.98,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "fork_leg",
+          "label": "Long-rake chopper fork",
+          "a": [
+            0.36,
+            0.99,
+            0.104
+          ],
+          "b": [
+            0.76,
+            0.33,
+            0.104
+          ],
+          "axialForceN": 415.14,
+          "bendingMomentNm": 194.17,
+          "vonMisesMpa": 94.4,
+          "yieldMpa": 276.0,
+          "fos": 2.92,
+          "stressRatio": 0.342
+        },
+        {
+          "id": "handlebar",
+          "label": "Cruiser bar span",
+          "a": [
+            0.08,
+            1.24,
+            -0.38
+          ],
+          "b": [
+            0.08,
+            1.24,
+            0.38
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "cruiser_02",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 621.69,
+      "maxDeflectionMm": 103.957,
+      "minFos": 0.44,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Raked head tube",
+          "a": [
+            0.34,
+            0.97,
+            0.0
+          ],
+          "b": [
+            0.43,
+            0.77,
+            0.0
+          ],
+          "axialForceN": 427.58,
+          "bendingMomentNm": 390.05,
+          "vonMisesMpa": 71.24,
+          "yieldMpa": 276.0,
+          "fos": 3.87,
+          "stressRatio": 0.258
+        },
+        {
+          "id": "down_tube",
+          "label": "Curved downtube spine",
+          "a": [
+            0.41,
+            0.82,
+            0.0
+          ],
+          "b": [
+            0.24,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 141.44,
+          "bendingMomentNm": 663.6,
+          "vonMisesMpa": 119.68,
+          "yieldMpa": 276.0,
+          "fos": 2.31,
+          "stressRatio": 0.434
+        },
+        {
+          "id": "lower_keel",
+          "label": "Lower keel tube",
+          "a": [
+            0.24,
+            0.24,
+            0.0
+          ],
+          "b": [
+            -0.28,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 432.62,
+          "bendingMomentNm": 803.9,
+          "vonMisesMpa": 145.9,
+          "yieldMpa": 276.0,
+          "fos": 1.89,
+          "stressRatio": 0.529
+        },
+        {
+          "id": "backbone",
+          "label": "Sweeping backbone rail",
+          "a": [
+            0.37,
+            0.86,
+            0.03
+          ],
+          "b": [
+            -0.64,
+            0.692,
+            0.088
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "seat_mast",
+          "label": "Seat mast vertical",
+          "a": [
+            -0.24,
+            0.25,
+            0.088
+          ],
+          "b": [
+            -0.24,
+            0.68,
+            0.088
+          ],
+          "axialForceN": 1442.07,
+          "bendingMomentNm": 103.35,
+          "vonMisesMpa": 90.5,
+          "yieldMpa": 276.0,
+          "fos": 3.05,
+          "stressRatio": 0.328
+        },
+        {
+          "id": "swingarm",
+          "label": "Curved swingarm",
+          "a": [
+            -0.26,
+            0.25,
+            0.1
+          ],
+          "b": [
+            -0.66,
+            0.32,
+            0.114
+          ],
+          "axialForceN": 335.28,
+          "bendingMomentNm": 886.25,
+          "vonMisesMpa": 621.69,
+          "yieldMpa": 276.0,
+          "fos": 0.44,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "fork_leg",
+          "label": "Long-rake chopper fork",
+          "a": [
+            0.36,
+            0.99,
+            0.104
+          ],
+          "b": [
+            0.76,
+            0.33,
+            0.104
+          ],
+          "axialForceN": 645.58,
+          "bendingMomentNm": 303.46,
+          "vonMisesMpa": 147.52,
+          "yieldMpa": 276.0,
+          "fos": 1.87,
+          "stressRatio": 0.534
+        },
+        {
+          "id": "handlebar",
+          "label": "Cruiser bar span",
+          "a": [
+            0.08,
+            1.24,
+            -0.38
+          ],
+          "b": [
+            0.08,
+            1.24,
+            0.38
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "cruiser_02",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 95.21,
+      "maxDeflectionMm": 37.65,
+      "minFos": 2.9,
+      "iso4210Pass": false,
+      "criticalTubeId": "seat_mast",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Raked head tube",
+          "a": [
+            0.34,
+            0.97,
+            0.0
+          ],
+          "b": [
+            0.43,
+            0.77,
+            0.0
+          ],
+          "axialForceN": 250.68,
+          "bendingMomentNm": 80.31,
+          "vonMisesMpa": 15.07,
+          "yieldMpa": 276.0,
+          "fos": 18.32,
+          "stressRatio": 0.055
+        },
+        {
+          "id": "down_tube",
+          "label": "Curved downtube spine",
+          "a": [
+            0.41,
+            0.82,
+            0.0
+          ],
+          "b": [
+            0.24,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 387.58,
+          "bendingMomentNm": 101.06,
+          "vonMisesMpa": 20.67,
+          "yieldMpa": 276.0,
+          "fos": 13.35,
+          "stressRatio": 0.075
+        },
+        {
+          "id": "lower_keel",
+          "label": "Lower keel tube",
+          "a": [
+            0.24,
+            0.24,
+            0.0
+          ],
+          "b": [
+            -0.28,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 173.58,
+          "bendingMomentNm": 130.68,
+          "vonMisesMpa": 28.25,
+          "yieldMpa": 276.0,
+          "fos": 9.77,
+          "stressRatio": 0.102
+        },
+        {
+          "id": "backbone",
+          "label": "Sweeping backbone rail",
+          "a": [
+            0.37,
+            0.86,
+            0.03
+          ],
+          "b": [
+            -0.64,
+            0.692,
+            0.088
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "seat_mast",
+          "label": "Seat mast vertical",
+          "a": [
+            -0.24,
+            0.25,
+            0.088
+          ],
+          "b": [
+            -0.24,
+            0.68,
+            0.088
+          ],
+          "axialForceN": 432.62,
+          "bendingMomentNm": 115.75,
+          "vonMisesMpa": 95.21,
+          "yieldMpa": 276.0,
+          "fos": 2.9,
+          "stressRatio": 0.345
+        },
+        {
+          "id": "swingarm",
+          "label": "Curved swingarm",
+          "a": [
+            -0.26,
+            0.25,
+            0.1
+          ],
+          "b": [
+            -0.66,
+            0.32,
+            0.114
+          ],
+          "axialForceN": 452.46,
+          "bendingMomentNm": 22.95,
+          "vonMisesMpa": 41.72,
+          "yieldMpa": 276.0,
+          "fos": 6.62,
+          "stressRatio": 0.151
+        },
+        {
+          "id": "fork_leg",
+          "label": "Long-rake chopper fork",
+          "a": [
+            0.36,
+            0.99,
+            0.104
+          ],
+          "b": [
+            0.76,
+            0.33,
+            0.104
+          ],
+          "axialForceN": 1022.88,
+          "bendingMomentNm": 45.09,
+          "vonMisesMpa": 25.67,
+          "yieldMpa": 276.0,
+          "fos": 10.75,
+          "stressRatio": 0.093
+        },
+        {
+          "id": "handlebar",
+          "label": "Cruiser bar span",
+          "a": [
+            0.08,
+            1.24,
+            -0.38
+          ],
+          "b": [
+            0.08,
+            1.24,
+            0.38
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "cruiser_02",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 383.23,
+      "maxDeflectionMm": 47.383,
+      "minFos": 0.72,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Raked head tube",
+          "a": [
+            0.34,
+            0.97,
+            0.0
+          ],
+          "b": [
+            0.43,
+            0.77,
+            0.0
+          ],
+          "axialForceN": 358.12,
+          "bendingMomentNm": 169.09,
+          "vonMisesMpa": 31.37,
+          "yieldMpa": 276.0,
+          "fos": 8.8,
+          "stressRatio": 0.114
+        },
+        {
+          "id": "down_tube",
+          "label": "Curved downtube spine",
+          "a": [
+            0.41,
+            0.82,
+            0.0
+          ],
+          "b": [
+            0.24,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 376.86,
+          "bendingMomentNm": 207.94,
+          "vonMisesMpa": 38.32,
+          "yieldMpa": 276.0,
+          "fos": 7.2,
+          "stressRatio": 0.139
+        },
+        {
+          "id": "lower_keel",
+          "label": "Lower keel tube",
+          "a": [
+            0.24,
+            0.24,
+            0.0
+          ],
+          "b": [
+            -0.28,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 408.42,
+          "vonMisesMpa": 73.61,
+          "yieldMpa": 276.0,
+          "fos": 3.75,
+          "stressRatio": 0.267
+        },
+        {
+          "id": "backbone",
+          "label": "Sweeping backbone rail",
+          "a": [
+            0.37,
+            0.86,
+            0.03
+          ],
+          "b": [
+            -0.64,
+            0.692,
+            0.088
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "seat_mast",
+          "label": "Seat mast vertical",
+          "a": [
+            -0.24,
+            0.25,
+            0.088
+          ],
+          "b": [
+            -0.24,
+            0.68,
+            0.088
+          ],
+          "axialForceN": 336.48,
+          "bendingMomentNm": 62.01,
+          "vonMisesMpa": 51.55,
+          "yieldMpa": 276.0,
+          "fos": 5.35,
+          "stressRatio": 0.187
+        },
+        {
+          "id": "swingarm",
+          "label": "Curved swingarm",
+          "a": [
+            -0.26,
+            0.25,
+            0.1
+          ],
+          "b": [
+            -0.66,
+            0.32,
+            0.114
+          ],
+          "axialForceN": 171.8,
+          "bendingMomentNm": 548.32,
+          "vonMisesMpa": 383.23,
+          "yieldMpa": 276.0,
+          "fos": 0.72,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "fork_leg",
+          "label": "Long-rake chopper fork",
+          "a": [
+            0.36,
+            0.99,
+            0.104
+          ],
+          "b": [
+            0.76,
+            0.33,
+            0.104
+          ],
+          "axialForceN": 335.85,
+          "bendingMomentNm": 157.08,
+          "vonMisesMpa": 76.37,
+          "yieldMpa": 276.0,
+          "fos": 3.61,
+          "stressRatio": 0.277
+        },
+        {
+          "id": "handlebar",
+          "label": "Cruiser bar span",
+          "a": [
+            0.08,
+            1.24,
+            -0.38
+          ],
+          "b": [
+            0.08,
+            1.24,
+            0.38
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ]
+}

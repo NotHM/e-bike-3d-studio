@@ -5,6 +5,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig({
   base: process.env.GITHUB_PAGES === 'true' ? '/e-bike-3d-studio/' : '/',
+  assetsInclude: ['**/*.wasm'],
   plugins: [
     react(),
     tailwindcss(),
@@ -15,6 +16,7 @@ export default defineConfig({
     },
   },
   build: {
+    target: 'esnext',
     rollupOptions: {
       output: {
         manualChunks(id) {

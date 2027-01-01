@@ -1,0 +1,543 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "road_aero_13",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 0.77,
+  "worst_peak_von_mises_mpa": 844.48,
+  "worst_load_case": "bump_25g",
+  "all_iso4210_pass": false,
+  "load_cases": [
+    {
+      "modelId": "road_aero_13",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 375.45,
+      "maxDeflectionMm": 15.789,
+      "minFos": 1.73,
+      "iso4210Pass": true,
+      "criticalTubeId": "mono_stay",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Bayonet head tube",
+          "a": [
+            0.315,
+            0.798,
+            0.0
+          ],
+          "b": [
+            0.344,
+            0.706,
+            0.0
+          ],
+          "axialForceN": 507.93,
+          "bendingMomentNm": 104.08,
+          "vonMisesMpa": 29.19,
+          "yieldMpa": 650.0,
+          "fos": 22.27,
+          "stressRatio": 0.045
+        },
+        {
+          "id": "mono_beam",
+          "label": "Cantilever monocoque beam",
+          "a": [
+            0.325,
+            0.755,
+            0.0
+          ],
+          "b": [
+            -0.215,
+            0.68,
+            0.0
+          ],
+          "axialForceN": 53.43,
+          "bendingMomentNm": 307.04,
+          "vonMisesMpa": 28.52,
+          "yieldMpa": 650.0,
+          "fos": 22.79,
+          "stressRatio": 0.044
+        },
+        {
+          "id": "seat_tower",
+          "label": "Kammback seat tower",
+          "a": [
+            -0.095,
+            0.275,
+            0.0
+          ],
+          "b": [
+            -0.215,
+            0.838,
+            0.0
+          ],
+          "axialForceN": 536.93,
+          "bendingMomentNm": 373.73,
+          "vonMisesMpa": 43.37,
+          "yieldMpa": 650.0,
+          "fos": 14.99,
+          "stressRatio": 0.067
+        },
+        {
+          "id": "mono_stay",
+          "label": "Dropped rear monostay",
+          "a": [
+            -0.095,
+            0.275,
+            0.032
+          ],
+          "b": [
+            -0.505,
+            0.345,
+            0.065
+          ],
+          "axialForceN": 151.23,
+          "bendingMomentNm": 364.56,
+          "vonMisesMpa": 375.45,
+          "yieldMpa": 650.0,
+          "fos": 1.73,
+          "stressRatio": 0.578
+        },
+        {
+          "id": "fork_blade",
+          "label": "Bladed carbon aero fork",
+          "a": [
+            0.344,
+            0.706,
+            0.048
+          ],
+          "b": [
+            0.505,
+            0.345,
+            0.048
+          ],
+          "axialForceN": 486.39,
+          "bendingMomentNm": 85.74,
+          "vonMisesMpa": 52.1,
+          "yieldMpa": 650.0,
+          "fos": 12.48,
+          "stressRatio": 0.08
+        },
+        {
+          "id": "handlebar",
+          "label": "Aero basebar wing span",
+          "a": [
+            0.415,
+            0.782,
+            -0.205
+          ],
+          "b": [
+            0.415,
+            0.782,
+            0.205
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "road_aero_13",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 844.48,
+      "maxDeflectionMm": 32.99,
+      "minFos": 0.77,
+      "iso4210Pass": false,
+      "criticalTubeId": "mono_stay",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Bayonet head tube",
+          "a": [
+            0.315,
+            0.798,
+            0.0
+          ],
+          "b": [
+            0.344,
+            0.706,
+            0.0
+          ],
+          "axialForceN": 795.85,
+          "bendingMomentNm": 169.3,
+          "vonMisesMpa": 47.36,
+          "yieldMpa": 650.0,
+          "fos": 13.73,
+          "stressRatio": 0.073
+        },
+        {
+          "id": "mono_beam",
+          "label": "Cantilever monocoque beam",
+          "a": [
+            0.325,
+            0.755,
+            0.0
+          ],
+          "b": [
+            -0.215,
+            0.68,
+            0.0
+          ],
+          "axialForceN": 379.84,
+          "bendingMomentNm": 397.77,
+          "vonMisesMpa": 37.73,
+          "yieldMpa": 650.0,
+          "fos": 17.23,
+          "stressRatio": 0.058
+        },
+        {
+          "id": "seat_tower",
+          "label": "Kammback seat tower",
+          "a": [
+            -0.095,
+            0.275,
+            0.0
+          ],
+          "b": [
+            -0.215,
+            0.838,
+            0.0
+          ],
+          "axialForceN": 924.11,
+          "bendingMomentNm": 839.24,
+          "vonMisesMpa": 96.82,
+          "yieldMpa": 650.0,
+          "fos": 6.71,
+          "stressRatio": 0.149
+        },
+        {
+          "id": "mono_stay",
+          "label": "Dropped rear monostay",
+          "a": [
+            -0.095,
+            0.275,
+            0.032
+          ],
+          "b": [
+            -0.505,
+            0.345,
+            0.065
+          ],
+          "axialForceN": 341.26,
+          "bendingMomentNm": 823.81,
+          "vonMisesMpa": 844.48,
+          "yieldMpa": 650.0,
+          "fos": 0.77,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "fork_blade",
+          "label": "Bladed carbon aero fork",
+          "a": [
+            0.344,
+            0.706,
+            0.048
+          ],
+          "b": [
+            0.505,
+            0.345,
+            0.048
+          ],
+          "axialForceN": 762.09,
+          "bendingMomentNm": 135.43,
+          "vonMisesMpa": 82.27,
+          "yieldMpa": 650.0,
+          "fos": 7.9,
+          "stressRatio": 0.127
+        },
+        {
+          "id": "handlebar",
+          "label": "Aero basebar wing span",
+          "a": [
+            0.415,
+            0.782,
+            -0.205
+          ],
+          "b": [
+            0.415,
+            0.782,
+            0.205
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "road_aero_13",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 59.38,
+      "maxDeflectionMm": 7.66,
+      "minFos": 10.95,
+      "iso4210Pass": true,
+      "criticalTubeId": "mono_stay",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Bayonet head tube",
+          "a": [
+            0.315,
+            0.798,
+            0.0
+          ],
+          "b": [
+            0.344,
+            0.706,
+            0.0
+          ],
+          "axialForceN": 1151.07,
+          "bendingMomentNm": 118.86,
+          "vonMisesMpa": 35.24,
+          "yieldMpa": 650.0,
+          "fos": 18.44,
+          "stressRatio": 0.054
+        },
+        {
+          "id": "mono_beam",
+          "label": "Cantilever monocoque beam",
+          "a": [
+            0.325,
+            0.755,
+            0.0
+          ],
+          "b": [
+            -0.215,
+            0.68,
+            0.0
+          ],
+          "axialForceN": 85.1,
+          "bendingMomentNm": 130.2,
+          "vonMisesMpa": 12.41,
+          "yieldMpa": 650.0,
+          "fos": 52.36,
+          "stressRatio": 0.019
+        },
+        {
+          "id": "seat_tower",
+          "label": "Kammback seat tower",
+          "a": [
+            -0.095,
+            0.275,
+            0.0
+          ],
+          "b": [
+            -0.215,
+            0.838,
+            0.0
+          ],
+          "axialForceN": 27.28,
+          "bendingMomentNm": 134.98,
+          "vonMisesMpa": 15.34,
+          "yieldMpa": 650.0,
+          "fos": 42.37,
+          "stressRatio": 0.024
+        },
+        {
+          "id": "mono_stay",
+          "label": "Dropped rear monostay",
+          "a": [
+            -0.095,
+            0.275,
+            0.032
+          ],
+          "b": [
+            -0.505,
+            0.345,
+            0.065
+          ],
+          "axialForceN": 284.89,
+          "bendingMomentNm": 42.9,
+          "vonMisesMpa": 59.38,
+          "yieldMpa": 650.0,
+          "fos": 10.95,
+          "stressRatio": 0.091
+        },
+        {
+          "id": "fork_blade",
+          "label": "Bladed carbon aero fork",
+          "a": [
+            0.344,
+            0.706,
+            0.048
+          ],
+          "b": [
+            0.505,
+            0.345,
+            0.048
+          ],
+          "axialForceN": 1182.39,
+          "bendingMomentNm": 84.41,
+          "vonMisesMpa": 54.58,
+          "yieldMpa": 650.0,
+          "fos": 11.91,
+          "stressRatio": 0.084
+        },
+        {
+          "id": "handlebar",
+          "label": "Aero basebar wing span",
+          "a": [
+            0.415,
+            0.782,
+            -0.205
+          ],
+          "b": [
+            0.415,
+            0.782,
+            0.205
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "road_aero_13",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 507.03,
+      "maxDeflectionMm": 20.527,
+      "minFos": 1.28,
+      "iso4210Pass": false,
+      "criticalTubeId": "mono_stay",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Bayonet head tube",
+          "a": [
+            0.315,
+            0.798,
+            0.0
+          ],
+          "b": [
+            0.344,
+            0.706,
+            0.0
+          ],
+          "axialForceN": 456.75,
+          "bendingMomentNm": 93.6,
+          "vonMisesMpa": 26.25,
+          "yieldMpa": 650.0,
+          "fos": 24.76,
+          "stressRatio": 0.04
+        },
+        {
+          "id": "mono_beam",
+          "label": "Cantilever monocoque beam",
+          "a": [
+            0.325,
+            0.755,
+            0.0
+          ],
+          "b": [
+            -0.215,
+            0.68,
+            0.0
+          ],
+          "axialForceN": 65.88,
+          "bendingMomentNm": 344.83,
+          "vonMisesMpa": 32.01,
+          "yieldMpa": 650.0,
+          "fos": 20.31,
+          "stressRatio": 0.049
+        },
+        {
+          "id": "seat_tower",
+          "label": "Kammback seat tower",
+          "a": [
+            -0.095,
+            0.275,
+            0.0
+          ],
+          "b": [
+            -0.215,
+            0.838,
+            0.0
+          ],
+          "axialForceN": 169.36,
+          "bendingMomentNm": 409.53,
+          "vonMisesMpa": 46.65,
+          "yieldMpa": 650.0,
+          "fos": 13.93,
+          "stressRatio": 0.072
+        },
+        {
+          "id": "mono_stay",
+          "label": "Dropped rear monostay",
+          "a": [
+            -0.095,
+            0.275,
+            0.032
+          ],
+          "b": [
+            -0.505,
+            0.345,
+            0.065
+          ],
+          "axialForceN": 159.75,
+          "bendingMomentNm": 494.38,
+          "vonMisesMpa": 507.03,
+          "yieldMpa": 650.0,
+          "fos": 1.28,
+          "stressRatio": 0.78
+        },
+        {
+          "id": "fork_blade",
+          "label": "Bladed carbon aero fork",
+          "a": [
+            0.344,
+            0.706,
+            0.048
+          ],
+          "b": [
+            0.505,
+            0.345,
+            0.048
+          ],
+          "axialForceN": 437.38,
+          "bendingMomentNm": 77.1,
+          "vonMisesMpa": 46.85,
+          "yieldMpa": 650.0,
+          "fos": 13.87,
+          "stressRatio": 0.072
+        },
+        {
+          "id": "handlebar",
+          "label": "Aero basebar wing span",
+          "a": [
+            0.415,
+            0.782,
+            -0.205
+          ],
+          "b": [
+            0.415,
+            0.782,
+            0.205
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ]
+}

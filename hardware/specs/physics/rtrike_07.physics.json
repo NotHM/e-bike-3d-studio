@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "rtrike_07",
+  "source": "analytical_spec",
+  "stl_parts_integrated": 1,
+  "vehicle_report": {
+    "modelId": "rtrike_07",
+    "totalMassKg": 23.92,
+    "cogWorld": [
+      0.102,
+      0.46,
+      0.003
+    ],
+    "frontWeightPct": 59.25,
+    "rearWeightPct": 40.75,
+    "inertiaDiagKgM2": [
+      2.015,
+      7.046,
+      8.743
+    ],
+    "parts": [
+      {
+        "partId": "chassis_frame",
+        "label": "Main Chassis & Rear Triangle",
+        "materialId": "steel_4130_crmo",
+        "massKg": 7.163,
+        "cog": [
+          0.057,
+          0.519,
+          0.0
+        ]
+      },
+      {
+        "partId": "front_suspension_steering",
+        "label": "Front Crossbeam & Kingpins",
+        "materialId": "al_7075_t6",
+        "massKg": 1.534,
+        "cog": [
+          0.61,
+          0.32,
+          0.0
+        ]
+      },
+      {
+        "partId": "front_wheels",
+        "label": "Dual Front Wheels & Brakes",
+        "materialId": "rubber_epdm_tire",
+        "massKg": 6.632,
+        "cog": [
+          0.64,
+          0.32,
+          0.0
+        ]
+      },
+      {
+        "partId": "rear_drive_wheel",
+        "label": "Rear Cassette Drive Wheel",
+        "materialId": "rubber_epdm_tire",
+        "massKg": 3.58,
+        "cog": [
+          -0.68,
+          0.32,
+          0.0
+        ]
+      },
+      {
+        "partId": "cockpit_controls",
+        "label": "Handlebars, Stem & Hydraulic Controls",
+        "materialId": "al_6061_t6",
+        "massKg": 1.713,
+        "cog": [
+          0.24,
+          1.06,
+          0.0
+        ]
+      },
+      {
+        "partId": "saddle_seating",
+        "label": "Seat & Mounting Hardware",
+        "materialId": "cfrp_3k_twill",
+        "massKg": 1.45,
+        "cog": [
+          -0.28,
+          0.76,
+          0.0
+        ]
+      },
+      {
+        "partId": "drivetrain",
+        "label": "Crankset, Chain & Transmission",
+        "materialId": "al_7075_t6",
+        "massKg": 1.85,
+        "cog": [
+          -0.387,
+          0.33,
+          0.04
+        ]
+      }
+    ],
+    "solver": "rust_wasm"
+  },
+  "stl_part_details": [
+    {
+      "part_id": "m07_battery",
+      "material_id": "li_ion_21700_pack",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 176.844,
+      "surface_area_cm2": 441.071,
+      "mass_kg": 0.149,
+      "centroid_m": [
+        -0.0017,
+        -0.0,
+        0.0053
+      ],
+      "inertia_centroid_kg_m2": [
+        0.000108,
+        0.000428,
+        0.000534,
+        -0.0,
+        -0.0,
+        0.0
+      ]
+    }
+  ],
+  "mujoco_synced": []
+}

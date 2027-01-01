@@ -1,0 +1,578 @@
+{
+  "schema_version": "1.0.0",
+  "units": {
+    "density": "kg/m^3",
+    "youngs_modulus": "GPa",
+    "stress": "MPa",
+    "wall_thickness": "mm",
+    "calculix_length": "mm",
+    "calculix_force": "N",
+    "calculix_density": "tonne/mm^3"
+  },
+  "materials": {
+    "al_6061_t6": {
+      "id": "al_6061_t6",
+      "display_name": "6061-T6 Structural Aluminum Alloy",
+      "category": "metal_alloy",
+      "density_kg_m3": 2700.0,
+      "youngs_modulus_gpa": 68.9,
+      "youngs_modulus_mpa": 68900.0,
+      "poisson": 0.33,
+      "yield_mpa": 276.0,
+      "endurance_mpa": 96.5,
+      "default_wall_mm": 2.5,
+      "is_hollow_default": true,
+      "calculix_name": "AL_6061_T6",
+      "density_tonne_mm3": 2.7e-9,
+      "thermal_conductivity_w_mk": 167.0,
+      "pbr_kind": "brushed_alloy"
+    },
+    "al_7075_t6": {
+      "id": "al_7075_t6",
+      "display_name": "7075-T6 CNC Billet Aluminum Alloy",
+      "category": "metal_alloy",
+      "density_kg_m3": 2810.0,
+      "youngs_modulus_gpa": 71.7,
+      "youngs_modulus_mpa": 71700.0,
+      "poisson": 0.33,
+      "yield_mpa": 503.0,
+      "endurance_mpa": 159.0,
+      "default_wall_mm": 3.0,
+      "is_hollow_default": false,
+      "calculix_name": "AL_7075_T6",
+      "density_tonne_mm3": 2.81e-9,
+      "thermal_conductivity_w_mk": 130.0,
+      "pbr_kind": "cnc_billet"
+    },
+    "steel_4130_crmo": {
+      "id": "steel_4130_crmo",
+      "display_name": "4130 Chromoly Tubular Steel",
+      "category": "metal_alloy",
+      "density_kg_m3": 7850.0,
+      "youngs_modulus_gpa": 205.0,
+      "youngs_modulus_mpa": 205000.0,
+      "poisson": 0.29,
+      "yield_mpa": 460.0,
+      "endurance_mpa": 260.0,
+      "default_wall_mm": 1.4,
+      "is_hollow_default": true,
+      "calculix_name": "STEEL_4130_CRMO",
+      "density_tonne_mm3": 7.85e-9,
+      "thermal_conductivity_w_mk": 42.7,
+      "pbr_kind": "powder_coat"
+    },
+    "cfrp_ud_t800": {
+      "id": "cfrp_ud_t800",
+      "display_name": "T800 Unidirectional Carbon/Epoxy Prepreg",
+      "category": "composite",
+      "density_kg_m3": 1560.0,
+      "youngs_modulus_gpa": 142.0,
+      "youngs_modulus_mpa": 142000.0,
+      "poisson": 0.3,
+      "yield_mpa": 920.0,
+      "endurance_mpa": 540.0,
+      "default_wall_mm": 2.2,
+      "is_hollow_default": true,
+      "calculix_name": "CFRP_UD_T800",
+      "density_tonne_mm3": 1.56e-9,
+      "thermal_conductivity_w_mk": 7.5,
+      "pbr_kind": "carbon_ud"
+    },
+    "cfrp_3k_twill": {
+      "id": "cfrp_3k_twill",
+      "display_name": "3K Twill Quasi-Isotropic Carbon/Epoxy",
+      "category": "composite",
+      "density_kg_m3": 1540.0,
+      "youngs_modulus_gpa": 68.0,
+      "youngs_modulus_mpa": 68000.0,
+      "poisson": 0.3,
+      "yield_mpa": 540.0,
+      "endurance_mpa": 310.0,
+      "default_wall_mm": 1.8,
+      "is_hollow_default": true,
+      "calculix_name": "CFRP_3K_TWILL",
+      "density_tonne_mm3": 1.54e-9,
+      "thermal_conductivity_w_mk": 5.2,
+      "pbr_kind": "carbon_twill"
+    },
+    "li_ion_21700_pack": {
+      "id": "li_ion_21700_pack",
+      "display_name": "21700 Potted Lithium-Ion Battery Pack",
+      "category": "powertrain",
+      "density_kg_m3": 2180.0,
+      "youngs_modulus_gpa": 6.5,
+      "youngs_modulus_mpa": 6500.0,
+      "poisson": 0.34,
+      "yield_mpa": 38.0,
+      "endurance_mpa": 18.0,
+      "default_wall_mm": 0.0,
+      "is_hollow_default": false,
+      "calculix_name": "LI_ION_21700_PACK",
+      "density_tonne_mm3": 2.18e-9,
+      "thermal_conductivity_w_mk": 2.4,
+      "pbr_kind": "powder_coat"
+    },
+    "rubber_epdm_tire": {
+      "id": "rubber_epdm_tire",
+      "display_name": "Tire Casing / EPDM Elastomer Compound",
+      "category": "elastomer",
+      "density_kg_m3": 1180.0,
+      "youngs_modulus_gpa": 0.045,
+      "youngs_modulus_mpa": 45.0,
+      "poisson": 0.47,
+      "yield_mpa": 14.0,
+      "endurance_mpa": 6.5,
+      "default_wall_mm": 4.5,
+      "is_hollow_default": true,
+      "calculix_name": "RUBBER_EPDM_TIRE",
+      "density_tonne_mm3": 1.18e-9,
+      "thermal_conductivity_w_mk": 0.25,
+      "pbr_kind": "tire_rubber"
+    },
+    "copper_winding": {
+      "id": "copper_winding",
+      "display_name": "Enameled Copper Stator Windings & Busbars",
+      "category": "electrical",
+      "density_kg_m3": 8960.0,
+      "youngs_modulus_gpa": 117.0,
+      "youngs_modulus_mpa": 117000.0,
+      "poisson": 0.34,
+      "yield_mpa": 180.0,
+      "endurance_mpa": 90.0,
+      "default_wall_mm": 0.0,
+      "is_hollow_default": false,
+      "calculix_name": "COPPER_WINDING",
+      "density_tonne_mm3": 8.96e-9,
+      "thermal_conductivity_w_mk": 398.0,
+      "pbr_kind": "brushed_alloy"
+    },
+    "neodymium_n52": {
+      "id": "neodymium_n52",
+      "display_name": "Sintered N52 Neodymium-Iron-Boron Magnet Array",
+      "category": "electrical",
+      "density_kg_m3": 7500.0,
+      "youngs_modulus_gpa": 160.0,
+      "youngs_modulus_mpa": 160000.0,
+      "poisson": 0.24,
+      "yield_mpa": 80.0,
+      "endurance_mpa": 40.0,
+      "default_wall_mm": 0.0,
+      "is_hollow_default": false,
+      "calculix_name": "NEODYMIUM_N52",
+      "density_tonne_mm3": 7.5e-9,
+      "thermal_conductivity_w_mk": 9.0,
+      "pbr_kind": "cnc_billet"
+    },
+    "polycarbonate": {
+      "id": "polycarbonate",
+      "display_name": "UV-Stabilized Optical Polycarbonate Sheet",
+      "category": "polymer",
+      "density_kg_m3": 1200.0,
+      "youngs_modulus_gpa": 2.38,
+      "youngs_modulus_mpa": 2380.0,
+      "poisson": 0.37,
+      "yield_mpa": 62.0,
+      "endurance_mpa": 24.0,
+      "default_wall_mm": 3.0,
+      "is_hollow_default": true,
+      "calculix_name": "POLYCARBONATE",
+      "density_tonne_mm3": 1.2e-9,
+      "thermal_conductivity_w_mk": 0.2,
+      "pbr_kind": "powder_coat"
+    },
+    "petg_fdm": {
+      "id": "petg_fdm",
+      "display_name": "Engineering PETG FDM Polymer",
+      "category": "polymer",
+      "density_kg_m3": 1270.0,
+      "youngs_modulus_gpa": 2.15,
+      "youngs_modulus_mpa": 2150.0,
+      "poisson": 0.38,
+      "yield_mpa": 48.0,
+      "endurance_mpa": 19.0,
+      "default_wall_mm": 2.8,
+      "is_hollow_default": true,
+      "calculix_name": "PETG_FDM",
+      "density_tonne_mm3": 1.27e-9,
+      "thermal_conductivity_w_mk": 0.21,
+      "pbr_kind": "powder_coat"
+    },
+    "pa12_cf": {
+      "id": "pa12_cf",
+      "display_name": "Carbon-Fiber Reinforced Nylon PA12-CF",
+      "category": "composite_polymer",
+      "density_kg_m3": 1240.0,
+      "youngs_modulus_gpa": 7.4,
+      "youngs_modulus_mpa": 7400.0,
+      "poisson": 0.35,
+      "yield_mpa": 92.0,
+      "endurance_mpa": 44.0,
+      "default_wall_mm": 2.6,
+      "is_hollow_default": true,
+      "calculix_name": "PA12_CF",
+      "density_tonne_mm3": 1.24e-9,
+      "thermal_conductivity_w_mk": 0.45,
+      "pbr_kind": "carbon_twill"
+    }
+  },
+  "scad_dir_to_model_id": {
+    "structural_battery_hub": "wheel_00",
+    "wheel_00": "wheel_00",
+    "01_scrambler": "scrambler_01",
+    "02_cruiser": "cruiser_02",
+    "03_cafe_moped": "moped_03",
+    "04_pit_bike": "pitbike_04",
+    "05_utility_cargo": "cargo_05",
+    "06_cruiser_trike": "rtrike_06",
+    "07_trail_trike": "rtrike_07",
+    "08_recumbent_trike": "rtrike_08",
+    "09_hubless_moto": "hubless_09"
+  },
+  "part_material_rules": {
+    "default_by_part_prefix": {
+      "frame": {
+        "material_id": "al_6061_t6",
+        "hollow_shell": true,
+        "wall_mm": 2.5,
+        "fill_factor": 1.0
+      },
+      "fork": {
+        "material_id": "al_7075_t6",
+        "hollow_shell": true,
+        "wall_mm": 3.0,
+        "fill_factor": 1.0
+      },
+      "swingarm": {
+        "material_id": "al_6061_t6",
+        "hollow_shell": true,
+        "wall_mm": 2.6,
+        "fill_factor": 1.0
+      },
+      "shocks": {
+        "material_id": "steel_4130_crmo",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.65
+      },
+      "caliper": {
+        "material_id": "al_7075_t6",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.85
+      },
+      "rotor": {
+        "material_id": "steel_4130_crmo",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 1.0
+      },
+      "brake_disc": {
+        "material_id": "steel_4130_crmo",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 1.0
+      },
+      "battery": {
+        "material_id": "li_ion_21700_pack",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.92
+      },
+      "tank": {
+        "material_id": "pa12_cf",
+        "hollow_shell": true,
+        "wall_mm": 2.8,
+        "fill_factor": 1.0
+      },
+      "aero_shell": {
+        "material_id": "cfrp_3k_twill",
+        "hollow_shell": true,
+        "wall_mm": 1.6,
+        "fill_factor": 1.0
+      },
+      "body_shell": {
+        "material_id": "pa12_cf",
+        "hollow_shell": true,
+        "wall_mm": 2.6,
+        "fill_factor": 1.0
+      },
+      "top_hatch_lid": {
+        "material_id": "pa12_cf",
+        "hollow_shell": true,
+        "wall_mm": 2.4,
+        "fill_factor": 1.0
+      },
+      "canopy": {
+        "material_id": "polycarbonate",
+        "hollow_shell": true,
+        "wall_mm": 3.0,
+        "fill_factor": 1.0
+      },
+      "wheel": {
+        "material_id": "rubber_epdm_tire",
+        "hollow_shell": true,
+        "wall_mm": 5.2,
+        "fill_factor": 1.0
+      },
+      "front_wheel": {
+        "material_id": "rubber_epdm_tire",
+        "hollow_shell": true,
+        "wall_mm": 5.2,
+        "fill_factor": 1.0
+      },
+      "rear_wheel": {
+        "material_id": "rubber_epdm_tire",
+        "hollow_shell": true,
+        "wall_mm": 5.8,
+        "fill_factor": 1.0
+      },
+      "tire_rim": {
+        "material_id": "cfrp_3k_twill",
+        "hollow_shell": true,
+        "wall_mm": 3.2,
+        "fill_factor": 1.0
+      },
+      "bars": {
+        "material_id": "al_6061_t6",
+        "hollow_shell": true,
+        "wall_mm": 2.2,
+        "fill_factor": 1.0
+      },
+      "seat": {
+        "material_id": "pa12_cf",
+        "hollow_shell": true,
+        "wall_mm": 3.2,
+        "fill_factor": 1.0
+      },
+      "drivetrain": {
+        "material_id": "steel_4130_crmo",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.78
+      },
+      "cassette": {
+        "material_id": "steel_4130_crmo",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.85
+      },
+      "cargo_rack": {
+        "material_id": "al_6061_t6",
+        "hollow_shell": true,
+        "wall_mm": 2.4,
+        "fill_factor": 1.0
+      },
+      "cargo_doors": {
+        "material_id": "al_6061_t6",
+        "hollow_shell": true,
+        "wall_mm": 2.0,
+        "fill_factor": 1.0
+      },
+      "basket": {
+        "material_id": "al_6061_t6",
+        "hollow_shell": true,
+        "wall_mm": 2.2,
+        "fill_factor": 1.0
+      },
+      "side_pod": {
+        "material_id": "pa12_cf",
+        "hollow_shell": true,
+        "wall_mm": 2.6,
+        "fill_factor": 1.0
+      },
+      "phone_pod": {
+        "material_id": "petg_fdm",
+        "hollow_shell": true,
+        "wall_mm": 2.4,
+        "fill_factor": 1.0
+      },
+      "fenders": {
+        "material_id": "petg_fdm",
+        "hollow_shell": true,
+        "wall_mm": 2.6,
+        "fill_factor": 1.0
+      },
+      "lights": {
+        "material_id": "polycarbonate",
+        "hollow_shell": true,
+        "wall_mm": 2.4,
+        "fill_factor": 1.0
+      },
+      "sissybar": {
+        "material_id": "steel_4130_crmo",
+        "hollow_shell": true,
+        "wall_mm": 1.8,
+        "fill_factor": 1.0
+      },
+      "stator": {
+        "material_id": "copper_winding",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.82
+      },
+      "stator_coils": {
+        "material_id": "copper_winding",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.82
+      },
+      "halbach_rotor": {
+        "material_id": "neodymium_n52",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.95
+      },
+      "spokes_busbars": {
+        "material_id": "copper_winding",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.72
+      },
+      "hub_barrel": {
+        "material_id": "al_7075_t6",
+        "hollow_shell": true,
+        "wall_mm": 4.0,
+        "fill_factor": 1.0
+      },
+      "bearings_axle": {
+        "material_id": "steel_4130_crmo",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.95
+      },
+      "endcaps": {
+        "material_id": "al_6061_t6",
+        "hollow_shell": true,
+        "wall_mm": 3.0,
+        "fill_factor": 1.0
+      },
+      "anode": {
+        "material_id": "li_ion_21700_pack",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.95
+      },
+      "cathode": {
+        "material_id": "li_ion_21700_pack",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.95
+      },
+      "electrolyte": {
+        "material_id": "pa12_cf",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.9
+      },
+      "bms_pcb": {
+        "material_id": "pa12_cf",
+        "hollow_shell": false,
+        "wall_mm": 0.0,
+        "fill_factor": 0.85
+      },
+      "led_halos": {
+        "material_id": "polycarbonate",
+        "hollow_shell": true,
+        "wall_mm": 2.2,
+        "fill_factor": 1.0
+      }
+    },
+    "model_overrides": {
+      "road_aero_13": {
+        "frame": { "material_id": "cfrp_ud_t800", "hollow_shell": true, "wall_mm": 2.2, "fill_factor": 1.0 },
+        "fork": { "material_id": "cfrp_ud_t800", "hollow_shell": true, "wall_mm": 2.0, "fill_factor": 1.0 },
+        "bars": { "material_id": "cfrp_ud_t800", "hollow_shell": true, "wall_mm": 1.8, "fill_factor": 1.0 },
+        "seat": { "material_id": "cfrp_3k_twill", "hollow_shell": true, "wall_mm": 1.6, "fill_factor": 1.0 },
+        "front_wheel": { "material_id": "cfrp_3k_twill", "hollow_shell": true, "wall_mm": 2.4, "fill_factor": 1.0 },
+        "rear_wheel": { "material_id": "cfrp_3k_twill", "hollow_shell": true, "wall_mm": 2.2, "fill_factor": 1.0 }
+      },
+      "cargo_05": {
+        "frame": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 3.0, "fill_factor": 1.0 },
+        "swingarm": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.8, "fill_factor": 1.0 },
+        "fork": { "material_id": "al_7075_t6", "hollow_shell": true, "wall_mm": 3.2, "fill_factor": 1.0 },
+        "cargo_rack": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.6, "fill_factor": 1.0 },
+        "body_shell": { "material_id": "pa12_cf", "hollow_shell": true, "wall_mm": 2.8, "fill_factor": 1.0 },
+        "top_hatch_lid": { "material_id": "pa12_cf", "hollow_shell": true, "wall_mm": 2.4, "fill_factor": 1.0 }
+      },
+      "scrambler_01": {
+        "frame": { "material_id": "steel_4130_crmo", "hollow_shell": true, "wall_mm": 1.6, "fill_factor": 1.0 },
+        "swingarm": { "material_id": "steel_4130_crmo", "hollow_shell": true, "wall_mm": 1.8, "fill_factor": 1.0 },
+        "fork": { "material_id": "al_7075_t6", "hollow_shell": true, "wall_mm": 3.4, "fill_factor": 1.0 },
+        "tank": { "material_id": "pa12_cf", "hollow_shell": true, "wall_mm": 2.6, "fill_factor": 1.0 },
+        "side_pod": { "material_id": "pa12_cf", "hollow_shell": true, "wall_mm": 2.6, "fill_factor": 1.0 }
+      },
+      "cruiser_02": {
+        "frame": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.8, "fill_factor": 1.0 },
+        "tank": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.2, "fill_factor": 1.0 },
+        "sissybar": { "material_id": "steel_4130_crmo", "hollow_shell": true, "wall_mm": 1.8, "fill_factor": 1.0 }
+      },
+      "rtrike_06": {
+        "frame": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.8, "fill_factor": 1.0 },
+        "fork": { "material_id": "al_7075_t6", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.85 }
+      },
+      "rtrike_07": {
+        "frame": { "material_id": "steel_4130_crmo", "hollow_shell": true, "wall_mm": 1.6, "fill_factor": 1.0 },
+        "fork": { "material_id": "al_7075_t6", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.85 }
+      },
+      "rtrike_08": {
+        "frame": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.6, "fill_factor": 1.0 },
+        "seat": { "material_id": "cfrp_3k_twill", "hollow_shell": true, "wall_mm": 2.0, "fill_factor": 1.0 },
+        "bars": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.0, "fill_factor": 1.0 }
+      },
+      "model_y_14": {
+        "frame": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.6, "fill_factor": 1.0 },
+        "aero_shell": { "material_id": "cfrp_3k_twill", "hollow_shell": true, "wall_mm": 1.5, "fill_factor": 1.0 },
+        "canopy": { "material_id": "polycarbonate", "hollow_shell": true, "wall_mm": 3.0, "fill_factor": 1.0 },
+        "seat": { "material_id": "cfrp_3k_twill", "hollow_shell": true, "wall_mm": 2.0, "fill_factor": 1.0 },
+        "battery": { "material_id": "li_ion_21700_pack", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.94 }
+      },
+      "hubless_09": {
+        "frame": { "material_id": "al_7075_t6", "hollow_shell": true, "wall_mm": 3.4, "fill_factor": 1.0 },
+        "aero_shell": { "material_id": "cfrp_3k_twill", "hollow_shell": true, "wall_mm": 1.8, "fill_factor": 1.0 },
+        "fork": { "material_id": "al_7075_t6", "hollow_shell": true, "wall_mm": 3.6, "fill_factor": 1.0 },
+        "stator": { "material_id": "copper_winding", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.84 },
+        "halbach_rotor": { "material_id": "neodymium_n52", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.95 }
+      },
+      "velomobile_10": {
+        "frame": { "material_id": "cfrp_ud_t800", "hollow_shell": true, "wall_mm": 2.6, "fill_factor": 1.0 },
+        "aero_shell": { "material_id": "cfrp_3k_twill", "hollow_shell": true, "wall_mm": 1.6, "fill_factor": 1.0 },
+        "canopy": { "material_id": "polycarbonate", "hollow_shell": true, "wall_mm": 3.0, "fill_factor": 1.0 },
+        "stator": { "material_id": "copper_winding", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.84 }
+      },
+      "cargo_front_11": {
+        "frame": { "material_id": "steel_4130_crmo", "hollow_shell": true, "wall_mm": 1.8, "fill_factor": 1.0 },
+        "cargo_rack": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.6, "fill_factor": 1.0 }
+      },
+      "tandem_12": {
+        "frame": { "material_id": "cfrp_ud_t800", "hollow_shell": true, "wall_mm": 2.6, "fill_factor": 1.0 },
+        "fork": { "material_id": "cfrp_ud_t800", "hollow_shell": true, "wall_mm": 2.4, "fill_factor": 1.0 }
+      },
+      "wheel_00": {
+        "tire_rim": { "material_id": "cfrp_3k_twill", "hollow_shell": true, "wall_mm": 3.2, "fill_factor": 1.0 },
+        "hub_barrel": { "material_id": "al_7075_t6", "hollow_shell": true, "wall_mm": 4.0, "fill_factor": 1.0 },
+        "spokes_busbars": { "material_id": "copper_winding", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.72 },
+        "stator_coils": { "material_id": "copper_winding", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.84 },
+        "halbach_rotor": { "material_id": "neodymium_n52", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.95 },
+        "bearings_axle": { "material_id": "steel_4130_crmo", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.95 },
+        "brake_disc": { "material_id": "steel_4130_crmo", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 1.0 },
+        "cassette": { "material_id": "steel_4130_crmo", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.86 },
+        "anode": { "material_id": "li_ion_21700_pack", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.95 },
+        "cathode": { "material_id": "li_ion_21700_pack", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.95 },
+        "electrolyte": { "material_id": "pa12_cf", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.9 },
+        "endcaps": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 3.0, "fill_factor": 1.0 },
+        "bms_pcb": { "material_id": "pa12_cf", "hollow_shell": false, "wall_mm": 0.0, "fill_factor": 0.85 },
+        "led_halos": { "material_id": "polycarbonate", "hollow_shell": true, "wall_mm": 2.2, "fill_factor": 1.0 }
+      },
+      "moped_03": {
+        "frame": { "material_id": "steel_4130_crmo", "hollow_shell": true, "wall_mm": 1.6, "fill_factor": 1.0 },
+        "phone_pod": { "material_id": "petg_fdm", "hollow_shell": true, "wall_mm": 2.4, "fill_factor": 1.0 },
+        "basket": { "material_id": "al_6061_t6", "hollow_shell": true, "wall_mm": 2.2, "fill_factor": 1.0 }
+      },
+      "pitbike_04": {
+        "frame": { "material_id": "steel_4130_crmo", "hollow_shell": true, "wall_mm": 1.8, "fill_factor": 1.0 },
+        "fork": { "material_id": "al_7075_t6", "hollow_shell": true, "wall_mm": 3.4, "fill_factor": 1.0 },
+        "side_pod": { "material_id": "pa12_cf", "hollow_shell": true, "wall_mm": 2.6, "fill_factor": 1.0 }
+      }
+    }
+  }
+}

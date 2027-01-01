@@ -8,9 +8,13 @@ coverage/
 .playwright-cli/
 hardware/tmp/
 hardware/build/
+hardware/build/enriched_stl/
+hardware/build/reports/
+hardware/build/stl_lod*/
 hardware/out/
 hardware/publish/out/
 hardware/scad/ebike_scad/build/
+rust/target/
 __pycache__/
 *.pyc
 .venv/

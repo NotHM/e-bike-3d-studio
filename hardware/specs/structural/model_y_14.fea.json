@@ -1,0 +1,543 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "model_y_14",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 0.27,
+  "worst_peak_von_mises_mpa": 1025.8,
+  "worst_load_case": "bump_25g",
+  "all_iso4210_pass": false,
+  "load_cases": [
+    {
+      "modelId": "model_y_14",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 596.87,
+      "maxDeflectionMm": 85.753,
+      "minFos": 0.46,
+      "iso4210Pass": false,
+      "criticalTubeId": "seat_frame",
+      "tubes": [
+        {
+          "id": "main_spine",
+          "label": "Shared hydroformed spine",
+          "a": [
+            0.48,
+            0.345,
+            0.0
+          ],
+          "b": [
+            -0.22,
+            0.285,
+            0.0
+          ],
+          "axialForceN": 22.25,
+          "bendingMomentNm": 103.38,
+          "vonMisesMpa": 23.3,
+          "yieldMpa": 276.0,
+          "fos": 11.85,
+          "stressRatio": 0.084
+        },
+        {
+          "id": "front_boom",
+          "label": "Telescoping crank boom",
+          "a": [
+            0.44,
+            0.335,
+            0.0
+          ],
+          "b": [
+            0.56,
+            0.38,
+            0.0
+          ],
+          "axialForceN": 126.59,
+          "bendingMomentNm": 43.26,
+          "vonMisesMpa": 12.88,
+          "yieldMpa": 276.0,
+          "fos": 21.43,
+          "stressRatio": 0.047
+        },
+        {
+          "id": "crossbeam",
+          "label": "Front axle crossbeam",
+          "a": [
+            0.36,
+            0.29,
+            -0.345
+          ],
+          "b": [
+            0.36,
+            0.29,
+            0.345
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 221.01,
+          "vonMisesMpa": 69.85,
+          "yieldMpa": 276.0,
+          "fos": 3.95,
+          "stressRatio": 0.253
+        },
+        {
+          "id": "seat_frame",
+          "label": "Aero-reclined seat rail",
+          "a": [
+            -0.15,
+            0.335,
+            0.135
+          ],
+          "b": [
+            -0.54,
+            0.615,
+            0.118
+          ],
+          "axialForceN": 546.32,
+          "bendingMomentNm": 365.91,
+          "vonMisesMpa": 596.87,
+          "yieldMpa": 276.0,
+          "fos": 0.46,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "rear_stay_low",
+          "label": "Rear lower stay",
+          "a": [
+            -0.22,
+            0.285,
+            0.072
+          ],
+          "b": [
+            -0.78,
+            0.33,
+            0.108
+          ],
+          "axialForceN": 54.1,
+          "bendingMomentNm": 381.75,
+          "vonMisesMpa": 266.61,
+          "yieldMpa": 276.0,
+          "fos": 1.04,
+          "stressRatio": 0.966
+        },
+        {
+          "id": "steering_stick",
+          "label": "Narrow USS steering span",
+          "a": [
+            -0.045,
+            0.5,
+            -0.215
+          ],
+          "b": [
+            -0.045,
+            0.5,
+            0.215
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "model_y_14",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 1025.8,
+      "maxDeflectionMm": 145.505,
+      "minFos": 0.27,
+      "iso4210Pass": false,
+      "criticalTubeId": "seat_frame",
+      "tubes": [
+        {
+          "id": "main_spine",
+          "label": "Shared hydroformed spine",
+          "a": [
+            0.48,
+            0.345,
+            0.0
+          ],
+          "b": [
+            -0.22,
+            0.285,
+            0.0
+          ],
+          "axialForceN": 396.34,
+          "bendingMomentNm": 289.15,
+          "vonMisesMpa": 66.03,
+          "yieldMpa": 276.0,
+          "fos": 4.18,
+          "stressRatio": 0.239
+        },
+        {
+          "id": "front_boom",
+          "label": "Telescoping crank boom",
+          "a": [
+            0.44,
+            0.335,
+            0.0
+          ],
+          "b": [
+            0.56,
+            0.38,
+            0.0
+          ],
+          "axialForceN": 295.37,
+          "bendingMomentNm": 100.94,
+          "vonMisesMpa": 30.05,
+          "yieldMpa": 276.0,
+          "fos": 9.18,
+          "stressRatio": 0.109
+        },
+        {
+          "id": "crossbeam",
+          "label": "Front axle crossbeam",
+          "a": [
+            0.36,
+            0.29,
+            -0.345
+          ],
+          "b": [
+            0.36,
+            0.29,
+            0.345
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 524.27,
+          "vonMisesMpa": 165.69,
+          "yieldMpa": 276.0,
+          "fos": 1.67,
+          "stressRatio": 0.6
+        },
+        {
+          "id": "seat_frame",
+          "label": "Aero-reclined seat rail",
+          "a": [
+            -0.15,
+            0.335,
+            0.135
+          ],
+          "b": [
+            -0.54,
+            0.615,
+            0.118
+          ],
+          "axialForceN": 645.38,
+          "bendingMomentNm": 630.19,
+          "vonMisesMpa": 1025.8,
+          "yieldMpa": 276.0,
+          "fos": 0.27,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "rear_stay_low",
+          "label": "Rear lower stay",
+          "a": [
+            -0.22,
+            0.285,
+            0.072
+          ],
+          "b": [
+            -0.78,
+            0.33,
+            0.108
+          ],
+          "axialForceN": 580.75,
+          "bendingMomentNm": 619.24,
+          "vonMisesMpa": 435.38,
+          "yieldMpa": 276.0,
+          "fos": 0.63,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "steering_stick",
+          "label": "Narrow USS steering span",
+          "a": [
+            -0.045,
+            0.5,
+            -0.215
+          ],
+          "b": [
+            -0.045,
+            0.5,
+            0.215
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "model_y_14",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 155.34,
+      "maxDeflectionMm": 24.259,
+      "minFos": 1.78,
+      "iso4210Pass": false,
+      "criticalTubeId": "seat_frame",
+      "tubes": [
+        {
+          "id": "main_spine",
+          "label": "Shared hydroformed spine",
+          "a": [
+            0.48,
+            0.345,
+            0.0
+          ],
+          "b": [
+            -0.22,
+            0.285,
+            0.0
+          ],
+          "axialForceN": 145.78,
+          "bendingMomentNm": 88.52,
+          "vonMisesMpa": 20.39,
+          "yieldMpa": 276.0,
+          "fos": 13.53,
+          "stressRatio": 0.074
+        },
+        {
+          "id": "front_boom",
+          "label": "Telescoping crank boom",
+          "a": [
+            0.44,
+            0.335,
+            0.0
+          ],
+          "b": [
+            0.56,
+            0.38,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "crossbeam",
+          "label": "Front axle crossbeam",
+          "a": [
+            0.36,
+            0.29,
+            -0.345
+          ],
+          "b": [
+            0.36,
+            0.29,
+            0.345
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 69.19,
+          "vonMisesMpa": 21.87,
+          "yieldMpa": 276.0,
+          "fos": 12.62,
+          "stressRatio": 0.079
+        },
+        {
+          "id": "seat_frame",
+          "label": "Aero-reclined seat rail",
+          "a": [
+            -0.15,
+            0.335,
+            0.135
+          ],
+          "b": [
+            -0.54,
+            0.615,
+            0.118
+          ],
+          "axialForceN": 470.68,
+          "bendingMomentNm": 93.75,
+          "vonMisesMpa": 155.34,
+          "yieldMpa": 276.0,
+          "fos": 1.78,
+          "stressRatio": 0.563
+        },
+        {
+          "id": "rear_stay_low",
+          "label": "Rear lower stay",
+          "a": [
+            -0.22,
+            0.285,
+            0.072
+          ],
+          "b": [
+            -0.78,
+            0.33,
+            0.108
+          ],
+          "axialForceN": 424.25,
+          "bendingMomentNm": 139.09,
+          "vonMisesMpa": 99.09,
+          "yieldMpa": 276.0,
+          "fos": 2.79,
+          "stressRatio": 0.359
+        },
+        {
+          "id": "steering_stick",
+          "label": "Narrow USS steering span",
+          "a": [
+            -0.045,
+            0.5,
+            -0.215
+          ],
+          "b": [
+            -0.045,
+            0.5,
+            0.215
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "model_y_14",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 278.81,
+      "maxDeflectionMm": 44.2,
+      "minFos": 0.99,
+      "iso4210Pass": false,
+      "criticalTubeId": "seat_frame",
+      "tubes": [
+        {
+          "id": "main_spine",
+          "label": "Shared hydroformed spine",
+          "a": [
+            0.48,
+            0.345,
+            0.0
+          ],
+          "b": [
+            -0.22,
+            0.285,
+            0.0
+          ],
+          "axialForceN": 164.84,
+          "bendingMomentNm": 160.49,
+          "vonMisesMpa": 37.03,
+          "yieldMpa": 276.0,
+          "fos": 7.45,
+          "stressRatio": 0.134
+        },
+        {
+          "id": "front_boom",
+          "label": "Telescoping crank boom",
+          "a": [
+            0.44,
+            0.335,
+            0.0
+          ],
+          "b": [
+            0.56,
+            0.38,
+            0.0
+          ],
+          "axialForceN": 252.33,
+          "bendingMomentNm": 95.0,
+          "vonMisesMpa": 28.2,
+          "yieldMpa": 276.0,
+          "fos": 9.79,
+          "stressRatio": 0.102
+        },
+        {
+          "id": "crossbeam",
+          "label": "Front axle crossbeam",
+          "a": [
+            0.36,
+            0.29,
+            -0.345
+          ],
+          "b": [
+            0.36,
+            0.29,
+            0.345
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 433.85,
+          "vonMisesMpa": 137.11,
+          "yieldMpa": 276.0,
+          "fos": 2.01,
+          "stressRatio": 0.497
+        },
+        {
+          "id": "seat_frame",
+          "label": "Aero-reclined seat rail",
+          "a": [
+            -0.15,
+            0.335,
+            0.135
+          ],
+          "b": [
+            -0.54,
+            0.615,
+            0.118
+          ],
+          "axialForceN": 79.05,
+          "bendingMomentNm": 171.72,
+          "vonMisesMpa": 278.81,
+          "yieldMpa": 276.0,
+          "fos": 0.99,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "rear_stay_low",
+          "label": "Rear lower stay",
+          "a": [
+            -0.22,
+            0.285,
+            0.072
+          ],
+          "b": [
+            -0.78,
+            0.33,
+            0.108
+          ],
+          "axialForceN": 8.04,
+          "bendingMomentNm": 163.58,
+          "vonMisesMpa": 118.72,
+          "yieldMpa": 276.0,
+          "fos": 2.32,
+          "stressRatio": 0.43
+        },
+        {
+          "id": "steering_stick",
+          "label": "Narrow USS steering span",
+          "a": [
+            -0.045,
+            0.5,
+            -0.215
+          ],
+          "b": [
+            -0.045,
+            0.5,
+            0.215
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ]
+}

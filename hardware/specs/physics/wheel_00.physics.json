@@ -1,0 +1,490 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "wheel_00",
+  "source": "sparky_cad_cli",
+  "stl_parts_integrated": 14,
+  "vehicle_report": {
+    "modelId": "wheel_00",
+    "totalMassKg": 19.72,
+    "cogWorld": [
+      0.0,
+      -0.0,
+      -0.001
+    ],
+    "frontWeightPct": 50.0,
+    "rearWeightPct": 50.0,
+    "inertiaDiagKgM2": [
+      0.355,
+      0.355,
+      0.666
+    ],
+    "parts": [
+      {
+        "partId": "w00_anode",
+        "label": "w00 anode",
+        "materialId": "li_ion_21700_pack",
+        "massKg": 2.449,
+        "cog": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "partId": "w00_bearings_axle",
+        "label": "w00 bearings axle",
+        "materialId": "steel_4130_crmo",
+        "massKg": 0.44,
+        "cog": [
+          0.001,
+          -0.001,
+          -0.006
+        ]
+      },
+      {
+        "partId": "w00_bms_pcb",
+        "label": "w00 bms pcb",
+        "materialId": "pa12_cf",
+        "massKg": 0.044,
+        "cog": [
+          0.001,
+          -0.0,
+          -0.027
+        ]
+      },
+      {
+        "partId": "w00_brake_disc",
+        "label": "w00 brake disc",
+        "materialId": "steel_4130_crmo",
+        "massKg": 0.773,
+        "cog": [
+          -0.0,
+          -0.0,
+          -0.072
+        ]
+      },
+      {
+        "partId": "w00_cassette",
+        "label": "w00 cassette",
+        "materialId": "steel_4130_crmo",
+        "massKg": 0.511,
+        "cog": [
+          0.0,
+          0.0,
+          0.071
+        ]
+      },
+      {
+        "partId": "w00_cathode",
+        "label": "w00 cathode",
+        "materialId": "li_ion_21700_pack",
+        "massKg": 2.172,
+        "cog": [
+          -0.0,
+          -0.0,
+          0.0
+        ]
+      },
+      {
+        "partId": "w00_electrolyte",
+        "label": "w00 electrolyte",
+        "materialId": "pa12_cf",
+        "massKg": 1.147,
+        "cog": [
+          -0.0,
+          -0.0,
+          -0.0
+        ]
+      },
+      {
+        "partId": "w00_endcaps",
+        "label": "w00 endcaps",
+        "materialId": "al_6061_t6",
+        "massKg": 0.544,
+        "cog": [
+          -0.0,
+          -0.0,
+          -0.001
+        ]
+      },
+      {
+        "partId": "w00_halbach_rotor",
+        "label": "w00 halbach rotor",
+        "materialId": "neodymium_n52",
+        "massKg": 0.86,
+        "cog": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      {
+        "partId": "w00_hub_barrel",
+        "label": "w00 hub barrel",
+        "materialId": "al_7075_t6",
+        "massKg": 0.823,
+        "cog": [
+          -0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      {
+        "partId": "w00_led_halos",
+        "label": "w00 led halos",
+        "materialId": "polycarbonate",
+        "massKg": 0.094,
+        "cog": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "partId": "w00_spokes_busbars",
+        "label": "w00 spokes busbars",
+        "materialId": "copper_winding",
+        "massKg": 1.956,
+        "cog": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "partId": "w00_stator_coils",
+        "label": "w00 stator coils",
+        "materialId": "copper_winding",
+        "massKg": 1.535,
+        "cog": [
+          -0.0,
+          -0.0,
+          -0.0
+        ]
+      },
+      {
+        "partId": "w00_tire_rim",
+        "label": "w00 tire rim",
+        "materialId": "cfrp_3k_twill",
+        "massKg": 6.375,
+        "cog": [
+          -0.0,
+          -0.0,
+          0.0
+        ]
+      }
+    ],
+    "solver": "rust_wasm"
+  },
+  "stl_part_details": [
+    {
+      "part_id": "w00_anode",
+      "material_id": "li_ion_21700_pack",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 1182.322,
+      "surface_area_cm2": 2342.554,
+      "mass_kg": 2.4486,
+      "centroid_m": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.053073,
+        0.104111,
+        0.053073,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "w00_bearings_axle",
+      "material_id": "steel_4130_crmo",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 59.009,
+      "surface_area_cm2": 357.816,
+      "mass_kg": 0.4401,
+      "centroid_m": [
+        0.0013,
+        0.0061,
+        -0.0012
+      ],
+      "inertia_centroid_kg_m2": [
+        0.001258,
+        0.000078,
+        0.00126,
+        -0.000049,
+        0.00001,
+        0.000044
+      ]
+    },
+    {
+      "part_id": "w00_bms_pcb",
+      "material_id": "pa12_cf",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 41.662,
+      "surface_area_cm2": 219.179,
+      "mass_kg": 0.0439,
+      "centroid_m": [
+        0.0005,
+        0.0274,
+        -0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.000038,
+        0.000076,
+        0.000039,
+        0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "w00_brake_disc",
+      "material_id": "steel_4130_crmo",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 98.47,
+      "surface_area_cm2": 581.844,
+      "mass_kg": 0.773,
+      "centroid_m": [
+        -0.0,
+        0.072,
+        -0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.002484,
+        0.004965,
+        0.002484,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "w00_cassette",
+      "material_id": "steel_4130_crmo",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 75.656,
+      "surface_area_cm2": 664.071,
+      "mass_kg": 0.5108,
+      "centroid_m": [
+        0.0,
+        -0.071,
+        0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.000287,
+        0.000488,
+        0.000287,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "part_id": "w00_cathode",
+      "material_id": "li_ion_21700_pack",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 1048.615,
+      "surface_area_cm2": 1928.985,
+      "mass_kg": 2.1717,
+      "centroid_m": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.036206,
+        0.070757,
+        0.036206,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "w00_electrolyte",
+      "material_id": "pa12_cf",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 1027.934,
+      "surface_area_cm2": 2176.881,
+      "mass_kg": 1.1472,
+      "centroid_m": [
+        -0.0,
+        0.0,
+        -0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.021966,
+        0.042886,
+        0.021966,
+        0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "w00_endcaps",
+      "material_id": "al_6061_t6",
+      "hollow_shell": true,
+      "wall_mm": 3.0,
+      "volume_cm3": 201.588,
+      "surface_area_cm2": 671.962,
+      "mass_kg": 0.5443,
+      "centroid_m": [
+        -0.0,
+        0.001,
+        -0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.001564,
+        0.001448,
+        0.001564,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "part_id": "w00_halbach_rotor",
+      "material_id": "neodymium_n52",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 120.762,
+      "surface_area_cm2": 521.026,
+      "mass_kg": 0.8604,
+      "centroid_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.001436,
+        0.002546,
+        0.001436,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "part_id": "w00_hub_barrel",
+      "material_id": "al_7075_t6",
+      "hollow_shell": true,
+      "wall_mm": 4.0,
+      "volume_cm3": 292.692,
+      "surface_area_cm2": 787.225,
+      "mass_kg": 0.8225,
+      "centroid_m": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.002084,
+        0.003216,
+        0.002084,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "part_id": "w00_led_halos",
+      "material_id": "polycarbonate",
+      "hollow_shell": true,
+      "wall_mm": 2.2,
+      "volume_cm3": 78.251,
+      "surface_area_cm2": 520.015,
+      "mass_kg": 0.0939,
+      "centroid_m": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.00152,
+        0.002766,
+        0.00152,
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "part_id": "w00_spokes_busbars",
+      "material_id": "copper_winding",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 303.162,
+      "surface_area_cm2": 684.799,
+      "mass_kg": 1.9558,
+      "centroid_m": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.012333,
+        0.024534,
+        0.012314,
+        1e-6,
+        -9e-6,
+        -1e-6
+      ]
+    },
+    {
+      "part_id": "w00_stator_coils",
+      "material_id": "copper_winding",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 203.985,
+      "surface_area_cm2": 604.898,
+      "mass_kg": 1.5353,
+      "centroid_m": [
+        -0.0,
+        0.0,
+        -0.0
+      ],
+      "inertia_centroid_kg_m2": [
+        0.000999,
+        0.001472,
+        0.000999,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "w00_tire_rim",
+      "material_id": "cfrp_3k_twill",
+      "hollow_shell": true,
+      "wall_mm": 3.2,
+      "volume_cm3": 4139.347,
+      "surface_area_cm2": 12935.458,
+      "mass_kg": 6.3746,
+      "centroid_m": [
+        -0.0,
+        -0.0,
+        -0.0001
+      ],
+      "inertia_centroid_kg_m2": [
+        0.21334,
+        0.406795,
+        0.213274,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    }
+  ],
+  "mujoco_synced": []
+}

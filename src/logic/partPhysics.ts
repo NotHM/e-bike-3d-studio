@@ -1,4 +1,5 @@
 import type { LocalBoxBounds, MechanicalFitRule } from '../types/studio';
+import type { WasmCollisionHandle } from '../wasm/wasmBridge';
 
 export type Vec3 = [number, number, number];
 
@@ -23,6 +24,11 @@ export interface ResolveMovementResult {
   blockedByIds: string[];
   seatedWithIds: string[];
   hitFloor: boolean;
+}
+
+export interface WasmResolveMovementResult extends ResolveMovementResult {
+  minClearanceMm: number;
+  contactPoint: Vec3 | null;
 }
 
 const EPS = 1e-5;
@@ -423,5 +429,74 @@ export function resolvePartMovement(
     blockedByIds: Array.from(blockedSet),
     seatedWithIds: Array.from(seatedSet),
     hitFloor,
+  };
+}
+
+/**
+ * Synchronizes current compound AABB part colliders into a Rust/WASM BVH collision world.
+ */
+export function syncCollisionWorldWasm(
+  handle: WasmCollisionHandle,
+  parts: PhysicsPartSnapshot[]
+): void {
+  for (const part of parts) {
+    if (!part.visible) continue;
+    const flat = new Float32Array(part.localColliders.length * 6);
+    for (let i = 0; i < part.localColliders.length; i++) {
+      const b = part.localColliders[i];
+      const o = i * 6;
+      flat[o] = b.min[0] + part.basePos[0];
+      flat[o + 1] = b.min[1] + part.basePos[1];
+      flat[o + 2] = b.min[2] + part.basePos[2];
+      flat[o + 3] = b.max[0] + part.basePos[0];
+      flat[o + 4] = b.max[1] + part.basePos[1];
+      flat[o + 5] = b.max[2] + part.basePos[2];
+    }
+    handle.upsertBoxPart(part.id, flat, part.offset);
+  }
+}
+
+/**
+ * Resolves interactive part dragging using the pure-TS swept mechanical-fit solver combined
+ * with the Rust/WASM sub-millimeter BVH clearance & contact-point query.
+ */
+export function resolvePartMovementWithWasm(
+  handle: WasmCollisionHandle | null,
+  movingPartId: string,
+  desiredOffset: Vec3,
+  allParts: PhysicsPartSnapshot[],
+  options?: {
+    collisionEnabled?: boolean;
+    floorY?: number;
+    maxSubsteps?: number;
+    magneticSnap?: boolean;
+  }
+): WasmResolveMovementResult {
+  const tsRes = resolvePartMovement(movingPartId, desiredOffset, allParts, options);
+  if (!handle || options?.collisionEnabled === false) {
+    return {
+      ...tsRes,
+      minClearanceMm: 999,
+      contactPoint: null,
+    };
+  }
+
+  const floorY = options?.floorY ?? 0;
+  const wasmProbe = handle.resolveMovement(movingPartId, tsRes.resolvedOffset, floorY);
+  const blockedSet = new Set(tsRes.blockedByIds);
+  for (const bid of wasmProbe.blockedByIds) {
+    // Do not falsely flag mechanical socket partners that TS allowed within fit tolerance
+    if (!tsRes.seatedWithIds.includes(bid)) {
+      blockedSet.add(bid);
+    }
+  }
+
+  return {
+    resolvedOffset: tsRes.resolvedOffset,
+    blockedByIds: Array.from(blockedSet),
+    seatedWithIds: tsRes.seatedWithIds,
+    hitFloor: tsRes.hitFloor,
+    minClearanceMm: wasmProbe.minClearanceMm,
+    contactPoint: wasmProbe.contactPoint,
   };
 }

@@ -10,6 +10,7 @@ import type {
 } from '../types/studio';
 import type { StudioMaterialLibrary } from './materials';
 import { createStructuralBatteryHubWheel } from './structuralBatteryHub';
+import { createVolumetricHeadlightCone } from './volumetricLighting';
 
 export type Vec3Tuple = [number, number, number];
 
@@ -1472,27 +1473,29 @@ export function attachHeadlightBeam(
   y: number,
   z: number
 ): void {
-  const beamGeo = new THREE.ConeGeometry(0.45, 1.85, 24, 1, true);
-  beamGeo.translate(0, -0.925, 0);
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: 0xfef3c7,
-    transparent: true,
-    opacity: 0.22,
-    side: THREE.DoubleSide,
-    depthWrite: false,
+  const beam = createVolumetricHeadlightCone({
+    radius: 0.48,
+    length: 1.95,
+    colorHex: 0xfff3d1,
+    intensity: 0.85,
   });
-  const beam = new THREE.Mesh(beamGeo, beamMat);
-  beam.userData.isNonSolidHelper = true;
-  beam.position.set(x, y, z);
-  beam.rotation.z = Math.PI / 2 - 0.18;
-  beam.visible = ctx.lightsOn;
-  parentGroup.add(beam);
+  beam.mesh.userData.isNonSolidHelper = true;
+  beam.mesh.position.set(x, y, z);
+  beam.mesh.rotation.z = Math.PI / 2 - 0.18;
+  beam.mesh.visible = ctx.lightsOn;
+  parentGroup.add(beam.mesh);
+
+  ctx.addAnimatedCallback?.((_dt, elapsedSec) => {
+    if (beam.mesh.visible) {
+      beam.update(elapsedSec);
+    }
+  });
 
   const ptLight = new THREE.PointLight(0xfffbeb, ctx.lightsOn ? 2.4 : 0, 4.5);
   ptLight.position.set(x + 0.15, y, z);
   parentGroup.add(ptLight);
 
-  ctx.setHeadlightBeam(beam, ptLight);
+  ctx.setHeadlightBeam(beam.mesh, ptLight);
 }
 
 export interface TwoSeaterConfig {
@@ -1976,8 +1979,22 @@ export function createHardwareFasteners(
   headHeight: number,
   mat: THREE.Material
 ): THREE.InstancedMesh {
-  const geo = new THREE.CylinderGeometry(radius * 0.92, radius, headHeight, 10);
-  const inst = new THREE.InstancedMesh(geo, mat, Math.max(1, transforms.length));
+  // Beveled SHCS socket-head cylinder with recessed hex socket lip (lean 10-seg LatheGeometry)
+  const hHalf = headHeight * 0.5;
+  const profile = [
+    new THREE.Vector2(0.0001, -hHalf),
+    new THREE.Vector2(radius * 1.0, -hHalf),
+    new THREE.Vector2(radius * 1.0, hHalf * 0.72),
+    new THREE.Vector2(radius * 0.84, hHalf),
+    new THREE.Vector2(radius * 0.54, hHalf),
+    new THREE.Vector2(radius * 0.46, hHalf * 0.32),
+    new THREE.Vector2(0.0001, hHalf * 0.28),
+  ];
+  const geo = new THREE.LatheGeometry(profile, 10);
+  geo.computeVertexNormals();
+
+  const count = Math.max(1, transforms.length);
+  const inst = new THREE.InstancedMesh(geo, mat, count);
   inst.count = transforms.length;
   inst.userData.isNonSolidHelper = true;
   inst.castShadow = false;
@@ -1989,6 +2006,7 @@ export function createHardwareFasteners(
   const quat = new THREE.Quaternion();
   const scale = new THREE.Vector3(1, 1, 1);
   const mat4 = new THREE.Matrix4();
+  const tint = new THREE.Color();
 
   for (let i = 0; i < transforms.length; i++) {
     const t = transforms[i];
@@ -1999,8 +2017,15 @@ export function createHardwareFasteners(
     pos.set(t.pos[0], t.pos[1], t.pos[2]).addScaledVector(dir, headHeight * 0.35);
     mat4.compose(pos, quat, scale);
     inst.setMatrixAt(i, mat4);
+
+    // Deterministic subtle per-bolt machined brightness variation (0.88..1.04)
+    const hash = Math.sin(i * 12.9898 + t.pos[0] * 78.233 + t.pos[2] * 37.719) * 43758.5453;
+    const v = 0.88 + (hash - Math.floor(hash)) * 0.16;
+    tint.setRGB(v, v, v);
+    inst.setColorAt(i, tint);
   }
   inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
   inst.computeBoundingSphere();
   return inst;
 }

@@ -1,0 +1,638 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "cargo_05",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 0.55,
+  "worst_peak_von_mises_mpa": 503.92,
+  "worst_load_case": "bump_25g",
+  "all_iso4210_pass": false,
+  "load_cases": [
+    {
+      "modelId": "cargo_05",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 248.58,
+      "maxDeflectionMm": 64.511,
+      "minFos": 1.11,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Head tube",
+          "a": [
+            0.415,
+            0.92,
+            0.0
+          ],
+          "b": [
+            0.505,
+            0.68,
+            0.0
+          ],
+          "axialForceN": 465.64,
+          "bendingMomentNm": 179.9,
+          "vonMisesMpa": 38.84,
+          "yieldMpa": 276.0,
+          "fos": 7.11,
+          "stressRatio": 0.141
+        },
+        {
+          "id": "keel_pan",
+          "label": "Hydroformed keel spine",
+          "a": [
+            0.34,
+            0.3,
+            0.0
+          ],
+          "b": [
+            -0.26,
+            0.3,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 289.37,
+          "vonMisesMpa": 30.49,
+          "yieldMpa": 276.0,
+          "fos": 9.05,
+          "stressRatio": 0.11
+        },
+        {
+          "id": "step_down",
+          "label": "Step-through downtube",
+          "a": [
+            0.48,
+            0.72,
+            0.0
+          ],
+          "b": [
+            0.32,
+            0.31,
+            0.0
+          ],
+          "axialForceN": 471.78,
+          "bendingMomentNm": 215.71,
+          "vonMisesMpa": 42.96,
+          "yieldMpa": 276.0,
+          "fos": 6.42,
+          "stressRatio": 0.156
+        },
+        {
+          "id": "seat_mast",
+          "label": "Seat mast tower",
+          "a": [
+            -0.25,
+            0.31,
+            0.0
+          ],
+          "b": [
+            -0.31,
+            0.72,
+            0.0
+          ],
+          "axialForceN": 930.77,
+          "bendingMomentNm": 46.87,
+          "vonMisesMpa": 14.1,
+          "yieldMpa": 276.0,
+          "fos": 19.57,
+          "stressRatio": 0.051
+        },
+        {
+          "id": "swingarm",
+          "label": "Rear dual swingarm",
+          "a": [
+            -0.26,
+            0.305,
+            0.1
+          ],
+          "b": [
+            -0.68,
+            0.305,
+            0.114
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 331.29,
+          "vonMisesMpa": 248.58,
+          "yieldMpa": 276.0,
+          "fos": 1.11,
+          "stressRatio": 0.901
+        },
+        {
+          "id": "fork_leg",
+          "label": "Dual-crown fork leg",
+          "a": [
+            0.425,
+            0.91,
+            0.098
+          ],
+          "b": [
+            0.68,
+            0.305,
+            0.098
+          ],
+          "axialForceN": 591.15,
+          "bendingMomentNm": 163.58,
+          "vonMisesMpa": 80.5,
+          "yieldMpa": 276.0,
+          "fos": 3.43,
+          "stressRatio": 0.292
+        },
+        {
+          "id": "handlebar",
+          "label": "Swept cargo bar span",
+          "a": [
+            0.255,
+            1.055,
+            -0.36
+          ],
+          "b": [
+            0.255,
+            1.055,
+            0.36
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "cargo_05",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 503.92,
+      "maxDeflectionMm": 129.73,
+      "minFos": 0.55,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Head tube",
+          "a": [
+            0.415,
+            0.92,
+            0.0
+          ],
+          "b": [
+            0.505,
+            0.68,
+            0.0
+          ],
+          "axialForceN": 770.44,
+          "bendingMomentNm": 369.68,
+          "vonMisesMpa": 79.17,
+          "yieldMpa": 276.0,
+          "fos": 3.49,
+          "stressRatio": 0.287
+        },
+        {
+          "id": "keel_pan",
+          "label": "Hydroformed keel spine",
+          "a": [
+            0.34,
+            0.3,
+            0.0
+          ],
+          "b": [
+            -0.26,
+            0.3,
+            0.0
+          ],
+          "axialForceN": 432.62,
+          "bendingMomentNm": 620.51,
+          "vonMisesMpa": 65.85,
+          "yieldMpa": 276.0,
+          "fos": 4.19,
+          "stressRatio": 0.239
+        },
+        {
+          "id": "step_down",
+          "label": "Step-through downtube",
+          "a": [
+            0.48,
+            0.72,
+            0.0
+          ],
+          "b": [
+            0.32,
+            0.31,
+            0.0
+          ],
+          "axialForceN": 489.89,
+          "bendingMomentNm": 628.18,
+          "vonMisesMpa": 122.77,
+          "yieldMpa": 276.0,
+          "fos": 2.25,
+          "stressRatio": 0.445
+        },
+        {
+          "id": "seat_mast",
+          "label": "Seat mast tower",
+          "a": [
+            -0.25,
+            0.31,
+            0.0
+          ],
+          "b": [
+            -0.31,
+            0.72,
+            0.0
+          ],
+          "axialForceN": 1403.55,
+          "bendingMomentNm": 173.05,
+          "vonMisesMpa": 46.16,
+          "yieldMpa": 276.0,
+          "fos": 5.98,
+          "stressRatio": 0.167
+        },
+        {
+          "id": "swingarm",
+          "label": "Rear dual swingarm",
+          "a": [
+            -0.26,
+            0.305,
+            0.1
+          ],
+          "b": [
+            -0.68,
+            0.305,
+            0.114
+          ],
+          "axialForceN": 674.47,
+          "bendingMomentNm": 672.17,
+          "vonMisesMpa": 503.92,
+          "yieldMpa": 276.0,
+          "fos": 0.55,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "fork_leg",
+          "label": "Dual-crown fork leg",
+          "a": [
+            0.425,
+            0.91,
+            0.098
+          ],
+          "b": [
+            0.68,
+            0.305,
+            0.098
+          ],
+          "axialForceN": 1051.69,
+          "bendingMomentNm": 293.37,
+          "vonMisesMpa": 144.34,
+          "yieldMpa": 276.0,
+          "fos": 1.91,
+          "stressRatio": 0.523
+        },
+        {
+          "id": "handlebar",
+          "label": "Swept cargo bar span",
+          "a": [
+            0.255,
+            1.055,
+            -0.36
+          ],
+          "b": [
+            0.255,
+            1.055,
+            0.36
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "cargo_05",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 60.38,
+      "maxDeflectionMm": 36.189,
+      "minFos": 4.57,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Head tube",
+          "a": [
+            0.415,
+            0.92,
+            0.0
+          ],
+          "b": [
+            0.505,
+            0.68,
+            0.0
+          ],
+          "axialForceN": 265.96,
+          "bendingMomentNm": 110.59,
+          "vonMisesMpa": 23.7,
+          "yieldMpa": 276.0,
+          "fos": 11.65,
+          "stressRatio": 0.086
+        },
+        {
+          "id": "keel_pan",
+          "label": "Hydroformed keel spine",
+          "a": [
+            0.34,
+            0.3,
+            0.0
+          ],
+          "b": [
+            -0.26,
+            0.3,
+            0.0
+          ],
+          "axialForceN": 335.42,
+          "bendingMomentNm": 148.19,
+          "vonMisesMpa": 18.01,
+          "yieldMpa": 276.0,
+          "fos": 15.33,
+          "stressRatio": 0.065
+        },
+        {
+          "id": "step_down",
+          "label": "Step-through downtube",
+          "a": [
+            0.48,
+            0.72,
+            0.0
+          ],
+          "b": [
+            0.32,
+            0.31,
+            0.0
+          ],
+          "axialForceN": 494.86,
+          "bendingMomentNm": 170.49,
+          "vonMisesMpa": 34.75,
+          "yieldMpa": 276.0,
+          "fos": 7.94,
+          "stressRatio": 0.126
+        },
+        {
+          "id": "seat_mast",
+          "label": "Seat mast tower",
+          "a": [
+            -0.25,
+            0.31,
+            0.0
+          ],
+          "b": [
+            -0.31,
+            0.72,
+            0.0
+          ],
+          "axialForceN": 461.41,
+          "bendingMomentNm": 91.43,
+          "vonMisesMpa": 23.58,
+          "yieldMpa": 276.0,
+          "fos": 11.71,
+          "stressRatio": 0.085
+        },
+        {
+          "id": "swingarm",
+          "label": "Rear dual swingarm",
+          "a": [
+            -0.26,
+            0.305,
+            0.1
+          ],
+          "b": [
+            -0.68,
+            0.305,
+            0.114
+          ],
+          "axialForceN": 606.81,
+          "bendingMomentNm": 24.48,
+          "vonMisesMpa": 60.38,
+          "yieldMpa": 276.0,
+          "fos": 4.57,
+          "stressRatio": 0.219
+        },
+        {
+          "id": "fork_leg",
+          "label": "Dual-crown fork leg",
+          "a": [
+            0.425,
+            0.91,
+            0.098
+          ],
+          "b": [
+            0.68,
+            0.305,
+            0.098
+          ],
+          "axialForceN": 1003.47,
+          "bendingMomentNm": 55.38,
+          "vonMisesMpa": 30.5,
+          "yieldMpa": 276.0,
+          "fos": 9.05,
+          "stressRatio": 0.111
+        },
+        {
+          "id": "handlebar",
+          "label": "Swept cargo bar span",
+          "a": [
+            0.255,
+            1.055,
+            -0.36
+          ],
+          "b": [
+            0.255,
+            1.055,
+            0.36
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "cargo_05",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 252.71,
+      "maxDeflectionMm": 69.818,
+      "minFos": 1.09,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Head tube",
+          "a": [
+            0.415,
+            0.92,
+            0.0
+          ],
+          "b": [
+            0.505,
+            0.68,
+            0.0
+          ],
+          "axialForceN": 829.05,
+          "bendingMomentNm": 248.31,
+          "vonMisesMpa": 54.1,
+          "yieldMpa": 276.0,
+          "fos": 5.1,
+          "stressRatio": 0.196
+        },
+        {
+          "id": "keel_pan",
+          "label": "Hydroformed keel spine",
+          "a": [
+            0.34,
+            0.3,
+            0.0
+          ],
+          "b": [
+            -0.26,
+            0.3,
+            0.0
+          ],
+          "axialForceN": 144.21,
+          "bendingMomentNm": 396.04,
+          "vonMisesMpa": 42.02,
+          "yieldMpa": 276.0,
+          "fos": 6.57,
+          "stressRatio": 0.152
+        },
+        {
+          "id": "step_down",
+          "label": "Step-through downtube",
+          "a": [
+            0.48,
+            0.72,
+            0.0
+          ],
+          "b": [
+            0.32,
+            0.31,
+            0.0
+          ],
+          "axialForceN": 839.99,
+          "bendingMomentNm": 312.1,
+          "vonMisesMpa": 62.55,
+          "yieldMpa": 276.0,
+          "fos": 4.41,
+          "stressRatio": 0.227
+        },
+        {
+          "id": "seat_mast",
+          "label": "Seat mast tower",
+          "a": [
+            -0.25,
+            0.31,
+            0.0
+          ],
+          "b": [
+            -0.31,
+            0.72,
+            0.0
+          ],
+          "axialForceN": 317.08,
+          "bendingMomentNm": 77.39,
+          "vonMisesMpa": 19.74,
+          "yieldMpa": 276.0,
+          "fos": 13.98,
+          "stressRatio": 0.072
+        },
+        {
+          "id": "swingarm",
+          "label": "Rear dual swingarm",
+          "a": [
+            -0.26,
+            0.305,
+            0.1
+          ],
+          "b": [
+            -0.68,
+            0.305,
+            0.114
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 337.85,
+          "vonMisesMpa": 252.71,
+          "yieldMpa": 276.0,
+          "fos": 1.09,
+          "stressRatio": 0.916
+        },
+        {
+          "id": "fork_leg",
+          "label": "Dual-crown fork leg",
+          "a": [
+            0.425,
+            0.91,
+            0.098
+          ],
+          "b": [
+            0.68,
+            0.305,
+            0.098
+          ],
+          "axialForceN": 815.91,
+          "bendingMomentNm": 225.78,
+          "vonMisesMpa": 111.11,
+          "yieldMpa": 276.0,
+          "fos": 2.48,
+          "stressRatio": 0.403
+        },
+        {
+          "id": "handlebar",
+          "label": "Swept cargo bar span",
+          "a": [
+            0.255,
+            1.055,
+            -0.36
+          ],
+          "b": [
+            0.255,
+            1.055,
+            0.36
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 276.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ],
+  "solid_fea": {
+    "part_id": "m05_top_hatch_lid",
+    "source_stl": "hardware/build/stl_lod0/05_utility_cargo/m05_top_hatch_lid_asm_frame.stl",
+    "inp_file": "hardware/fea/generated/05_utility_cargo_m05_top_hatch_lid_c3d10.inp",
+    "material_id": "pa12_cf",
+    "gmsh_binary": "/opt/homebrew/bin/gmsh",
+    "gmsh_version": "5.0.0-git",
+    "ccx_installed": false,
+    "status": "mesh_and_deck_ready_ccx_not_installed",
+    "total_nodes": 2158,
+    "c3d10_elements": 1053,
+    "fixed_nodes": 677,
+    "loaded_nodes": 1127,
+    "applied_load_n": 1200.0
+  }
+}

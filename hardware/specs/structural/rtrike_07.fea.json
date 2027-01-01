@@ -1,0 +1,623 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "rtrike_07",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 0.45,
+  "worst_peak_von_mises_mpa": 1033.66,
+  "worst_load_case": "bump_25g",
+  "all_iso4210_pass": false,
+  "load_cases": [
+    {
+      "modelId": "rtrike_07",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 493.91,
+      "maxDeflectionMm": 30.07,
+      "minFos": 0.93,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Vertical headstock tower",
+          "a": [
+            0.42,
+            0.94,
+            0.0
+          ],
+          "b": [
+            0.48,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 143.68,
+          "bendingMomentNm": 8.65,
+          "vonMisesMpa": 3.57,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.008
+        },
+        {
+          "id": "top_backbone",
+          "label": "Upper trail backbone",
+          "a": [
+            0.44,
+            0.72,
+            0.034
+          ],
+          "b": [
+            -0.24,
+            0.64,
+            0.055
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "lower_backbone",
+          "label": "Lower trail backbone",
+          "a": [
+            0.46,
+            0.5,
+            0.034
+          ],
+          "b": [
+            -0.18,
+            0.33,
+            0.055
+          ],
+          "axialForceN": 101.76,
+          "bendingMomentNm": 358.19,
+          "vonMisesMpa": 343.65,
+          "yieldMpa": 460.0,
+          "fos": 1.34,
+          "stressRatio": 0.747
+        },
+        {
+          "id": "seat_tube",
+          "label": "Seatpost mast",
+          "a": [
+            -0.18,
+            0.33,
+            0.0
+          ],
+          "b": [
+            -0.28,
+            0.76,
+            0.0
+          ],
+          "axialForceN": 912.98,
+          "bendingMomentNm": 93.73,
+          "vonMisesMpa": 55.02,
+          "yieldMpa": 460.0,
+          "fos": 8.36,
+          "stressRatio": 0.12
+        },
+        {
+          "id": "swingarm",
+          "label": "Rear trail swingarm",
+          "a": [
+            -0.18,
+            0.33,
+            0.08
+          ],
+          "b": [
+            -0.68,
+            0.32,
+            0.104
+          ],
+          "axialForceN": 17.94,
+          "bendingMomentNm": 445.65,
+          "vonMisesMpa": 493.91,
+          "yieldMpa": 460.0,
+          "fos": 0.93,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "a_arm",
+          "label": "Front dual A-arm",
+          "a": [
+            0.58,
+            0.32,
+            0.064
+          ],
+          "b": [
+            0.64,
+            0.32,
+            0.385
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 96.91,
+          "vonMisesMpa": 208.94,
+          "yieldMpa": 460.0,
+          "fos": 2.2,
+          "stressRatio": 0.454
+        },
+        {
+          "id": "handlebar",
+          "label": "MTB riser bar span",
+          "a": [
+            0.24,
+            1.06,
+            -0.373
+          ],
+          "b": [
+            0.24,
+            1.06,
+            0.373
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "rtrike_07",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 1033.66,
+      "maxDeflectionMm": 85.306,
+      "minFos": 0.45,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Vertical headstock tower",
+          "a": [
+            0.42,
+            0.94,
+            0.0
+          ],
+          "b": [
+            0.48,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 441.99,
+          "bendingMomentNm": 331.68,
+          "vonMisesMpa": 115.43,
+          "yieldMpa": 460.0,
+          "fos": 3.99,
+          "stressRatio": 0.251
+        },
+        {
+          "id": "top_backbone",
+          "label": "Upper trail backbone",
+          "a": [
+            0.44,
+            0.72,
+            0.034
+          ],
+          "b": [
+            -0.24,
+            0.64,
+            0.055
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "lower_backbone",
+          "label": "Lower trail backbone",
+          "a": [
+            0.46,
+            0.5,
+            0.034
+          ],
+          "b": [
+            -0.18,
+            0.33,
+            0.055
+          ],
+          "axialForceN": 318.96,
+          "bendingMomentNm": 694.22,
+          "vonMisesMpa": 666.42,
+          "yieldMpa": 460.0,
+          "fos": 0.69,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "seat_tube",
+          "label": "Seatpost mast",
+          "a": [
+            -0.18,
+            0.33,
+            0.0
+          ],
+          "b": [
+            -0.28,
+            0.76,
+            0.0
+          ],
+          "axialForceN": 1350.15,
+          "bendingMomentNm": 247.56,
+          "vonMisesMpa": 139.75,
+          "yieldMpa": 460.0,
+          "fos": 3.29,
+          "stressRatio": 0.304
+        },
+        {
+          "id": "swingarm",
+          "label": "Rear trail swingarm",
+          "a": [
+            -0.18,
+            0.33,
+            0.08
+          ],
+          "b": [
+            -0.68,
+            0.32,
+            0.104
+          ],
+          "axialForceN": 712.43,
+          "bendingMomentNm": 929.67,
+          "vonMisesMpa": 1033.66,
+          "yieldMpa": 460.0,
+          "fos": 0.45,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "a_arm",
+          "label": "Front dual A-arm",
+          "a": [
+            0.58,
+            0.32,
+            0.064
+          ],
+          "b": [
+            0.64,
+            0.32,
+            0.385
+          ],
+          "axialForceN": 28.79,
+          "bendingMomentNm": 166.57,
+          "vonMisesMpa": 359.37,
+          "yieldMpa": 460.0,
+          "fos": 1.28,
+          "stressRatio": 0.781
+        },
+        {
+          "id": "handlebar",
+          "label": "MTB riser bar span",
+          "a": [
+            0.24,
+            1.06,
+            -0.373
+          ],
+          "b": [
+            0.24,
+            1.06,
+            0.373
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "rtrike_07",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 378.32,
+      "maxDeflectionMm": 22.398,
+      "minFos": 1.22,
+      "iso4210Pass": false,
+      "criticalTubeId": "a_arm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Vertical headstock tower",
+          "a": [
+            0.42,
+            0.94,
+            0.0
+          ],
+          "b": [
+            0.48,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 585.94,
+          "bendingMomentNm": 452.81,
+          "vonMisesMpa": 157.52,
+          "yieldMpa": 460.0,
+          "fos": 2.92,
+          "stressRatio": 0.342
+        },
+        {
+          "id": "top_backbone",
+          "label": "Upper trail backbone",
+          "a": [
+            0.44,
+            0.72,
+            0.034
+          ],
+          "b": [
+            -0.24,
+            0.64,
+            0.055
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "lower_backbone",
+          "label": "Lower trail backbone",
+          "a": [
+            0.46,
+            0.5,
+            0.034
+          ],
+          "b": [
+            -0.18,
+            0.33,
+            0.055
+          ],
+          "axialForceN": 1202.77,
+          "bendingMomentNm": 79.5,
+          "vonMisesMpa": 84.74,
+          "yieldMpa": 460.0,
+          "fos": 5.43,
+          "stressRatio": 0.184
+        },
+        {
+          "id": "seat_tube",
+          "label": "Seatpost mast",
+          "a": [
+            -0.18,
+            0.33,
+            0.0
+          ],
+          "b": [
+            -0.28,
+            0.76,
+            0.0
+          ],
+          "axialForceN": 482.35,
+          "bendingMomentNm": 72.49,
+          "vonMisesMpa": 41.38,
+          "yieldMpa": 460.0,
+          "fos": 11.12,
+          "stressRatio": 0.09
+        },
+        {
+          "id": "swingarm",
+          "label": "Rear trail swingarm",
+          "a": [
+            -0.18,
+            0.33,
+            0.08
+          ],
+          "b": [
+            -0.68,
+            0.32,
+            0.104
+          ],
+          "axialForceN": 1393.0,
+          "bendingMomentNm": 16.57,
+          "vonMisesMpa": 33.52,
+          "yieldMpa": 460.0,
+          "fos": 13.72,
+          "stressRatio": 0.073
+        },
+        {
+          "id": "a_arm",
+          "label": "Front dual A-arm",
+          "a": [
+            0.58,
+            0.32,
+            0.064
+          ],
+          "b": [
+            0.64,
+            0.32,
+            0.385
+          ],
+          "axialForceN": 1176.09,
+          "bendingMomentNm": 170.29,
+          "vonMisesMpa": 378.32,
+          "yieldMpa": 460.0,
+          "fos": 1.22,
+          "stressRatio": 0.822
+        },
+        {
+          "id": "handlebar",
+          "label": "MTB riser bar span",
+          "a": [
+            0.24,
+            1.06,
+            -0.373
+          ],
+          "b": [
+            0.24,
+            1.06,
+            0.373
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "rtrike_07",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 643.95,
+      "maxDeflectionMm": 33.231,
+      "minFos": 0.71,
+      "iso4210Pass": false,
+      "criticalTubeId": "swingarm",
+      "tubes": [
+        {
+          "id": "head",
+          "label": "Vertical headstock tower",
+          "a": [
+            0.42,
+            0.94,
+            0.0
+          ],
+          "b": [
+            0.48,
+            0.24,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "top_backbone",
+          "label": "Upper trail backbone",
+          "a": [
+            0.44,
+            0.72,
+            0.034
+          ],
+          "b": [
+            -0.24,
+            0.64,
+            0.055
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "lower_backbone",
+          "label": "Lower trail backbone",
+          "a": [
+            0.46,
+            0.5,
+            0.034
+          ],
+          "b": [
+            -0.18,
+            0.33,
+            0.055
+          ],
+          "axialForceN": 124.25,
+          "bendingMomentNm": 398.53,
+          "vonMisesMpa": 382.5,
+          "yieldMpa": 460.0,
+          "fos": 1.2,
+          "stressRatio": 0.832
+        },
+        {
+          "id": "seat_tube",
+          "label": "Seatpost mast",
+          "a": [
+            -0.18,
+            0.33,
+            0.0
+          ],
+          "b": [
+            -0.28,
+            0.76,
+            0.0
+          ],
+          "axialForceN": 295.07,
+          "bendingMomentNm": 95.66,
+          "vonMisesMpa": 52.81,
+          "yieldMpa": 460.0,
+          "fos": 8.71,
+          "stressRatio": 0.115
+        },
+        {
+          "id": "swingarm",
+          "label": "Rear trail swingarm",
+          "a": [
+            -0.18,
+            0.33,
+            0.08
+          ],
+          "b": [
+            -0.68,
+            0.32,
+            0.104
+          ],
+          "axialForceN": 19.01,
+          "bendingMomentNm": 581.89,
+          "vonMisesMpa": 643.95,
+          "yieldMpa": 460.0,
+          "fos": 0.71,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "a_arm",
+          "label": "Front dual A-arm",
+          "a": [
+            0.58,
+            0.32,
+            0.064
+          ],
+          "b": [
+            0.64,
+            0.32,
+            0.385
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 88.16,
+          "vonMisesMpa": 190.07,
+          "yieldMpa": 460.0,
+          "fos": 2.42,
+          "stressRatio": 0.413
+        },
+        {
+          "id": "handlebar",
+          "label": "MTB riser bar span",
+          "a": [
+            0.24,
+            1.06,
+            -0.373
+          ],
+          "b": [
+            0.24,
+            1.06,
+            0.373
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ]
+}

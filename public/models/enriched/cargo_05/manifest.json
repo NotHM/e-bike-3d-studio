@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "modelId": "cargo_05",
+  "generator": "sparky-cad 0.4.0",
+  "overrides": [
+    {
+      "partId": "m05_body_shell",
+      "file": "m05_body_shell_hero.glb",
+      "category": "composite_fairing",
+      "triangles": 996,
+      "watertight": false,
+      "bytes": 23556
+    },
+    {
+      "partId": "m05_top_hatch_lid",
+      "file": "m05_top_hatch_lid_hero.glb",
+      "category": "composite_fairing",
+      "triangles": 692,
+      "watertight": true,
+      "bytes": 17584
+    }
+  ]
+}

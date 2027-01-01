@@ -35,6 +35,19 @@ jobs:
       - name: Run kinematics & swarm orchestrator tests
         run: npm run test:unit
 
+  rust-core-tests:
+    name: Rust Core CAD & Physics Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run cargo test suite
+        run: cargo test --manifest-path rust/Cargo.toml
+
   hardware-swarm-audit:
     name: Hardware Swarm Budget (${{ matrix.profile }})
     needs: typecheck-and-unit-tests

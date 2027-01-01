@@ -2,9 +2,23 @@
 
 **Live 3D Studio (GitHub Pages):** **[https://nothm.github.io/e-bike-3d-studio/](https://nothm.github.io/e-bike-3d-studio/)**
 
-**Sparky v3** is an interactive white-labeled Three.js 3D studio spanning **3 curated collections** — **Classics** (pure non-electric `0W` pedal bikes & trikes), **E-Bikes** (`Model H`, `Model O`, `Model T`, rebuilt `Utility Cargo`, and the new **`Model Y` 1P/2P Electric Aeromobile**), and **E-Motos & Velomobiles** — plus a persistent **"One Last Thing"** TopBar dropdown unlocking the standalone **Structural Battery Wheel** (`wheel_00`) and **Hubless Moto Wheel Design** (`?showcase=hubless_wheel`) interactive showcases.
+**Sparky v4** is an interactive white-labeled **Rust + WebAssembly + Three.js** 3D studio spanning **3 curated collections** — **Classics** (pure non-electric `0W` pedal bikes & trikes), **E-Bikes** (`Model H`, `Model O`, `Model T`, rebuilt `Utility Cargo`, and the new **`Model Y` 1P/2P Electric Aeromobile**), and **E-Motos & Velomobiles** — plus a persistent **"One Last Thing"** TopBar dropdown unlocking the standalone **Structural Battery Wheel** (`wheel_00`) and **Hubless Moto Wheel Design** (`?showcase=hubless_wheel`) interactive showcases.
 
-It combines **shared 1P/2P Recumbent ↔ Model Y modular engineering** (chassis, molds, shells & parts), **5-zone DFM composite clamshell molds & wheel molds** (`T1–T4` materials, `15°` X/Z dovetail 220 mm FDM tiles), **8 reusable pre-made Frame & Fork shell families**, a **15-archetype handlebar pairing catalog**, upgraded **2-piece floating disc brakes & continuous clamped hydraulic brake lines**, a **106-part white-label Part Library**, live **Bike Fit IK**, parametric OpenSCAD (`--backend Manifold`) solid tooling, and MuJoCo physics validation.
+It powers real-time **Rust/WASM procedural PBR Normal + ORM + Clearcoat textures**, **procedural instancing**, **Fresnel planar epoxy showroom floor reflections**, **selective HDR emissive bloom & GTAO**, **GLSL volumetric headlight cones & studio lighting**, live **3D Center-of-Gravity / real SI weights**, and a real **3D 6-DOF Space-Frame DSM structural stress solver** — paired with a native multi-threaded **`sparky-cad-cli`** backend that adds a **generative high-poly detail, sub-mm (`0.05 mm`) BVH anti-collision, MuJoCo inertial mass, and Gmsh `C3D10` / CalculiX FEA layer** non-destructively on top of all 163+ OpenSCAD `.scad` models.
+
+## Sparky v4 Visual & Engineering Showcase (Rust/WASM + Three.js)
+
+| **Ultra PBR & Planar Reflections — Road Bike (`road_aero_13`)** | **Selective HDR Bloom & Volumetric Beam — Model Y (`model_y_14`)** |
+| :---: | :---: |
+| [![Road Bike Ultra PBR and Planar Reflections](docs/screenshots/v4_reflections_pbr_road_bike.png)](https://nothm.github.io/e-bike-3d-studio/?model=road_aero_13)<br>WASM UD carbon PBR, automotive softbox IBL & Fresnel-blurred epoxy floor | [![Model Y Selective Bloom and Volumetric Headlight](docs/screenshots/v4_bloom_volumetric_modely.png)](https://nothm.github.io/e-bike-3d-studio/?model=model_y_14)<br>GLSL Fresnel volumetric cone, selective HDR bloom (`threshold 1.28`) & crisp pearl fairing |
+
+| **Candy-Red Clearcoat & Volumetric Cone — Model H (`cruiser_02`)** | **HDR Emissive Bloom — Hubless Moto Wheel Design** |
+| :---: | :---: |
+| [![Model H Volumetric Headlight and Clearcoat Reflections](docs/screenshots/v4_bloom_volumetric_modelh.png)](https://nothm.github.io/e-bike-3d-studio/?model=cruiser_02)<br>Automotive softbox ribbons, clearcoat floor reflection & glowing volumetric headlamp | [![Hubless Moto Wheel Design Bloom](docs/screenshots/v4_bloom_hubless_wheel.png)](https://nothm.github.io/e-bike-3d-studio/?showcase=hubless_wheel)<br>400V Donut Motor `45%` auto-explode with glowing LED halos & PBR tire micro-grain |
+
+| **Live WASM 3D CoG, Real Weights & 3D DSM Frame Stress FEA** | **WASM PBR Normals, Instanced SHCS & Enriched CAD (`Model T`)** |
+| :---: | :---: |
+| [![Utility Cargo 3D CoG and DSM Stress Heatmap](docs/screenshots/v4_cog_stress_heatmap.png)](https://nothm.github.io/e-bike-3d-studio/?model=cargo_05)<br>`RUST WASM ACTIVE`: `30.4 kg` (`48% F / 52% R`), 3D CoG reticle & `2.5g Bump` FoS sleeves | [![Model T PBR and Enriched CAD Close-Up](docs/screenshots/v4_brake_pbr_closeup.png)](https://nothm.github.io/e-bike-3d-studio/?model=scrambler_01)<br>CNC billet swirl, floating rotor, knobby rubber grain, leather pebble & hero `.glb` |
 
 ## Showcase Gallery (Live Interactive 3D Models)
 
@@ -73,10 +87,22 @@ Click any render below to launch that exact model live on **[Sparky GitHub Pages
 
 ## Pipeline & Verification Commands
 
-All TypeScript commands use **`bun`** and all Python CAD/MuJoCo commands use **`uv run`**:
+All Rust/WASM commands use **`cargo` / `wasm-pack`**, TypeScript commands use **`bun`**, and Python CAD/MuJoCo commands use **`uv run`**:
 
 ```bash
-# Typecheck, 10 unit test suites (52 tests), hardware triangle budgets & GitHub Pages build
+# Rust workspace unit tests (11/11: analytical DSM cantilever <0.01%, signed-tet inertia <1e-5, 0.05mm BVH)
+npm run test:rust
+
+# Rebuild WebAssembly module (rust/sparky-wasm -> src/wasm/pkg/, ~116 KB gzipped)
+npm run build:wasm
+
+# Generative OpenSCAD backend pipeline (enrich -> 0.05mm BVH verify -> exact weights/MuJoCo -> 3D DSM + Gmsh C3D10)
+npm run cad:pipeline -- --bike 05_utility_cargo --bike 01_scrambler --bike wheel_00
+
+# Live developer watch mode (re-enriches changed SCAD/rules & refreshes Studio physics/GLBs)
+npm run cad:watch
+
+# Typecheck, 11 unit test suites (62 tests incl. live WASM kernel), hardware triangle budgets & GitHub Pages build
 npm run lint
 npm run test:unit
 npm run orchestrate -- --profile phone-edge --verify
@@ -84,17 +110,13 @@ npm run orchestrate -- --profile macbook-pro
 npm run orchestrate -- --profile hybrid-cluster
 GITHUB_PAGES=true npm run build
 
+# Optional Docker runner for real CalculiX (ccx) 3D solid FEA on generated hardware/fea/generated/*.inp decks
+docker build -f hardware/fea/Dockerfile.ccx -t sparky-ccx .
+docker run --rm -v "$PWD/hardware/fea:/work/fea" sparky-ccx /work/fea/generated/05_utility_cargo_m05_top_hatch_lid_c3d10.inp
+
 # Pure-OpenSCAD ebike_scad library, 5-zone molds, wheel molds & framebuilding shells QA
 uv run hardware/scad/ebike_scad/tests/verify_molds.py --all --strict
 uv run hardware/scad/ebike_scad/tests/verify_library.py --all --strict
-
-# Bike OpenSCAD Manifold build, CoACD export & MuJoCo physics
-uv run hardware/pipeline/build_scad.py --all --jobs 4
-uv run hardware/pipeline/verify_cad_and_chain.py --all --strict
-uv run hardware/pipeline/sim_mujoco_physics.py --all --seconds 2.0
-
-# Electrical (ngspice-47)
-ngspice -b hardware/electrical/ebike_48v_aux_dcdc.cir
 ```
 
 ## Future CAD / Analytic B-Rep Roadmap (`Rust-build123D` / OCCT)
@@ -117,6 +139,6 @@ See [BACKERS.md](BACKERS.md) and [`hardware/publish/README.md`](hardware/publish
 
 ## Honest Verification Status
 
-- **Digitally / Sim-Verified:** `npm run lint` (`0` errors), **`52/52`** unit tests across 10 suites, **`phone-edge`** (`standardMax = 65,212` tris / `85,000` cap), **`macbook-pro`** (`26%` std / `34%` showcase), **`hybrid-cluster`** (`16%` / `34%`), **`21/21`** headless geometry audits with **`0` critical findings** (incl. Model T 3 trims, `cargo_05` 1P/2P, `rtrike_08` 1P/2P, `model_y_14` 1P/2P, `cruiser_02` 3 modes, `velomobile_10` 1P/2P, `hubless_wheel`), **14/14** OpenSCAD Manifold Recumbent/Model Y mold exports + **23/23** mold/shell QA (`0.000000 mm³` interference), manifold `05_utility_cargo` printable STLs, **11/11** live WebGL screenshots inspected with **`0` console/page errors**, and `GITHUB_PAGES=true npm run build` green (`205 ms`).
-- **Not Installed:** CalculiX (`ccx`) FEA solver is not installed on this host; structural stress bounds in `hardware/fea/README.md` are analytical hand calculations.
+- **Digitally / Sim-Verified:** **`11/11` Rust workspace tests** (`sparky-core` + `sparky-cad-cli`: analytical cantilever DSM `<0.01%` error, signed-tet inertia `<1e-5`, `0.04 mm` sub-mm BVH distance/intersection, watertight bevel/subdiv + `.glb` export), **`116 KB` gzipped WASM bundle**, `npm run lint` (`0` errors), **`62/62`** unit tests across 11 suites (incl. `7/7` live WASM kernel tests), **`phone-edge`** (`standardMax = 68,900` tris / `85,000` cap), **`macbook-pro`** (`28%` std / `35%` showcase), **`hybrid-cluster`** (`17%` / `35%`), **`21/21`** headless geometry audits (`0` critical findings), **3 genuine `Gmsh 5.0` quadratic `C3D10` CalculiX `.inp` solid meshes** (`hardware/fea/generated/`), **6 enriched hero PBR `.glb` overrides** (`132 KB` total under `public/models/enriched/`), **14/14** OpenSCAD Manifold Recumbent/Model Y mold exports + **23/23** mold/shell QA (`0.000000 mm³` interference), **17 live WebGL v3+v4 screenshots inspected with `0` console/page errors**, and `GITHUB_PAGES=true npm run build` green (`250 ms`).
+- **Not Installed Locally:** CalculiX (`ccx`) solid continuum solver is not installed on this host; 3D Space-Frame DSM stresses are genuinely solved (`K·u = f`), while solid `C3D10` `.inp` decks report `mesh_and_deck_ready_ccx_not_installed` until run via `hardware/fea/Dockerfile.ccx` or local `ccx`.
 - **Not Physically Verified Yet:** Print `hardware/parts/test_coupon.stl` first and complete the `0a–0f` dry-fit/caliper/multimeter checklist in `hardware/PRINT_AND_BUILD_README.txt` before printing full plates or energizing hardware.

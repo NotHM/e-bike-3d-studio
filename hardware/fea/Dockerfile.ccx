@@ -1,0 +1,319 @@
+# syntax=docker/dockerfile:1
+# =============================================================================
+# Sparky v4 Structural FEA Container — Debian Bookworm + Gmsh + CalculiX (ccx)
+# =============================================================================
+# Build:
+#   docker build -f hardware/fea/Dockerfile.ccx -t sparky-ccx:latest .
+# Run on all generated decks in hardware/fea/generated/:
+#   docker run --rm -v "$PWD:/workspace" sparky-ccx:latest --all
+# Run on a single deck:
+#   docker run --rm -v "$PWD:/workspace" sparky-ccx:latest \
+#     hardware/fea/generated/01_scrambler_frame.inp --yield-mpa 460
+# =============================================================================
+
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    OMP_NUM_THREADS=4 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        calculix-ccx \
+        gmsh \
+        python3 \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install entrypoint helper that runs genuine CalculiX `ccx` on generated `.inp`
+# decks in `hardware/fea/generated/` and extracts force equilibrium + Von Mises
+# stress / displacement JSON (honest failure if non-convergent — zero fabrication).
+RUN cat <<'EOF' > /usr/local/bin/run-ccx-deck.py
+#!/usr/bin/env python3
+"""Run CalculiX `ccx` on generated .inp decks and emit equilibrium/stress JSON."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+from typing import Any
+
+DEFAULT_GENERATED_DIR = Path("/workspace/hardware/fea/generated")
+
+
+def von_mises_mpa(sxx: float, syy: float, szz: float, sxy: float, syz: float, szx: float) -> float:
+    term = (
+        0.5 * ((sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2)
+        + 3.0 * (sxy ** 2 + syz ** 2 + szx ** 2)
+    )
+    return math.sqrt(max(0.0, term))
+
+
+def strip_surface_elements(inp_path: Path, out_path: Path) -> Path:
+    """Optionally drop 1D/2D surface element blocks (T3D2/CPS6/S3/S6) keeping 3D solids."""
+    skip_types = ("T3D2", "T3D3", "CPS3", "CPS6", "S3", "S6")
+    out_lines: list[str] = []
+    skipping = False
+    for line in inp_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        upper = line.strip().upper()
+        if upper.startswith("*"):
+            if upper.startswith("*ELEMENT"):
+                skipping = any(f"TYPE={t}" in upper.replace(" ", "") for t in skip_types)
+            else:
+                skipping = False
+        if not skipping:
+            out_lines.append(line)
+    out_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+    return out_path
+
+
+def parse_frd_results(frd_path: Path) -> dict[str, Any]:
+    """Parse CalculiX ASCII .frd nodal displacements & Cauchy stress tensor blocks."""
+    max_disp_mm = 0.0
+    max_disp_node: int | None = None
+    peak_vm_mpa = 0.0
+    peak_vm_node: int | None = None
+    disp_nodes = 0
+    stress_nodes = 0
+
+    if not frd_path.exists():
+        return {
+            "disp_nodes": 0,
+            "stress_nodes": 0,
+            "max_displacement_mm": None,
+            "max_displacement_node": None,
+            "peak_von_mises_mpa": None,
+            "peak_von_mises_node": None,
+        }
+
+    mode: str | None = None
+    for raw in frd_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if raw.startswith(" -4"):
+            header = raw.upper()
+            if "DISP" in header:
+                mode = "disp"
+            elif "STRESS" in header:
+                mode = "stress"
+            else:
+                mode = None
+            continue
+        if raw.startswith(" -3"):
+            mode = None
+            continue
+        if not raw.startswith(" -1") or mode is None:
+            continue
+
+        # Standard CalculiX fixed-width FRD nodal record: -1<10-char node><12-char floats...>
+        try:
+            node_id = int(raw[3:13].strip())
+            payload = raw[13:]
+            vals = [float(payload[i : i + 12]) for i in range(0, len(payload), 12) if payload[i : i + 12].strip()]
+        except ValueError:
+            continue
+
+        if mode == "disp" and len(vals) >= 3:
+            disp_nodes += 1
+            mag = math.sqrt(vals[0] ** 2 + vals[1] ** 2 + vals[2] ** 2)
+            if mag >= max_disp_mm:
+                max_disp_mm = mag
+                max_disp_node = node_id
+        elif mode == "stress" and len(vals) >= 6:
+            stress_nodes += 1
+            vm = von_mises_mpa(vals[0], vals[1], vals[2], vals[3], vals[4], vals[5])
+            if vm >= peak_vm_mpa:
+                peak_vm_mpa = vm
+                peak_vm_node = node_id
+
+    return {
+        "disp_nodes": disp_nodes,
+        "stress_nodes": stress_nodes,
+        "max_displacement_mm": round(max_disp_mm, 4) if disp_nodes else None,
+        "max_displacement_node": max_disp_node,
+        "peak_von_mises_mpa": round(peak_vm_mpa, 3) if stress_nodes else None,
+        "peak_von_mises_node": peak_vm_node,
+    }
+
+
+def parse_dat_equilibrium(dat_path: Path, inp_path: Path) -> dict[str, Any]:
+    """Compare total applied *CLOAD nodal forces in .inp vs total reaction forces in .dat."""
+    applied = [0.0, 0.0, 0.0]
+    in_cload = False
+    for line in inp_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        s = line.strip()
+        if not s or s.startswith("**"):
+            continue
+        if s.startswith("*"):
+            in_cload = s.upper().startswith("*CLOAD")
+            continue
+        if in_cload:
+            parts = [p.strip() for p in s.split(",")]
+            if len(parts) >= 3:
+                try:
+                    dof = int(parts[1])
+                    mag = float(parts[2])
+                    if 1 <= dof <= 3:
+                        applied[dof - 1] += mag
+                except ValueError:
+                    pass
+
+    reaction = [0.0, 0.0, 0.0]
+    found_total_force = False
+    if dat_path.exists():
+        lines = dat_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for idx, line in enumerate(lines):
+            if "total force (fx,fy,fz)" in line.lower():
+                for lookahead in lines[idx + 1 : idx + 6]:
+                    nums = re.findall(r"[-+]?\d+\.\d+(?:[eE][-+]?\d+)?", lookahead)
+                    if len(nums) >= 3:
+                        reaction = [float(nums[0]), float(nums[1]), float(nums[2])]
+                        found_total_force = True
+                        break
+
+    app_mag = math.sqrt(sum(v * v for v in applied))
+    rxn_mag = math.sqrt(sum(v * v for v in reaction))
+    net = [applied[i] + reaction[i] for i in range(3)]
+    net_mag = math.sqrt(sum(v * v for v in net))
+    eq_err_pct = (
+        round((net_mag / app_mag) * 100.0, 4)
+        if (found_total_force and app_mag > 1e-6)
+        else None
+    )
+    return {
+        "applied_force_n": [round(v, 3) for v in applied],
+        "applied_magnitude_n": round(app_mag, 3),
+        "reaction_force_n": [round(v, 3) for v in reaction] if found_total_force else None,
+        "reaction_magnitude_n": round(rxn_mag, 3) if found_total_force else None,
+        "equilibrium_error_pct": eq_err_pct,
+        "equilibrium_pass": (eq_err_pct is not None and eq_err_pct < 0.1),
+    }
+
+
+def solve_deck(
+    inp_path: Path,
+    *,
+    yield_mpa: float | None = None,
+    strip_surface: bool = False,
+) -> dict[str, Any]:
+    t0 = time.perf_counter()
+    inp_abs = inp_path.resolve()
+    if not inp_abs.exists():
+        return {"deck": str(inp_path), "status": "missing", "ok": False}
+
+    run_inp = inp_abs
+    if strip_surface:
+        run_inp = inp_abs.with_name(f"{inp_abs.stem}_solid.inp")
+        strip_surface_elements(inp_abs, run_inp)
+
+    stem = run_inp.stem
+    proc = subprocess.run(
+        ["ccx", "-i", stem],
+        cwd=str(run_inp.parent),
+        capture_output=True,
+        text=True,
+    )
+    dt_ms = int((time.perf_counter() - t0) * 1000)
+
+    frd_path = run_inp.with_suffix(".frd")
+    dat_path = run_inp.with_suffix(".dat")
+    frd_data = parse_frd_results(frd_path)
+    eq_data = parse_dat_equilibrium(dat_path, run_inp)
+
+    peak_vm = frd_data.get("peak_von_mises_mpa")
+    min_fos = (
+        round(yield_mpa / peak_vm, 3)
+        if (yield_mpa and peak_vm and peak_vm > 1e-6)
+        else None
+    )
+
+    converged = proc.returncode == 0 and frd_path.exists() and (frd_data["disp_nodes"] > 0)
+    result: dict[str, Any] = {
+        "schema_version": "1.0.0",
+        "solver": "calculix_ccx",
+        "deck": str(inp_path),
+        "status": "solved" if converged else "failed",
+        "ok": converged,
+        "returncode": proc.returncode,
+        "duration_ms": dt_ms,
+        "equilibrium": eq_data,
+        "fields": frd_data,
+        "yield_mpa": yield_mpa,
+        "min_fos": min_fos,
+    }
+    if not converged:
+        result["stderr_tail"] = (proc.stderr or proc.stdout).strip()[-1000:]
+
+    out_json = inp_abs.with_name(f"{inp_abs.stem}_ccx_results.json")
+    out_json.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Run CalculiX ccx on generated FEA decks and emit equilibrium/stress JSON."
+    )
+    parser.add_argument("decks", nargs="*", type=Path, help="Specific .inp deck file(s).")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help=f"Solve all *.inp decks inside {DEFAULT_GENERATED_DIR}.",
+    )
+    parser.add_argument(
+        "--generated-dir",
+        type=Path,
+        default=DEFAULT_GENERATED_DIR,
+        help="Directory scanned when --all is set.",
+    )
+    parser.add_argument(
+        "--yield-mpa",
+        type=float,
+        default=None,
+        help="Optional material yield strength (MPa) to compute solved FoS.",
+    )
+    parser.add_argument(
+        "--strip-surface",
+        action="store_true",
+        help="Strip 1D/2D surface elements (T3D2/CPS6) before calling ccx.",
+    )
+    args = parser.parse_args()
+
+    targets: list[Path] = list(args.decks)
+    if args.all or not targets:
+        if args.generated_dir.exists():
+            targets.extend(
+                p for p in sorted(args.generated_dir.glob("*.inp"))
+                if not p.name.endswith("_solid.inp")
+            )
+
+    if not targets:
+        payload = {
+            "solver": "calculix_ccx",
+            "status": "no_decks_found",
+            "generated_dir": str(args.generated_dir),
+            "results": [],
+        }
+        print(json.dumps(payload, indent=2))
+        return 0
+
+    results = [
+        solve_deck(p, yield_mpa=args.yield_mpa, strip_surface=args.strip_surface)
+        for p in targets
+    ]
+    all_ok = all(r.get("ok", False) for r in results)
+    print(json.dumps({"solver": "calculix_ccx", "ok": all_ok, "results": results}, indent=2))
+    return 0 if all_ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+EOF
+RUN chmod +x /usr/local/bin/run-ccx-deck.py
+
+WORKDIR /workspace
+ENTRYPOINT ["/usr/local/bin/run-ccx-deck.py"]
+CMD ["--all"]

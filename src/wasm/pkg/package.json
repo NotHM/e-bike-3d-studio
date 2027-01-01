@@ -1,0 +1,16 @@
+{
+  "name": "sparky-wasm",
+  "type": "module",
+  "description": "WebAssembly bindings exposing sparky-core engineering kernels to Three.js / TypeScript.",
+  "version": "0.4.0",
+  "files": [
+    "sparky_wasm_bg.wasm",
+    "sparky_wasm.js",
+    "sparky_wasm.d.ts"
+  ],
+  "main": "sparky_wasm.js",
+  "types": "sparky_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

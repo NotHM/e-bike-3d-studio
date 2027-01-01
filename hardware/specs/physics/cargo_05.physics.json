@@ -1,0 +1,490 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "cargo_05",
+  "source": "sparky_cad_cli",
+  "stl_parts_integrated": 14,
+  "vehicle_report": {
+    "modelId": "cargo_05",
+    "totalMassKg": 42.85,
+    "cogWorld": [
+      -0.05,
+      0.477,
+      -0.002
+    ],
+    "frontWeightPct": 46.34,
+    "rearWeightPct": 53.66,
+    "inertiaDiagKgM2": [
+      2.234,
+      9.726,
+      11.3
+    ],
+    "parts": [
+      {
+        "partId": "m05_bars",
+        "label": "m05 bars",
+        "materialId": "al_6061_t6",
+        "massKg": 1.341,
+        "cog": [
+          0.346,
+          1.035,
+          0.0
+        ]
+      },
+      {
+        "partId": "m05_battery",
+        "label": "m05 battery",
+        "materialId": "li_ion_21700_pack",
+        "massKg": 8.519,
+        "cog": [
+          0.018,
+          0.369,
+          0.0
+        ]
+      },
+      {
+        "partId": "m05_body_shell",
+        "label": "m05 body shell",
+        "materialId": "pa12_cf",
+        "massKg": 2.145,
+        "cog": [
+          0.003,
+          0.582,
+          0.0
+        ]
+      },
+      {
+        "partId": "m05_cargo_doors",
+        "label": "m05 cargo doors",
+        "materialId": "al_6061_t6",
+        "massKg": 3.97,
+        "cog": [
+          -0.319,
+          0.504,
+          -0.0
+        ]
+      },
+      {
+        "partId": "m05_cargo_rack",
+        "label": "m05 cargo rack",
+        "materialId": "al_6061_t6",
+        "massKg": 4.118,
+        "cog": [
+          -0.076,
+          0.66,
+          -0.0
+        ]
+      },
+      {
+        "partId": "m05_fork",
+        "label": "m05 fork",
+        "materialId": "al_7075_t6",
+        "massKg": 2.989,
+        "cog": [
+          0.539,
+          0.652,
+          -0.004
+        ]
+      },
+      {
+        "partId": "m05_frame",
+        "label": "m05 frame",
+        "materialId": "al_6061_t6",
+        "massKg": 8.254,
+        "cog": [
+          -0.062,
+          0.432,
+          -0.007
+        ]
+      },
+      {
+        "partId": "m05_front_wheel",
+        "label": "m05 front wheel",
+        "materialId": "rubber_epdm_tire",
+        "massKg": 3.133,
+        "cog": [
+          0.68,
+          0.305,
+          -0.003
+        ]
+      },
+      {
+        "partId": "m05_lights",
+        "label": "m05 lights",
+        "materialId": "polycarbonate",
+        "massKg": 0.305,
+        "cog": [
+          -0.04,
+          0.692,
+          -0.0
+        ]
+      },
+      {
+        "partId": "m05_rear_wheel",
+        "label": "m05 rear wheel",
+        "materialId": "rubber_epdm_tire",
+        "massKg": 3.782,
+        "cog": [
+          -0.68,
+          0.305,
+          -0.003
+        ]
+      },
+      {
+        "partId": "m05_seat",
+        "label": "m05 seat",
+        "materialId": "pa12_cf",
+        "massKg": 0.98,
+        "cog": [
+          -0.343,
+          0.746,
+          -0.001
+        ]
+      },
+      {
+        "partId": "m05_shocks",
+        "label": "m05 shocks",
+        "materialId": "steel_4130_crmo",
+        "massKg": 1.468,
+        "cog": [
+          -0.545,
+          0.507,
+          -0.0
+        ]
+      },
+      {
+        "partId": "m05_swingarm",
+        "label": "m05 swingarm",
+        "materialId": "al_6061_t6",
+        "massKg": 1.642,
+        "cog": [
+          -0.437,
+          0.314,
+          -0.008
+        ]
+      },
+      {
+        "partId": "m05_top_hatch_lid",
+        "label": "m05 top hatch lid",
+        "materialId": "pa12_cf",
+        "massKg": 0.208,
+        "cog": [
+          0.125,
+          0.431,
+          -0.0
+        ]
+      }
+    ],
+    "solver": "rust_wasm"
+  },
+  "stl_part_details": [
+    {
+      "part_id": "m05_bars",
+      "material_id": "al_6061_t6",
+      "hollow_shell": true,
+      "wall_mm": 2.2,
+      "volume_cm3": 496.817,
+      "surface_area_cm2": 2258.259,
+      "mass_kg": 1.3414,
+      "centroid_m": [
+        0.3463,
+        -0.0,
+        1.035
+      ],
+      "inertia_centroid_kg_m2": [
+        0.071875,
+        0.012566,
+        0.075212,
+        -0.0,
+        0.004002,
+        1e-6
+      ]
+    },
+    {
+      "part_id": "m05_battery",
+      "material_id": "li_ion_21700_pack",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 10113.0,
+      "surface_area_cm2": 5844.449,
+      "mass_kg": 8.5187,
+      "centroid_m": [
+        0.0181,
+        -0.0004,
+        0.3693
+      ],
+      "inertia_centroid_kg_m2": [
+        0.053422,
+        0.144371,
+        0.133459,
+        0.000075,
+        0.000011,
+        -0.000165
+      ]
+    },
+    {
+      "part_id": "m05_body_shell",
+      "material_id": "pa12_cf",
+      "hollow_shell": true,
+      "wall_mm": 2.8,
+      "volume_cm3": 1729.728,
+      "surface_area_cm2": 6177.601,
+      "mass_kg": 2.1449,
+      "centroid_m": [
+        0.0033,
+        -0.0,
+        0.5822
+      ],
+      "inertia_centroid_kg_m2": [
+        0.052476,
+        0.364741,
+        0.34139,
+        -0.0,
+        0.03722,
+        0.0
+      ]
+    },
+    {
+      "part_id": "m05_cargo_doors",
+      "material_id": "al_6061_t6",
+      "hollow_shell": true,
+      "wall_mm": 2.0,
+      "volume_cm3": 1470.364,
+      "surface_area_cm2": 7351.821,
+      "mass_kg": 3.97,
+      "centroid_m": [
+        -0.3185,
+        0.0,
+        0.5044
+      ],
+      "inertia_centroid_kg_m2": [
+        0.097925,
+        0.060157,
+        0.104366,
+        -0.0,
+        -0.004573,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "m05_cargo_rack",
+      "material_id": "al_6061_t6",
+      "hollow_shell": true,
+      "wall_mm": 2.6,
+      "volume_cm3": 2723.781,
+      "surface_area_cm2": 10476.081,
+      "mass_kg": 4.1184,
+      "centroid_m": [
+        -0.0762,
+        0.0,
+        0.6603
+      ],
+      "inertia_centroid_kg_m2": [
+        0.073763,
+        2.2005,
+        2.183422,
+        1e-6,
+        -0.05798,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "m05_fork",
+      "material_id": "al_7075_t6",
+      "hollow_shell": true,
+      "wall_mm": 3.2,
+      "volume_cm3": 1063.562,
+      "surface_area_cm2": 3323.63,
+      "mass_kg": 2.9886,
+      "centroid_m": [
+        0.5387,
+        0.0035,
+        0.6518
+      ],
+      "inertia_centroid_kg_m2": [
+        0.13288,
+        0.130921,
+        0.040044,
+        -0.00082,
+        0.043618,
+        0.003031
+      ]
+    },
+    {
+      "part_id": "m05_frame",
+      "material_id": "al_6061_t6",
+      "hollow_shell": true,
+      "wall_mm": 3.0,
+      "volume_cm3": 5458.926,
+      "surface_area_cm2": 18196.419,
+      "mass_kg": 8.2539,
+      "centroid_m": [
+        -0.0617,
+        0.0072,
+        0.4321
+      ],
+      "inertia_centroid_kg_m2": [
+        0.396058,
+        1.143391,
+        0.867553,
+        -0.002578,
+        0.051945,
+        0.007965
+      ]
+    },
+    {
+      "part_id": "m05_front_wheel",
+      "material_id": "rubber_epdm_tire",
+      "hollow_shell": true,
+      "wall_mm": 5.2,
+      "volume_cm3": 4741.242,
+      "surface_area_cm2": 9117.773,
+      "mass_kg": 3.133,
+      "centroid_m": [
+        0.68,
+        0.0033,
+        0.305
+      ],
+      "inertia_centroid_kg_m2": [
+        0.083509,
+        0.159289,
+        0.083509,
+        0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "m05_lights",
+      "material_id": "polycarbonate",
+      "hollow_shell": true,
+      "wall_mm": 2.4,
+      "volume_cm3": 253.939,
+      "surface_area_cm2": 1058.081,
+      "mass_kg": 0.3047,
+      "centroid_m": [
+        -0.0404,
+        0.0,
+        0.6915
+      ],
+      "inertia_centroid_kg_m2": [
+        0.001907,
+        0.26103,
+        0.260979,
+        -0.0,
+        -0.010158,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "m05_rear_wheel",
+      "material_id": "rubber_epdm_tire",
+      "hollow_shell": true,
+      "wall_mm": 5.8,
+      "volume_cm3": 5723.726,
+      "surface_area_cm2": 9868.493,
+      "mass_kg": 3.7822,
+      "centroid_m": [
+        -0.68,
+        0.0031,
+        0.305
+      ],
+      "inertia_centroid_kg_m2": [
+        0.09615,
+        0.181452,
+        0.096149,
+        0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "part_id": "m05_seat",
+      "material_id": "pa12_cf",
+      "hollow_shell": true,
+      "wall_mm": 3.2,
+      "volume_cm3": 790.4,
+      "surface_area_cm2": 2470.0,
+      "mass_kg": 0.9801,
+      "centroid_m": [
+        -0.3427,
+        0.0005,
+        0.7463
+      ],
+      "inertia_centroid_kg_m2": [
+        0.00677,
+        0.014182,
+        0.018481,
+        0.000086,
+        0.00074,
+        -0.00003
+      ]
+    },
+    {
+      "part_id": "m05_shocks",
+      "material_id": "steel_4130_crmo",
+      "hollow_shell": false,
+      "wall_mm": 0.0,
+      "volume_cm3": 599.455,
+      "surface_area_cm2": 1560.952,
+      "mass_kg": 1.4682,
+      "centroid_m": [
+        -0.5452,
+        0.0,
+        0.5068
+      ],
+      "inertia_centroid_kg_m2": [
+        0.027918,
+        0.013483,
+        0.020172,
+        0.000017,
+        -0.005298,
+        0.000033
+      ]
+    },
+    {
+      "part_id": "m05_swingarm",
+      "material_id": "al_6061_t6",
+      "hollow_shell": true,
+      "wall_mm": 2.8,
+      "volume_cm3": 607.97,
+      "surface_area_cm2": 2171.323,
+      "mass_kg": 1.6415,
+      "centroid_m": [
+        -0.4372,
+        0.0078,
+        0.3142
+      ],
+      "inertia_centroid_kg_m2": [
+        0.014118,
+        0.0374,
+        0.049283,
+        0.002428,
+        0.001596,
+        -0.00067
+      ]
+    },
+    {
+      "part_id": "m05_top_hatch_lid",
+      "material_id": "pa12_cf",
+      "hollow_shell": true,
+      "wall_mm": 2.4,
+      "volume_cm3": 167.726,
+      "surface_area_cm2": 698.857,
+      "mass_kg": 0.208,
+      "centroid_m": [
+        0.1246,
+        0.0,
+        0.4313
+      ],
+      "inertia_centroid_kg_m2": [
+        0.000417,
+        0.000788,
+        0.001197,
+        0.0,
+        1e-6,
+        -0.0
+      ]
+    }
+  ],
+  "mujoco_synced": []
+}

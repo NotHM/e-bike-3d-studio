@@ -1,11 +1,14 @@
 import {
+  Activity,
   Backpack,
   Box,
+  Cpu,
   Download,
   Lock,
   Palette,
   RotateCcw,
   Ruler,
+  Scale,
   Sparkles,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -36,11 +39,16 @@ import type { FitAdjustments } from '../../logic/riderErgonomics';
 import type { MoldViewMode } from '../../three/moldTooling';
 import type {
   BikeModelId,
+  FrameStructuralReport,
   MoldMaterialTier,
+  RenderQualityTier,
   ShowcaseMode,
+  StructuralLoadCase,
+  VehicleMassReport,
+  VisualEffectsConfig,
 } from '../../types/studio';
 
-export type BuildSubTab = 'paint' | 'molds' | 'cutlist';
+export type BuildSubTab = 'paint' | 'molds' | 'studio' | 'cutlist';
 
 interface BuildTabProps {
   modelId: BikeModelId;
@@ -65,6 +73,11 @@ interface BuildTabProps {
   onChangeBuildArchitecture: (arch: VehicleBuildArchitecture) => void;
   frameShellPreset: FrameShellPresetId;
   handlebarStyle: HandlebarStyleId;
+  visualEffects: VisualEffectsConfig;
+  onChangeVisualEffects: (next: VisualEffectsConfig) => void;
+  wasmReady: boolean;
+  massReport: VehicleMassReport | null;
+  structuralReport: FrameStructuralReport | null;
   onExportGLB: () => void;
   onExportMoldHalfSTL: (half: 'left' | 'right') => void;
   onExportFrameShellSTL: (part: 'left' | 'right' | 'fork' | 'hardware') => void;
@@ -84,6 +97,19 @@ const MOLD_TIER_ORDER: MoldMaterialTier[] = [
   'pa12cf_t2',
   'cfrp_splash_t3',
   'billet_7075_t4',
+];
+
+const QUALITY_TIERS: { id: RenderQualityTier; label: string }[] = [
+  { id: 'performance', label: 'Performance' },
+  { id: 'balanced', label: 'Balanced' },
+  { id: 'ultra', label: 'Ultra' },
+];
+
+const LOAD_CASES: { id: StructuralLoadCase; label: string }[] = [
+  { id: 'iso_vertical', label: 'ISO 4210' },
+  { id: 'bump_25g', label: '2.5g Bump' },
+  { id: 'brake_10g', label: '1.0g Brake' },
+  { id: 'motor_torque', label: 'Peak Torque' },
 ];
 
 export function BuildTab({
@@ -109,6 +135,11 @@ export function BuildTab({
   onChangeBuildArchitecture,
   frameShellPreset,
   handlebarStyle,
+  visualEffects,
+  onChangeVisualEffects,
+  wasmReady,
+  massReport,
+  structuralReport,
   onExportGLB,
   onExportMoldHalfSTL,
   onExportFrameShellSTL,
@@ -146,13 +177,14 @@ export function BuildTab({
 
   return (
     <div className="space-y-3 text-xs">
-      {/* 3 Clean Sub-Pills inside Build */}
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
+      {/* 4 Crisp Single-Line Sub-Pills inside Build */}
+      <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
         {(
           [
-            { id: 'paint', label: 'Paint & Gear', icon: Palette },
-            { id: 'molds', label: 'Molds & BOM', icon: Box },
-            { id: 'cutlist', label: 'Cut & Export', icon: Ruler },
+            { id: 'paint', label: 'Paint', icon: Palette },
+            { id: 'molds', label: 'Molds', icon: Box },
+            { id: 'studio', label: 'Studio', icon: Sparkles },
+            { id: 'cutlist', label: 'Export', icon: Ruler },
           ] as const
         ).map(({ id, label, icon: Icon }) => (
           <button
@@ -653,7 +685,327 @@ export function BuildTab({
         </div>
       )}
 
-      {/* Sub-Tab 3: Tube Cut-List & Batch Exports */}
+      {/* Sub-Tab 3: Studio Rendering & Live Rust/WASM Physics + FEA */}
+      {subTab === 'studio' && (
+        <div className="space-y-3">
+          {/* Rust/WASM Engine Status */}
+          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]">
+            <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5 text-emerald-500" />
+              <span>Physics &amp; Mesh Kernel</span>
+            </span>
+            <span
+              className={`px-1.5 py-0.5 rounded-md font-mono text-[9px] font-bold uppercase ${
+                wasmReady
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                  : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {wasmReady ? 'RUST WASM ACTIVE' : 'TS FALLBACK'}
+            </span>
+          </div>
+
+          {/* Graphics Tier Selector */}
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Studio Graphics Tier
+            </span>
+            <div className="grid grid-cols-3 gap-1">
+              {QUALITY_TIERS.map(({ id, label }) => {
+                const active = visualEffects.quality === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (id === 'performance') {
+                        onChangeVisualEffects({
+                          ...visualEffects,
+                          quality: 'performance',
+                          reflections: false,
+                          bloom: false,
+                          volumetricLight: false,
+                        });
+                      } else if (id === 'balanced') {
+                        onChangeVisualEffects({
+                          ...visualEffects,
+                          quality: 'balanced',
+                          reflections: true,
+                          bloom: true,
+                          volumetricLight: true,
+                        });
+                      } else {
+                        onChangeVisualEffects({
+                          ...visualEffects,
+                          quality: 'ultra',
+                          reflections: true,
+                          bloom: true,
+                          volumetricLight: true,
+                        });
+                      }
+                    }}
+                    className={`py-1.5 px-1 rounded-lg text-[10px] font-semibold border transition-colors ${
+                      active
+                        ? 'border-sky-500 bg-sky-500 text-slate-950 shadow-sm'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:border-sky-500/40'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+              {(
+                [
+                  { key: 'reflections', label: 'Planar Reflections' },
+                  { key: 'bloom', label: 'Selective Bloom' },
+                  { key: 'volumetricLight', label: 'Volumetric Light' },
+                  { key: 'enrichedMeshes', label: 'Enriched CAD' },
+                ] as const
+              ).map(({ key, label }) => {
+                const enabled = visualEffects[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={enabled}
+                    onClick={() =>
+                      onChangeVisualEffects({
+                        ...visualEffects,
+                        [key]: !enabled,
+                      })
+                    }
+                    className={`py-1.5 px-2 rounded-lg text-[10px] font-semibold border transition-colors text-center ${
+                      enabled
+                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3D Center of Gravity & Real Weights Card */}
+          <div className="p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                <Scale className="w-3.5 h-3.5 text-amber-500" />
+                <span>3D CoG &amp; Weights</span>
+              </span>
+              <button
+                type="button"
+                aria-pressed={visualEffects.showCogOverlay}
+                onClick={() =>
+                  onChangeVisualEffects({
+                    ...visualEffects,
+                    showCogOverlay: !visualEffects.showCogOverlay,
+                  })
+                }
+                className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                  visualEffects.showCogOverlay
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {visualEffects.showCogOverlay ? 'Overlay ON' : 'Show CoG'}
+              </button>
+            </div>
+
+            {massReport ? (
+              <>
+                <div className="flex items-baseline justify-between font-mono">
+                  <span className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">
+                    {massReport.totalMassKg.toFixed(1)} kg
+                  </span>
+                  <span className="text-[9px] text-slate-500 dark:text-slate-400">
+                    CoG ({Math.round(massReport.cogWorld[0] * 1000)},{' '}
+                    {Math.round(massReport.cogWorld[1] * 1000)},{' '}
+                    {Math.round(massReport.cogWorld[2] * 1000)}) mm
+                  </span>
+                </div>
+
+                {/* Static F/R Weight Split Bar */}
+                <div className="space-y-1">
+                  <div className="h-2 rounded-full overflow-hidden flex bg-slate-200 dark:bg-white/10">
+                    <div
+                      className="bg-sky-500 h-full"
+                      style={{ width: `${Math.max(0, Math.min(100, massReport.frontWeightPct))}%` }}
+                    />
+                    <div
+                      className="bg-orange-500 h-full"
+                      style={{ width: `${Math.max(0, Math.min(100, massReport.rearWeightPct))}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between font-mono text-[9px] text-slate-500 dark:text-slate-400">
+                    <span>{massReport.frontWeightPct.toFixed(0)}% F</span>
+                    <span>{massReport.rearWeightPct.toFixed(0)}% R</span>
+                  </div>
+                </div>
+
+                {massReport.parts.length > 0 && (
+                  <div className="pt-1 border-t border-slate-200/70 dark:border-white/10 space-y-1">
+                    <div className="text-[9px] font-bold uppercase text-slate-400">
+                      Top Heaviest Parts
+                    </div>
+                    {[...massReport.parts]
+                      .sort((a, b) => b.massKg - a.massKg)
+                      .slice(0, 5)
+                      .map((p) => (
+                        <div
+                          key={p.partId}
+                          className="flex items-center justify-between gap-2 text-[10px]"
+                        >
+                          <span className="truncate text-slate-600 dark:text-slate-300">
+                            {p.label}
+                          </span>
+                          <span className="font-mono font-semibold text-slate-900 dark:text-white shrink-0 tabular-nums">
+                            {p.massKg.toFixed(2)} kg
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                Computing vehicle mass properties…
+              </p>
+            )}
+          </div>
+
+          {/* 3D Frame Stress Heatmap (3D DSM FEA) Card — full bikes only */}
+          {!isWheelOnly && (
+            <div className="p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                  <Activity className="w-3.5 h-3.5 text-rose-500" />
+                  <span>3D Frame Stress FEA</span>
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={visualEffects.showStressHeatmap}
+                  onClick={() =>
+                    onChangeVisualEffects({
+                      ...visualEffects,
+                      showStressHeatmap: !visualEffects.showStressHeatmap,
+                    })
+                  }
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                    visualEffects.showStressHeatmap
+                      ? 'bg-rose-500 text-white'
+                      : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {visualEffects.showStressHeatmap ? 'Heatmap ON' : 'Show FEA'}
+                </button>
+              </div>
+
+              {/* 4 Load-Case Pills */}
+              <div className="grid grid-cols-2 gap-1">
+                {LOAD_CASES.map((lc) => {
+                  const active = visualEffects.loadCase === lc.id;
+                  return (
+                    <button
+                      key={lc.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        onChangeVisualEffects({
+                          ...visualEffects,
+                          loadCase: lc.id,
+                        })
+                      }
+                      className={`py-1 px-1.5 rounded-lg text-[10px] font-semibold border transition-colors ${
+                        active
+                          ? 'border-rose-500 bg-rose-500/20 text-rose-700 dark:text-rose-200'
+                          : 'border-slate-200 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {lc.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Compact Rider Mass Slider */}
+              <div className="space-y-0.5">
+                <div className="flex justify-between text-[10px]">
+                  <span className="text-slate-600 dark:text-slate-300">Rider Mass</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                    {visualEffects.riderMassKg} kg
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  aria-label="FEA rider mass in kilograms"
+                  min={55}
+                  max={120}
+                  step={1}
+                  value={visualEffects.riderMassKg}
+                  onChange={(e) =>
+                    onChangeVisualEffects({
+                      ...visualEffects,
+                      riderMassKg: Number(e.target.value),
+                    })
+                  }
+                  className="w-full accent-rose-500 cursor-pointer"
+                />
+              </div>
+
+              {structuralReport ? (
+                <div className="space-y-1.5 pt-1 border-t border-slate-200/70 dark:border-white/10">
+                  <div className="grid grid-cols-3 gap-1 text-center font-mono">
+                    <div className="p-1 rounded-lg bg-white/80 dark:bg-black/25">
+                      <div className="text-[11px] font-bold text-slate-900 dark:text-white tabular-nums">
+                        {structuralReport.peakVonMisesMpa.toFixed(0)}
+                      </div>
+                      <div className="text-[8.5px] font-sans text-slate-500">MPa Peak</div>
+                    </div>
+                    <div className="p-1 rounded-lg bg-white/80 dark:bg-black/25">
+                      <div className="text-[11px] font-bold text-slate-900 dark:text-white tabular-nums">
+                        {structuralReport.maxDeflectionMm.toFixed(2)}
+                      </div>
+                      <div className="text-[8.5px] font-sans text-slate-500">mm Defl</div>
+                    </div>
+                    <div className="p-1 rounded-lg bg-white/80 dark:bg-black/25">
+                      <div className="text-[11px] font-bold text-slate-900 dark:text-white tabular-nums">
+                        {structuralReport.minFos.toFixed(2)}x
+                      </div>
+                      <div className="text-[8.5px] font-sans text-slate-500">Min FoS</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[9.5px]">
+                    <span className="text-slate-500 dark:text-slate-400 truncate">
+                      Critical: <strong className="font-mono text-slate-800 dark:text-slate-200">{structuralReport.criticalTubeId}</strong>
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${
+                        structuralReport.iso4210Pass
+                          ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                      }`}
+                    >
+                      {structuralReport.iso4210Pass ? 'ISO 4210 PASS' : 'ISO 4210 WARN'}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  Solving 3D space-frame DSM…
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sub-Tab 4: Tube Cut-List & Batch Exports */}
       {subTab === 'cutlist' && (
         <div className="space-y-3">
           {!isWheelOnly && (

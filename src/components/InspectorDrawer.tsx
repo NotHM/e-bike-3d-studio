@@ -24,10 +24,13 @@ import type {
   BikePartMeta,
   CollisionFeedback,
   DragAxisMode,
+  FrameStructuralReport,
   MoldMaterialTier,
   ShellThicknessMode,
   ShowcaseMode,
   StudioCollectionView,
+  VehicleMassReport,
+  VisualEffectsConfig,
 } from '../types/studio';
 import { BikeFitTab } from './inspector/BikeFitTab';
 import { BuildTab, type BuildSubTab } from './inspector/BuildTab';
@@ -111,6 +114,11 @@ interface InspectorDrawerProps {
   onToggleMoldTileSeams: () => void;
   buildArchitecture: VehicleBuildArchitecture;
   onChangeBuildArchitecture: (arch: VehicleBuildArchitecture) => void;
+  visualEffects: VisualEffectsConfig;
+  onChangeVisualEffects: (next: VisualEffectsConfig) => void;
+  wasmReady: boolean;
+  massReport: VehicleMassReport | null;
+  structuralReport: FrameStructuralReport | null;
   onExportGLB: () => void;
   onExportMoldHalfSTL: (half: 'left' | 'right') => void;
   onResetAllBuild: () => void;
@@ -315,6 +323,11 @@ export function InspectorDrawer(props: InspectorDrawerProps) {
                 onChangeBuildArchitecture={props.onChangeBuildArchitecture}
                 frameShellPreset={props.frameShellPreset}
                 handlebarStyle={props.handlebarStyle}
+                visualEffects={props.visualEffects}
+                onChangeVisualEffects={props.onChangeVisualEffects}
+                wasmReady={props.wasmReady}
+                massReport={props.massReport}
+                structuralReport={props.structuralReport}
                 onExportGLB={props.onExportGLB}
                 onExportMoldHalfSTL={props.onExportMoldHalfSTL}
                 onExportFrameShellSTL={props.onExportFrameShellSTL}

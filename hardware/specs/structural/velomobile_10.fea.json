@@ -1,0 +1,543 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "velomobile_10",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 1.76,
+  "worst_peak_von_mises_mpa": 370.1,
+  "worst_load_case": "bump_25g",
+  "all_iso4210_pass": true,
+  "load_cases": [
+    {
+      "modelId": "velomobile_10",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 163.29,
+      "maxDeflectionMm": 7.061,
+      "minFos": 3.98,
+      "iso4210Pass": true,
+      "criticalTubeId": "a_arm_lower",
+      "tubes": [
+        {
+          "id": "keel_spine",
+          "label": "Carbon-alloy floor keel",
+          "a": [
+            0.88,
+            0.18,
+            0.0
+          ],
+          "b": [
+            -0.4,
+            0.2,
+            0.0
+          ],
+          "axialForceN": 3.36,
+          "bendingMomentNm": 228.04,
+          "vonMisesMpa": 10.61,
+          "yieldMpa": 650.0,
+          "fos": 61.25,
+          "stressRatio": 0.016
+        },
+        {
+          "id": "a_arm_upper",
+          "label": "Front upper A-arm",
+          "a": [
+            0.66,
+            0.34,
+            0.16
+          ],
+          "b": [
+            0.66,
+            0.33,
+            0.355
+          ],
+          "axialForceN": 7.39,
+          "bendingMomentNm": 28.12,
+          "vonMisesMpa": 60.71,
+          "yieldMpa": 650.0,
+          "fos": 10.71,
+          "stressRatio": 0.093
+        },
+        {
+          "id": "a_arm_lower",
+          "label": "Front lower A-arm",
+          "a": [
+            0.66,
+            0.2,
+            0.16
+          ],
+          "b": [
+            0.66,
+            0.21,
+            0.355
+          ],
+          "axialForceN": 187.15,
+          "bendingMomentNm": 93.34,
+          "vonMisesMpa": 163.29,
+          "yieldMpa": 650.0,
+          "fos": 3.98,
+          "stressRatio": 0.251
+        },
+        {
+          "id": "roll_hoop",
+          "label": "Cockpit roll hoop",
+          "a": [
+            -0.26,
+            0.21,
+            0.18
+          ],
+          "b": [
+            -0.28,
+            0.68,
+            0.14
+          ],
+          "axialForceN": 933.13,
+          "bendingMomentNm": 41.92,
+          "vonMisesMpa": 47.98,
+          "yieldMpa": 650.0,
+          "fos": 13.55,
+          "stressRatio": 0.074
+        },
+        {
+          "id": "swingarm",
+          "label": "Hubless billet swingarm",
+          "a": [
+            -0.36,
+            0.26,
+            0.125
+          ],
+          "b": [
+            -0.56,
+            0.3,
+            0.132
+          ],
+          "axialForceN": 141.56,
+          "bendingMomentNm": 145.54,
+          "vonMisesMpa": 68.72,
+          "yieldMpa": 650.0,
+          "fos": 9.46,
+          "stressRatio": 0.106
+        },
+        {
+          "id": "uss_bars",
+          "label": "USS cockpit handles",
+          "a": [
+            0.06,
+            0.5,
+            -0.21
+          ],
+          "b": [
+            0.06,
+            0.5,
+            0.21
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "velomobile_10",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 370.1,
+      "maxDeflectionMm": 14.344,
+      "minFos": 1.76,
+      "iso4210Pass": true,
+      "criticalTubeId": "a_arm_lower",
+      "tubes": [
+        {
+          "id": "keel_spine",
+          "label": "Carbon-alloy floor keel",
+          "a": [
+            0.88,
+            0.18,
+            0.0
+          ],
+          "b": [
+            -0.4,
+            0.2,
+            0.0
+          ],
+          "axialForceN": 436.35,
+          "bendingMomentNm": 322.08,
+          "vonMisesMpa": 15.56,
+          "yieldMpa": 650.0,
+          "fos": 41.77,
+          "stressRatio": 0.024
+        },
+        {
+          "id": "a_arm_upper",
+          "label": "Front upper A-arm",
+          "a": [
+            0.66,
+            0.34,
+            0.16
+          ],
+          "b": [
+            0.66,
+            0.33,
+            0.355
+          ],
+          "axialForceN": 24.62,
+          "bendingMomentNm": 126.18,
+          "vonMisesMpa": 272.34,
+          "yieldMpa": 650.0,
+          "fos": 2.39,
+          "stressRatio": 0.419
+        },
+        {
+          "id": "a_arm_lower",
+          "label": "Front lower A-arm",
+          "a": [
+            0.66,
+            0.2,
+            0.16
+          ],
+          "b": [
+            0.66,
+            0.21,
+            0.355
+          ],
+          "axialForceN": 544.53,
+          "bendingMomentNm": 204.52,
+          "vonMisesMpa": 370.1,
+          "yieldMpa": 650.0,
+          "fos": 1.76,
+          "stressRatio": 0.569
+        },
+        {
+          "id": "roll_hoop",
+          "label": "Cockpit roll hoop",
+          "a": [
+            -0.26,
+            0.21,
+            0.18
+          ],
+          "b": [
+            -0.28,
+            0.68,
+            0.14
+          ],
+          "axialForceN": 1425.4,
+          "bendingMomentNm": 153.39,
+          "vonMisesMpa": 163.37,
+          "yieldMpa": 650.0,
+          "fos": 3.98,
+          "stressRatio": 0.251
+        },
+        {
+          "id": "swingarm",
+          "label": "Hubless billet swingarm",
+          "a": [
+            -0.36,
+            0.26,
+            0.125
+          ],
+          "b": [
+            -0.56,
+            0.3,
+            0.132
+          ],
+          "axialForceN": 423.88,
+          "bendingMomentNm": 268.75,
+          "vonMisesMpa": 127.56,
+          "yieldMpa": 650.0,
+          "fos": 5.1,
+          "stressRatio": 0.196
+        },
+        {
+          "id": "uss_bars",
+          "label": "USS cockpit handles",
+          "a": [
+            0.06,
+            0.5,
+            -0.21
+          ],
+          "b": [
+            0.06,
+            0.5,
+            0.21
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "velomobile_10",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 366.84,
+      "maxDeflectionMm": 13.201,
+      "minFos": 1.77,
+      "iso4210Pass": true,
+      "criticalTubeId": "a_arm_upper",
+      "tubes": [
+        {
+          "id": "keel_spine",
+          "label": "Carbon-alloy floor keel",
+          "a": [
+            0.88,
+            0.18,
+            0.0
+          ],
+          "b": [
+            -0.4,
+            0.2,
+            0.0
+          ],
+          "axialForceN": 882.73,
+          "bendingMomentNm": 177.95,
+          "vonMisesMpa": 9.46,
+          "yieldMpa": 650.0,
+          "fos": 68.68,
+          "stressRatio": 0.015
+        },
+        {
+          "id": "a_arm_upper",
+          "label": "Front upper A-arm",
+          "a": [
+            0.66,
+            0.34,
+            0.16
+          ],
+          "b": [
+            0.66,
+            0.33,
+            0.355
+          ],
+          "axialForceN": 27.08,
+          "bendingMomentNm": 169.99,
+          "vonMisesMpa": 366.84,
+          "yieldMpa": 650.0,
+          "fos": 1.77,
+          "stressRatio": 0.564
+        },
+        {
+          "id": "a_arm_lower",
+          "label": "Front lower A-arm",
+          "a": [
+            0.66,
+            0.2,
+            0.16
+          ],
+          "b": [
+            0.66,
+            0.21,
+            0.355
+          ],
+          "axialForceN": 258.92,
+          "bendingMomentNm": 166.08,
+          "vonMisesMpa": 324.29,
+          "yieldMpa": 650.0,
+          "fos": 2.0,
+          "stressRatio": 0.499
+        },
+        {
+          "id": "roll_hoop",
+          "label": "Cockpit roll hoop",
+          "a": [
+            -0.26,
+            0.21,
+            0.18
+          ],
+          "b": [
+            -0.28,
+            0.68,
+            0.14
+          ],
+          "axialForceN": 442.08,
+          "bendingMomentNm": 119.61,
+          "vonMisesMpa": 123.3,
+          "yieldMpa": 650.0,
+          "fos": 5.27,
+          "stressRatio": 0.19
+        },
+        {
+          "id": "swingarm",
+          "label": "Hubless billet swingarm",
+          "a": [
+            -0.36,
+            0.26,
+            0.125
+          ],
+          "b": [
+            -0.56,
+            0.3,
+            0.132
+          ],
+          "axialForceN": 1179.99,
+          "bendingMomentNm": 11.39,
+          "vonMisesMpa": 18.18,
+          "yieldMpa": 650.0,
+          "fos": 35.76,
+          "stressRatio": 0.028
+        },
+        {
+          "id": "uss_bars",
+          "label": "USS cockpit handles",
+          "a": [
+            0.06,
+            0.5,
+            -0.21
+          ],
+          "b": [
+            0.06,
+            0.5,
+            0.21
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "velomobile_10",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 269.11,
+      "maxDeflectionMm": 6.041,
+      "minFos": 2.42,
+      "iso4210Pass": true,
+      "criticalTubeId": "a_arm_lower",
+      "tubes": [
+        {
+          "id": "keel_spine",
+          "label": "Carbon-alloy floor keel",
+          "a": [
+            0.88,
+            0.18,
+            0.0
+          ],
+          "b": [
+            -0.4,
+            0.2,
+            0.0
+          ],
+          "axialForceN": 143.68,
+          "bendingMomentNm": 131.4,
+          "vonMisesMpa": 6.32,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.01
+        },
+        {
+          "id": "a_arm_upper",
+          "label": "Front upper A-arm",
+          "a": [
+            0.66,
+            0.34,
+            0.16
+          ],
+          "b": [
+            0.66,
+            0.33,
+            0.355
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "a_arm_lower",
+          "label": "Front lower A-arm",
+          "a": [
+            0.66,
+            0.2,
+            0.16
+          ],
+          "b": [
+            0.66,
+            0.21,
+            0.355
+          ],
+          "axialForceN": 238.48,
+          "bendingMomentNm": 154.16,
+          "vonMisesMpa": 269.11,
+          "yieldMpa": 650.0,
+          "fos": 2.42,
+          "stressRatio": 0.414
+        },
+        {
+          "id": "roll_hoop",
+          "label": "Cockpit roll hoop",
+          "a": [
+            -0.26,
+            0.21,
+            0.18
+          ],
+          "b": [
+            -0.28,
+            0.68,
+            0.14
+          ],
+          "axialForceN": 328.86,
+          "bendingMomentNm": 75.93,
+          "vonMisesMpa": 78.57,
+          "yieldMpa": 650.0,
+          "fos": 8.27,
+          "stressRatio": 0.121
+        },
+        {
+          "id": "swingarm",
+          "label": "Hubless billet swingarm",
+          "a": [
+            -0.36,
+            0.26,
+            0.125
+          ],
+          "b": [
+            -0.56,
+            0.3,
+            0.132
+          ],
+          "axialForceN": 59.44,
+          "bendingMomentNm": 171.38,
+          "vonMisesMpa": 79.76,
+          "yieldMpa": 650.0,
+          "fos": 8.15,
+          "stressRatio": 0.123
+        },
+        {
+          "id": "uss_bars",
+          "label": "USS cockpit handles",
+          "a": [
+            0.06,
+            0.5,
+            -0.21
+          ],
+          "b": [
+            0.06,
+            0.5,
+            0.21
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 650.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ]
+}

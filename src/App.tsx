@@ -13,6 +13,7 @@ import {
   STUDIO_COLLECTION_VIEWS,
 } from './data/models';
 import type { PartLibraryItem } from './data/partLibrary';
+import { DEFAULT_VISUAL_EFFECTS } from './logic/engineeringAnalysis';
 import {
   clearFitProfile,
   createDefaultFitProfile,
@@ -51,6 +52,7 @@ import type {
   CruiserDrivetrainMode,
   CruiserTankMode,
   DragAxisMode,
+  FrameStructuralReport,
   LabelMode,
   ModelTTrim,
   MoldMaterialTier,
@@ -60,6 +62,8 @@ import type {
   ShellThicknessMode,
   ShowcaseMode,
   StudioCollectionView,
+  VehicleMassReport,
+  VisualEffectsConfig,
 } from './types/studio';
 
 function resolveInitialModelAndView(): {
@@ -221,6 +225,12 @@ export default function App() {
   const [rulerMeasurement, setRulerMeasurement] = useState<RulerMeasurement | null>(null);
   const [rulerHasPointA, setRulerHasPointA] = useState<boolean>(false);
   const [cadTags, setCadTags] = useState<ProjectedCadTag[]>([]);
+  const [visualEffects, setVisualEffects] = useState<VisualEffectsConfig>({
+    ...DEFAULT_VISUAL_EFFECTS,
+  });
+  const [wasmReady, setWasmReady] = useState<boolean>(false);
+  const [massReport, setMassReport] = useState<VehicleMassReport | null>(null);
+  const [structuralReport, setStructuralReport] = useState<FrameStructuralReport | null>(null);
 
   // Persist Bike Fit profile whenever it updates
   useEffect(() => {
@@ -269,10 +279,18 @@ export default function App() {
         onCollisionChanged: (feedback) => setCollisionFeedback(feedback),
         onAnyPartMovedChanged: (moved) => setHasAnyMovedPart(moved),
         onContextLost: (lost) => setContextLost(lost),
+        onWasmReadyChanged: (ready) => setWasmReady(ready),
+        onEngineeringReportsChanged: (mass, structural) => {
+          setMassReport(mass);
+          setStructuralReport(structural);
+        },
       },
       initialLaunchRef.current.model
     );
     engineRef.current = engine;
+    const initReports = engine.getLatestEngineeringReports();
+    setMassReport(initReports.mass);
+    setStructuralReport(initReports.structural);
 
     const isClassic = STUDIO_COLLECTION_VIEWS[initialLaunchRef.current.view].isNonElectric;
     const initMode: CruiserDrivetrainMode = initialLaunchRef.current.chainless
@@ -414,6 +432,11 @@ export default function App() {
   const handleChangeMoldMaterialTier = useCallback((tier: MoldMaterialTier) => {
     setMoldMaterialTier(tier);
     engineRef.current?.setMoldMaterialTier(tier);
+  }, []);
+
+  const handleChangeVisualEffects = useCallback((next: VisualEffectsConfig) => {
+    setVisualEffects(next);
+    engineRef.current?.setVisualEffectsConfig(next);
   }, []);
 
   const handleSelectCruiserDrivetrain = useCallback(
@@ -1255,6 +1278,10 @@ export default function App() {
             onToggleMinimized={() => setHudMinimized((v) => !v)}
             metrics={metrics}
             totalPriceUsd={parts.reduce((sum, p) => sum + p.priceUsd, 0)}
+            massKg={massReport?.totalMassKg}
+            wasmReady={wasmReady}
+            cogActive={visualEffects.showCogOverlay}
+            stressActive={visualEffects.showStressHeatmap}
             isNonElectric={isNonElectric}
             displayName={
               [
@@ -1356,6 +1383,11 @@ export default function App() {
             onToggleMoldTileSeams={handleToggleMoldTileSeams}
             buildArchitecture={buildArchitecture}
             onChangeBuildArchitecture={handleChangeBuildArchitecture}
+            visualEffects={visualEffects}
+            onChangeVisualEffects={handleChangeVisualEffects}
+            wasmReady={wasmReady}
+            massReport={massReport}
+            structuralReport={structuralReport}
             onExportGLB={() => void engineRef.current?.exportActiveModelGLB()}
             onExportMoldHalfSTL={(half) => engineRef.current?.exportMoldHalfSTL(half)}
             onResetAllBuild={handleResetAllBuild}

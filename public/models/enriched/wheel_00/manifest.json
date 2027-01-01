@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "modelId": "wheel_00",
+  "generator": "sparky-cad 0.4.0",
+  "overrides": [
+    {
+      "partId": "w00_hub_barrel",
+      "file": "w00_hub_barrel_hero.glb",
+      "category": "cnc_billet",
+      "triangles": 1400,
+      "watertight": true,
+      "bytes": 34336
+    },
+    {
+      "partId": "w00_spokes_busbars",
+      "file": "w00_spokes_busbars_hero.glb",
+      "category": "cnc_billet",
+      "triangles": 488,
+      "watertight": true,
+      "bytes": 12732
+    }
+  ]
+}

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { CAMERA_PRESETS, MODEL_META } from '../data/models';
@@ -12,9 +11,15 @@ import {
 import type { VehicleBuildArchitecture } from '../logic/minimalistBom';
 import { layoutCalloutLabels, type RawProjectedAnchor } from '../logic/labelLayout';
 import {
+  computeVehicleMassReport,
+  DEFAULT_VISUAL_EFFECTS,
+  solveVehicleFrameStructure,
+} from '../logic/engineeringAnalysis';
+import {
   computeUnionBox,
   mergeClosestColliderBoxes,
-  resolvePartMovement,
+  resolvePartMovementWithWasm,
+  syncCollisionWorldWasm,
   type PhysicsPartSnapshot,
   type Vec3,
 } from '../logic/partPhysics';
@@ -43,6 +48,7 @@ import type {
   CruiserDrivetrainMode,
   CruiserTankMode,
   DragAxisMode,
+  FrameStructuralReport,
   LabelMode,
   LocalBoxBounds,
   MechanicalFitRule,
@@ -54,6 +60,8 @@ import type {
   RegisteredPart,
   SceneMetrics,
   ShellThicknessMode,
+  VehicleMassReport,
+  VisualEffectsConfig,
 } from '../types/studio';
 import { BespokeBagRig } from './bespokeBags';
 import { buildAeroRoadClassic } from './builders/buildAeroRoadClassic';
@@ -98,13 +106,26 @@ import {
   HANDLEBAR_CATALOG,
   type HandlebarStyleId,
 } from '../logic/handlebarCatalog';
+import {
+  EngineeringOverlayRig,
+  loadEnrichedHeroGlbOverrides,
+} from './engineeringOverlays';
 import { FrameShellRig } from './frameShells';
 import { HandlebarSwapRig } from './handlebarRig';
 import { MoldToolingRig, type MoldViewMode } from './moldTooling';
 import { PartPreviewRig } from './partPreviewRig';
+import { upgradeMaterialsWithWasmPbr } from './pbrTexturePipeline';
+import { StudioPostPipeline } from './postProcessing';
 import { RiderPreviewRig } from './riderPreview';
-import { createContactShadowTexture } from './textures';
+import { createAutomotiveStudioEnvironment } from './studioEnvironment';
+import { StudioReflectiveFloor } from './studioFloor';
+import { VolumetricStudioShaft } from './volumetricLighting';
 import { WorkshopFixtureRig } from './workshopFixtures';
+import {
+  createWasmCollisionWorld,
+  initSparkyWasm,
+  type WasmCollisionHandle,
+} from '../wasm/wasmBridge';
 
 const _rightVec = new THREE.Vector3();
 const _upVec = new THREE.Vector3();
@@ -167,6 +188,11 @@ export interface EngineCallbacks {
   onCollisionChanged?: (feedback: CollisionFeedback) => void;
   onAnyPartMovedChanged?: (hasMoved: boolean) => void;
   onContextLost?: (lost: boolean) => void;
+  onWasmReadyChanged?: (ready: boolean) => void;
+  onEngineeringReportsChanged?: (
+    mass: VehicleMassReport | null,
+    structural: FrameStructuralReport | null
+  ) => void;
 }
 
 export class EBikeSceneEngine {
@@ -177,11 +203,16 @@ export class EBikeSceneEngine {
   private renderer: THREE.WebGLRenderer;
   private pmremEnvTexture: THREE.Texture | null = null;
   private materials: StudioMaterialLibrary;
-  private contactShadowMat: THREE.MeshBasicMaterial;
-  private contactShadowTex: THREE.Texture;
-  private contactDisc: THREE.Mesh;
-  private floorMesh: THREE.Mesh;
-  private gridHelper: THREE.GridHelper;
+  private studioFloor: StudioReflectiveFloor;
+  private postPipeline: StudioPostPipeline;
+  private volumetricShaft: VolumetricStudioShaft;
+  private engineeringRig: EngineeringOverlayRig;
+  private wasmCollisionWorld: WasmCollisionHandle | null = null;
+  private visualEffects: VisualEffectsConfig = { ...DEFAULT_VISUAL_EFFECTS };
+  private latestMassReport: VehicleMassReport | null = null;
+  private latestStructuralReport: FrameStructuralReport | null = null;
+  private contactShadowScale: [number, number] = [1, 0.86];
+  private enrichedLoadedForModel: BikeModelId | null = null;
   private guideLines: THREE.LineSegments;
   private guideLinesMat: THREE.LineDashedMaterial;
   private riderRig: RiderPreviewRig;
@@ -381,11 +412,9 @@ export class EBikeSceneEngine {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
 
-    // Studio IBL Environment reflections
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.pmremEnvTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    // Automotive Photography Studio IBL Environment reflections
+    this.pmremEnvTexture = createAutomotiveStudioEnvironment(this.renderer, this.studioBright);
     this.scene.environment = this.pmremEnvTexture;
-    pmrem.dispose();
 
     // 3-Point Warm/Cool Studio Lighting
     const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.85);
@@ -419,37 +448,39 @@ export class EBikeSceneEngine {
     warmFill.position.set(-2.2, 1.2, 3.0);
     this.scene.add(warmFill);
 
-    // Floor, radial contact shadow disc & subtle grid
-    this.floorMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(10, 64),
-      new THREE.MeshStandardMaterial({ color: 0x13161c, roughness: 0.85, metalness: 0.12 })
+    // Reflective Epoxy Showroom Floor, PCF shadow receiver, CAD grid & contact shadow disc
+    const initialQuality = this.isSoftwareGl ? 'performance' : this.visualEffects.quality;
+    this.studioFloor = new StudioReflectiveFloor({
+      radius: 10,
+      quality: initialQuality,
+      isSoftwareGl: this.isSoftwareGl,
+    });
+    this.studioFloor.setSize(width, height);
+    this.scene.add(this.studioFloor.group);
+
+    // Volumetric Studio Overhead Shafts (shown strictly in ultra hardware WebGL mode)
+    this.volumetricShaft = new VolumetricStudioShaft();
+    this.volumetricShaft.setVisible(
+      this.visualEffects.volumetricLight &&
+        this.visualEffects.quality === 'ultra' &&
+        !this.isSoftwareGl
     );
-    this.floorMesh.rotation.x = -Math.PI / 2;
-    this.floorMesh.receiveShadow = true;
-    this.scene.add(this.floorMesh);
+    this.scene.add(this.volumetricShaft.group);
 
-    this.contactShadowTex = createContactShadowTexture();
-    this.contactShadowMat = new THREE.MeshBasicMaterial({
-      map: this.contactShadowTex,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-    });
-    this.contactDisc = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), this.contactShadowMat);
-    this.contactDisc.rotation.x = -Math.PI / 2;
-    this.contactDisc.position.y = 0.008;
-    this.scene.add(this.contactDisc);
+    // Engineering Telemetry Overlays (CoG reticle, DSM stress heatmap, collision flash)
+    this.engineeringRig = new EngineeringOverlayRig();
+    this.scene.add(this.engineeringRig.group);
 
-    this.gridHelper = new THREE.GridHelper(8, 24, 0x334155, 0x1e293b);
-    this.gridHelper.position.y = 0.02;
-    const gridMats = Array.isArray(this.gridHelper.material)
-      ? this.gridHelper.material
-      : [this.gridHelper.material];
-    gridMats.forEach((gm) => {
-      gm.transparent = true;
-      gm.opacity = 0.3;
-    });
-    this.scene.add(this.gridHelper);
+    // Selective HDR Post-Processing Stack (MSAA HalfFloat -> optional GTAO -> Bloom 1.08 -> Output)
+    this.postPipeline = new StudioPostPipeline(
+      this.renderer,
+      this.scene,
+      this.camera,
+      width,
+      height,
+      this.isSoftwareGl
+    );
+    this.postPipeline.setQuality(initialQuality, !this.isSoftwareGl && this.visualEffects.bloom);
 
     // Category-colored dashed assembly guide lines for exploded / moved parts
     this.guideLinesMat = new THREE.LineDashedMaterial({
@@ -526,6 +557,19 @@ export class EBikeSceneEngine {
     }
     this.updateCameraTransform();
     this.requestRender();
+
+    // Non-blocking Rust/WASM kernel boot -> hot-swap 512px PBR textures, BVH collider & reports
+    void initSparkyWasm().then((ok) => {
+      if (this.disposed) return;
+      if (ok) {
+        const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+        upgradeMaterialsWithWasmPbr(this.materials, maxAniso);
+        this.rebuildWasmCollisionWorld();
+        this.refreshEngineeringReports();
+      }
+      this.callbacks.onWasmReadyChanged?.(ok);
+      this.requestRender();
+    });
   }
 
   private bindEvents(): void {
@@ -683,13 +727,49 @@ export class EBikeSceneEngine {
     });
   }
 
+  private rebuildWasmCollisionWorld(): void {
+    this.wasmCollisionWorld?.dispose();
+    this.wasmCollisionWorld = createWasmCollisionWorld();
+    syncCollisionWorldWasm(this.wasmCollisionWorld, this.buildPhysicsSnapshots());
+  }
+
+  private refreshEngineeringReports(): void {
+    this.latestMassReport = computeVehicleMassReport(this.modelId, this.twoSeaterMode);
+    this.latestStructuralReport =
+      this.modelId === 'wheel_00'
+        ? null
+        : solveVehicleFrameStructure(
+            this.modelId,
+            this.visualEffects.loadCase,
+            this.visualEffects.riderMassKg
+          );
+    this.engineeringRig.setCogReport(
+      this.latestMassReport,
+      this.visualEffects.showCogOverlay && !this.partPreviewActive
+    );
+    this.engineeringRig.setStructuralReport(
+      this.latestStructuralReport,
+      this.visualEffects.showStressHeatmap && !this.partPreviewActive && this.modelId !== 'wheel_00'
+    );
+    this.callbacks.onEngineeringReportsChanged?.(
+      this.latestMassReport,
+      this.latestStructuralReport
+    );
+  }
+
   private applyPhysicsMoveToPart(part: RegisteredPart, desiredTotalOffset: Vec3): void {
     const snapshots = this.buildPhysicsSnapshots();
-    const res = resolvePartMovement(part.id, desiredTotalOffset, snapshots, {
-      collisionEnabled: this.collisionEnabled,
-      floorY: 0,
-      magneticSnap: true,
-    });
+    const res = resolvePartMovementWithWasm(
+      this.wasmCollisionWorld,
+      part.id,
+      desiredTotalOffset,
+      snapshots,
+      {
+        collisionEnabled: this.collisionEnabled,
+        floorY: 0,
+        magneticSnap: true,
+      }
+    );
 
     const [rx, ry, rz] = res.resolvedOffset;
     part.manualOffset.set(
@@ -701,6 +781,12 @@ export class EBikeSceneEngine {
     part.isMoved = part.manualOffset.length() > 0.008;
     part.collidingWith = res.blockedByIds;
     part.seatedWith = res.seatedWithIds;
+
+    if (res.blockedByIds.length > 0 || res.hitFloor) {
+      this.engineeringRig.flashCollisionPoint(res.contactPoint);
+    } else {
+      this.engineeringRig.flashCollisionPoint(null);
+    }
 
     this.updateGuideLines();
     this.emitCollisionFeedback(part.id, res.blockedByIds, res.seatedWithIds, res.hitFloor);
@@ -909,6 +995,8 @@ export class EBikeSceneEngine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this.studioFloor.setSize(w, h);
+    this.postPipeline.setSize(w, h);
     this.requestRender();
   };
 
@@ -1080,13 +1168,16 @@ export class EBikeSceneEngine {
       modelId === 'rtrike_06' ||
       modelId === 'rtrike_07' ||
       modelId === 'rtrike_08' ||
-      modelId === 'velomobile_10';
+      modelId === 'velomobile_10' ||
+      modelId === 'model_y_14';
     const isLongClassic = modelId === 'cargo_front_11' || modelId === 'tandem_12';
-    this.contactDisc.scale.set(
+    this.contactShadowScale = [
       isWheelOnly ? 0.52 : isLongClassic ? 1.26 : isTrike ? 1.12 : 1.0,
       isWheelOnly ? 0.42 : isTrike ? 1.48 : 0.86,
-      1.0
-    );
+    ];
+    this.studioFloor.setContactShadowPosition(0, 0, this.contactShadowScale[0], this.contactShadowScale[1]);
+    this.engineeringRig.flashCollisionPoint(null);
+    this.enrichedLoadedForModel = null;
 
     this.bikeRoot = new THREE.Group();
     this.scene.add(this.bikeRoot);
@@ -1287,6 +1378,19 @@ export class EBikeSceneEngine {
     this.emitCollisionFeedback(null, [], [], false);
     this.checkAnyMovedChanged();
     this.emitMetrics();
+    this.rebuildWasmCollisionWorld();
+    this.refreshEngineeringReports();
+    if (this.visualEffects.enrichedMeshes && this.bikeRoot) {
+      this.enrichedLoadedForModel = this.modelId;
+      void loadEnrichedHeroGlbOverrides(
+        this.modelId,
+        this.bikeRoot,
+        this.partRegistry,
+        this.structuralCutaway ? this.structuralCutawayPlanes : undefined
+      ).then((count) => {
+        if (count > 0 && !this.disposed) this.requestRender();
+      });
+    }
     this.requestRender();
   }
 
@@ -1349,8 +1453,13 @@ export class EBikeSceneEngine {
     if (this.bikeRoot) {
       this.bikeRoot.position.y = isWheelOnly ? 0 : 0.34 * macroRatio;
     }
-    const baseShadow = this.studioBright ? 0.35 : 0.55;
-    this.contactShadowMat.opacity = baseShadow * (1 - 0.58 * macroRatio);
+    const shadowFade = 1 - 0.55 * macroRatio;
+    this.studioFloor.setContactShadowPosition(
+      0,
+      0,
+      this.contactShadowScale[0] * shadowFade,
+      this.contactShadowScale[1] * shadowFade
+    );
 
     this.partRegistry.forEach((p) => {
       if (this.explodeGoal === 0 && dampManualDt > 0) {
@@ -2229,17 +2338,72 @@ export class EBikeSceneEngine {
 
   public setStudioBright(bright: boolean): void {
     this.studioBright = bright;
+    const prevEnv = this.pmremEnvTexture;
+    this.pmremEnvTexture = createAutomotiveStudioEnvironment(this.renderer, bright);
+    this.scene.environment = this.pmremEnvTexture;
+    prevEnv?.dispose();
     if (bright) {
       this.scene.background = new THREE.Color(0xe2e8f0);
       this.scene.fog = new THREE.Fog(0xe2e8f0, 6.5, 16);
-      (this.floorMesh.material as THREE.MeshStandardMaterial).color.setHex(0xcbd5e1);
-      this.contactShadowMat.opacity = 0.35;
     } else {
       this.scene.background = new THREE.Color(0x0e1015);
       this.scene.fog = new THREE.Fog(0x0e1015, 6.5, 16);
-      (this.floorMesh.material as THREE.MeshStandardMaterial).color.setHex(0x13161c);
-      this.contactShadowMat.opacity = 0.55;
     }
+    this.studioFloor.setBrightMode(bright);
+    this.volumetricShaft.setBrightMode(bright);
+    this.requestRender();
+  }
+
+  public getVisualEffectsConfig(): VisualEffectsConfig {
+    return { ...this.visualEffects };
+  }
+
+  public getLatestEngineeringReports(): {
+    mass: VehicleMassReport | null;
+    structural: FrameStructuralReport | null;
+  } {
+    return {
+      mass: this.latestMassReport,
+      structural: this.latestStructuralReport,
+    };
+  }
+
+  public setVisualEffectsConfig(next: VisualEffectsConfig): void {
+    const prevEnriched = this.visualEffects.enrichedMeshes;
+    this.visualEffects = { ...next };
+    const effectiveQuality = this.isSoftwareGl ? 'performance' : this.visualEffects.quality;
+    this.studioFloor.setQuality(effectiveQuality, this.visualEffects.reflections);
+    this.postPipeline.setQuality(
+      effectiveQuality,
+      !this.isSoftwareGl && this.visualEffects.bloom
+    );
+    this.volumetricShaft.setVisible(
+      this.visualEffects.volumetricLight &&
+        this.visualEffects.quality === 'ultra' &&
+        !this.isSoftwareGl &&
+        !this.partPreviewActive
+    );
+    this.refreshEngineeringReports();
+
+    if (
+      this.visualEffects.enrichedMeshes &&
+      (!prevEnriched || this.enrichedLoadedForModel !== this.modelId) &&
+      this.bikeRoot
+    ) {
+      this.enrichedLoadedForModel = this.modelId;
+      void loadEnrichedHeroGlbOverrides(
+        this.modelId,
+        this.bikeRoot,
+        this.partRegistry,
+        this.structuralCutaway ? this.structuralCutawayPlanes : undefined
+      ).then((count) => {
+        if (count > 0 && !this.disposed) this.requestRender();
+      });
+    } else if (!this.visualEffects.enrichedMeshes && prevEnriched) {
+      this.enrichedLoadedForModel = null;
+      this.loadModel(this.modelId);
+    }
+
     this.requestRender();
   }
 
@@ -2728,6 +2892,13 @@ export class EBikeSceneEngine {
       Boolean(BIKE_FRAME_SPECS[this.modelId as Exclude<BikeModelId, 'wheel_00'>]?.ergo.passengerSeatAnchor);
     this.riderRig.group.visible = showBikes && this.riderPreviewOn;
     this.passengerRig.group.visible = hasPax;
+    this.engineeringRig.group.visible = !this.partPreviewActive;
+    this.volumetricShaft.setVisible(
+      !this.partPreviewActive &&
+        this.visualEffects.volumetricLight &&
+        this.visualEffects.quality === 'ultra' &&
+        !this.isSoftwareGl
+    );
     this.fixtureRig.group.visible = showBikes && this.showFixturesOn;
     this.bagRig.group.visible = showBikes && this.showBespokeBagOn;
     this.cadDimRig.dimGroup.visible = showBikes && this.showDimensionsOn;
@@ -2950,12 +3121,18 @@ export class EBikeSceneEngine {
 
   private applyLightState(): void {
     if (this.headlightBeam) this.headlightBeam.visible = this.lightsOn;
-    if (this.headlightPointLight) this.headlightPointLight.intensity = this.lightsOn ? 2.4 : 0;
+    if (this.headlightPointLight) this.headlightPointLight.intensity = this.lightsOn ? 1.1 : 0;
     this.headlightLensMeshes.forEach((m) => {
-      (m.material as THREE.MeshStandardMaterial).emissiveIntensity = this.lightsOn ? 2.2 : 0.15;
+      const mat = m.material as THREE.MeshStandardMaterial;
+      mat.emissiveIntensity = this.lightsOn ? 1.75 : 0.15;
+      mat.toneMapped = !this.lightsOn;
+      mat.needsUpdate = true;
     });
     this.taillightLensMeshes.forEach((m) => {
-      (m.material as THREE.MeshStandardMaterial).emissiveIntensity = this.lightsOn ? 2.0 : 0.25;
+      const mat = m.material as THREE.MeshStandardMaterial;
+      mat.emissiveIntensity = this.lightsOn ? 1.65 : 0.25;
+      mat.toneMapped = !this.lightsOn;
+      mat.needsUpdate = true;
     });
   }
 
@@ -3118,6 +3295,9 @@ export class EBikeSceneEngine {
       cb(dt, this.elapsedSimSec, this.currentSpeed, maxSpeed);
     });
 
+    this.volumetricShaft.update(this.elapsedSimSec);
+    this.engineeringRig.update(this.elapsedSimSec);
+
     // Keep live 3D Rider Mannequin synchronized with pedaling cranks & steering bars
     if (this.riderPreviewOn && this.modelId !== 'wheel_00') {
       this.updateRiderPoseLive();
@@ -3170,7 +3350,7 @@ export class EBikeSceneEngine {
       this.lastTimeMs = now;
 
       const keepAnimating = this.stepSimulation(dt);
-      this.renderer.render(this.scene, this.camera);
+      this.postPipeline.render();
       if (this.labelMode !== 'off' && (this.labelsDirty || keepAnimating || this.isDraggingCamera || Boolean(this.draggingPartId))) {
         this.emitProjectedLabels();
       }
@@ -3219,11 +3399,12 @@ export class EBikeSceneEngine {
     this.shellRig.dispose();
     this.handlebarRig.dispose();
     disposeStudioMaterials(this.materials);
-    this.contactDisc.geometry.dispose();
-    this.contactShadowTex.dispose();
-    this.contactShadowMat.dispose();
-    this.floorMesh.geometry.dispose();
-    (this.floorMesh.material as THREE.Material).dispose();
+    this.wasmCollisionWorld?.dispose();
+    this.wasmCollisionWorld = null;
+    this.engineeringRig.dispose();
+    this.volumetricShaft.dispose();
+    this.postPipeline.dispose();
+    this.studioFloor.dispose();
     this.pmremEnvTexture?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

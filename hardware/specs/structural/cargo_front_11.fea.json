@@ -1,0 +1,1023 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "cargo_front_11",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 0.39,
+  "worst_peak_von_mises_mpa": 1190.62,
+  "worst_load_case": "bump_25g",
+  "all_iso4210_pass": false,
+  "load_cases": [
+    {
+      "modelId": "cargo_front_11",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 569.49,
+      "maxDeflectionMm": 120.248,
+      "minFos": 0.81,
+      "iso4210Pass": false,
+      "criticalTubeId": "chainstay",
+      "tubes": [
+        {
+          "id": "top_tube",
+          "label": "Top tube",
+          "a": [
+            -0.769,
+            0.751,
+            0.0
+          ],
+          "b": [
+            -0.21,
+            0.768,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "head",
+          "label": "Head tube (steering mast)",
+          "a": [
+            -0.228,
+            0.828,
+            0.0
+          ],
+          "b": [
+            -0.149,
+            0.57,
+            0.0
+          ],
+          "axialForceN": 137.89,
+          "bendingMomentNm": 11.39,
+          "vonMisesMpa": 5.7,
+          "yieldMpa": 460.0,
+          "fos": 80.71,
+          "stressRatio": 0.012
+        },
+        {
+          "id": "down_tube",
+          "label": "Down tube",
+          "a": [
+            -0.162,
+            0.612,
+            0.0
+          ],
+          "b": [
+            -0.635,
+            0.285,
+            0.0
+          ],
+          "axialForceN": 82.01,
+          "bendingMomentNm": 58.69,
+          "vonMisesMpa": 35.32,
+          "yieldMpa": 460.0,
+          "fos": 13.02,
+          "stressRatio": 0.077
+        },
+        {
+          "id": "seat_tube",
+          "label": "Seat tube + mast",
+          "a": [
+            -0.635,
+            0.285,
+            0.0
+          ],
+          "b": [
+            -0.802,
+            0.867,
+            0.0
+          ],
+          "axialForceN": 900.99,
+          "bendingMomentNm": 156.54,
+          "vonMisesMpa": 137.21,
+          "yieldMpa": 460.0,
+          "fos": 3.35,
+          "stressRatio": 0.298
+        },
+        {
+          "id": "chainstay",
+          "label": "Chainstay",
+          "a": [
+            -0.635,
+            0.285,
+            0.032
+          ],
+          "b": [
+            -1.055,
+            0.345,
+            0.068
+          ],
+          "axialForceN": 419.3,
+          "bendingMomentNm": 261.05,
+          "vonMisesMpa": 569.49,
+          "yieldMpa": 460.0,
+          "fos": 0.81,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "seatstay",
+          "label": "Seat stay",
+          "a": [
+            -0.769,
+            0.751,
+            0.018
+          ],
+          "b": [
+            -1.055,
+            0.345,
+            0.068
+          ],
+          "axialForceN": 580.52,
+          "bendingMomentNm": 54.65,
+          "vonMisesMpa": 191.77,
+          "yieldMpa": 460.0,
+          "fos": 2.4,
+          "stressRatio": 0.417
+        },
+        {
+          "id": "cargo_root",
+          "label": "Cargo rail root",
+          "a": [
+            -0.635,
+            0.285,
+            0.03
+          ],
+          "b": [
+            -0.115,
+            0.375,
+            0.195
+          ],
+          "axialForceN": 46.03,
+          "bendingMomentNm": 362.99,
+          "vonMisesMpa": 485.55,
+          "yieldMpa": 460.0,
+          "fos": 0.95,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "cargo_lower",
+          "label": "Cargo lower rail",
+          "a": [
+            -0.115,
+            0.375,
+            0.195
+          ],
+          "b": [
+            0.508,
+            0.365,
+            0.195
+          ],
+          "axialForceN": 4.62,
+          "bendingMomentNm": 237.37,
+          "vonMisesMpa": 308.49,
+          "yieldMpa": 460.0,
+          "fos": 1.49,
+          "stressRatio": 0.671
+        },
+        {
+          "id": "steer_brace",
+          "label": "Steering column brace",
+          "a": [
+            -0.175,
+            0.648,
+            0.024
+          ],
+          "b": [
+            0.005,
+            0.374,
+            0.195
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "front_ht_support",
+          "label": "Front head tube support",
+          "a": [
+            0.508,
+            0.365,
+            0.195
+          ],
+          "b": [
+            0.695,
+            0.5,
+            0.022
+          ],
+          "axialForceN": 134.72,
+          "bendingMomentNm": 80.77,
+          "vonMisesMpa": 145.1,
+          "yieldMpa": 460.0,
+          "fos": 3.17,
+          "stressRatio": 0.315
+        },
+        {
+          "id": "front_head",
+          "label": "Front head tube",
+          "a": [
+            0.68,
+            0.548,
+            0.0
+          ],
+          "b": [
+            0.71,
+            0.45,
+            0.0
+          ],
+          "axialForceN": 275.12,
+          "bendingMomentNm": 8.63,
+          "vonMisesMpa": 5.57,
+          "yieldMpa": 460.0,
+          "fos": 82.62,
+          "stressRatio": 0.012
+        },
+        {
+          "id": "handlebar",
+          "label": "Riser bar span",
+          "a": [
+            -0.265,
+            0.96,
+            -0.32
+          ],
+          "b": [
+            -0.265,
+            0.96,
+            0.32
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "cargo_front_11",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 1190.62,
+      "maxDeflectionMm": 188.963,
+      "minFos": 0.39,
+      "iso4210Pass": false,
+      "criticalTubeId": "chainstay",
+      "tubes": [
+        {
+          "id": "top_tube",
+          "label": "Top tube",
+          "a": [
+            -0.769,
+            0.751,
+            0.0
+          ],
+          "b": [
+            -0.21,
+            0.768,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "head",
+          "label": "Head tube (steering mast)",
+          "a": [
+            -0.228,
+            0.828,
+            0.0
+          ],
+          "b": [
+            -0.149,
+            0.57,
+            0.0
+          ],
+          "axialForceN": 332.96,
+          "bendingMomentNm": 149.59,
+          "vonMisesMpa": 67.8,
+          "yieldMpa": 460.0,
+          "fos": 6.79,
+          "stressRatio": 0.147
+        },
+        {
+          "id": "down_tube",
+          "label": "Down tube",
+          "a": [
+            -0.162,
+            0.612,
+            0.0
+          ],
+          "b": [
+            -0.635,
+            0.285,
+            0.0
+          ],
+          "axialForceN": 629.21,
+          "bendingMomentNm": 125.17,
+          "vonMisesMpa": 77.83,
+          "yieldMpa": 460.0,
+          "fos": 5.91,
+          "stressRatio": 0.169
+        },
+        {
+          "id": "seat_tube",
+          "label": "Seat tube + mast",
+          "a": [
+            -0.635,
+            0.285,
+            0.0
+          ],
+          "b": [
+            -0.802,
+            0.867,
+            0.0
+          ],
+          "axialForceN": 1319.84,
+          "bendingMomentNm": 380.71,
+          "vonMisesMpa": 328.0,
+          "yieldMpa": 460.0,
+          "fos": 1.4,
+          "stressRatio": 0.713
+        },
+        {
+          "id": "chainstay",
+          "label": "Chainstay",
+          "a": [
+            -0.635,
+            0.285,
+            0.032
+          ],
+          "b": [
+            -1.055,
+            0.345,
+            0.068
+          ],
+          "axialForceN": 565.13,
+          "bendingMomentNm": 549.56,
+          "vonMisesMpa": 1190.62,
+          "yieldMpa": 460.0,
+          "fos": 0.39,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "seatstay",
+          "label": "Seat stay",
+          "a": [
+            -0.769,
+            0.751,
+            0.018
+          ],
+          "b": [
+            -1.055,
+            0.345,
+            0.068
+          ],
+          "axialForceN": 1209.67,
+          "bendingMomentNm": 112.09,
+          "vonMisesMpa": 393.69,
+          "yieldMpa": 460.0,
+          "fos": 1.17,
+          "stressRatio": 0.856
+        },
+        {
+          "id": "cargo_root",
+          "label": "Cargo rail root",
+          "a": [
+            -0.635,
+            0.285,
+            0.03
+          ],
+          "b": [
+            -0.115,
+            0.375,
+            0.195
+          ],
+          "axialForceN": 79.8,
+          "bendingMomentNm": 560.15,
+          "vonMisesMpa": 748.59,
+          "yieldMpa": 460.0,
+          "fos": 0.61,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "cargo_lower",
+          "label": "Cargo lower rail",
+          "a": [
+            -0.115,
+            0.375,
+            0.195
+          ],
+          "b": [
+            0.508,
+            0.365,
+            0.195
+          ],
+          "axialForceN": 7.1,
+          "bendingMomentNm": 365.73,
+          "vonMisesMpa": 475.78,
+          "yieldMpa": 460.0,
+          "fos": 0.97,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "steer_brace",
+          "label": "Steering column brace",
+          "a": [
+            -0.175,
+            0.648,
+            0.024
+          ],
+          "b": [
+            0.005,
+            0.374,
+            0.195
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "front_ht_support",
+          "label": "Front head tube support",
+          "a": [
+            0.508,
+            0.365,
+            0.195
+          ],
+          "b": [
+            0.695,
+            0.5,
+            0.022
+          ],
+          "axialForceN": 191.71,
+          "bendingMomentNm": 125.92,
+          "vonMisesMpa": 226.03,
+          "yieldMpa": 460.0,
+          "fos": 2.04,
+          "stressRatio": 0.491
+        },
+        {
+          "id": "front_head",
+          "label": "Front head tube",
+          "a": [
+            0.68,
+            0.548,
+            0.0
+          ],
+          "b": [
+            0.71,
+            0.45,
+            0.0
+          ],
+          "axialForceN": 423.26,
+          "bendingMomentNm": 13.54,
+          "vonMisesMpa": 8.69,
+          "yieldMpa": 460.0,
+          "fos": 52.91,
+          "stressRatio": 0.019
+        },
+        {
+          "id": "handlebar",
+          "label": "Riser bar span",
+          "a": [
+            -0.265,
+            0.96,
+            -0.32
+          ],
+          "b": [
+            -0.265,
+            0.96,
+            0.32
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "cargo_front_11",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 892.94,
+      "maxDeflectionMm": 222.512,
+      "minFos": 0.52,
+      "iso4210Pass": false,
+      "criticalTubeId": "cargo_root",
+      "tubes": [
+        {
+          "id": "top_tube",
+          "label": "Top tube",
+          "a": [
+            -0.769,
+            0.751,
+            0.0
+          ],
+          "b": [
+            -0.21,
+            0.768,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "head",
+          "label": "Head tube (steering mast)",
+          "a": [
+            -0.228,
+            0.828,
+            0.0
+          ],
+          "b": [
+            -0.149,
+            0.57,
+            0.0
+          ],
+          "axialForceN": 708.25,
+          "bendingMomentNm": 136.81,
+          "vonMisesMpa": 63.93,
+          "yieldMpa": 460.0,
+          "fos": 7.2,
+          "stressRatio": 0.139
+        },
+        {
+          "id": "down_tube",
+          "label": "Down tube",
+          "a": [
+            -0.162,
+            0.612,
+            0.0
+          ],
+          "b": [
+            -0.635,
+            0.285,
+            0.0
+          ],
+          "axialForceN": 268.69,
+          "bendingMomentNm": 591.07,
+          "vonMisesMpa": 352.62,
+          "yieldMpa": 460.0,
+          "fos": 1.3,
+          "stressRatio": 0.767
+        },
+        {
+          "id": "seat_tube",
+          "label": "Seat tube + mast",
+          "a": [
+            -0.635,
+            0.285,
+            0.0
+          ],
+          "b": [
+            -0.802,
+            0.867,
+            0.0
+          ],
+          "axialForceN": 490.09,
+          "bendingMomentNm": 84.42,
+          "vonMisesMpa": 74.02,
+          "yieldMpa": 460.0,
+          "fos": 6.21,
+          "stressRatio": 0.161
+        },
+        {
+          "id": "chainstay",
+          "label": "Chainstay",
+          "a": [
+            -0.635,
+            0.285,
+            0.032
+          ],
+          "b": [
+            -1.055,
+            0.345,
+            0.068
+          ],
+          "axialForceN": 1924.05,
+          "bendingMomentNm": 86.32,
+          "vonMisesMpa": 210.2,
+          "yieldMpa": 460.0,
+          "fos": 2.19,
+          "stressRatio": 0.457
+        },
+        {
+          "id": "seatstay",
+          "label": "Seat stay",
+          "a": [
+            -0.769,
+            0.751,
+            0.018
+          ],
+          "b": [
+            -1.055,
+            0.345,
+            0.068
+          ],
+          "axialForceN": 48.43,
+          "bendingMomentNm": 10.33,
+          "vonMisesMpa": 36.34,
+          "yieldMpa": 460.0,
+          "fos": 12.66,
+          "stressRatio": 0.079
+        },
+        {
+          "id": "cargo_root",
+          "label": "Cargo rail root",
+          "a": [
+            -0.635,
+            0.285,
+            0.03
+          ],
+          "b": [
+            -0.115,
+            0.375,
+            0.195
+          ],
+          "axialForceN": 931.78,
+          "bendingMomentNm": 662.11,
+          "vonMisesMpa": 892.94,
+          "yieldMpa": 460.0,
+          "fos": 0.52,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "cargo_lower",
+          "label": "Cargo lower rail",
+          "a": [
+            -0.115,
+            0.375,
+            0.195
+          ],
+          "b": [
+            0.508,
+            0.365,
+            0.195
+          ],
+          "axialForceN": 915.38,
+          "bendingMomentNm": 468.77,
+          "vonMisesMpa": 618.44,
+          "yieldMpa": 460.0,
+          "fos": 0.74,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "steer_brace",
+          "label": "Steering column brace",
+          "a": [
+            -0.175,
+            0.648,
+            0.024
+          ],
+          "b": [
+            0.005,
+            0.374,
+            0.195
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "front_ht_support",
+          "label": "Front head tube support",
+          "a": [
+            0.508,
+            0.365,
+            0.195
+          ],
+          "b": [
+            0.695,
+            0.5,
+            0.022
+          ],
+          "axialForceN": 940.83,
+          "bendingMomentNm": 206.77,
+          "vonMisesMpa": 380.08,
+          "yieldMpa": 460.0,
+          "fos": 1.21,
+          "stressRatio": 0.826
+        },
+        {
+          "id": "front_head",
+          "label": "Front head tube",
+          "a": [
+            0.68,
+            0.548,
+            0.0
+          ],
+          "b": [
+            0.71,
+            0.45,
+            0.0
+          ],
+          "axialForceN": 335.15,
+          "bendingMomentNm": 109.99,
+          "vonMisesMpa": 55.12,
+          "yieldMpa": 460.0,
+          "fos": 8.35,
+          "stressRatio": 0.12
+        },
+        {
+          "id": "handlebar",
+          "label": "Riser bar span",
+          "a": [
+            -0.265,
+            0.96,
+            -0.32
+          ],
+          "b": [
+            -0.265,
+            0.96,
+            0.32
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "cargo_front_11",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 670.29,
+      "maxDeflectionMm": 123.179,
+      "minFos": 0.69,
+      "iso4210Pass": false,
+      "criticalTubeId": "chainstay",
+      "tubes": [
+        {
+          "id": "top_tube",
+          "label": "Top tube",
+          "a": [
+            -0.769,
+            0.751,
+            0.0
+          ],
+          "b": [
+            -0.21,
+            0.768,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "head",
+          "label": "Head tube (steering mast)",
+          "a": [
+            -0.228,
+            0.828,
+            0.0
+          ],
+          "b": [
+            -0.149,
+            0.57,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "down_tube",
+          "label": "Down tube",
+          "a": [
+            -0.162,
+            0.612,
+            0.0
+          ],
+          "b": [
+            -0.635,
+            0.285,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "seat_tube",
+          "label": "Seat tube + mast",
+          "a": [
+            -0.635,
+            0.285,
+            0.0
+          ],
+          "b": [
+            -0.802,
+            0.867,
+            0.0
+          ],
+          "axialForceN": 283.66,
+          "bendingMomentNm": 140.12,
+          "vonMisesMpa": 119.4,
+          "yieldMpa": 460.0,
+          "fos": 3.85,
+          "stressRatio": 0.26
+        },
+        {
+          "id": "chainstay",
+          "label": "Chainstay",
+          "a": [
+            -0.635,
+            0.285,
+            0.032
+          ],
+          "b": [
+            -1.055,
+            0.345,
+            0.068
+          ],
+          "axialForceN": 538.56,
+          "bendingMomentNm": 306.95,
+          "vonMisesMpa": 670.29,
+          "yieldMpa": 460.0,
+          "fos": 0.69,
+          "stressRatio": 1.0
+        },
+        {
+          "id": "seatstay",
+          "label": "Seat stay",
+          "a": [
+            -0.769,
+            0.751,
+            0.018
+          ],
+          "b": [
+            -1.055,
+            0.345,
+            0.068
+          ],
+          "axialForceN": 740.92,
+          "bendingMomentNm": 70.74,
+          "vonMisesMpa": 248.04,
+          "yieldMpa": 460.0,
+          "fos": 1.85,
+          "stressRatio": 0.539
+        },
+        {
+          "id": "cargo_root",
+          "label": "Cargo rail root",
+          "a": [
+            -0.635,
+            0.285,
+            0.03
+          ],
+          "b": [
+            -0.115,
+            0.375,
+            0.195
+          ],
+          "axialForceN": 43.46,
+          "bendingMomentNm": 342.78,
+          "vonMisesMpa": 458.5,
+          "yieldMpa": 460.0,
+          "fos": 1.0,
+          "stressRatio": 0.997
+        },
+        {
+          "id": "cargo_lower",
+          "label": "Cargo lower rail",
+          "a": [
+            -0.115,
+            0.375,
+            0.195
+          ],
+          "b": [
+            0.508,
+            0.365,
+            0.195
+          ],
+          "axialForceN": 4.36,
+          "bendingMomentNm": 224.15,
+          "vonMisesMpa": 291.31,
+          "yieldMpa": 460.0,
+          "fos": 1.58,
+          "stressRatio": 0.633
+        },
+        {
+          "id": "steer_brace",
+          "label": "Steering column brace",
+          "a": [
+            -0.175,
+            0.648,
+            0.024
+          ],
+          "b": [
+            0.005,
+            0.374,
+            0.195
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "front_ht_support",
+          "label": "Front head tube support",
+          "a": [
+            0.508,
+            0.365,
+            0.195
+          ],
+          "b": [
+            0.695,
+            0.5,
+            0.022
+          ],
+          "axialForceN": 127.22,
+          "bendingMomentNm": 76.27,
+          "vonMisesMpa": 137.02,
+          "yieldMpa": 460.0,
+          "fos": 3.36,
+          "stressRatio": 0.298
+        },
+        {
+          "id": "front_head",
+          "label": "Front head tube",
+          "a": [
+            0.68,
+            0.548,
+            0.0
+          ],
+          "b": [
+            0.71,
+            0.45,
+            0.0
+          ],
+          "axialForceN": 259.79,
+          "bendingMomentNm": 8.15,
+          "vonMisesMpa": 5.26,
+          "yieldMpa": 460.0,
+          "fos": 87.49,
+          "stressRatio": 0.011
+        },
+        {
+          "id": "handlebar",
+          "label": "Riser bar span",
+          "a": [
+            -0.265,
+            0.96,
+            -0.32
+          ],
+          "b": [
+            -0.265,
+            0.96,
+            0.32
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 460.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ]
+}

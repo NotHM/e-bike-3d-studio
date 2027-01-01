@@ -1,0 +1,798 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "wheel_00",
+  "rider_mass_kg": 80.0,
+  "worst_min_fos": 10.65,
+  "worst_peak_von_mises_mpa": 45.05,
+  "worst_load_case": "motor_torque",
+  "all_iso4210_pass": true,
+  "load_cases": [
+    {
+      "modelId": "wheel_00",
+      "loadCase": "iso_vertical",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 6.26,
+      "maxDeflectionMm": 0.038,
+      "minFos": 76.72,
+      "iso4210Pass": true,
+      "criticalTubeId": "rim_fwd",
+      "tubes": [
+        {
+          "id": "spoke_0",
+          "label": "Busbar spoke 0 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.3,
+            0.34,
+            0.0
+          ],
+          "axialForceN": 555.74,
+          "bendingMomentNm": 1.28,
+          "vonMisesMpa": 5.15,
+          "yieldMpa": 480.0,
+          "fos": 93.13,
+          "stressRatio": 0.011
+        },
+        {
+          "id": "spoke_60",
+          "label": "Busbar spoke 60 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 90.7,
+          "bendingMomentNm": 0.33,
+          "vonMisesMpa": 0.97,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.002
+        },
+        {
+          "id": "spoke_120",
+          "label": "Busbar spoke 120 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 490.73,
+          "bendingMomentNm": 0.25,
+          "vonMisesMpa": 3.58,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.007
+        },
+        {
+          "id": "spoke_180",
+          "label": "Busbar spoke 180 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.3,
+            0.34,
+            0.0
+          ],
+          "axialForceN": 263.51,
+          "bendingMomentNm": 1.5,
+          "vonMisesMpa": 3.42,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.007
+        },
+        {
+          "id": "spoke_240",
+          "label": "Busbar spoke 240 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.08,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "spoke_300",
+          "label": "Busbar spoke 300 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.08,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "rim_top",
+          "label": "CF rim arch upper",
+          "a": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 509.13,
+          "bendingMomentNm": 3.77,
+          "vonMisesMpa": 3.69,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.008
+        },
+        {
+          "id": "rim_fwd",
+          "label": "CF rim arch fwd",
+          "a": [
+            0.3,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 1132.35,
+          "bendingMomentNm": 3.66,
+          "vonMisesMpa": 6.26,
+          "yieldMpa": 480.0,
+          "fos": 76.72,
+          "stressRatio": 0.013
+        },
+        {
+          "id": "rim_aft",
+          "label": "CF rim arch aft",
+          "a": [
+            -0.3,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 514.45,
+          "bendingMomentNm": 1.13,
+          "vonMisesMpa": 2.62,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.005
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "wheel_00",
+      "loadCase": "bump_25g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 10.81,
+      "maxDeflectionMm": 0.073,
+      "minFos": 44.4,
+      "iso4210Pass": true,
+      "criticalTubeId": "rim_fwd",
+      "tubes": [
+        {
+          "id": "spoke_0",
+          "label": "Busbar spoke 0 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.3,
+            0.34,
+            0.0
+          ],
+          "axialForceN": 871.15,
+          "bendingMomentNm": 2.24,
+          "vonMisesMpa": 8.34,
+          "yieldMpa": 480.0,
+          "fos": 57.57,
+          "stressRatio": 0.017
+        },
+        {
+          "id": "spoke_60",
+          "label": "Busbar spoke 60 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 365.5,
+          "bendingMomentNm": 1.43,
+          "vonMisesMpa": 4.04,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.008
+        },
+        {
+          "id": "spoke_120",
+          "label": "Busbar spoke 120 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 1298.19,
+          "bendingMomentNm": 0.41,
+          "vonMisesMpa": 9.21,
+          "yieldMpa": 480.0,
+          "fos": 52.1,
+          "stressRatio": 0.019
+        },
+        {
+          "id": "spoke_180",
+          "label": "Busbar spoke 180 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.3,
+            0.34,
+            0.0
+          ],
+          "axialForceN": 31.98,
+          "bendingMomentNm": 3.5,
+          "vonMisesMpa": 4.05,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.008
+        },
+        {
+          "id": "spoke_240",
+          "label": "Busbar spoke 240 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.08,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "spoke_300",
+          "label": "Busbar spoke 300 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.08,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "rim_top",
+          "label": "CF rim arch upper",
+          "a": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 1354.36,
+          "bendingMomentNm": 9.03,
+          "vonMisesMpa": 9.41,
+          "yieldMpa": 480.0,
+          "fos": 51.01,
+          "stressRatio": 0.02
+        },
+        {
+          "id": "rim_fwd",
+          "label": "CF rim arch fwd",
+          "a": [
+            0.3,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 1789.88,
+          "bendingMomentNm": 8.01,
+          "vonMisesMpa": 10.81,
+          "yieldMpa": 480.0,
+          "fos": 44.4,
+          "stressRatio": 0.023
+        },
+        {
+          "id": "rim_aft",
+          "label": "CF rim arch aft",
+          "a": [
+            -0.3,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 1366.18,
+          "bendingMomentNm": 4.49,
+          "vonMisesMpa": 7.58,
+          "yieldMpa": 480.0,
+          "fos": 63.31,
+          "stressRatio": 0.016
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "wheel_00",
+      "loadCase": "brake_10g",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 5.88,
+      "maxDeflectionMm": 0.027,
+      "minFos": 81.65,
+      "iso4210Pass": true,
+      "criticalTubeId": "rim_fwd",
+      "tubes": [
+        {
+          "id": "spoke_0",
+          "label": "Busbar spoke 0 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.3,
+            0.34,
+            0.0
+          ],
+          "axialForceN": 98.45,
+          "bendingMomentNm": 0.95,
+          "vonMisesMpa": 1.71,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.004
+        },
+        {
+          "id": "spoke_60",
+          "label": "Busbar spoke 60 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 189.49,
+          "bendingMomentNm": 0.67,
+          "vonMisesMpa": 2.01,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.004
+        },
+        {
+          "id": "spoke_120",
+          "label": "Busbar spoke 120 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 193.74,
+          "bendingMomentNm": 0.38,
+          "vonMisesMpa": 1.73,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.004
+        },
+        {
+          "id": "spoke_180",
+          "label": "Busbar spoke 180 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.3,
+            0.34,
+            0.0
+          ],
+          "axialForceN": 98.45,
+          "bendingMomentNm": 0.39,
+          "vonMisesMpa": 1.09,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.002
+        },
+        {
+          "id": "spoke_240",
+          "label": "Busbar spoke 240 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.08,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "spoke_300",
+          "label": "Busbar spoke 300 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.08,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "rim_top",
+          "label": "CF rim arch upper",
+          "a": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 204.66,
+          "bendingMomentNm": 1.24,
+          "vonMisesMpa": 1.37,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.003
+        },
+        {
+          "id": "rim_fwd",
+          "label": "CF rim arch fwd",
+          "a": [
+            0.3,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 1308.98,
+          "bendingMomentNm": 0.95,
+          "vonMisesMpa": 5.88,
+          "yieldMpa": 480.0,
+          "fos": 81.65,
+          "stressRatio": 0.012
+        },
+        {
+          "id": "rim_aft",
+          "label": "CF rim arch aft",
+          "a": [
+            -0.3,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 204.22,
+          "bendingMomentNm": 0.99,
+          "vonMisesMpa": 1.26,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.003
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    },
+    {
+      "modelId": "wheel_00",
+      "loadCase": "motor_torque",
+      "riderMassKg": 80.0,
+      "peakVonMisesMpa": 45.05,
+      "maxDeflectionMm": 0.736,
+      "minFos": 10.65,
+      "iso4210Pass": true,
+      "criticalTubeId": "rim_aft",
+      "tubes": [
+        {
+          "id": "spoke_0",
+          "label": "Busbar spoke 0 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.3,
+            0.34,
+            0.0
+          ],
+          "axialForceN": 418.09,
+          "bendingMomentNm": 23.33,
+          "vonMisesMpa": 28.39,
+          "yieldMpa": 480.0,
+          "fos": 16.9,
+          "stressRatio": 0.059
+        },
+        {
+          "id": "spoke_60",
+          "label": "Busbar spoke 60 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 749.42,
+          "bendingMomentNm": 24.97,
+          "vonMisesMpa": 32.43,
+          "yieldMpa": 480.0,
+          "fos": 14.8,
+          "stressRatio": 0.068
+        },
+        {
+          "id": "spoke_120",
+          "label": "Busbar spoke 120 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 607.12,
+          "bendingMomentNm": 30.11,
+          "vonMisesMpa": 37.1,
+          "yieldMpa": 480.0,
+          "fos": 12.94,
+          "stressRatio": 0.077
+        },
+        {
+          "id": "spoke_180",
+          "label": "Busbar spoke 180 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.3,
+            0.34,
+            0.0
+          ],
+          "axialForceN": 877.46,
+          "bendingMomentNm": 16.59,
+          "vonMisesMpa": 24.11,
+          "yieldMpa": 480.0,
+          "fos": 19.91,
+          "stressRatio": 0.05
+        },
+        {
+          "id": "spoke_240",
+          "label": "Busbar spoke 240 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.08,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "spoke_300",
+          "label": "Busbar spoke 300 deg",
+          "a": [
+            0.0,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.08,
+            0.0
+          ],
+          "axialForceN": 0.0,
+          "bendingMomentNm": 0.0,
+          "vonMisesMpa": 0.0,
+          "yieldMpa": 480.0,
+          "fos": 99.9,
+          "stressRatio": 0.0
+        },
+        {
+          "id": "rim_top",
+          "label": "CF rim arch upper",
+          "a": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 1040.36,
+          "bendingMomentNm": 12.49,
+          "vonMisesMpa": 9.52,
+          "yieldMpa": 480.0,
+          "fos": 50.41,
+          "stressRatio": 0.02
+        },
+        {
+          "id": "rim_fwd",
+          "label": "CF rim arch fwd",
+          "a": [
+            0.3,
+            0.34,
+            0.0
+          ],
+          "b": [
+            0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 969.02,
+          "bendingMomentNm": 12.94,
+          "vonMisesMpa": 9.41,
+          "yieldMpa": 480.0,
+          "fos": 51.01,
+          "stressRatio": 0.02
+        },
+        {
+          "id": "rim_aft",
+          "label": "CF rim arch aft",
+          "a": [
+            -0.3,
+            0.34,
+            0.0
+          ],
+          "b": [
+            -0.15,
+            0.6,
+            0.0
+          ],
+          "axialForceN": 1006.1,
+          "bendingMomentNm": 98.78,
+          "vonMisesMpa": 45.05,
+          "yieldMpa": 480.0,
+          "fos": 10.65,
+          "stressRatio": 0.094
+        }
+      ],
+      "solver": "rust_wasm_dsm_3d"
+    }
+  ],
+  "solid_fea": {
+    "part_id": "w00_spokes_busbars",
+    "source_stl": "hardware/build/stl_lod0/wheel_00/w00_spokes_busbars_asm_frame.stl",
+    "inp_file": "hardware/fea/generated/wheel_00_w00_spokes_busbars_c3d10.inp",
+    "material_id": "copper_winding",
+    "gmsh_binary": "/opt/homebrew/bin/gmsh",
+    "gmsh_version": "5.0.0-git",
+    "ccx_installed": false,
+    "status": "mesh_and_deck_ready_ccx_not_installed",
+    "total_nodes": 1260,
+    "c3d10_elements": 512,
+    "fixed_nodes": 35,
+    "loaded_nodes": 27,
+    "applied_load_n": 1200.0
+  }
+}
