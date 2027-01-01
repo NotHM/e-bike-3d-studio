@@ -1,5 +1,5 @@
 // =============================================================================
-// ebike_scad/std.scad — Umbrella Standard Library Entrypoint (21 Modules)
+// ebike_scad/std.scad — Umbrella Standard Library Entrypoint (25 Modules)
 // =============================================================================
 // Topological include order:
 //   core/ -> hardware/ -> wheels/ -> drivetrain/ -> chassis/ -> body/
@@ -40,3 +40,9 @@ include <body/fenders_racks.scad>
 include <body/seats.scad>
 include <body/compartments.scad>
 include <body/cockpit_lighting.scad>
+
+// 7. Composite & Cast Frame / Fork Mold Tooling & Pre-Made Framebuilding Shells
+include <molds/mold_core.scad>
+include <molds/frame_mold.scad>
+include <molds/fork_mold.scad>
+include <molds/frame_shells.scad>

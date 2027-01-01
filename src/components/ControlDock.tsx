@@ -1,5 +1,7 @@
 import {
+  Backpack,
   BatteryCharging,
+  Box,
   ChevronDown,
   ChevronUp,
   Cog,
@@ -10,12 +12,16 @@ import {
   Layers,
   Lightbulb,
   Moon,
+  Package,
+  Palette,
   RotateCw,
   Scissors,
   SlidersHorizontal,
   Sun,
   Tag,
+  User,
   Users,
+  Wrench,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CAMERA_PRESETS } from '../data/models';
@@ -49,6 +55,18 @@ interface ControlDockProps {
   onCycleLabelMode?: () => void;
   studioBright: boolean;
   onToggleStudioTheme: () => void;
+  riderPreview?: boolean;
+  onToggleRiderPreview?: () => void;
+  showFixtures?: boolean;
+  onToggleFixtures?: () => void;
+  showBespokeBag?: boolean;
+  onToggleBespokeBag?: () => void;
+  paintShopOpen?: boolean;
+  onOpenPaintShop?: () => void;
+  moldsActive?: boolean;
+  onOpenMolds?: () => void;
+  shellsActive?: boolean;
+  onOpenShells?: () => void;
   collapsed: boolean;
   onToggleCollapsed: () => void;
   onExportGLB?: () => void;
@@ -85,6 +103,18 @@ export function ControlDock({
   onCycleLabelMode,
   studioBright,
   onToggleStudioTheme,
+  riderPreview = false,
+  onToggleRiderPreview,
+  showFixtures = false,
+  onToggleFixtures,
+  showBespokeBag = false,
+  onToggleBespokeBag,
+  paintShopOpen = false,
+  onOpenPaintShop,
+  moldsActive = false,
+  onOpenMolds,
+  shellsActive = false,
+  onOpenShells,
   collapsed,
   onToggleCollapsed,
   onExportGLB,
@@ -371,6 +401,108 @@ export function ControlDock({
               >
                 <FoldVertical className="w-3.5 h-3.5" />
                 <span>{isWheelOnly ? 'Cover' : 'Fold / Bays'}</span>
+              </button>
+            )}
+
+            {!isWheelOnly && onToggleRiderPreview && (
+              <button
+                type="button"
+                onClick={onToggleRiderPreview}
+                aria-pressed={riderPreview}
+                title="Toggle 3D Articulated Rider Preview & IK Fit Check (Shortcut: R)"
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  riderPreview
+                    ? 'bg-violet-500 text-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Rider</span>
+              </button>
+            )}
+
+            {!isWheelOnly && onToggleFixtures && (
+              <button
+                type="button"
+                onClick={onToggleFixtures}
+                aria-pressed={showFixtures}
+                title="Toggle 3D Workshop Frame Alignment Jig & Trail Laser (Shortcut: F)"
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  showFixtures
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+              >
+                <Wrench className="w-3.5 h-3.5" />
+                <span>Fixtures</span>
+              </button>
+            )}
+
+            {!isWheelOnly && onOpenPaintShop && (
+              <button
+                type="button"
+                onClick={onOpenPaintShop}
+                aria-pressed={paintShopOpen}
+                title="Open Paint Shop & Custom Finish Studio"
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  paintShopOpen
+                    ? 'bg-violet-500 text-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+              >
+                <Palette className="w-3.5 h-3.5" />
+                <span>Paint</span>
+              </button>
+            )}
+
+            {!isWheelOnly && onOpenShells && (
+              <button
+                type="button"
+                onClick={onOpenShells}
+                aria-pressed={shellsActive}
+                title="Browse Pre-Made Framebuilding Shells & Drop-In Alloy Hardware Shells (Shortcut: S)"
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  shellsActive
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+              >
+                <Package className="w-3.5 h-3.5" />
+                <span>Shells</span>
+              </button>
+            )}
+
+            {!isWheelOnly && onOpenMolds && (
+              <button
+                type="button"
+                onClick={onOpenMolds}
+                aria-pressed={moldsActive}
+                title="Inspect 3D Frame & Fork Clamshell Molds and 8-Subsystem BOM Reduction (Shortcut: M)"
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  moldsActive
+                    ? 'bg-sky-500 text-slate-950'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+              >
+                <Box className="w-3.5 h-3.5" />
+                <span>Molds</span>
+              </button>
+            )}
+
+            {!isWheelOnly && onToggleBespokeBag && (
+              <button
+                type="button"
+                onClick={onToggleBespokeBag}
+                aria-pressed={showBespokeBag}
+                title="Fit Custom Waterproof Frame/Cargo Bag (Shortcut: B)"
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  showBespokeBag
+                    ? 'bg-orange-500 text-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+              >
+                <Backpack className="w-3.5 h-3.5" />
+                <span>Bags</span>
               </button>
             )}
 

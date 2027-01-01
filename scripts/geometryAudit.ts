@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { MODEL_ORDER } from '../src/data/models';
+import { BIKE_FRAME_SPECS } from '../src/logic/frameGeometry';
+import { DEFAULT_RIDER_MEASUREMENTS, evaluateRiderFit } from '../src/logic/riderErgonomics';
 import { buildAVReverseTrike } from '../src/three/builders/buildAVReverseTrike';
 import { buildAWWCargoMoped } from '../src/three/builders/buildAWWCargoMoped';
 import { buildBigniuChopper } from '../src/three/builders/buildBigniuChopper';
@@ -890,6 +892,24 @@ export function auditBikeModelGeometry(
             suggestedFix: `Keep roller chain loops on the right drive side (+Z).`,
           });
         }
+      }
+    }
+
+    // 10. Ergonomic & Rider-Fit Gate (175 cm standard adult biomechanical IK & knee-to-bar clearance)
+    if (modelId !== 'wheel_00') {
+      const frameSpec = BIKE_FRAME_SPECS[modelId];
+      const fit = evaluateRiderFit(frameSpec.ergo, DEFAULT_RIDER_MEASUREMENTS);
+      for (const issue of fit.issues) {
+        findings.push({
+          id: nextFindingId(),
+          modelId,
+          partId: `${modelId}_bars`,
+          partName: 'Rider Ergonomics',
+          severity: issue.severity,
+          category: 'clearance',
+          message: `[Rider Fit ${fit.fitScore}/100] ${issue.message}`,
+          suggestedFix: issue.suggestedFix,
+        });
       }
     }
 

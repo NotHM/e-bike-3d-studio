@@ -14,7 +14,7 @@
 Offline unit & integration test suite for the Thingiverse & Patreon publishing pipeline.
 
 Verifies:
-1. flatten_scad.py on all 5 ebike_scad/examples/customizer_*.scad files + isolated Manifold compile
+1. flatten_scad.py on all 7 ebike_scad/examples/customizer_*.scad files + isolated Manifold compile
 2. build_release_pack.py end-to-end on ebike-calibration-coupon (STL, 3MF, PNGs, Patron ZIP, checksums, white-label)
 3. publish_thingiverse.py via httpx.MockTransport:
    - --dry-run sends 0 HTTP requests
@@ -52,9 +52,9 @@ from sync_patreon_supporters import END_MARKER, START_MARKER, sync_supporters  #
 
 
 class TestScadFlattener(unittest.TestCase):
-    def test_flatten_all_five_customizer_examples_standalone_manifold(self) -> None:
+    def test_flatten_all_seven_customizer_examples_standalone_manifold(self) -> None:
         examples = sorted(EXAMPLES_DIR.glob("customizer_*.scad"))
-        self.assertEqual(len(examples), 5, f"Expected 5 customizer examples, found {examples}")
+        self.assertEqual(len(examples), 7, f"Expected 7 customizer examples, found {examples}")
 
         with tempfile.TemporaryDirectory(prefix="ebike_test_flat_") as td:
             out_dir = Path(td)

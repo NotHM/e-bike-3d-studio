@@ -13,9 +13,16 @@ export type BikeModelId =
   | 'hubless_09';
 
 export type CameraPreset = 'hero' | 'side' | 'seat' | 'front' | 'rear' | 'top';
-export type WorkspaceMode = 'studio' | 'swarm';
 export type DragAxisMode = 'free' | 'x' | 'y' | 'z';
 export type LabelMode = 'off' | 'parts' | 'detailed';
+
+export interface ProjectedCadTag {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  color: 'amber' | 'sky' | 'violet' | 'emerald';
+}
 
 export interface ProjectedCallout {
   id: string;

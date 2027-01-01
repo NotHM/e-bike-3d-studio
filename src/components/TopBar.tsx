@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Zap } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { MODEL_META, PRIMARY_MODEL_ORDER, SECONDARY_MODEL_ORDER } from '../data/models';
 import type { BikeModelId } from '../types/studio';
@@ -27,8 +27,11 @@ export function TopBar({ activeModel, onSelectModel }: TopBarProps) {
   return (
     <header className="fixed top-0 left-0 right-0 z-30 h-14 px-3 sm:px-5 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/95 text-slate-900 dark:text-slate-100">
       <div className="flex items-center gap-2 min-w-0 shrink-0">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-orange-500 text-white shrink-0 shadow-sm">
+          <Zap className="w-3.5 h-3.5 fill-current" />
+        </span>
         <span className="font-display text-base sm:text-lg font-bold tracking-tight whitespace-nowrap shrink-0">
-          E-Bike 3D Studio
+          Sparky
         </span>
       </div>
 

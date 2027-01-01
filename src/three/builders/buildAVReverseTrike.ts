@@ -130,9 +130,10 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     )
   );
 
-  // Cross-braces & seatpost mast
+  // Cross-braces & seatpost mast (shifted forward to x=-0.40 for ergonomic pedal reach)
   frameG.add(createTubeBetween([-0.46, 0.57, -0.088], [-0.46, 0.57, 0.088], 0.015, m.frameBlack));
-  frameG.add(createTubeBetween([-0.46, 0.57, 0], [-0.46, 0.67, 0], 0.018, m.frameBlack));
+  frameG.add(createTubeBetween([-0.4, 0.612, -0.084], [-0.4, 0.612, 0.084], 0.015, m.frameBlack));
+  frameG.add(createTubeBetween([-0.4, 0.612, 0], [-0.4, 0.66, 0], 0.018, m.frameBlack));
   frameG.add(createTubeBetween([-0.24, 0.27, -0.075], [-0.24, 0.27, 0.075], 0.015, m.frameBlack));
 
   // Welded upper shock bridge & lower clevis mounting center coil-over shock solidly to frame
@@ -1052,11 +1053,11 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     };
     const pan = createLoftedHull(
       [
-        { x: -0.64, points: bobberLoop(0.718, 0.012, 0.095) },
-        { x: -0.57, points: bobberLoop(0.692, 0.016, 0.138) },
-        { x: -0.47, points: bobberLoop(0.684, 0.015, 0.136) },
-        { x: -0.37, points: bobberLoop(0.692, 0.013, 0.088) },
-        { x: -0.32, points: bobberLoop(0.700, 0.010, 0.044) },
+        { x: -0.58, points: bobberLoop(0.706, 0.012, 0.095) },
+        { x: -0.51, points: bobberLoop(0.68, 0.016, 0.138) },
+        { x: -0.41, points: bobberLoop(0.672, 0.015, 0.136) },
+        { x: -0.31, points: bobberLoop(0.68, 0.013, 0.088) },
+        { x: -0.26, points: bobberLoop(0.688, 0.01, 0.044) },
       ],
       true,
       m.silverAluminum
@@ -1064,7 +1065,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     seatG.add(pan);
 
     const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.055), m.frameBlack);
-    clamp.position.set(-0.46, 0.668, 0);
+    clamp.position.set(-0.4, 0.656, 0);
     seatG.add(clamp);
 
     registerLabelAnchor(ctx, {
@@ -1074,7 +1075,7 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       detail: 'Cupped aluminum tractor-pan saddle on CNC rail clamp.',
       category: 'Bodywork',
       targetObject: seatG,
-      localOffset: [-0.47, 0.7, 0],
+      localOffset: [-0.41, 0.69, 0],
       leaderDir: [-0.3, 1, 0.2],
     });
     ctx.registerPart(
@@ -1087,37 +1088,37 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     );
   }
 
-  // 7. Swept Cruiser Bullhorn Handlebars with Brake Levers
+  // 7. Raised Swept Cruiser Handlebars with CNC Riser Stem (clears rider knee stroke cleanly)
   const barG = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.032, 0.09), m.matteBlack);
-  stem.position.set(0.3, 0.78, 0);
+  barG.add(createTubeBetween([0.3, 0.765, 0], [0.275, 0.945, 0], 0.016, m.frameBlack, 12));
+  const stem = createChamferedEnclosure(0.052, 0.034, 0.096, 0.008, m.cncBillet, { bevel: 0.003 });
+  stem.position.set(0.275, 0.955, 0);
   barG.add(stem);
 
   [-1, 1].forEach((side) => {
     barG.add(
       createCurvedTube(
         [
-          [0.3, 0.78, side * 0.038],
-          [0.14, 0.81, side * 0.14],
-          [-0.14, 0.76, side * 0.22],
+          [0.275, 0.96, side * 0.04],
+          [0.16, 1.0, side * 0.18],
+          [0.02, 0.98, side * 0.35],
         ],
-        0.013,
+        0.0135,
         m.frameBlack,
         22,
         10
       )
     );
     const grip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.016, 0.016, 0.12, 10),
+      new THREE.CylinderGeometry(0.017, 0.017, 0.125, 10),
       m.knurledGrip
     );
-    grip.rotation.z = Math.PI / 2 - 0.18;
-    grip.position.set(-0.12, 0.765, side * 0.215);
+    grip.rotation.x = Math.PI / 2;
+    grip.position.set(0.02, 0.98, side * 0.305);
     barG.add(grip);
 
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.012, 0.022), m.cncBillet);
-    lever.position.set(-0.07, 0.758, side * 0.232);
-    lever.rotation.z = 0.12;
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.011, 0.092), m.cncBillet);
+    lever.position.set(0.068, 0.972, side * 0.232);
     lever.rotation.y = side * 0.22;
     barG.add(lever);
   });
@@ -1126,11 +1127,11 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   registerLabelAnchor(ctx, {
     id: 'm06_bars_grips',
     partId: 'm06_bars',
-    label: 'Swept Cruiser Bullhorns',
-    detail: 'Long-reach swept bars with knurled grips and billet levers.',
+    label: 'Raised Swept Cruiser Bars',
+    detail: 'Knee-clearing CNC riser & wide swept cruiser grips with billet levers.',
     category: 'Cockpit',
     targetObject: barSteer,
-    localOffset: [-0.1, 0.77, 0.22],
+    localOffset: [0.02, 0.98, 0.305],
     leaderDir: [0, 0.9, 0.5],
   });
   ctx.registerPart(

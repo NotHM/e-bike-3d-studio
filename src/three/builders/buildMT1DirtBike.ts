@@ -152,22 +152,22 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   frameG.add(createTubeBetween([-0.237, 0.73, -0.095], [-0.237, 0.73, 0.095], 0.014, m.frameBlack, 10));
   frameG.add(createTubeBetween([-0.22, 0.28, -0.095], [-0.22, 0.28, 0.095], 0.016, m.frameBlack));
 
-  // Knurled billet moto footpegs on bottom frame loop
+  // Knurled billet moto footpegs positioned ergonomically beneath rider hip center on bottom U-loop rail
   const frameBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-1, 1].forEach((side) => {
     const brk = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.032, 0.026), m.cncBillet);
-    brk.position.set(0.05, 0.275, side * 0.105);
+    brk.position.set(-0.14, 0.28, side * 0.105);
     frameG.add(brk);
 
     const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.09, 12), m.knurledGrip);
     peg.rotation.x = Math.PI / 2;
-    peg.position.set(0.05, 0.275, side * 0.156);
+    peg.position.set(-0.14, 0.28, side * 0.156);
     peg.castShadow = true;
     frameG.add(peg);
 
     const pegCap = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 10), m.cncBillet);
     pegCap.rotation.x = Math.PI / 2;
-    pegCap.position.set(0.05, 0.275, side * 0.203);
+    pegCap.position.set(-0.14, 0.28, side * 0.203);
     frameG.add(pegCap);
 
     frameBolts.push(
@@ -202,10 +202,10 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
     id: 'm04_frame_pegs',
     partId: 'm04_frame',
     label: 'Knurled Billet MX Footpegs',
-    detail: 'Lower U-loop footpeg clevises with knurled moto pegs.',
+    detail: 'Mid-rear U-loop footpeg clevises with knurled moto pegs for standing attack stance.',
     category: 'Chassis',
     targetObject: frameG,
-    localOffset: [0.05, 0.275, 0.16],
+    localOffset: [-0.14, 0.28, 0.16],
     leaderDir: [0.2, -0.7, 0.7],
   });
 
@@ -541,8 +541,9 @@ export function buildMT1DirtBike(ctx: BuildContext): void {
   } else {
     const seatG = new THREE.Group();
     const sSub = new THREE.Group();
-    sSub.position.set(-0.44, 0.752, 0);
-    sSub.rotation.z = -0.29;
+    // Positive Z rotation matches the downward-sloping rear subframe rail (-0.24,0.82 -> -0.72,0.67)
+    sSub.position.set(-0.45, 0.768, 0);
+    sSub.rotation.z = 0.3;
     seatG.add(sSub);
 
     const seatHull = createLoftedHull(

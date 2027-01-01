@@ -1,6 +1,6 @@
 # Backers & Hardware Prototyping Supporters
 
-Thank you to everyone helping fund physical filament, fasteners, ceramic bearings, ISO 606 chains, and CNC billet prototypes for `e-bike-3d-studio` and `ebike_scad`!
+Thank you to everyone helping fund physical filament, fasteners, ceramic bearings, ISO 606 chains, composite molds, and CNC billet prototypes for **Sparky** (`ebike_scad`)!
 
 - **Active Patrons:** 0
 - **Monthly Hardware Pool:** \$0/mo

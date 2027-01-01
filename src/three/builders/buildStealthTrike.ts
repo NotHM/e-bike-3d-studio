@@ -755,8 +755,8 @@ export function buildStealthTrike(ctx: BuildContext): void {
       createCurvedTube(
         [
           [0.42, 0.95, side * 0.04],
-          [0.4, 1.01, side * 0.16],
-          [0.36, 1.03, side * 0.36],
+          [0.34, 1.03, side * 0.16],
+          [0.24, 1.06, side * 0.36],
         ],
         0.013,
         m.frameBlack,
@@ -768,13 +768,13 @@ export function buildStealthTrike(ctx: BuildContext): void {
     barG.add(
       createCableHarness(
         [
-          [0.4, 1.015, side * 0.21],
-          [0.47, 0.91, side * 0.11],
+          [0.28, 1.045, side * 0.21],
+          [0.43, 0.91, side * 0.11],
           [0.48, 0.74, side * 0.022],
         ],
         0.0032,
         m.matteBlack,
-        [[0.47, 0.91, side * 0.11]],
+        [[0.43, 0.91, side * 0.11]],
         m.cncBillet
       )
     );
@@ -783,7 +783,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
       m.knurledGrip
     );
     grip.rotation.x = Math.PI / 2;
-    grip.position.set(0.36, 1.03, side * 0.31);
+    grip.position.set(0.24, 1.06, side * 0.31);
     barG.add(grip);
 
     // Signature red lock-on grip collars
@@ -792,11 +792,11 @@ export function buildStealthTrike(ctx: BuildContext): void {
       m.redAnodized
     );
     collar.rotation.x = Math.PI / 2;
-    collar.position.set(0.36, 1.03, side * 0.252);
+    collar.position.set(0.24, 1.06, side * 0.252);
     barG.add(collar);
 
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.088), m.matteBlack);
-    lever.position.set(0.4, 1.015, side * 0.21);
+    lever.position.set(0.28, 1.045, side * 0.21);
     lever.rotation.y = side * 0.22;
     barG.add(lever);
   });
@@ -806,10 +806,10 @@ export function buildStealthTrike(ctx: BuildContext): void {
     id: 'm07_bars_riser',
     partId: 'm07_bars',
     label: 'MTB Riser Bars & Lock-On Grips',
-    detail: 'Wide riser handlebars with red lock-on collars and headstock guide.',
+    detail: 'Wide ergonomic backswept riser bars with red lock-on collars.',
     category: 'Cockpit',
     targetObject: barSteer,
-    localOffset: [0.37, 1.03, 0.28],
+    localOffset: [0.25, 1.06, 0.28],
     leaderDir: [0.2, 0.8, 0.6],
   });
   ctx.registerPart(

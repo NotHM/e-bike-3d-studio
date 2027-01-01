@@ -96,7 +96,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
 
   const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.136, 18), m.frameBlack);
   bb.rotation.x = Math.PI / 2;
-  bb.position.set(0.04, 0.26, 0);
+  bb.position.set(-0.01, 0.26, 0);
   frameG.add(bb);
 
   registerLabelAnchor(ctx, {
@@ -136,7 +136,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     detail: 'Precision threaded BB housing at the low cruiser cradle apex.',
     category: 'Chassis',
     targetObject: frameG,
-    localOffset: [0.04, 0.26, 0],
+    localOffset: [-0.01, 0.26, 0],
     leaderDir: [0.2, -0.9, 0.4],
   });
 
@@ -931,8 +931,8 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       createCurvedTube(
         [
           [0.35, 1.01, side * 0.045],
-          [0.28, 1.24, side * 0.18],
-          [0.16, 1.32, side * 0.37],
+          [0.24, 1.19, side * 0.18],
+          [0.08, 1.24, side * 0.37],
         ],
         0.014,
         m.frameBlack,
@@ -942,19 +942,19 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     );
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 12), m.knurledGrip);
     grip.rotation.x = Math.PI / 2;
-    grip.position.set(0.16, 1.32, side * 0.32);
+    grip.position.set(0.08, 1.24, side * 0.32);
     barG.add(grip);
 
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.095), m.cncBillet);
-    lever.position.set(0.21, 1.305, side * 0.23);
+    lever.position.set(0.13, 1.228, side * 0.23);
     lever.rotation.y = side * 0.28;
     barG.add(lever);
 
     barG.add(
       createCableHarness(
         [
-          [0.21, 1.3, side * 0.21],
-          [0.29, 1.15, side * 0.14],
+          [0.13, 1.222, side * 0.21],
+          [0.24, 1.12, side * 0.14],
           [0.34, 0.99, side * 0.105],
         ],
         0.0036,
@@ -1006,10 +1006,10 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     id: 'm02_bars_grips',
     partId: 'm02_bars',
     label: 'Ape-Hanger Bars & Controls',
-    detail: 'High-rise cruiser bars with knurled grips and billet levers.',
+    detail: 'Ergonomic pullback cruiser bars with knurled grips and billet levers.',
     category: 'Cockpit',
     targetObject: barSteer,
-    localOffset: [0.16, 1.32, 0.32],
+    localOffset: [0.08, 1.24, 0.32],
     leaderDir: [0.1, 0.9, 0.5],
   });
   registerLabelAnchor(ctx, {
@@ -1162,7 +1162,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   );
 
   // 13. Drivetrain & Pedals
-  const dtG = buildDrivetrainAssembly(ctx, [0.04, 0.26, 0], [rearAxle[0], rearAxle[1], 0], 0.105, 'm02_drivetrain');
+  const dtG = buildDrivetrainAssembly(ctx, [-0.01, 0.26, 0], [rearAxle[0], rearAxle[1], 0], 0.105, 'm02_drivetrain');
   ctx.registerPart(
     'm02_drivetrain',
     'Cruiser Crankset & Chain Drive',

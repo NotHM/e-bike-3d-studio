@@ -8,7 +8,7 @@
 # ]
 # ///
 """
-MuJoCo Physics Verification Suite for E-Bike 3D Studio:
+MuJoCo Physics Verification Suite for Sparky:
   1. ISO 606 / ANSI #410 (12.70 mm pitch) dynamic chain-sprocket meshing rig
      (verifies zero jamming/derailment, exact tooth-valley contact, angular speed
       ratio w_rear / w_front = N1 / N2 +/- 3%, and records contact wrenches).

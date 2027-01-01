@@ -1587,21 +1587,21 @@ export function buildVergeTS(ctx: BuildContext): void {
   barG.add(barPivot);
 
   [-0.04, 0.04].forEach((zPos) => {
-    barPivot.add(createTubeBetween([0, 0.06, zPos], [-0.02, 0.12, zPos], 0.012, darkAlumMat, 10));
+    barPivot.add(createTubeBetween([0, 0.06, zPos], [-0.085, 0.165, zPos], 0.012, darkAlumMat, 10));
   });
 
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.72, 12), m.matteBlack);
   bar.rotation.x = Math.PI / 2;
-  bar.position.set(-0.02, 0.12, 0);
+  bar.position.set(-0.085, 0.165, 0);
   bar.castShadow = true;
   barPivot.add(bar);
 
   const dashBox = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.068, 0.11), darkAlumMat);
-  dashBox.position.set(0.02, 0.14, 0);
+  dashBox.position.set(-0.04, 0.185, 0);
   dashBox.rotation.z = -0.35;
   barPivot.add(dashBox);
   const dashFace = new THREE.Mesh(new THREE.PlaneGeometry(0.094, 0.052), m.lcdScreen);
-  dashFace.position.set(-0.002, 0.148, 0);
+  dashFace.position.set(-0.062, 0.193, 0);
   dashFace.rotation.y = -Math.PI / 2;
   dashFace.rotation.x = 0.35;
   barPivot.add(dashFace);
@@ -1626,28 +1626,28 @@ export function buildVergeTS(ctx: BuildContext): void {
   [-0.32, 0.32].forEach((zPos) => {
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 12), m.knurledGrip);
     grip.rotation.x = Math.PI / 2;
-    grip.position.set(-0.02, 0.12, zPos);
+    grip.position.set(-0.085, 0.165, zPos);
     barPivot.add(grip);
 
     // CNC brake/regen lever
     const lever = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.092), machinedAlumMat);
-    lever.position.set(0.018, 0.112, zPos * 0.76);
+    lever.position.set(-0.047, 0.157, zPos * 0.76);
     lever.rotation.y = zPos > 0 ? 0.25 : -0.25;
     barPivot.add(lever);
 
     const clampZ = zPos * 0.72;
     const tipZ = zPos * 0.92;
     barPivot.add(
-      createTubeBetween([-0.015, 0.12, clampZ], [-0.01, 0.23, tipZ], 0.0055, m.matteBlack, 8)
+      createTubeBetween([-0.08, 0.165, clampZ], [-0.075, 0.275, tipZ], 0.0055, m.matteBlack, 8)
     );
 
     const mirrorShell = new THREE.Mesh(mirrorShellGeo, m.matteBlack);
-    mirrorShell.position.set(-0.01, 0.235, tipZ);
+    mirrorShell.position.set(-0.075, 0.28, tipZ);
     mirrorShell.rotation.y = zPos > 0 ? -0.32 : 0.32;
     barPivot.add(mirrorShell);
 
     const mirrorGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.088, 0.036), m.chrome);
-    mirrorGlass.position.set(-0.018, 0.235, tipZ);
+    mirrorGlass.position.set(-0.083, 0.28, tipZ);
     mirrorGlass.rotation.y = -Math.PI / 2 + (zPos > 0 ? -0.32 : 0.32);
     barPivot.add(mirrorGlass);
   });
@@ -1663,10 +1663,10 @@ export function buildVergeTS(ctx: BuildContext): void {
     id: 'm09_bars_dash',
     partId: 'm09_bars',
     label: 'Streetfighter Bars & TFT Dash',
-    detail: 'Wide bar on billet risers with digital TFT telemetry screen.',
+    detail: 'Wide pullback bar on billet risers with digital TFT telemetry screen.',
     category: 'Cockpit',
     targetObject: barSteer,
-    localOffset: [0.51, 0.91, 0],
+    localOffset: [0.43, 0.96, 0],
     leaderDir: [0.3, 1, 0],
   });
   registerLabelAnchor(ctx, {
@@ -1676,7 +1676,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     detail: 'Tapered bar-mounted mirrors and CNC regen brake levers.',
     category: 'Cockpit',
     targetObject: barSteer,
-    localOffset: [0.46, 1.0, 0.29],
+    localOffset: [0.39, 1.05, 0.29],
     leaderDir: [0.1, 0.8, 0.6],
   });
   ctx.registerPart(

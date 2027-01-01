@@ -128,7 +128,7 @@ def render_backers_md(members: list[dict[str, object]], pledge_usd: float, patro
     lines = [
         "# Backers & Hardware Prototyping Supporters",
         "",
-        "Thank you to everyone helping fund physical filament, fasteners, ceramic bearings, ISO 606 chains, and CNC billet prototypes for `e-bike-3d-studio` and `ebike_scad`!",
+        "Thank you to everyone helping fund physical filament, fasteners, ceramic bearings, ISO 606 chains, composite molds, and CNC billet prototypes for **Sparky** (`ebike_scad`)!",
         "",
         f"- **Active Patrons:** {patron_count}",
         f"- **Monthly Hardware Pool:** \\${pledge_usd:,.0f}/mo",

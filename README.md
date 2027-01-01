@@ -1,6 +1,6 @@
-# E-Bike 3D Studio
+# Sparky
 
-Interactive white-labeled Three.js CAD configurator (`01 Wheel` structural battery hub showcase + 9 e-bike & reverse-trike models), parametric OpenSCAD (`--backend Manifold`) solid suite, sub-millimeter ISO 606 / ANSI #410 (`12.70 mm` pitch) roller chain & sprocket verification suite, headless geometry/clearance & white-label CI checks, MuJoCo physics validation, and `/hardware-skill-codesign` modular printable compartment pack.
+**Sparky** is an interactive white-labeled Three.js 3D e-bike & e-moto CAD studio (`01 Wheel` structural battery hub showcase + 9 bikes & reverse trikes) with **pre-made framebuilding shells** (monocoque bonded clamshells + drop-in headtube/BB/seat-cluster/dropout hardware shells), **3D composite frame & fork clamshell molds**, an **8-subsystem minimalist BOM reducer**, live **Rider Fit IK & Workshop Blueprint SVG export**, parametric OpenSCAD (`--backend Manifold`) solid tooling, sub-millimeter ISO 606 / ANSI #410 (`12.70 mm` pitch) roller chain & sprocket verification, and MuJoCo physics validation.
 
 ## White-Labeled Lineup (01 Structural Wheel + 9 Bikes/Trikes)
 
@@ -48,7 +48,8 @@ bun scripts/orchestrate-swarm.ts --profile macbook-pro
 bun scripts/orchestrate-swarm.ts --profile hybrid-cluster
 GITHUB_PAGES=true bun ./node_modules/vite/bin/vite.js build
 
-# Pure-OpenSCAD ebike_scad library QA & Thingiverse/Patreon release pipeline
+# Pure-OpenSCAD ebike_scad library, frame/fork molds & pre-made framebuilding shells QA
+uv run hardware/scad/ebike_scad/tests/verify_molds.py --all --strict
 uv run hardware/scad/ebike_scad/tests/verify_library.py --all --strict
 uv run hardware/publish/tests/test_publish_pipeline.py
 uv run hardware/publish/build_release_pack.py --drop ebike-calibration-coupon

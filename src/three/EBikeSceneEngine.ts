@@ -4,6 +4,13 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { CAMERA_PRESETS, MODEL_META } from '../data/models';
 import { getPartCatalogEntry } from '../data/partCatalog';
+import {
+  BIKE_FRAME_SPECS,
+  DEFAULT_PAINT_CONFIG,
+  generateWorkshopBlueprintSvg,
+  type PaintShopConfig,
+} from '../logic/frameGeometry';
+import type { VehicleBuildArchitecture } from '../logic/minimalistBom';
 import { layoutCalloutLabels, type RawProjectedAnchor } from '../logic/labelLayout';
 import {
   computeUnionBox,
@@ -12,6 +19,13 @@ import {
   type PhysicsPartSnapshot,
   type Vec3,
 } from '../logic/partPhysics';
+import {
+  applyFitAdjustments,
+  DEFAULT_FIT_ADJUSTMENTS,
+  DEFAULT_RIDER_MEASUREMENTS,
+  type FitAdjustments,
+  type RiderMeasurements,
+} from '../logic/riderErgonomics';
 import {
   clampPhi,
   clampRadius,
@@ -30,10 +44,12 @@ import type {
   LocalBoxBounds,
   MechanicalFitRule,
   PartCategory,
+  ProjectedCadTag,
   ProjectedCallout,
   RegisteredPart,
   SceneMetrics,
 } from '../types/studio';
+import { BespokeBagRig } from './bespokeBags';
 import { buildAVReverseTrike } from './builders/buildAVReverseTrike';
 import { buildAWWCargoMoped } from './builders/buildAWWCargoMoped';
 import { buildBigniuChopper } from './builders/buildBigniuChopper';
@@ -44,6 +60,7 @@ import { buildStealthTrike } from './builders/buildStealthTrike';
 import { buildStructuralWheel00 } from './builders/buildStructuralWheel00';
 import { buildTamobykeT73 } from './builders/buildTamobykeT73';
 import { buildVergeTS } from './builders/buildVergeTS';
+import { CadDimensionOverlayRig, type RulerMeasurement } from './cadDimensions';
 import {
   smoothstep01,
   type BuildContext,
@@ -60,7 +77,15 @@ import {
   disposeStudioMaterials,
   type StudioMaterialLibrary,
 } from './materials';
+import {
+  type FrameShellPresetId,
+  type ShellMaterialFinishId,
+} from '../logic/frameShellPresets';
+import { FrameShellRig } from './frameShells';
+import { MoldToolingRig, type MoldViewMode } from './moldTooling';
+import { RiderPreviewRig } from './riderPreview';
 import { createContactShadowTexture } from './textures';
+import { WorkshopFixtureRig } from './workshopFixtures';
 
 const _rightVec = new THREE.Vector3();
 const _upVec = new THREE.Vector3();
@@ -117,6 +142,8 @@ export interface EngineCallbacks {
   onSpeedChanged: (speedMph: number) => void;
   onMetricsChanged: (metrics: SceneMetrics) => void;
   onLabelsProjected?: (callouts: ProjectedCallout[]) => void;
+  onCadTagsProjected?: (tags: ProjectedCadTag[]) => void;
+  onRulerChanged?: (measurement: RulerMeasurement | null, hasPointA: boolean) => void;
   onCompartmentsChanged?: (compartments: BikeCompartmentMeta[]) => void;
   onCollisionChanged?: (feedback: CollisionFeedback) => void;
   onAnyPartMovedChanged?: (hasMoved: boolean) => void;
@@ -138,6 +165,16 @@ export class EBikeSceneEngine {
   private gridHelper: THREE.GridHelper;
   private guideLines: THREE.LineSegments;
   private guideLinesMat: THREE.LineDashedMaterial;
+  private riderRig: RiderPreviewRig;
+  private fixtureRig: WorkshopFixtureRig;
+  private bagRig: BespokeBagRig;
+  private cadDimRig: CadDimensionOverlayRig;
+  private moldRig: MoldToolingRig;
+  private shellRig: FrameShellRig;
+  private oemMaterialSnapshots = new Map<
+    keyof StudioMaterialLibrary,
+    { color: number; metalness: number; roughness: number }
+  >();
 
   private bikeRoot: THREE.Group | null = null;
   private partRegistry: RegisteredPart[] = [];
@@ -203,6 +240,27 @@ export class EBikeSceneEngine {
     new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.39),
   ];
   private studioBright = false;
+  private riderPreviewOn = false;
+  private showFixturesOn = false;
+  private showBespokeBagOn = false;
+  private showDimensionsOn = false;
+  private showAnglesOn = false;
+  private blueprintOrthoOn = false;
+  private rulerModeOn = false;
+  private rulerPointA: Vec3 | null = null;
+  private rulerPointB: Vec3 | null = null;
+  private lastCadTagsSignature = '';
+  private riderMeasurements: RiderMeasurements = { ...DEFAULT_RIDER_MEASUREMENTS };
+  private fitAdjustments: FitAdjustments = { ...DEFAULT_FIT_ADJUSTMENTS };
+  private paintShopConfig: PaintShopConfig = { ...DEFAULT_PAINT_CONFIG };
+  private moldViewMode: MoldViewMode = 'off';
+  private moldSplitPercent = 45;
+  private moldTileSeamsOn = true;
+  private buildArchitecture: VehicleBuildArchitecture = 'minimalist_direct_drive';
+  private frameShellPreset: FrameShellPresetId = 'off';
+  private frameShellFinish: ShellMaterialFinishId = 'carbon_3k';
+  private frameShellSplitPercent = 35;
+  private frameShellShowHardware = true;
   private collisionEnabled = true;
   private dragAxisMode: DragAxisMode = 'free';
   private currentSpeed = 0;
@@ -354,6 +412,49 @@ export class EBikeSceneEngine {
       ? 1
       : Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     this.materials = createStudioMaterials(maxAniso);
+
+    // Snapshot factory OEM material colors/finish for reversible Paint Shop customization
+    (
+      [
+        'frameBlack',
+        'tankBlack',
+        'candyRed',
+        'limeAnodized',
+        'satinFairingWhite',
+        'pearlShellWhite',
+        'orangeAccent',
+        'redAnodized',
+        'yellowMotor',
+        'coralTray',
+        'seatLeather',
+        'stitchLeather',
+        'lightSeatGray',
+      ] as const
+    ).forEach((k) => {
+      const mat = this.materials[k];
+      this.oemMaterialSnapshots.set(k, {
+        color: mat.color.getHex(),
+        metalness: mat.metalness,
+        roughness: mat.roughness,
+      });
+    });
+
+    this.riderRig = new RiderPreviewRig();
+    this.fixtureRig = new WorkshopFixtureRig();
+    this.bagRig = new BespokeBagRig();
+    this.cadDimRig = new CadDimensionOverlayRig();
+    this.moldRig = new MoldToolingRig();
+    this.shellRig = new FrameShellRig();
+    this.scene.add(
+      this.riderRig.group,
+      this.fixtureRig.group,
+      this.bagRig.group,
+      this.cadDimRig.dimGroup,
+      this.cadDimRig.angleGroup,
+      this.cadDimRig.rulerGroup,
+      this.moldRig.group,
+      this.shellRig.group
+    );
 
     this.bindEvents();
     this.loadModel(this.modelId);
@@ -1072,7 +1173,10 @@ export class EBikeSceneEngine {
 
     this.applyLightState();
     this.applyWireframeState();
+    this.applyPaintShopMaterials();
     this.syncCutawayPlaneToWheel();
+    this.rebuildWorkshopAccessories();
+    this.clearRuler();
     this.emitViewState();
     this.setCameraPreset(this.activePreset, false);
     this.updateGuideLines();
@@ -1151,10 +1255,22 @@ export class EBikeSceneEngine {
       if (this.explodeGoal === 0 && dampManualDt > 0) {
         p.manualOffset.lerp(_zeroVec, Math.min(1, dampManualDt * 12));
       }
+      let fitDx = 0;
+      let fitDy = 0;
+      if (this.modelId !== 'wheel_00') {
+        if (p.id.endsWith('_seat')) {
+          fitDy = this.fitAdjustments.seatHeightMm / 1000;
+        } else if (p.id.endsWith('_bars')) {
+          fitDx = this.fitAdjustments.barReachMm / 1000;
+          fitDy = this.fitAdjustments.barRiseMm / 1000;
+        }
+      }
       p.group.position
         .copy(p.basePos)
         .addScaledVector(p.explodeVec, macroRatio)
         .add(p.manualOffset);
+      p.group.position.x += fitDx;
+      p.group.position.y += fitDy;
     });
 
     for (const sub of this.subgroupExplodes) {
@@ -1761,6 +1877,11 @@ export class EBikeSceneEngine {
   public setCameraPreset(presetId: CameraPreset, snapImmediate = false): void {
     const preset = CAMERA_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
+    if (this.blueprintOrthoOn) {
+      this.blueprintOrthoOn = false;
+      this.camera.fov = 42;
+      this.camera.updateProjectionMatrix();
+    }
     this.activePreset = presetId;
     const isWheelOnly = this.modelId === 'wheel_00';
     this.cam.goalTheta = isWheelOnly && presetId === 'hero' ? 0.72 : preset.theta;
@@ -1846,6 +1967,391 @@ export class EBikeSceneEngine {
     this.requestRender();
   }
 
+  public setRiderPreview(on: boolean): void {
+    this.riderPreviewOn = on;
+    this.syncWorkshopVisibility();
+    this.updateRiderPoseLive();
+    this.requestRender();
+  }
+
+  public setRiderMeasurements(m: RiderMeasurements): void {
+    this.riderMeasurements = { ...m };
+    this.updateRiderPoseLive();
+    this.requestRender();
+  }
+
+  public setFitAdjustments(adj: FitAdjustments): void {
+    this.fitAdjustments = { ...adj };
+    this.applyExplodePose(this.explodeCurrent);
+    this.rebuildWorkshopAccessories();
+    this.updateRiderPoseLive();
+    this.requestRender();
+  }
+
+  public setShowFixtures(on: boolean): void {
+    this.showFixturesOn = on;
+    this.syncWorkshopVisibility();
+    this.requestRender();
+  }
+
+  public setShowBespokeBag(on: boolean): void {
+    this.showBespokeBagOn = on;
+    this.syncWorkshopVisibility();
+    this.requestRender();
+  }
+
+  public setShowDimensions(on: boolean): void {
+    this.showDimensionsOn = on;
+    this.syncWorkshopVisibility();
+    this.lastCadTagsSignature = '';
+    this.emitProjectedCadTags();
+    this.requestRender();
+  }
+
+  public setShowAngles(on: boolean): void {
+    this.showAnglesOn = on;
+    this.syncWorkshopVisibility();
+    this.lastCadTagsSignature = '';
+    this.emitProjectedCadTags();
+    this.requestRender();
+  }
+
+  public setRulerMode(on: boolean): void {
+    this.rulerModeOn = on;
+    if (!on) {
+      this.clearRuler();
+    }
+    this.renderer.domElement.style.cursor = on ? 'crosshair' : '';
+    this.requestRender();
+  }
+
+  public clearRuler(): void {
+    this.rulerPointA = null;
+    this.rulerPointB = null;
+    this.cadDimRig.updateRuler(null, null);
+    this.callbacks.onRulerChanged?.(null, false);
+    this.requestRender();
+  }
+
+  public zoomBy(deltaRadius: number): void {
+    const scale = this.blueprintOrthoOn ? 3.0 : 1.0;
+    this.cam.goalRadius = clampRadius(this.cam.goalRadius + deltaRadius * scale);
+    this.labelsDirty = true;
+    this.requestRender();
+  }
+
+  public setBlueprintSideView(enabled: boolean): void {
+    this.blueprintOrthoOn = enabled;
+    if (enabled) {
+      // Narrow telephoto FOV emulates crisp orthographic side elevation cleanly
+      this.camera.fov = 14;
+      this.camera.updateProjectionMatrix();
+      this.cam.goalTheta = 0.0;
+      this.cam.goalPhi = Math.PI / 2;
+      this.cam.goalRadius = this.modelId === 'wheel_00' ? 3.2 : 8.2;
+      this.cam.goalTarget.set(0, this.modelId === 'wheel_00' ? 0.34 : 0.62, 0);
+    } else {
+      this.camera.fov = 42;
+      this.camera.updateProjectionMatrix();
+      this.setCameraPreset(this.activePreset, false);
+    }
+    this.labelsDirty = true;
+    this.requestRender();
+  }
+
+  public setPaintShopConfig(cfg: PaintShopConfig): void {
+    this.paintShopConfig = { ...cfg };
+    this.applyPaintShopMaterials();
+    this.requestRender();
+  }
+
+  public setMoldViewMode(mode: MoldViewMode): void {
+    this.moldViewMode = mode;
+    this.moldRig.setMode(this.modelId === 'wheel_00' ? 'off' : mode);
+    this.requestRender();
+  }
+
+  public setMoldSplitPercent(pct: number): void {
+    this.moldSplitPercent = Math.max(0, Math.min(100, pct));
+    this.moldRig.setSplitPercent(this.moldSplitPercent);
+    this.requestRender();
+  }
+
+  public setMoldTileSeams(show: boolean): void {
+    this.moldTileSeamsOn = show;
+    this.moldRig.setShowTileSeams(show);
+    this.requestRender();
+  }
+
+  public setBuildArchitecture(arch: VehicleBuildArchitecture): void {
+    this.buildArchitecture = arch;
+    if (this.modelId !== 'wheel_00') {
+      this.moldRig.rebuildForSpec(BIKE_FRAME_SPECS[this.modelId], arch);
+      this.moldRig.setMode(this.moldViewMode);
+      this.moldRig.setSplitPercent(this.moldSplitPercent);
+      this.moldRig.setShowTileSeams(this.moldTileSeamsOn);
+    }
+    this.requestRender();
+  }
+
+  public exportMoldHalfSTL(half: 'left' | 'right'): boolean {
+    if (this.modelId === 'wheel_00') return false;
+    const target =
+      this.moldViewMode === 'fork'
+        ? half === 'left'
+          ? this.moldRig.forkFrontGroup
+          : this.moldRig.forkRearGroup
+        : half === 'left'
+          ? this.moldRig.frameLeftGroup
+          : this.moldRig.frameRightGroup;
+    try {
+      const exporter = new STLExporter();
+      const buffer = exporter.parse(target, { binary: true });
+      const blob = new Blob([buffer as unknown as BlobPart], { type: 'application/sla' });
+      const prefix = this.moldViewMode === 'fork' ? 'fork' : 'frame';
+      this.triggerBlobDownload(blob, `${this.modelId}_${prefix}_mold_${half}.stl`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public setFrameShellPreset(preset: FrameShellPresetId): void {
+    this.frameShellPreset = preset;
+    if (this.modelId === 'wheel_00') {
+      this.shellRig.setPreset('off');
+    } else {
+      this.shellRig.rebuildForSpec(BIKE_FRAME_SPECS[this.modelId], preset);
+      this.shellRig.setFinish(this.frameShellFinish);
+      this.shellRig.setSplitPercent(this.frameShellSplitPercent);
+      this.shellRig.setShowHardware(this.frameShellShowHardware);
+    }
+    this.requestRender();
+  }
+
+  public setFrameShellFinish(finish: ShellMaterialFinishId): void {
+    this.frameShellFinish = finish;
+    this.shellRig.setFinish(finish);
+    this.requestRender();
+  }
+
+  public setFrameShellSplitPercent(pct: number): void {
+    this.frameShellSplitPercent = Math.max(0, Math.min(100, pct));
+    this.shellRig.setSplitPercent(this.frameShellSplitPercent);
+    this.requestRender();
+  }
+
+  public setFrameShellShowHardware(show: boolean): void {
+    this.frameShellShowHardware = show;
+    this.shellRig.setShowHardware(show);
+    this.requestRender();
+  }
+
+  public exportFrameShellSTL(part: 'left' | 'right' | 'hardware'): boolean {
+    if (this.modelId === 'wheel_00' || this.frameShellPreset === 'off') return false;
+    const target =
+      part === 'hardware'
+        ? this.shellRig.hardwareGroup
+        : part === 'left'
+          ? this.shellRig.leftShellGroup
+          : this.shellRig.rightShellGroup;
+    try {
+      const exporter = new STLExporter();
+      const buffer = exporter.parse(target, { binary: true });
+      const blob = new Blob([buffer as unknown as BlobPart], { type: 'application/sla' });
+      this.triggerBlobDownload(
+        blob,
+        `sparky_${this.modelId}_${this.frameShellPreset}_shell_${part}.stl`
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public exportWorkshopBlueprintSVG(): boolean {
+    if (this.modelId === 'wheel_00') return false;
+    const svg = generateWorkshopBlueprintSvg(
+      this.modelId,
+      this.riderMeasurements,
+      this.fitAdjustments,
+      this.riderPreviewOn || true,
+      this.showBespokeBagOn
+    );
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    this.triggerBlobDownload(blob, `${this.modelId}-workshop-blueprint.svg`);
+    return true;
+  }
+
+  private applyPaintShopMaterials(): void {
+    const cfg = this.paintShopConfig;
+    const finishParams: Record<PaintShopConfig['finish'], { roughness: number; metalness: number }> = {
+      matte: { roughness: 0.78, metalness: 0.14 },
+      satin: { roughness: 0.42, metalness: 0.48 },
+      gloss: { roughness: 0.16, metalness: 0.62 },
+      metallic: { roughness: 0.22, metalness: 0.88 },
+    };
+
+    if (cfg.presetId === 'default') {
+      this.oemMaterialSnapshots.forEach((snap, key) => {
+        const mat = this.materials[key];
+        mat.color.setHex(snap.color);
+        mat.metalness = snap.metalness;
+        mat.roughness = snap.roughness;
+      });
+      this.bagRig.setAccentHex('#f97316');
+      return;
+    }
+
+    const fp = finishParams[cfg.finish];
+    const frameTargets: Array<keyof StudioMaterialLibrary> = [
+      'frameBlack',
+      'tankBlack',
+      'candyRed',
+      'limeAnodized',
+      'satinFairingWhite',
+      'pearlShellWhite',
+    ];
+    for (const k of frameTargets) {
+      const mat = this.materials[k];
+      mat.color.set(cfg.frameHex);
+      mat.roughness = fp.roughness;
+      mat.metalness = fp.metalness;
+    }
+
+    const accentTargets: Array<keyof StudioMaterialLibrary> = [
+      'orangeAccent',
+      'redAnodized',
+      'yellowMotor',
+      'coralTray',
+    ];
+    for (const k of accentTargets) {
+      this.materials[k].color.set(cfg.accentHex);
+    }
+
+    const saddleTargets: Array<keyof StudioMaterialLibrary> = [
+      'seatLeather',
+      'stitchLeather',
+      'lightSeatGray',
+    ];
+    for (const k of saddleTargets) {
+      this.materials[k].color.set(cfg.saddleHex);
+    }
+    this.bagRig.setAccentHex(cfg.accentHex);
+  }
+
+  private syncWorkshopVisibility(): void {
+    const hasBikeSpec = this.modelId !== 'wheel_00';
+    this.riderRig.group.visible = hasBikeSpec && this.riderPreviewOn;
+    this.fixtureRig.group.visible = hasBikeSpec && this.showFixturesOn;
+    this.bagRig.group.visible = hasBikeSpec && this.showBespokeBagOn;
+    this.cadDimRig.dimGroup.visible = hasBikeSpec && this.showDimensionsOn;
+    this.cadDimRig.angleGroup.visible = hasBikeSpec && this.showAnglesOn;
+    this.moldRig.setMode(hasBikeSpec ? this.moldViewMode : 'off');
+    this.shellRig.setPreset(hasBikeSpec ? this.frameShellPreset : 'off');
+  }
+
+  private rebuildWorkshopAccessories(): void {
+    this.syncWorkshopVisibility();
+    if (this.modelId === 'wheel_00') {
+      this.callbacks.onCadTagsProjected?.([]);
+      return;
+    }
+    const spec = BIKE_FRAME_SPECS[this.modelId];
+    this.fixtureRig.rebuildForSpec(spec, this.fitAdjustments);
+    this.bagRig.rebuildForBag(spec.bespokeBag);
+    this.cadDimRig.rebuildForSpec(spec, this.fitAdjustments);
+    this.moldRig.rebuildForSpec(spec, this.buildArchitecture);
+    this.moldRig.setMode(this.moldViewMode);
+    this.moldRig.setSplitPercent(this.moldSplitPercent);
+    this.moldRig.setShowTileSeams(this.moldTileSeamsOn);
+    this.shellRig.rebuildForSpec(spec, this.frameShellPreset);
+    this.shellRig.setFinish(this.frameShellFinish);
+    this.shellRig.setSplitPercent(this.frameShellSplitPercent);
+    this.shellRig.setShowHardware(this.frameShellShowHardware);
+    this.updateRiderPoseLive();
+    this.lastCadTagsSignature = '';
+    this.emitProjectedCadTags();
+  }
+
+  private updateRiderPoseLive(): void {
+    if (this.modelId === 'wheel_00' || !this.riderPreviewOn) return;
+    const spec = BIKE_FRAME_SPECS[this.modelId];
+    const adjusted = applyFitAdjustments(spec.ergo, this.fitAdjustments);
+    const crankAngle = this.crankSpinGroup ? -this.crankSpinGroup.rotation.z : 0;
+
+    // Rotate nominal handlebar grips live around the primary steering axis when turning
+    let steerOverride: { leftGrip: Vec3; rightGrip: Vec3 } | undefined;
+    if (Math.abs(this.steerCurrentRad) > 0.002 && this.steeringTargets.length > 0) {
+      const barTarget =
+        this.steeringTargets.find((t) => t.group.parent?.userData?.partId?.endsWith?.('_bars')) ??
+        this.steeringTargets[0];
+      _steerAxis.set(barTarget.axisLocal[0], barTarget.axisLocal[1], barTarget.axisLocal[2]).normalize();
+      _steerQuat.setFromAxisAngle(_steerAxis, this.steerCurrentRad * (barTarget.gain ?? 1));
+      _steerPivot.set(barTarget.pivotLocal[0], barTarget.pivotLocal[1], barTarget.pivotLocal[2]);
+
+      const rotPt = (p: Vec3): Vec3 => {
+        _vA.set(p[0], p[1], p[2]).sub(_steerPivot).applyQuaternion(_steerQuat).add(_steerPivot);
+        return [_vA.x, _vA.y, _vA.z];
+      };
+      steerOverride = {
+        leftGrip: rotPt(adjusted.barGripLeft),
+        rightGrip: rotPt(adjusted.barGripRight),
+      };
+    }
+
+    this.riderRig.updatePose(
+      spec.ergo,
+      this.riderMeasurements,
+      this.fitAdjustments,
+      crankAngle,
+      steerOverride
+    );
+    // Lift rider cleanly alongside bike when exploded
+    this.riderRig.group.position.y = this.bikeRoot ? this.bikeRoot.position.y : 0;
+  }
+
+  private emitProjectedCadTags(): void {
+    if (!this.callbacks.onCadTagsProjected) return;
+    if (this.modelId === 'wheel_00' || (!this.showDimensionsOn && !this.showAnglesOn)) {
+      if (this.lastCadTagsSignature !== '') {
+        this.lastCadTagsSignature = '';
+        this.callbacks.onCadTagsProjected([]);
+      }
+      return;
+    }
+
+    const width = this.renderer.domElement.clientWidth;
+    const height = this.renderer.domElement.clientHeight;
+    if (width < 120 || height < 120) return;
+
+    const rawTags = [
+      ...(this.showDimensionsOn ? this.cadDimRig.dimTags : []),
+      ...(this.showAnglesOn ? this.cadDimRig.angleTags : []),
+    ];
+    const projected: ProjectedCadTag[] = [];
+    for (const tag of rawTags) {
+      _projWorld.set(tag.worldPos[0], tag.worldPos[1], tag.worldPos[2]);
+      _projNdc.copy(_projWorld).project(this.camera);
+      if (_projNdc.z < -1 || _projNdc.z > 1) continue;
+      const sx = (_projNdc.x * 0.5 + 0.5) * width;
+      const sy = (-_projNdc.y * 0.5 + 0.5) * height;
+      if (sx < 10 || sx > width - 10 || sy < 10 || sy > height - 10) continue;
+      projected.push({
+        id: tag.id,
+        label: tag.label,
+        x: Math.round(sx),
+        y: Math.round(sy),
+        color: tag.color,
+      });
+    }
+    const sig = projected.map((p) => `${p.id}:${p.x},${p.y}:${p.label}`).join('|');
+    if (sig !== this.lastCadTagsSignature) {
+      this.lastCadTagsSignature = sig;
+      this.callbacks.onCadTagsProjected(projected);
+    }
+  }
+
   private applyLightState(): void {
     if (this.headlightBeam) this.headlightBeam.visible = this.lightsOn;
     if (this.headlightPointLight) this.headlightPointLight.intensity = this.lightsOn ? 2.4 : 0;
@@ -1880,6 +2386,25 @@ export class EBikeSceneEngine {
       }
     });
     const hits = this.raycaster.intersectObjects(pickables, false);
+
+    if (this.rulerModeOn) {
+      if (hits.length > 0) {
+        const pt: Vec3 = [hits[0].point.x, hits[0].point.y, hits[0].point.z];
+        if (!this.rulerPointA || (this.rulerPointA && this.rulerPointB)) {
+          this.rulerPointA = pt;
+          this.rulerPointB = null;
+          this.cadDimRig.updateRuler(this.rulerPointA, null);
+          this.callbacks.onRulerChanged?.(null, true);
+        } else {
+          this.rulerPointB = pt;
+          const m = this.cadDimRig.updateRuler(this.rulerPointA, this.rulerPointB);
+          this.callbacks.onRulerChanged?.(m, true);
+        }
+        this.requestRender();
+      }
+      return;
+    }
+
     if (hits.length > 0 && hits[0].object.userData.partId) {
       this.selectPart(hits[0].object.userData.partId as string);
     } else if (this.selectedPartId) {
@@ -1997,6 +2522,11 @@ export class EBikeSceneEngine {
       cb(dt, this.elapsedSimSec, this.currentSpeed, maxSpeed);
     });
 
+    // Keep live 3D Rider Mannequin synchronized with pedaling cranks & steering bars
+    if (this.riderPreviewOn && this.modelId !== 'wheel_00') {
+      this.updateRiderPoseLive();
+    }
+
     // Keep live ambient LED breathing & energy-flow pulses active smoothly on hardware GPU for 01 Wheel
     if (this.modelId === 'wheel_00' && !this.isSoftwareGl) {
       needsMoreFrames = true;
@@ -2048,6 +2578,9 @@ export class EBikeSceneEngine {
       if (this.labelMode !== 'off' && (this.labelsDirty || keepAnimating || this.isDraggingCamera || Boolean(this.draggingPartId))) {
         this.emitProjectedLabels();
       }
+      if (this.showDimensionsOn || this.showAnglesOn) {
+        this.emitProjectedCadTags();
+      }
 
       const done = () => {
         this.renderBusy = false;
@@ -2077,6 +2610,12 @@ export class EBikeSceneEngine {
     }
     this.guideLines.geometry.dispose();
     this.guideLinesMat.dispose();
+    this.riderRig.dispose();
+    this.fixtureRig.dispose();
+    this.bagRig.dispose();
+    this.cadDimRig.dispose();
+    this.moldRig.dispose();
+    this.shellRig.dispose();
     disposeStudioMaterials(this.materials);
     this.contactDisc.geometry.dispose();
     this.contactShadowTex.dispose();

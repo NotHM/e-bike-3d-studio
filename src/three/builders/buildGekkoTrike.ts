@@ -265,11 +265,11 @@ export function buildGekkoTrike(ctx: BuildContext): void {
 
   // 1. Acid-Lime Hydroformed Aluminum Cross-Frame
   const frameG = new THREE.Group();
-  // Main hydroformed spine boom sloping forward toward crank boom & back to seat pivot
+  // Main hydroformed spine boom sloping forward toward telescoping crank boom & back to seat pivot
   frameG.add(
     createCurvedTube(
       [
-        [0.64, 0.38, 0],
+        [0.48, 0.345, 0],
         [0.34, 0.3, 0],
         [-0.14, 0.27, 0],
         [-0.34, 0.34, 0],
@@ -930,21 +930,21 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     [0.08, 0.34, 0]
   );
 
-  // 6. Telescoping Front Boom, Forward 5-Arm Crankset & Full-Length Chain Tubes
+  // 6. Telescoping Front Boom (calibrated to ergonomic 175cm rider leg reach), 5-Arm Crankset & Chain Tubes
   const dtG = new THREE.Group();
   // Black telescoping front boom sliding cleanly out of the acid-lime main spine
-  dtG.add(createTubeBetween([0.58, 0.365, 0], [0.92, 0.44, 0], 0.024, m.matteBlack, 14));
+  dtG.add(createTubeBetween([0.44, 0.335, 0], [0.56, 0.38, 0], 0.024, m.matteBlack, 14));
 
   const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.095, 16), m.matteBlack);
   bb.rotation.x = Math.PI / 2;
-  bb.position.set(0.92, 0.44, 0);
+  bb.position.set(0.56, 0.38, 0);
   dtG.add(bb);
 
   const chainZ = 0.068;
   const armZ = 0.098;
   const pedalZ = 0.145;
   const crankSpin = new THREE.Group();
-  crankSpin.position.set(0.92, 0.44, 0);
+  crankSpin.position.set(0.56, 0.38, 0);
   dtG.add(crankSpin);
   ctx.setCrankSpin(crankSpin);
 
@@ -1129,7 +1129,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   dtG.add(
     createTubeBetween(
       [0.36, 0.205, chainZ],
-      [0.72, 0.292, chainZ],
+      [0.47, 0.242, chainZ],
       0.0082,
       m.matteBlack,
       8,
@@ -1164,7 +1164,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   dtG.add(
     createRecumbentMultiIdlerChainLoop(
       [
-        { cx: 0.92, cy: 0.44, r: gFrontR, dir: -1 },
+        { cx: 0.56, cy: 0.38, r: gFrontR, dir: -1 },
         { cx: retPulleyPos[0], cy: retPulleyPos[1], r: gJockeyR, dir: -1, spinMesh: retPulleySpin },
         { cx: derBotPos[0], cy: derBotPos[1], r: gJockeyR, dir: -1, spinMesh: derBotSpin },
         { cx: derTopPos[0], cy: derTopPos[1], r: gJockeyR, dir: 1, spinMesh: derTopSpin },
@@ -1184,8 +1184,8 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   dtG.add(
     createCableHarness(
       [
-        [0.86, 0.415, 0.024],
-        [0.62, 0.355, 0.028],
+        [0.54, 0.355, 0.024],
+        [0.44, 0.315, 0.028],
         [0.32, 0.282, 0.032],
         [-0.14, 0.252, 0.032],
         [-0.36, 0.312, 0.046],
@@ -1194,7 +1194,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
       0.0036,
       m.matteBlack,
       [
-        [0.62, 0.355, 0.028],
+        [0.44, 0.315, 0.028],
         [0.32, 0.282, 0.032],
         [-0.14, 0.252, 0.032],
       ],
@@ -1209,7 +1209,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     detail: 'Length-adjustable anodized front boom for rider leg-length fit.',
     category: 'Drivetrain',
     targetObject: dtG,
-    localOffset: [0.75, 0.4, 0],
+    localOffset: [0.51, 0.36, 0],
     leaderDir: [0.6, 0.8, 0],
   });
   registerLabelAnchor(ctx, {
@@ -1219,7 +1219,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     detail: '5-arm CNC spider crankset with bash guard and platform pedals.',
     category: 'Drivetrain',
     targetObject: dtG,
-    localOffset: [0.92, 0.44, 0.08],
+    localOffset: [0.56, 0.38, 0.08],
     leaderDir: [0.8, 0.4, 0.4],
   });
   registerLabelAnchor(ctx, {
@@ -1399,15 +1399,15 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   const hlExpG = new THREE.Group();
   lightG.add(hlExpG);
   registerSubgroupExplode(ctx, hlExpG, [0.38, 0.22, 0], 'macro');
-  hlExpG.add(createTubeBetween([0.84, 0.42, 0], [0.84, 0.485, 0], 0.007, m.frameBlack));
+  hlExpG.add(createTubeBetween([0.56, 0.39, 0], [0.63, 0.455, 0], 0.008, m.frameBlack));
   const hlBody = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.048, 16), m.frameBlack);
   hlBody.rotation.z = Math.PI / 2;
-  hlBody.position.set(0.86, 0.495, 0);
+  hlBody.position.set(0.65, 0.465, 0);
   hlExpG.add(hlBody);
 
   const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.01, 16), m.ledDiffuser);
   hlLens.rotation.z = Math.PI / 2;
-  hlLens.position.set(0.885, 0.495, 0);
+  hlLens.position.set(0.675, 0.465, 0);
   hlExpG.add(hlLens);
   ctx.addHeadlightLens(hlLens);
   const hlVisor = new THREE.Mesh(
@@ -1415,7 +1415,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     m.smokedPolycarbonate
   );
   hlVisor.rotation.y = Math.PI / 2;
-  hlVisor.position.set(0.89, 0.495, 0);
+  hlVisor.position.set(0.68, 0.465, 0);
   hlExpG.add(hlVisor);
 
   const tlExpG = new THREE.Group();
@@ -1438,7 +1438,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   tlExpG.add(tl);
   ctx.addTaillightLens(tl);
 
-  attachHeadlightBeam(ctx, hlExpG, 0.89, 0.495, 0);
+  attachHeadlightBeam(ctx, hlExpG, 0.68, 0.465, 0);
 
   registerLabelAnchor(ctx, {
     id: 'm08_lights_part',
@@ -1447,7 +1447,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     label: 'Boom LED Headlamp & Headrest Tail Lamp',
     category: 'Lighting',
     targetObject: hlExpG,
-    localOffset: [0.87, 0.5, 0],
+    localOffset: [0.66, 0.47, 0],
     leaderDir: [0.9, 0.5, 0],
   });
   registerLabelAnchor(ctx, {
@@ -1457,7 +1457,7 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     detail: 'Forward crank-boom LED projector with smoked visor.',
     category: 'Lighting',
     targetObject: hlExpG,
-    localOffset: [0.87, 0.5, 0],
+    localOffset: [0.66, 0.47, 0],
     leaderDir: [0.9, 0.5, 0],
   });
   registerLabelAnchor(ctx, {

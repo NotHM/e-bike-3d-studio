@@ -1,4 +1,4 @@
-name: E-Bike 3D Studio & Local Swarm CI/CD
+name: Sparky CI/CD & Local Swarm
 
 on:
   push:
@@ -86,5 +86,5 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ebike-3d-studio-dist
+          name: sparky-dist
           path: dist/
