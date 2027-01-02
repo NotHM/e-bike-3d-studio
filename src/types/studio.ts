@@ -256,6 +256,17 @@ export interface BudgetEvaluation {
 
 export type RenderQualityTier = 'performance' | 'balanced' | 'ultra';
 export type StructuralLoadCase = 'iso_vertical' | 'bump_25g' | 'brake_10g' | 'motor_torque';
+export type FrameMaterialOverride = 'auto' | 'steel_4130_crmo' | 'al_6061_t6' | 'cfrp_ud_t800';
+
+export interface StructuralStrainHotspot {
+  tubeId: string;
+  label: string;
+  position: [number, number, number];
+  fos: number;
+  vonMisesMpa: number;
+  severity: 'critical' | 'warn';
+  advice: string;
+}
 
 export interface VisualEffectsConfig {
   quality: RenderQualityTier;
@@ -265,9 +276,17 @@ export interface VisualEffectsConfig {
   enrichedMeshes: boolean;
   showCogOverlay: boolean;
   showStressHeatmap: boolean;
+  /** Subtle red 4-arc stress-vein indicator that pops automatically at overloaded frame areas */
+  showStrainPop?: boolean;
   zebraCurvature: boolean;
   loadCase: StructuralLoadCase;
   riderMassKg: number;
+  /** Live tube wall thickness multiplier (0.55x..2.0x) for structural safety iteration */
+  tubeWallScale?: number;
+  /** Live tube outer diameter multiplier (0.75x..1.45x) for structural safety iteration */
+  tubeOdScale?: number;
+  /** Live frame alloy/composite override */
+  frameMaterialOverride?: FrameMaterialOverride;
 }
 
 export interface PartMassEntry {

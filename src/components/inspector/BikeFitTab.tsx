@@ -15,6 +15,7 @@ import {
   computeOptimalFitForRider,
   type AutoFitResult,
 } from '../../logic/autoFit';
+import { extractStructuralStrainHotspots } from '../../logic/engineeringAnalysis';
 import {
   BIKE_FRAME_SPECS,
   computeFrameMetrics,
@@ -29,7 +30,7 @@ import {
   type RiderMeasurements,
   type RiderPresetId,
 } from '../../logic/riderErgonomics';
-import type { BikeModelId } from '../../types/studio';
+import type { BikeModelId, FrameStructuralReport } from '../../types/studio';
 
 interface BikeFitTabProps {
   modelId: BikeModelId;
@@ -45,6 +46,7 @@ interface BikeFitTabProps {
   fitAdjustments: FitAdjustments;
   onChangeFitAdjustments: (next: FitAdjustments) => void;
   handlebarStyle: HandlebarStyleId;
+  structuralReport?: FrameStructuralReport | null;
   onResetSavedProfile: () => void;
 }
 
@@ -62,6 +64,7 @@ export function BikeFitTab({
   fitAdjustments,
   onChangeFitAdjustments,
   handlebarStyle,
+  structuralReport = null,
   onResetSavedProfile,
 }: BikeFitTabProps) {
   const [inseamLinked, setInseamLinked] = useState(true);
@@ -90,6 +93,11 @@ export function BikeFitTab({
   const fitEval = useMemo(
     () => evaluateRiderFit(spec.ergo, riderMeasurements, fitAdjustments),
     [spec, riderMeasurements, fitAdjustments]
+  );
+
+  const strainHotspots = useMemo(
+    () => extractStructuralStrainHotspots(structuralReport, 1),
+    [structuralReport]
   );
 
   const hasFitEdits =
@@ -155,6 +163,27 @@ export function BikeFitTab({
           {riderPreview ? 'Active' : 'Show'}
         </button>
       </div>
+
+      {/* Subtle Live Structural Safety Watch (only renders when DSM math flags an overload) */}
+      {strainHotspots.length > 0 && (
+        <div className="px-2.5 py-1.5 rounded-xl bg-red-500/10 border border-red-500/35 flex items-start gap-2 text-[10px]">
+          <svg
+            viewBox="0 0 32 32"
+            aria-hidden="true"
+            className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400"
+          >
+            <path
+              fill="currentColor"
+              d="M15.4 3.2c1.2 4.8 4.4 8.2 9.4 9.5-5.8-.3-9.7-3.4-9.4-9.5zm13.4 12.2c-4.8 1.2-8.2 4.4-9.5 9.4.3-5.8 3.4-9.7 9.5-9.4zM16.6 28.8c-1.2-4.8-4.4-8.2-9.4-9.5 5.8.3 9.7 3.4 9.4 9.5zM3.2 16.6c4.8-1.2 8.2-4.4 9.5-9.4-.3 5.8-3.4 9.7-9.5 9.4z"
+            />
+          </svg>
+          <div className="min-w-0 leading-snug text-red-800 dark:text-red-200">
+            <span className="font-bold">Load Alert: {strainHotspots[0].label}</span>{' '}
+            <span className="font-mono text-[9.5px]">(FoS {strainHotspots[0].fos.toFixed(2)}×)</span>
+            <div className="text-[9.5px] opacity-85">{strainHotspots[0].advice}</div>
+          </div>
+        </div>
+      )}
 
       {/* Rider Presets */}
       <div className="grid grid-cols-3 gap-1">

@@ -4,6 +4,7 @@ import type {
   BikeModelId,
   FrameStructuralReport,
   RegisteredPart,
+  StructuralStrainHotspot,
   TubeStressResult,
   VehicleMassReport,
 } from '../types/studio';
@@ -109,18 +110,131 @@ function buildCheckeredCogBall(radius: number): THREE.Group {
   return g;
 }
 
+const strainTextureCache = new Map<'critical' | 'warn', THREE.Texture>();
+
+/**
+ * Generates a crisp procedural 4-arc curved crimson stress-vein ("strain pop") texture
+ * matching the classic comic/anime strain emblem — pure Canvas2D in browser WebGL with
+ * a zero-DOM DataTexture fallback for headless Bun/Node audits.
+ */
+function getStrainPopTexture(severity: 'critical' | 'warn'): THREE.Texture {
+  const cached = strainTextureCache.get(severity);
+  if (cached) return cached;
+
+  if (typeof document !== 'undefined') {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, size, size);
+      const cx = size * 0.5;
+      const cy = size * 0.5;
+      const rTip = 102;
+      const halfSpan = 0.60;
+      const tilt = -0.24;
+      const cInner = -4;
+      const cOuter = 44;
+
+      const fillHex = severity === 'critical' ? '#e11d1d' : '#f97316';
+      const strokeHex = severity === 'critical' ? 'rgba(69, 10, 10, 0.55)' : 'rgba(124, 45, 18, 0.55)';
+      const tipRoundW = 7;
+
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      const drawFourArcs = () => {
+        for (let k = 0; k < 4; k++) {
+          const ang = k * (Math.PI * 0.5) + tilt;
+          const a0 = ang - halfSpan;
+          const a1 = ang + halfSpan;
+          const x0 = cx + rTip * Math.cos(a0);
+          const y0 = cy + rTip * Math.sin(a0);
+          const x1 = cx + rTip * Math.cos(a1);
+          const y1 = cy + rTip * Math.sin(a1);
+
+          const ux = Math.cos(ang);
+          const uy = Math.sin(ang);
+          const ox = cx + cOuter * ux;
+          const oy = cy + cOuter * uy;
+          const ix = cx + cInner * ux;
+          const iy = cy + cInner * uy;
+
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(ox, oy, x1, y1);
+          ctx.quadraticCurveTo(ix, iy, x0, y0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      };
+
+      // Subtle dark outer contrast halo so the red arcs read clearly on both dark & white frames
+      ctx.fillStyle = strokeHex;
+      ctx.strokeStyle = strokeHex;
+      ctx.lineWidth = tipRoundW + 5;
+      drawFourArcs();
+
+      // Main vivid crimson / amber-red 4-arc stress-vein crescents
+      ctx.fillStyle = fillHex;
+      ctx.strokeStyle = fillHex;
+      ctx.lineWidth = tipRoundW;
+      drawFourArcs();
+
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      strainTextureCache.set(severity, tex);
+      return tex;
+    }
+  }
+
+  // Headless Bun/Node fallback (zero DOM dependency)
+  const w = 16;
+  const data = new Uint8Array(w * w * 4);
+  const r = severity === 'critical' ? 225 : 249;
+  const g = severity === 'critical' ? 29 : 115;
+  const b = severity === 'critical' ? 29 : 22;
+  for (let i = 0; i < w * w; i++) {
+    data[i * 4] = r;
+    data[i * 4 + 1] = g;
+    data[i * 4 + 2] = b;
+    data[i * 4 + 3] = 220;
+  }
+  const fallback = new THREE.DataTexture(data, w, w, THREE.RGBAFormat, THREE.UnsignedByteType);
+  fallback.needsUpdate = true;
+  strainTextureCache.set(severity, fallback);
+  return fallback;
+}
+
 /**
  * 3D engineering telemetry overlays (Center-of-Gravity reticle + weight arrows,
- * Space-Frame DSM Von Mises stress-sleeve heatmap, and sub-mm collision flash marker).
+ * Space-Frame DSM Von Mises stress-sleeve heatmap, subtle 4-arc red stress-vein
+ * strain-pop sprites, and sub-mm collision flash marker).
  */
 export class EngineeringOverlayRig {
   public readonly group = new THREE.Group();
 
   private readonly cogGroup = new THREE.Group();
   private readonly stressGroup = new THREE.Group();
+  private readonly strainPopGroup = new THREE.Group();
   private readonly collisionGroup = new THREE.Group();
 
   private criticalPulseRing: THREE.Mesh | null = null;
+  private strainSprites: Array<{
+    sprite: THREE.Sprite;
+    baseScale: number;
+    severity: 'critical' | 'warn';
+    phase: number;
+  }> = [];
+  private strainPopTriggerSec: number | null = null;
+  private lastHotspotSignature = '';
   private collisionSphere: THREE.Mesh | null = null;
   private collisionRing: THREE.Mesh | null = null;
   private collisionFlashStart: number | null = null;
@@ -131,8 +245,9 @@ export class EngineeringOverlayRig {
     this.group.userData.isNonSolidHelper = true;
     this.cogGroup.visible = false;
     this.stressGroup.visible = false;
+    this.strainPopGroup.visible = false;
     this.collisionGroup.visible = false;
-    this.group.add(this.cogGroup, this.stressGroup, this.collisionGroup);
+    this.group.add(this.cogGroup, this.stressGroup, this.strainPopGroup, this.collisionGroup);
     this.initCollisionMarker();
   }
 
@@ -300,6 +415,72 @@ export class EngineeringOverlayRig {
     markHelperDeep(this.stressGroup);
   }
 
+  /**
+   * Renders small, subtle 4-arc red stress-vein sprites directly beside overloaded
+   * structural frame tubes/joints whenever real 3D DSM math flags low safety margins.
+   */
+  public setStrainHotspots(
+    hotspots: StructuralStrainHotspot[],
+    visible: boolean,
+    triggerPop = false
+  ): void {
+    // Dispose per-sprite materials without disposing the cached shared canvas textures
+    for (const entry of this.strainSprites) {
+      entry.sprite.material.dispose();
+    }
+    this.strainSprites = [];
+    this.strainPopGroup.clear();
+
+    const active = Boolean(visible && hotspots.length > 0);
+    this.strainPopGroup.visible = active;
+    if (!active) {
+      this.lastHotspotSignature = '';
+      this.strainPopTriggerSec = null;
+      return;
+    }
+
+    const sig = hotspots.map((h) => `${h.tubeId}:${h.severity}:${h.fos.toFixed(1)}`).join('|');
+    if (triggerPop || sig !== this.lastHotspotSignature) {
+      this.strainPopTriggerSec = this.lastElapsed;
+    }
+    this.lastHotspotSignature = sig;
+
+    hotspots.forEach((hs, idx) => {
+      const mat = new THREE.SpriteMaterial({
+        map: getStrainPopTexture(hs.severity),
+        transparent: true,
+        opacity: hs.severity === 'critical' ? 0.94 : 0.84,
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const baseScale = hs.severity === 'critical' ? 0.086 : 0.072;
+      const sprite = new THREE.Sprite(mat);
+      sprite.name = `strain_pop_${hs.tubeId}`;
+      sprite.position.set(hs.position[0], hs.position[1], hs.position[2]);
+      sprite.scale.set(baseScale, baseScale, 1);
+      sprite.renderOrder = 32;
+      sprite.userData.isNonSolidHelper = true;
+      sprite.userData.isDecal = true;
+      sprite.userData.skipZebra = true;
+      sprite.userData.strainHotspot = hs;
+
+      this.strainPopGroup.add(sprite);
+      this.strainSprites.push({
+        sprite,
+        baseScale,
+        severity: hs.severity,
+        phase: idx * 1.15,
+      });
+    });
+
+    markHelperDeep(this.strainPopGroup);
+  }
+
+  public hasActiveStrainPop(): boolean {
+    return this.strainPopGroup.visible && this.strainSprites.length > 0;
+  }
+
   public flashCollisionPoint(worldPos: [number, number, number] | null): void {
     if (!worldPos) {
       this.collisionGroup.visible = false;
@@ -321,6 +502,29 @@ export class EngineeringOverlayRig {
       rMat.opacity = 0.65 + 0.3 * Math.sin(elapsedSec * 5.2);
     }
 
+    if (this.strainPopGroup.visible && this.strainSprites.length > 0) {
+      const popAge =
+        this.strainPopTriggerSec !== null
+          ? Math.max(0, elapsedSec - this.strainPopTriggerSec)
+          : 1.0;
+      // Crisp, subtle spring pop-in on frame/tube tweak (0.42s), then calm rhythmic throb
+      const popFactor =
+        popAge < 0.42
+          ? 1.0 - 0.72 * Math.exp(-popAge * 10.5) * Math.cos(popAge * 14.5)
+          : 1.0;
+
+      for (const entry of this.strainSprites) {
+        const freq = entry.severity === 'critical' ? 4.4 : 2.8;
+        const beat = Math.pow(Math.max(0, Math.sin(elapsedSec * freq + entry.phase)), 2);
+        const pulse = 1.0 + (entry.severity === 'critical' ? 0.085 : 0.055) * beat;
+        const s = entry.baseScale * popFactor * pulse;
+        entry.sprite.scale.set(s, s, 1);
+        entry.sprite.material.rotation =
+          (entry.severity === 'critical' ? 0.055 : 0.03) *
+          Math.sin(elapsedSec * (freq * 0.5) + entry.phase);
+      }
+    }
+
     if (this.collisionGroup.visible && this.collisionSphere && this.collisionRing) {
       const age =
         this.collisionFlashStart !== null ? Math.max(0, elapsedSec - this.collisionFlashStart) : 0;
@@ -337,6 +541,11 @@ export class EngineeringOverlayRig {
   public dispose(): void {
     disposeObjectTree(this.cogGroup);
     disposeObjectTree(this.stressGroup);
+    for (const entry of this.strainSprites) {
+      entry.sprite.material.dispose();
+    }
+    this.strainSprites = [];
+    this.strainPopGroup.clear();
     disposeObjectTree(this.collisionGroup);
     this.criticalPulseRing = null;
     this.collisionSphere = null;

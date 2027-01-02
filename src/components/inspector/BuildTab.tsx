@@ -18,6 +18,9 @@ import {
 import { useMemo, useState } from 'react';
 import { getGeneratedQaReport } from '../../data/generatedQaReports';
 import {
+  extractStructuralStrainHotspots,
+} from '../../logic/engineeringAnalysis';
+import {
   BIKE_FRAME_SPECS,
   computeFrameMetrics,
   DEFAULT_PAINT_CONFIG,
@@ -46,6 +49,7 @@ import type { RuntimeBudgetReport } from '../../three/lodAndBudget';
 import type { TexelDensityStats } from '../../three/texelDensity';
 import type {
   BikeModelId,
+  FrameMaterialOverride,
   FrameStructuralReport,
   MoldMaterialTier,
   RenderQualityTier,
@@ -95,6 +99,7 @@ interface BuildTabProps {
   onExportMoldHalfSTL: (half: 'left' | 'right') => void;
   onExportFrameShellSTL: (part: 'left' | 'right' | 'fork' | 'hardware') => void;
   onExportHandlebarSTL: () => void;
+  onExportEditablePaths: (format: 'skeleton_dxf' | 'crease_dxf' | 'paths_json' | 'rib_gcode') => void;
   onResetAllBuild: () => void;
 }
 
@@ -158,6 +163,7 @@ export function BuildTab({
   onExportMoldHalfSTL,
   onExportFrameShellSTL,
   onExportHandlebarSTL,
+  onExportEditablePaths,
   onResetAllBuild,
 }: BuildTabProps) {
   const [confirmReset, setConfirmReset] = useState(false);
@@ -961,23 +967,43 @@ export function BuildTab({
                   <Activity className="w-3.5 h-3.5 text-rose-500" />
                   <span>3D Frame Stress FEA</span>
                 </span>
-                <button
-                  type="button"
-                  aria-pressed={visualEffects.showStressHeatmap}
-                  onClick={() =>
-                    onChangeVisualEffects({
-                      ...visualEffects,
-                      showStressHeatmap: !visualEffects.showStressHeatmap,
-                    })
-                  }
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
-                    visualEffects.showStressHeatmap
-                      ? 'bg-rose-500 text-white'
-                      : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {visualEffects.showStressHeatmap ? 'Heatmap ON' : 'Show FEA'}
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-pressed={visualEffects.showStrainPop ?? true}
+                    title="Auto-show subtle red stress-vein marker at overloaded frame joints"
+                    onClick={() =>
+                      onChangeVisualEffects({
+                        ...visualEffects,
+                        showStrainPop: !(visualEffects.showStrainPop ?? true),
+                      })
+                    }
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                      (visualEffects.showStrainPop ?? true)
+                        ? 'bg-red-500/20 text-red-700 dark:text-red-300 border border-red-500/40'
+                        : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    Strain Pop
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={visualEffects.showStressHeatmap}
+                    onClick={() =>
+                      onChangeVisualEffects({
+                        ...visualEffects,
+                        showStressHeatmap: !visualEffects.showStressHeatmap,
+                      })
+                    }
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                      visualEffects.showStressHeatmap
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {visualEffects.showStressHeatmap ? 'Heatmap ON' : 'Show FEA'}
+                  </button>
+                </div>
               </div>
 
               {/* 4 Load-Case Pills */}
@@ -1007,29 +1033,113 @@ export function BuildTab({
                 })}
               </div>
 
-              {/* Compact Rider Mass Slider */}
-              <div className="space-y-0.5">
-                <div className="flex justify-between text-[10px]">
-                  <span className="text-slate-600 dark:text-slate-300">Rider Mass</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                    {visualEffects.riderMassKg} kg
-                  </span>
+              {/* Compact Rider Mass + Live Tube Wall / OD Tuning */}
+              <div className="space-y-1.5">
+                <div className="space-y-0.5">
+                  <div className="flex justify-between text-[10px]">
+                    <span className="text-slate-600 dark:text-slate-300">Rider Mass</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                      {visualEffects.riderMassKg} kg
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="FEA rider mass in kilograms"
+                    min={55}
+                    max={120}
+                    step={1}
+                    value={visualEffects.riderMassKg}
+                    onChange={(e) =>
+                      onChangeVisualEffects({
+                        ...visualEffects,
+                        riderMassKg: Number(e.target.value),
+                      })
+                    }
+                    className="w-full accent-rose-500 cursor-pointer"
+                  />
                 </div>
-                <input
-                  type="range"
-                  aria-label="FEA rider mass in kilograms"
-                  min={55}
-                  max={120}
-                  step={1}
-                  value={visualEffects.riderMassKg}
-                  onChange={(e) =>
-                    onChangeVisualEffects({
-                      ...visualEffects,
-                      riderMassKg: Number(e.target.value),
-                    })
-                  }
-                  className="w-full accent-rose-500 cursor-pointer"
-                />
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-0.5">
+                    <div className="flex justify-between text-[9.5px]">
+                      <span className="text-slate-500 dark:text-slate-400">Tube Wall</span>
+                      <span className="font-mono font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                        {(visualEffects.tubeWallScale ?? 1.0).toFixed(2)}×
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Tube wall thickness scale"
+                      min={0.55}
+                      max={2.0}
+                      step={0.05}
+                      value={visualEffects.tubeWallScale ?? 1.0}
+                      onChange={(e) =>
+                        onChangeVisualEffects({
+                          ...visualEffects,
+                          tubeWallScale: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-rose-500 cursor-pointer"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="flex justify-between text-[9.5px]">
+                      <span className="text-slate-500 dark:text-slate-400">Tube OD</span>
+                      <span className="font-mono font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                        {(visualEffects.tubeOdScale ?? 1.0).toFixed(2)}×
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Tube outer diameter scale"
+                      min={0.75}
+                      max={1.45}
+                      step={0.05}
+                      value={visualEffects.tubeOdScale ?? 1.0}
+                      onChange={(e) =>
+                        onChangeVisualEffects({
+                          ...visualEffects,
+                          tubeOdScale: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-rose-500 cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 gap-1">
+                  {(
+                    [
+                      { id: 'auto', label: 'Auto' },
+                      { id: 'steel_4130_crmo', label: '4130' },
+                      { id: 'al_6061_t6', label: '6061' },
+                      { id: 'cfrp_ud_t800', label: 'T800' },
+                    ] as Array<{ id: FrameMaterialOverride; label: string }>
+                  ).map((mat) => {
+                    const active = (visualEffects.frameMaterialOverride ?? 'auto') === mat.id;
+                    return (
+                      <button
+                        key={mat.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          onChangeVisualEffects({
+                            ...visualEffects,
+                            frameMaterialOverride: mat.id,
+                          })
+                        }
+                        className={`py-0.5 rounded text-[9.5px] font-semibold border transition-colors ${
+                          active
+                            ? 'border-rose-500 bg-rose-500/20 text-rose-700 dark:text-rose-200'
+                            : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {mat.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {structuralReport ? (
@@ -1078,6 +1188,16 @@ export function BuildTab({
                         cyc
                       </div>
                     )}
+                  {(() => {
+                    const activeHotspots = extractStructuralStrainHotspots(structuralReport, 1);
+                    if (activeHotspots.length === 0) return null;
+                    const hs = activeHotspots[0];
+                    return (
+                      <div className="px-2 py-1 rounded-lg bg-red-500/10 border border-red-500/30 text-[9.5px] text-red-700 dark:text-red-300 leading-snug">
+                        <strong className="font-semibold">{hs.label}</strong> ({hs.fos.toFixed(2)}× · {hs.vonMisesMpa.toFixed(0)} MPa): {hs.advice}
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : (
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -1301,6 +1421,60 @@ export function BuildTab({
                   </button>
                 </>
               )}
+            </div>
+
+            {/* Editable Centerlines, Clean Crease Wireframes & Print Paths */}
+            <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Lines &amp; Editable Print Paths
+                </span>
+                <span className="text-[9px] font-mono text-slate-400">no tri-soup</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {!isWheelOnly && (
+                  <button
+                    type="button"
+                    onClick={() => onExportEditablePaths('skeleton_dxf')}
+                    title="Editable 3D tube centerlines, cable paths, jig datums & red stress hotspots (AutoCAD R12 DXF, mm)"
+                    className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 flex items-center justify-center gap-1"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Centerlines (DXF)</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onExportEditablePaths('crease_dxf')}
+                  title="Sharp >=28° feature-edge 3D wireframe grouped by part layer (strips diagonal triangle soup)"
+                  className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 flex items-center justify-center gap-1"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Crease Wire (DXF)</span>
+                </button>
+                {!isWheelOnly && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onExportEditablePaths('paths_json')}
+                      title="Editable JSON centerlines + stress-reinforced rib passes for FullControl / Python CAM"
+                      className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 flex items-center justify-center gap-1"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>Print Paths (JSON)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onExportEditablePaths('rib_gcode')}
+                      title="Bed-safe editable Marlin/Klipper rib & hotspot reinforcement G-code (use STL->slicer for solid parts)"
+                      className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 flex items-center justify-center gap-1"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>Rib Path (G-code)</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
             {/* Reset All Build */}

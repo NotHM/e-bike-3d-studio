@@ -122,6 +122,7 @@ interface InspectorDrawerProps {
   runtimeQuality?: RuntimeQualitySnapshot | null;
   onExportGLB: () => void;
   onExportMoldHalfSTL: (half: 'left' | 'right') => void;
+  onExportEditablePaths: (format: 'skeleton_dxf' | 'crease_dxf' | 'paths_json' | 'rib_gcode') => void;
   onResetAllBuild: () => void;
 }
 
@@ -247,6 +248,7 @@ export function InspectorDrawer(props: InspectorDrawerProps) {
                 fitAdjustments={props.fitAdjustments}
                 onChangeFitAdjustments={props.onChangeFitAdjustments}
                 handlebarStyle={props.handlebarStyle}
+                structuralReport={props.structuralReport}
                 onResetSavedProfile={props.onResetSavedFitProfile}
               />
             )}
@@ -334,6 +336,7 @@ export function InspectorDrawer(props: InspectorDrawerProps) {
                 onExportMoldHalfSTL={props.onExportMoldHalfSTL}
                 onExportFrameShellSTL={props.onExportFrameShellSTL}
                 onExportHandlebarSTL={props.onExportHandlebarSTL}
+                onExportEditablePaths={props.onExportEditablePaths}
                 onResetAllBuild={props.onResetAllBuild}
               />
             )}

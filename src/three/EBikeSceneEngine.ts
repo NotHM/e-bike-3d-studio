@@ -13,8 +13,17 @@ import { layoutCalloutLabels, type RawProjectedAnchor } from '../logic/labelLayo
 import {
   computeVehicleMassReport,
   DEFAULT_VISUAL_EFFECTS,
+  extractStructuralStrainHotspots,
   solveVehicleFrameStructure,
+  type StructuralSolveContext,
 } from '../logic/engineeringAnalysis';
+import {
+  buildEditablePathBundle,
+  exportMeshCreaseWireframeToDXF,
+  exportPrintPathsToGCode,
+  exportPrintPathsToJSON,
+  exportSkeletonToDXF,
+} from '../logic/pathAndSkeletonExporter';
 import {
   computeUnionBox,
   mergeClosestColliderBoxes,
@@ -758,15 +767,30 @@ export class EBikeSceneEngine {
     syncCollisionWorldWasm(this.wasmCollisionWorld, this.buildPhysicsSnapshots());
   }
 
-  private refreshEngineeringReports(): void {
-    this.latestMassReport = computeVehicleMassReport(this.modelId, this.twoSeaterMode);
+  private buildStructuralContext(): StructuralSolveContext {
+    return {
+      fitAdjustments: this.fitAdjustments,
+      twoSeaterMode: this.twoSeaterMode,
+      passengerHeightCm: this.passengerHeightCm,
+      frameShellPreset: this.frameShellPreset,
+      frameShellThickness: this.frameShellThickness,
+      tubeWallScale: this.visualEffects.tubeWallScale ?? 1.0,
+      tubeOdScale: this.visualEffects.tubeOdScale ?? 1.0,
+      frameMaterialOverride: this.visualEffects.frameMaterialOverride ?? 'auto',
+    };
+  }
+
+  private refreshEngineeringReports(triggerStrainPop = false): void {
+    const ctx = this.buildStructuralContext();
+    this.latestMassReport = computeVehicleMassReport(this.modelId, this.twoSeaterMode, ctx);
     this.latestStructuralReport =
       this.modelId === 'wheel_00'
         ? null
         : solveVehicleFrameStructure(
             this.modelId,
             this.visualEffects.loadCase,
-            this.visualEffects.riderMassKg
+            this.visualEffects.riderMassKg,
+            ctx
           );
     this.engineeringRig.setCogReport(
       this.latestMassReport,
@@ -775,6 +799,14 @@ export class EBikeSceneEngine {
     this.engineeringRig.setStructuralReport(
       this.latestStructuralReport,
       this.visualEffects.showStressHeatmap && !this.partPreviewActive && this.modelId !== 'wheel_00'
+    );
+    const hotspots = extractStructuralStrainHotspots(this.latestStructuralReport, 2);
+    this.engineeringRig.setStrainHotspots(
+      hotspots,
+      (this.visualEffects.showStrainPop ?? true) &&
+        !this.partPreviewActive &&
+        this.modelId !== 'wheel_00',
+      triggerStrainPop
     );
     this.callbacks.onEngineeringReportsChanged?.(
       this.latestMassReport,
@@ -2476,7 +2508,7 @@ export class EBikeSceneEngine {
         !this.isSoftwareGl &&
         !this.partPreviewActive
     );
-    this.refreshEngineeringReports();
+    this.refreshEngineeringReports(true);
 
     if (this.bikeRoot && next.zebraCurvature !== prevZebra) {
       this.zebraRig.setEnabled(this.bikeRoot, next.zebraCurvature);
@@ -2521,12 +2553,14 @@ export class EBikeSceneEngine {
   public setRiderMeasurements(m: RiderMeasurements): void {
     this.riderMeasurements = { ...m };
     this.updateRiderPoseLive();
+    this.refreshEngineeringReports(true);
     this.requestRender();
   }
 
   public setPassengerHeightCm(cm: number): void {
     this.passengerHeightCm = Math.max(140, Math.min(205, cm));
     this.updateRiderPoseLive();
+    this.refreshEngineeringReports(true);
     this.requestRender();
   }
 
@@ -2538,6 +2572,7 @@ export class EBikeSceneEngine {
     this.applyExplodePose(this.explodeCurrent);
     this.rebuildWorkshopAccessories();
     this.updateRiderPoseLive();
+    this.refreshEngineeringReports(true);
     this.requestRender();
   }
 
@@ -2848,6 +2883,7 @@ export class EBikeSceneEngine {
       this.shellRig.setSplitPercent(this.frameShellSplitPercent);
       this.shellRig.setShowHardware(this.frameShellShowHardware);
     }
+    this.refreshEngineeringReports(true);
     this.requestRender();
   }
 
@@ -2878,6 +2914,7 @@ export class EBikeSceneEngine {
   public setFrameShellThickness(mode: ShellThicknessMode): void {
     this.frameShellThickness = mode;
     this.shellRig.setThicknessMode(mode);
+    this.refreshEngineeringReports(true);
     this.requestRender();
   }
 
@@ -2957,6 +2994,59 @@ export class EBikeSceneEngine {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Exports clean editable 3D vector lines or print-path starter files:
+   * - `skeleton_dxf`: parametric frame centerlines, cable paths, jig datums & red DSM hotspots (R12 DXF, mm)
+   * - `crease_dxf`: sharp >=28 deg feature-edge wireframe (no diagonal triangle soup) by part layer (R12 DXF, mm)
+   * - `paths_json`: structured editable JSON centerlines + stress-reinforced rib passes
+   * - `rib_gcode`: bed-safe editable Marlin/Klipper structural rib & reinforcement G-code
+   */
+  public exportEditablePaths(
+    format: 'skeleton_dxf' | 'crease_dxf' | 'paths_json' | 'rib_gcode'
+  ): boolean {
+    if (format === 'crease_dxf') {
+      if (!this.bikeRoot) return false;
+      const res = exportMeshCreaseWireframeToDXF(this.bikeRoot, {
+        thresholdDeg: 28,
+        selectedPartId: null,
+      });
+      const blob = new Blob([res.dxf], { type: 'application/dxf' });
+      this.triggerBlobDownload(blob, `sparky_${this.modelId}_crease_wireframe.dxf`);
+      return true;
+    }
+
+    if (this.modelId === 'wheel_00') return false;
+    const bundle = buildEditablePathBundle(this.modelId, {
+      loadCase: this.visualEffects.loadCase,
+      riderMassKg: this.visualEffects.riderMassKg,
+      solveContext: this.buildStructuralContext(),
+      existingReport: this.latestStructuralReport,
+    });
+
+    if (format === 'skeleton_dxf') {
+      const dxf = exportSkeletonToDXF(bundle);
+      this.triggerBlobDownload(
+        new Blob([dxf], { type: 'application/dxf' }),
+        `sparky_${this.modelId}_centerlines.dxf`
+      );
+      return true;
+    }
+    if (format === 'paths_json') {
+      const json = exportPrintPathsToJSON(bundle);
+      this.triggerBlobDownload(
+        new Blob([json], { type: 'application/json' }),
+        `sparky_${this.modelId}_print_paths.json`
+      );
+      return true;
+    }
+    const gcode = exportPrintPathsToGCode(bundle);
+    this.triggerBlobDownload(
+      new Blob([gcode], { type: 'text/plain' }),
+      `sparky_${this.modelId}_rib_toolpath.gcode`
+    );
+    return true;
   }
 
   /** Disabled — 2D SVG blueprint export has been retired in favor of interactive 3D CAD & STL exports. */
@@ -3456,10 +3546,11 @@ export class EBikeSceneEngine {
       this.updateRiderPoseLive();
     }
 
-    // Keep live ambient LED breathing, energy-flow pulses & Road Bike sequential turn/laser demo active on hardware GPU
+    // Keep live ambient LED breathing, Road Bike turn/laser demo & subtle structural strain-pop pulse active on hardware GPU
     if (
       !this.isSoftwareGl &&
       (this.modelId === 'wheel_00' ||
+        this.engineeringRig.hasActiveStrainPop() ||
         (this.modelId === 'road_aero_13' && (this.lightsOn || this.turnSignalMode !== 'off')))
     ) {
       needsMoreFrames = true;

@@ -1556,6 +1556,7 @@ export default function App() {
             runtimeQuality={runtimeQuality}
             onExportGLB={() => void engineRef.current?.exportActiveModelGLB()}
             onExportMoldHalfSTL={(half) => engineRef.current?.exportMoldHalfSTL(half)}
+            onExportEditablePaths={(fmt) => engineRef.current?.exportEditablePaths(fmt)}
             onResetAllBuild={handleResetAllBuild}
           />
         </>
