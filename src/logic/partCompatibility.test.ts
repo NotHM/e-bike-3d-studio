@@ -279,3 +279,39 @@ test('batch helpers sort consistently and match counts', () => {
   assert.equal(vehicles.length, MODEL_ORDER.length);
   assert.ok(vehicles.every((v) => v.status === 'compatible'));
 });
+
+test('reusable modular aero platform components share cleanly across Recumbent, Model Y & Velomobile', () => {
+  const sharedPlatform = ['rtrike_08', 'model_y_14', 'velomobile_10'] as const;
+  const aeroItems = [
+    'aero_panoramic_canopy_kit',
+    'aero_roadster_tub_flyscreens',
+    'aero_streamliner_shell_mast',
+    'aero_touring_hardcase_rack',
+    'seat_diamond_quilted_bucket',
+    'wheel_carbon_aero_discs',
+    'frame_twin_roll_hoops',
+  ] as const;
+
+  for (const id of aeroItems) {
+    const item = PART_LIBRARY_BY_ID[id];
+    assert.ok(item, `missing modular aero item ${id}`);
+    assert.equal(item.supports1PAnd2P, true, `${id} should support 1P & 2P`);
+    for (const modelId of sharedPlatform) {
+      assert.ok(item.sharedAcross?.includes(modelId), `${id} should list ${modelId} in sharedAcross`);
+      const res = evaluatePartCompatibility(item, modelId);
+      assert.ok(
+        res.status === 'compatible' || res.status === 'adapter_needed',
+        `${id} should be usable on ${modelId} (got ${res.status}: ${res.reasons.join('; ')})`
+      );
+    }
+  }
+
+  // Aero wheel disc covers also fit Model O (rtrike_06) and Trail Trike (rtrike_07)
+  for (const trikeId of ['rtrike_06', 'rtrike_07'] as const) {
+    assert.ok(PART_LIBRARY_BY_ID.wheel_carbon_aero_discs.sharedAcross?.includes(trikeId));
+    assert.equal(evaluatePartCompatibility('wheel_carbon_aero_discs', trikeId).status, 'compatible');
+  }
+
+  // Upright/2-wheel vehicles reject recumbent bucket seats
+  assert.equal(evaluatePartCompatibility('seat_diamond_quilted_bucket', 'cargo_front_11').status, 'incompatible');
+});

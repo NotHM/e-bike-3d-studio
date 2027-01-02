@@ -20,6 +20,12 @@ import {
   createPrecisionBallBearing,
   createSweptRotorBurnishOverlay,
 } from './bearingAndTribology';
+import {
+  buildHublessDonutWheelAssembly,
+  buildHublessFloorBatteryMesh,
+  buildHublessSwingarmAndShock,
+  createHublessMaterials,
+} from './hublessModules';
 import type { MechanicalFitRule } from '../../types/studio';
 
 export const RECUMBENT_SHARED_DATUMS = {
@@ -128,23 +134,49 @@ export function getRecumbentFairingHardpoints(stretch = 0): RecumbentFairingHard
 export const RECUMBENT_FAIRING_HARDPOINTS: readonly RecumbentFairingHardpoint[] =
   getRecumbentFairingHardpoints(0);
 
+/**
+ * Standardized rear luggage rack bolt-boss pair (y = 0.48 m, z = ±0.105 m) shared across
+ * spoked & 400V hubless rear bulkheads so Touring modular luggage subframes bolt directly on.
+ */
+export function getRecumbentRearRackHardpoints(stretch = 0): [Vec3Tuple, Vec3Tuple] {
+  const sx = -stretch;
+  return [
+    [-0.44 + sx, 0.48, 0.105],
+    [-0.44 + sx, 0.48, -0.105],
+  ];
+}
+
+export type RecumbentRearDrivetrainMode = 'spoked_classic' | 'spoked_ebike' | 'hubless_400v';
+
 export interface RecumbentCoreOptions {
-  prefix: 'm08' | 'my14';
+  prefix: 'm08' | 'my14' | 'v10';
   chassisMat: THREE.Material;
   couplerAccentMat?: THREE.Material;
   electricRearHub: boolean;
+  /** Unified rear drivetrain architecture (defaults from `electricRearHub` when omitted) */
+  rearDrivetrainMode?: RecumbentRearDrivetrainMode;
   structuralBatteryHub?: boolean;
-  /** Side-stick cockpit half-width Z (0.268 open trike; 0.215 enclosed Model Y) */
+  /** Side-stick cockpit half-width Z (0.268 open trike; 0.215 enclosed Model Y / Velomobile) */
   narrowCockpitZ?: number;
   stickBaseX?: number;
   stickGripX?: number;
   stickGripY?: number;
-  /** When true (Model Y enclosed canopy), mount shared mesh bucket seat in lower aero-recline pin setting */
+  /** When true (enclosed canopy), mount shared seat rails in lower aero-recline pin setting */
   aeroRecline?: boolean;
-  /** When true (Model Y), bolt full CNC fairing hardpoint outriggers onto the 6 shared frame bosses */
+  /** When true, bolt full CNC fairing hardpoint outriggers onto the 6 shared frame bosses */
   includeFairingPylons?: boolean;
-  /** When true (Model Y), mount steerable satin-carbon aero wheel-pant mudguards on the 20" front wheels */
+  /** When true, mount steerable satin-carbon aero wheel-pant mudguards on the 20" front wheels */
   aeroWheelPants?: boolean;
+  /** When true, snap lightweight domed carbon aero disc covers onto both outer 20" front wheels */
+  aeroWheelCovers?: boolean;
+  /** When true, retain standardized seat mounting rails + clevises on frame and skip default mesh cushions */
+  hideDefaultSeats?: boolean;
+  /** When true, omit any rear fender arc (e.g. streamliner enclosed tail or hubless_400v rear) */
+  hideRearFender?: boolean;
+  /** When true, omit front wheel-pant fenders (e.g. streamliner skirted wheel wells) */
+  hideFrontFenders?: boolean;
+  /** When true (default in hubless_400v mode), mount shared 400V finned floor battery pack below spine */
+  includeHublessFloorBattery?: boolean;
   /** Optional subtle side decals on the front spine (true for open rtrike_08) */
   includeFrameDecals?: boolean;
   framePartName?: string;
@@ -155,8 +187,10 @@ export interface RecumbentCoreOptions {
 export interface RecumbentCoreResult {
   stretch: number;
   isTwoSeater: boolean;
+  rearDrivetrainMode: RecumbentRearDrivetrainMode;
   rearAxle: Vec3Tuple;
   hardpoints: RecumbentFairingHardpoint[];
+  rearRackBosses: [Vec3Tuple, Vec3Tuple];
   pilotHeadrestTop: Vec3Tuple;
   stokerHeadrestTop?: Vec3Tuple;
 }
@@ -598,9 +632,148 @@ function buildRecumbentMeshBucketSeatUnit(
 }
 
 /**
- * Shared 1P Solo & 2P Inline Tandem Recumbent Tadpole Platform Core.
- * Consumed verbatim by BOTH `buildGekkoTrike` (`rtrike_08`, Classic pedal) and
- * `buildModelYAeromobile` (`model_y_14`, Electric Aeromobile).
+ * Lightweight domed carbon-weave snap-on aerodynamic front wheel disc cover with flush
+ * center hub bezel and valve cutout notch. Seated >= 2.5 mm outboard of the rim face
+ * and keeping the center 2RS hub bearing bore unobstructed for zero Gate 11 Z-fighting.
+ */
+function createSnapOnFrontAeroDiscCover(
+  sideSign: 1 | -1,
+  carbonMat: THREE.Material,
+  hubCapMat: THREE.Material,
+  accentMat: THREE.Material,
+  name: string
+): THREE.Group {
+  const g = new THREE.Group();
+  g.name = name;
+
+  // Smooth domed aerodynamic disc profile from center bearing bore (r=0.034) out to rim bead lip (r=0.219).
+  // Clears hub flange (r=0.041, z=0.0425) by >= 3.0 mm, spokes by >= 4.0 mm, rim outer face (z=0.0216) by >= 2.6 mm,
+  // stays inside tire bead (r=0.221), and keeps outboard 2RS hub bearing (z=0.066) completely unobstructed.
+  const pts = [
+    new THREE.Vector2(0.034, 0.0485),
+    new THREE.Vector2(0.068, 0.0465),
+    new THREE.Vector2(0.132, 0.0405),
+    new THREE.Vector2(0.194, 0.033),
+    new THREE.Vector2(0.219, 0.0272),
+    new THREE.Vector2(0.219, 0.0242),
+    new THREE.Vector2(0.194, 0.03),
+    new THREE.Vector2(0.132, 0.0375),
+    new THREE.Vector2(0.068, 0.0435),
+    new THREE.Vector2(0.034, 0.0455),
+    new THREE.Vector2(0.034, 0.0485),
+  ];
+  const domeGeo = new THREE.LatheGeometry(pts, 24);
+  domeGeo.rotateX(sideSign > 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+  domeGeo.computeVertexNormals();
+  const domeMesh = new THREE.Mesh(domeGeo, carbonMat);
+  domeMesh.name = `${name}_carbon_shell`;
+  domeMesh.castShadow = true;
+  domeMesh.receiveShadow = true;
+  domeMesh.userData.budgetTier = 'hero';
+  g.add(domeMesh);
+
+  // Flush anodized center hub retaining bezel ring framing the exposed 2RS hub bearing
+  const hubBezel = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0026, 6, 18), hubCapMat);
+  hubBezel.position.z = sideSign * 0.05;
+  hubBezel.userData.budgetTier = 'standard';
+  g.add(hubBezel);
+
+  // Subtle perimeter rim accent ring seated inside rim bead lip (r=0.216 < 0.221)
+  const outerTrim = new THREE.Mesh(new THREE.TorusGeometry(0.216, 0.0022, 5, 24), accentMat);
+  outerTrim.position.z = sideSign * 0.0295;
+  outerTrim.userData.budgetTier = 'standard';
+  g.add(outerTrim);
+
+  // Recessed dark valve-access cutout pocket at r = 0.180 m (+1.3 mm proud of shell -> 0 Z-fighting)
+  const valveMat = new THREE.MeshStandardMaterial({
+    color: 0x0f1217,
+    roughness: 0.88,
+    metalness: 0.05,
+  });
+  const valveNotch = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.014, 0.0024), valveMat);
+  valveNotch.position.set(0.18, 0, sideSign * 0.0372);
+  valveNotch.userData.budgetTier = 'standard';
+  valveNotch.userData.isNonSolidHelper = true;
+  g.add(valveNotch);
+
+  return g;
+}
+
+/**
+ * Builds ONLY the standardized bolt-on tubular aluminum seat mounting rails, lower spine
+ * saddle clamp, and rear recline mounting clevises (used when `hideDefaultSeats: true` so
+ * `aeroModularKit.ts` can bolt diamond-quilted seats directly onto the shared frame rails!).
+ */
+function buildStandardSeatMountRails(
+  targetG: THREE.Group,
+  m: BuildContext['mat'],
+  cfg: {
+    dx: number;
+    dy: number;
+    spineY: number;
+    rearAnchorX: number;
+    rearAnchorY: number;
+    rearAnchorZ: number;
+    aeroRecline: boolean;
+  }
+): Vec3Tuple {
+  const { dx, dy, spineY, rearAnchorX, rearAnchorY, rearAnchorZ, aeroRecline } = cfg;
+  const headPos: [number, number] = aeroRecline ? [-0.55 + dx, 0.625 + dy] : [-0.485 + dx, 0.785 + dy];
+  const railFront: [number, number] = aeroRecline ? [0.08 + dx, 0.312 + dy] : [0.06 + dx, 0.31 + dy];
+  const railMid: [number, number] = aeroRecline ? [-0.12 + dx, 0.292 + dy] : [-0.14 + dx, 0.29 + dy];
+  const railHip: [number, number] = aeroRecline ? [-0.24 + dx, 0.35 + dy] : [-0.26 + dx, 0.36 + dy];
+  const railTop: [number, number] = aeroRecline ? [-0.545 + dx, 0.62 + dy] : [-0.48 + dx, 0.78 + dy];
+  const strutAttach: [number, number] = aeroRecline ? [-0.41 + dx, 0.515 + dy] : [-0.39 + dx, 0.6 + dy];
+
+  [-0.132, 0.132].forEach((z) => {
+    targetG.add(
+      createCurvedTube(
+        [
+          [railFront[0], railFront[1], z],
+          [railMid[0], railMid[1], z],
+          [railHip[0], railHip[1], z],
+          [railTop[0], railTop[1], z * 0.88],
+        ],
+        0.0095,
+        m.frameBlack,
+        10,
+        6
+      )
+    );
+    targetG.add(createTubeBetween([railMid[0], spineY, 0], [railMid[0], railMid[1], z], 0.0095, m.frameBlack, 7, false));
+    targetG.add(
+      createTubeBetween(
+        [rearAnchorX, rearAnchorY, Math.sign(z) * rearAnchorZ],
+        [strutAttach[0], strutAttach[1], z * 0.92],
+        0.009,
+        m.frameBlack,
+        7,
+        false
+      )
+    );
+    // Standardized CNC quick-release seat mounting clevis tabs
+    const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.018, 0.018), m.cncBillet);
+    clevis.position.set(railHip[0], railHip[1] + 0.006, z);
+    clevis.userData.budgetTier = 'standard';
+    targetG.add(clevis);
+  });
+
+  const spineBracket = new THREE.Mesh(
+    new THREE.BoxGeometry(0.044, Math.max(0.024, Math.abs(railMid[1] - spineY) + 0.018), 0.056),
+    m.cncBillet
+  );
+  spineBracket.position.set(railMid[0], (railMid[1] + spineY) * 0.5, 0);
+  spineBracket.userData.budgetTier = 'standard';
+  targetG.add(spineBracket);
+
+  return [headPos[0], headPos[1], 0];
+}
+
+/**
+ * Shared 1P Solo & 2P Inline Tandem Universal Modular Recumbent Skateboard / T-Spine Core.
+ * Consumed verbatim by `buildGekkoTrike` (`rtrike_08`, Classic pedal),
+ * `buildModelYAeromobile` (`model_y_14`, Electric Aeromobile), and
+ * `buildHublessVelomobile` (`velomobile_10`, 400V Hubless Velomobile).
  */
 export function buildRecumbentCore(
   ctx: BuildContext,
@@ -612,6 +785,15 @@ export function buildRecumbentCore(
   const stretch = isTwoSeater ? RECUMBENT_SHARED_DATUMS.tandemStretchM : 0;
   const sx = -stretch;
 
+  const rearDrivetrainMode: RecumbentRearDrivetrainMode =
+    opts.rearDrivetrainMode ?? (opts.electricRearHub ? 'spoked_ebike' : 'spoked_classic');
+  const isHublessRear = rearDrivetrainMode === 'hubless_400v';
+  const useElectricRear = rearDrivetrainMode !== 'spoked_classic';
+  const hideDefaultSeats = Boolean(opts.hideDefaultSeats);
+  const hideFrontFenders = Boolean(opts.hideFrontFenders);
+  const _hideRearFender = Boolean(opts.hideRearFender);
+  void _hideRearFender;
+
   const {
     frontX,
     frontY,
@@ -622,7 +804,10 @@ export function buildRecumbentCore(
     couplerY,
     chainZ,
   } = RECUMBENT_SHARED_DATUMS;
-  const rearAxle: Vec3Tuple = [-0.78 + sx, 0.33, 0];
+  const hublessPivotX = -0.34 + sx;
+  const rearAxle: Vec3Tuple = isHublessRear
+    ? [-0.82 + sx, 0.34, 0]
+    : [-0.78 + sx, 0.33, 0];
 
   const chassisMat = opts.chassisMat;
   const couplerAccentMat = opts.couplerAccentMat ?? m.cncBillet;
@@ -632,6 +817,7 @@ export function buildRecumbentCore(
   const stickGripY = opts.stickGripY ?? 0.55;
   const aeroRecline = Boolean(opts.aeroRecline);
   const hardpoints = getRecumbentFairingHardpoints(stretch);
+  const rearRackBosses = getRecumbentRearRackHardpoints(stretch);
 
   // =========================================================================
   // 1. SHARED HYDROFORMED CROSS-FRAME, 2P TANDEM STRETCH SPINE & HARDPOINTS
@@ -847,24 +1033,79 @@ export function buildRecumbentCore(
     knuckleSteerG.add(fPads);
   });
 
-  // Widened rear triangle stays (±0.108 m dropouts) + chainstay yoke & folding hinge bridge
-  frameG.add(createTubeBetween([-0.32 + sx, 0.34, -0.072], [-0.32 + sx, 0.34, 0.072], 0.016, chassisMat, 9, false));
-  ([-1, 1] as const).forEach((side) => {
-    const zDrop = side * rearDropHalf;
-    frameG.add(
-      createTubeBetween([-0.32 + sx, 0.34, side * 0.072], [rearAxle[0], rearAxle[1], zDrop], 0.0155, chassisMat, 10, false)
-    );
-    frameG.add(
-      createTubeBetween([-0.42 + sx, 0.56, side * 0.055], [rearAxle[0], rearAxle[1], zDrop], 0.013, chassisMat, 9, false)
-    );
-    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.044, 0.012), chassisMat);
-    // Offset +2 mm outboard so inner dropout face clears rear hub cap cleanly (zero Z-fighting)
-    drop.position.set(rearAxle[0], rearAxle[1], side * (rearDropHalf + 0.002));
-    frameG.add(drop);
-  });
-  frameG.add(createTubeBetween([-0.42 + sx, 0.56, -0.055], [-0.42 + sx, 0.56, 0.055], 0.014, chassisMat, 9, false));
-  frameG.add(createTubeBetween([-0.34 + sx, 0.34, 0], [-0.42 + sx, 0.56, -0.055], 0.014, chassisMat, 9, false));
-  frameG.add(createTubeBetween([-0.34 + sx, 0.34, 0], [-0.42 + sx, 0.56, 0.055], 0.014, chassisMat, 9, false));
+  // Rear bulkhead / triangle assembly: branches cleanly between spoked rear triangle & bolt-on 400V hubless bulkhead
+  if (isHublessRear) {
+    // Standardized CNC Modular Hubless Rear Swingarm Bulkhead (Z faces at ±0.128 -> 6.5 mm clear inside beveled swingarm beams ±0.1345!)
+    const hubBulkhead = createChamferedEnclosure(0.095, 0.29, 0.256, 0.012, m.anodizedGunmetal, {
+      bevel: 0.004,
+    });
+    hubBulkhead.position.set(hublessPivotX + 0.025, 0.365, 0);
+    hubBulkhead.userData.budgetTier = 'hero';
+    frameG.add(hubBulkhead);
+
+    // Upper monoshock clevis mount + triangulation struts tying to rear seatstay fairing anchor [-0.42 + sx, 0.56, ±0.055]
+    const shockTopX = hublessPivotX - 0.09;
+    const shockClevis = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.04, 0.062), m.anodizedGunmetal);
+    shockClevis.position.set(shockTopX, 0.56, 0);
+    shockClevis.userData.budgetTier = 'standard';
+    frameG.add(shockClevis);
+
+    ([-1, 1] as const).forEach((side) => {
+      frameG.add(createTubeBetween([hublessPivotX + 0.025, 0.505, side * 0.095], [shockTopX, 0.56, 0], 0.013, chassisMat, 8, false));
+      frameG.add(createTubeBetween([hublessPivotX + 0.025, 0.505, side * 0.095], [-0.42 + sx, 0.56, side * 0.055], 0.012, chassisMat, 8, false));
+
+      // Swingarm pivot boss (z = ±0.110..±0.130 -> 4.5 mm clear inboard of swingarm beam inner bevel ±0.1345!)
+      const pivBoss = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.02, 12), m.cncBillet);
+      pivBoss.rotation.x = Math.PI / 2;
+      pivBoss.position.set(hublessPivotX, 0.34, side * 0.12);
+      pivBoss.userData.budgetTier = 'standard';
+      frameG.add(pivBoss);
+
+      // Precision sealed 2RS swingarm pivot bearing outboard of swingarm beam (±0.164..±0.172 -> 2.5 mm clear of outer bevel ±0.1615!)
+      const pivBrg = createPrecisionBallBearing({
+        outerR: 0.03,
+        innerR: 0.016,
+        width: 0.008,
+        sealColor: 0xd95f18,
+        showGrease: true,
+        greaseColor: 0xc88b2e,
+        showCutawayBalls: true,
+        name: `${pfx}_hubless_pivot_bearing_${side > 0 ? 'l' : 'r'}`,
+      });
+      pivBrg.position.set(hublessPivotX, 0.34, side * 0.168);
+      if (side < 0) pivBrg.rotation.y = Math.PI;
+      frameG.add(pivBrg);
+
+      const pivGrease = createGreaseFilmCollar({
+        radius: 0.0244,
+        width: 0.014,
+        color: 0x2b74b8,
+        name: `${pfx}_hubless_pivot_grease_${side > 0 ? 'l' : 'r'}`,
+      });
+      pivGrease.position.set(hublessPivotX, 0.34, side * 0.102);
+      frameG.add(pivGrease);
+    });
+    frameG.add(createTubeBetween([-0.42 + sx, 0.56, -0.055], [-0.42 + sx, 0.56, 0.055], 0.013, chassisMat, 8, false));
+  } else {
+    // Widened rear triangle stays (±0.108 m dropouts) + chainstay yoke & folding hinge bridge
+    frameG.add(createTubeBetween([-0.32 + sx, 0.34, -0.072], [-0.32 + sx, 0.34, 0.072], 0.016, chassisMat, 9, false));
+    ([-1, 1] as const).forEach((side) => {
+      const zDrop = side * rearDropHalf;
+      frameG.add(
+        createTubeBetween([-0.32 + sx, 0.34, side * 0.072], [rearAxle[0], rearAxle[1], zDrop], 0.0155, chassisMat, 10, false)
+      );
+      frameG.add(
+        createTubeBetween([-0.42 + sx, 0.56, side * 0.055], [rearAxle[0], rearAxle[1], zDrop], 0.013, chassisMat, 9, false)
+      );
+      const drop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.044, 0.012), chassisMat);
+      // Offset +2 mm outboard so inner dropout face clears rear hub cap cleanly (zero Z-fighting)
+      drop.position.set(rearAxle[0], rearAxle[1], side * (rearDropHalf + 0.002));
+      frameG.add(drop);
+    });
+    frameG.add(createTubeBetween([-0.42 + sx, 0.56, -0.055], [-0.42 + sx, 0.56, 0.055], 0.014, chassisMat, 9, false));
+    frameG.add(createTubeBetween([-0.34 + sx, 0.34, 0], [-0.42 + sx, 0.56, -0.055], 0.014, chassisMat, 9, false));
+    frameG.add(createTubeBetween([-0.34 + sx, 0.34, 0], [-0.42 + sx, 0.56, 0.055], 0.014, chassisMat, 9, false));
+  }
 
   // Laser-cut hydroformed gusset at crossbeam T-junction
   const frontGusset = createTrussPlateWithCutouts(
@@ -894,55 +1135,77 @@ export function buildRecumbentCore(
   frontGusset.position.set(0.31, 0.295, 0);
   frameG.add(frontGusset);
 
-  // Twin slim 10 mm laser-cut folding-hinge side plates + billet latch lever
-  [-0.028, 0.028].forEach((gz) => {
-    const rearGussetPlate = createTrussPlateWithCutouts(
-      [
-        [-0.046, -0.034],
-        [0.044, -0.034],
-        [0.03, 0.042],
-        [-0.034, 0.038],
-      ],
-      [
+  // Twin slim 10 mm laser-cut folding-hinge side plates + billet latch lever (spoked folding rear)
+  if (!isHublessRear) {
+    [-0.028, 0.028].forEach((gz) => {
+      const rearGussetPlate = createTrussPlateWithCutouts(
         [
-          [-0.013, -0.011],
-          [0.013, -0.011],
-          [0.009, 0.013],
-          [-0.011, 0.011],
+          [-0.046, -0.034],
+          [0.044, -0.034],
+          [0.03, 0.042],
+          [-0.034, 0.038],
         ],
-      ],
-      0.01,
-      chassisMat
-    );
-    rearGussetPlate.position.set(-0.37 + sx, 0.42, gz);
-    frameG.add(rearGussetPlate);
-  });
-  const hingeLatch = createChamferedEnclosure(0.042, 0.012, 0.014, 0.003, m.cncBillet, { bevel: 0.002 });
-  hingeLatch.position.set(-0.37 + sx, 0.448, 0.04);
-  hingeLatch.rotation.z = -0.25;
-  frameG.add(hingeLatch);
+        [
+          [
+            [-0.013, -0.011],
+            [0.013, -0.011],
+            [0.009, 0.013],
+            [-0.011, 0.011],
+          ],
+        ],
+        0.01,
+        chassisMat
+      );
+      rearGussetPlate.position.set(-0.37 + sx, 0.42, gz);
+      frameG.add(rearGussetPlate);
+    });
+    const hingeLatch = createChamferedEnclosure(0.042, 0.012, 0.014, 0.003, m.cncBillet, { bevel: 0.002 });
+    hingeLatch.position.set(-0.37 + sx, 0.448, 0.04);
+    hingeLatch.rotation.z = -0.25;
+    frameG.add(hingeLatch);
 
-  // Precision sealed folding-hinge pivot bearing (2RS orange nitrile seal + amber PTFE grease, 1.5 mm clear of +0.033 gusset plate)
-  const hingeBrg = createPrecisionBallBearing({
-    outerR: 0.0155,
-    innerR: 0.0078,
-    width: 0.0065,
-    sealColor: 0xd95f18,
-    showGrease: true,
-    greaseColor: 0xc88b2e,
-    name: `${pfx}_folding_hinge_bearing`,
+    // Precision sealed folding-hinge pivot bearing (2RS orange nitrile seal + amber PTFE grease, 1.5 mm clear of +0.033 gusset plate)
+    const hingeBrg = createPrecisionBallBearing({
+      outerR: 0.0155,
+      innerR: 0.0078,
+      width: 0.0065,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `${pfx}_folding_hinge_bearing`,
+    });
+    hingeBrg.position.set(-0.37 + sx, 0.42, 0.038);
+    frameG.add(hingeBrg);
+  }
+
+  // Standardized Rear Luggage Rack Bolt-Boss Pair (y = 0.48 m, z = ±0.105 m) for Touring modular subframe
+  rearRackBosses.forEach((rb) => {
+    const rSide = rb[2] >= 0 ? 1 : -1;
+    const anchor: Vec3Tuple = isHublessRear
+      ? [hublessPivotX + 0.025, 0.48, rSide * 0.105]
+      : [-0.42 + sx, 0.56, rSide * 0.055];
+    frameG.add(createTubeBetween(anchor, rb, 0.0075, m.cncBillet, 7, false));
+    const rackBoss = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 8), m.cncBillet);
+    rackBoss.rotation.x = Math.PI / 2;
+    rackBoss.position.set(rb[0], rb[1], rb[2]);
+    rackBoss.userData.budgetTier = 'standard';
+    frameG.add(rackBoss);
   });
-  hingeBrg.position.set(-0.37 + sx, 0.42, 0.038);
-  frameG.add(hingeBrg);
 
   // 6 Shared Fairing Bolt-On Hardpoint Bosses (plus full CNC bolt-on outrigger pylons when includeFairingPylons is true)
   const hardpointBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [
-    { pos: [-0.37 + sx, 0.42, 0.034], dir: [0, 0, 1] },
-    { pos: [-0.37 + sx, 0.42, -0.034], dir: [0, 0, -1] },
+    ...(isHublessRear
+      ? []
+      : ([
+          { pos: [-0.37 + sx, 0.42, 0.034], dir: [0, 0, 1] },
+          { pos: [-0.37 + sx, 0.42, -0.034], dir: [0, 0, -1] },
+        ] as Array<{ pos: Vec3Tuple; dir: Vec3Tuple }>)),
     { pos: [0.31, 0.295, 0.047], dir: [0, 0, 1] },
     { pos: [0.31, 0.295, -0.047], dir: [0, 0, -1] },
     { pos: [couplerX, couplerY + 0.038, 0.012], dir: [0, 0, 1] },
     { pos: [couplerX, couplerY + 0.038, -0.012], dir: [0, 0, -1] },
+    { pos: [rearRackBosses[0][0], rearRackBosses[0][1], rearRackBosses[0][2] + 0.007], dir: [0, 0, 1] },
+    { pos: [rearRackBosses[1][0], rearRackBosses[1][1], rearRackBosses[1][2] - 0.007], dir: [0, 0, -1] },
   ];
   if (isTwoSeater) {
     hardpointBolts.push(
@@ -996,33 +1259,62 @@ export function buildRecumbentCore(
     });
   }
 
-  // Rear IS-mount brake caliper bracket + slotted hydraulic caliper aligned cleanly to z = -0.072
-  frameG.add(
-    createTubeBetween(
-      [rearAxle[0] + 0.065, 0.372, -0.098],
-      [rearAxle[0] + 0.052, rearAxle[1] + 0.071, -0.082],
-      0.006,
-      m.matteBlack,
-      7,
-      false
-    )
-  );
-  const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
-  rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.071, -0.072);
-  rCal.rotation.z = Math.atan2(0.071, 0.052) - Math.PI / 2;
-  frameG.add(rCal);
+  // Rear IS-mount brake caliper bracket + slotted hydraulic caliper + sintered pads (spoked rear only; hubless_400v uses donut inner caliper)
+  if (!isHublessRear) {
+    frameG.add(
+      createTubeBetween(
+        [rearAxle[0] + 0.065, 0.372, -0.098],
+        [rearAxle[0] + 0.052, rearAxle[1] + 0.071, -0.082],
+        0.006,
+        m.matteBlack,
+        7,
+        false
+      )
+    );
+    const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
+    rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.071, -0.072);
+    rCal.rotation.z = Math.atan2(0.071, 0.052) - Math.PI / 2;
+    frameG.add(rCal);
 
-  // Sintered copper-bronze rear brake pads straddling 190 mm rear rotor cleanly inside rCal
-  const rPads = createFrictionBrakePadPair({
-    radius: 0.095,
-    thickness: 0.004,
-    padWidth: 0.028,
-    angleRad: Math.atan2(0.071, 0.052),
-    sideZ: -0.072,
-    name: `${pfx}_rear_brake_pads`,
-  });
-  rPads.position.set(rearAxle[0], rearAxle[1], 0);
-  frameG.add(rPads);
+    // Sintered copper-bronze rear brake pads straddling 190 mm rear rotor cleanly inside rCal
+    const rPads = createFrictionBrakePadPair({
+      radius: 0.095,
+      thickness: 0.004,
+      padWidth: 0.028,
+      angleRad: Math.atan2(0.071, 0.052),
+      sideZ: -0.072,
+      name: `${pfx}_rear_brake_pads`,
+    });
+    rPads.position.set(rearAxle[0], rearAxle[1], 0);
+    frameG.add(rPads);
+  }
+
+  // When hideDefaultSeats is enabled, bolt standardized tubular seat rails + CNC mounting clevises
+  // directly onto frameG so aeroModularKit.ts can bolt diamond-quilted seats cleanly onto the frame!
+  let pilotHeadrestTop: Vec3Tuple = aeroRecline ? [-0.55, 0.625, 0] : [-0.485, 0.785, 0];
+  let stokerHeadrestTop: Vec3Tuple | undefined;
+  if (hideDefaultSeats) {
+    pilotHeadrestTop = buildStandardSeatMountRails(frameG, m, {
+      dx: 0,
+      dy: 0,
+      spineY: 0.28,
+      rearAnchorX: isTwoSeater ? (aeroRecline ? -0.44 : -0.42) : -0.42,
+      rearAnchorY: isTwoSeater && aeroRecline ? 0.49 : 0.56,
+      rearAnchorZ: 0.055,
+      aeroRecline,
+    });
+    if (isTwoSeater) {
+      stokerHeadrestTop = buildStandardSeatMountRails(frameG, m, {
+        dx: -0.61,
+        dy: 0.03,
+        spineY: couplerY,
+        rearAnchorX: -0.42 + sx,
+        rearAnchorY: 0.56,
+        rearAnchorZ: 0.055,
+        aeroRecline,
+      });
+    }
+  }
 
   registerLabelAnchor(ctx, {
     id: `${pfx}_frame_spine`,
@@ -1071,7 +1363,14 @@ export function buildRecumbentCore(
     {
       [`${pfx}_front_wheel_left`]: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
       [`${pfx}_front_wheel_right`]: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, -1] },
-      [`${pfx}_rear_wheel`]: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+      ...(isHublessRear
+        ? {
+            [`${pfx}_swingarm`]: { maxSocketOverlap: 0.03, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+            [`${pfx}_battery`]: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, -1, 0] },
+          }
+        : {
+            [`${pfx}_rear_wheel`]: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [-1, 0, 0] },
+          }),
       [`${pfx}_seat`]: { maxSocketOverlap: 0.018, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       [`${pfx}_bars`]: { maxSocketOverlap: 0.02, alignmentTolerance: 0.06, slideAxis: [0, 1, 0] },
       [`${pfx}_drivetrain`]: { maxSocketOverlap: 0.04, alignmentTolerance: 0.06, slideAxis: [1, 0, 0] },
@@ -1135,8 +1434,22 @@ export function buildRecumbentCore(
     fHubBrg.position.z = side * 0.066;
     carrier.add(fHubBrg);
 
-    // Steerable satin-carbon aero wheel-pant mudguards for Model Y (steer cleanly with kingpins!)
-    if (opts.aeroWheelPants) {
+    // Optional domed carbon-weave snap-on aerodynamic wheel disc cover (+2.5 mm outboard -> 0 Z-fighting)
+    if (opts.aeroWheelCovers) {
+      fwSpin.add(
+        createSnapOnFrontAeroDiscCover(
+          side,
+          m.carbonTwill,
+          m.cncBillet,
+          couplerAccentMat,
+          `${partId}_aero_disc_cover`
+        )
+      );
+    }
+
+    // Steerable satin-carbon aero wheel-pant mudguards (omitted when hideFrontFenders is true for skirted streamliners)
+    const showFrontPants = Boolean(opts.aeroWheelPants) && !hideFrontFenders;
+    if (showFrontPants) {
       const pantArc = createFenderArc(
         0,
         0,
@@ -1178,173 +1491,257 @@ export function buildRecumbentCore(
       role: 'wheel',
     });
 
+    const wheelTitle = showFrontPants
+      ? '20" Aero-Pant Wheel'
+      : opts.aeroWheelCovers
+        ? '20" Carbon Aero-Disc Wheel'
+        : '20" Street Wheel';
+    const wheelDesc = showFrontPants
+      ? 'Reused 20-inch wire-spoked recumbent front wheel fitted with steerable satin-carbon aero wheel-pant mudguard and 180 mm disc rotor.'
+      : opts.aeroWheelCovers
+        ? '20-inch wire-spoked recumbent front wheel fitted with snap-on domed carbon aerodynamic disc cover, valve access cutout, and 180 mm disc rotor.'
+        : '20-inch lightweight wire-spoked recumbent wheel with low-resistance reflective sidewall tire and 180 mm disc rotor.';
+
     ctx.registerPart(
       partId,
-      isLeft
-        ? opts.aeroWheelPants
-          ? 'Front Left 20" Aero-Pant Wheel'
-          : 'Front Left 20" Street Wheel'
-        : opts.aeroWheelPants
-          ? 'Front Right 20" Aero-Pant Wheel'
-          : 'Front Right 20" Street Wheel',
+      isLeft ? `Front Left ${wheelTitle}` : `Front Right ${wheelTitle}`,
       'Wheels',
-      opts.aeroWheelPants
-        ? 'Reused 20-inch wire-spoked recumbent front wheel fitted with steerable satin-carbon aero wheel-pant mudguard and 180 mm disc rotor.'
-        : '20-inch lightweight wire-spoked recumbent wheel with low-resistance reflective sidewall tire and 180 mm disc rotor.',
+      wheelDesc,
       fwG,
       [0.34, 0.02, side * 0.42]
     );
   });
 
   // =========================================================================
-  // 3. REAR 26" DRIVE WHEEL (CLASSIC CASSETTE OR STRUCTURAL BATTERY HUB MOTOR)
+  // 3. MODULAR REAR DRIVETRAIN: 400V HUBLESS DONUT MOTOR OR 26" SPOKED WHEEL
   // =========================================================================
-  const rwG = new THREE.Group();
-  rwG.position.set(rearAxle[0], rearAxle[1], 0);
-  const useElectricRear = opts.electricRearHub;
-  const useSbh = useElectricRear && (opts.structuralBatteryHub ?? true);
-  const rwSpin = createFatWheel(
-    {
-      outerR: RECUMBENT_SHARED_DATUMS.rearWheelOuterR,
-      tubeR: 0.032,
-      rimColorMat: m.rimBlack,
-      spokeStyle: 'wire',
-      treadStyle: 'street',
-      hasMotor: useElectricRear,
-      discSide: -1,
-      discR: 0.095,
-      showReflector: false,
-      showSidewallStripe: true,
-      showCassette: true,
-      structuralBatteryHub: useSbh,
-      partId: `${pfx}_rear_wheel`,
-      labelCategory: useElectricRear ? 'Powertrain' : 'Wheels',
-      ctx,
-    },
-    m
-  );
-  rwG.add(rwSpin);
-  ctx.setRearWheelSpin(rwSpin);
+  if (isHublessRear) {
+    const hm = createHublessMaterials();
+    buildHublessSwingarmAndShock(ctx, hm, {
+      prefix: pfx,
+      pivotX: hublessPivotX,
+      pivotY: 0.34,
+      rearCenter: rearAxle,
+      shockTopWorld: [hublessPivotX - 0.09, 0.56, 0],
+    });
 
-  // Concentric swept brake-pad burnish wear track on 190 mm rear disc rotor (spins with wheel!)
-  const rBurnish = createSweptRotorBurnishOverlay({
-    outerR: 0.0935,
-    innerR: 0.072,
-    zOffset: 0.00225,
-    name: `${pfx}_rear_rotor_burnish`,
-  });
-  rBurnish.position.z = -0.072;
-  rwSpin.add(rBurnish);
+    // Attach precision v6 cutaway 2RS slew-ring inspection bearing (>= 2 mm clear) & swept rotor burnish overlay
+    const hublessTribologyCtx: BuildContext = {
+      ...ctx,
+      registerPart: (id, name, category, desc, group, explodeVec, mechanicalFits, details) => {
+        if (id === `${pfx}_bearing`) {
+          const slewCollar = createPrecisionBallBearing({
+            outerR: 0.231,
+            innerR: 0.188,
+            width: 0.01,
+            sealColor: 0xd95f18,
+            showGrease: true,
+            greaseColor: 0xc88b2e,
+            showCutawayBalls: true,
+            name: `${pfx}_hubless_slew_cutaway_bearing`,
+          });
+          slewCollar.position.z = 0.02;
+          group.add(slewCollar);
+        } else if (id === `${pfx}_brake_disc`) {
+          const rearBurnish = createSweptRotorBurnishOverlay({
+            outerR: 0.233,
+            innerR: 0.208,
+            zOffset: 0.00335,
+            name: `${pfx}_rear_perimeter_rotor_burnish`,
+          });
+          group.add(rearBurnish);
+        }
+        ctx.registerPart(id, name, category, desc, group, explodeVec, mechanicalFits, details);
+      },
+    };
 
-  // Precision rear hub cartridge bearing (6805-2RS on electric hub / 6902-2RS on classic hub) + drive-side PTFE grease collar
-  const rHubBrgNds = createPrecisionBallBearing({
-    outerR: useElectricRear ? 0.0275 : 0.0235,
-    innerR: 0.0114,
-    width: 0.0068,
-    sealColor: 0xd95f18,
-    showGrease: true,
-    greaseColor: 0xc88b2e,
-    name: `${pfx}_rear_hub_bearing_nds`,
-  });
-  rHubBrgNds.position.z = -0.0815;
-  rwG.add(rHubBrgNds);
+    buildHublessDonutWheelAssembly(hublessTribologyCtx, hm, {
+      prefix: pfx,
+      rearCenter: rearAxle,
+      cableTerminalWorld: [hublessPivotX + 0.06, 0.28, 0.09],
+      curveSegments: 40,
+      showRimHalos: true,
+      enableStructuralRimBattery: true,
+    });
 
-  const rAxleGrease = createGreaseFilmCollar({
-    radius: 0.0115,
-    width: 0.008,
-    color: 0x2b74b8,
-    name: `${pfx}_rear_axle_grease_ds`,
-  });
-  rAxleGrease.position.z = useElectricRear ? 0.0985 : 0.066;
-  rwG.add(rAxleGrease);
-  ctx.registerPart(
-    `${pfx}_rear_wheel`,
-    useElectricRear ? 'Rear 26" Structural Hub Motor & 10sp Cassette' : 'Rear 26" Classic Cassette Drive Wheel',
-    useElectricRear ? 'Powertrain' : 'Wheels',
-    useElectricRear
-      ? '26-inch structural-battery hub motor rear wheel with 10-speed pedal-assist cassette and 190 mm disc rotor.'
-      : 'Pure non-electric 26-inch wire-laced recumbent rear wheel with mechanical 10-speed freehub cassette and 190 mm disc rotor.',
-    rwG,
-    [-0.54, 0.0, 0],
-    {
-      [`${pfx}_drivetrain`]: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+    // Optional shared 400V finned horizontal floor structural battery slab tucked below the T-spine
+    // bottomY=0.160 + heightY=0.054 + top BMS/LED=0.0205 => maxY=0.2345 (>= 12.5 mm clear of spine bottom 0.247!)
+    if (opts.includeHublessFloorBattery !== false) {
+      const batG = buildHublessFloorBatteryMesh(m, hm, {
+        centerX: -0.06 - stretch * 0.5,
+        bottomY: 0.16,
+        lengthX: 0.56 + stretch * 0.65,
+        heightY: 0.054,
+        widthZ: 0.24,
+        finCount: isTwoSeater ? 14 : 10,
+      });
+      // Twin side CNC saddle hanger straps straddling the T-spine sides (±0.036, 2 mm clear of spine radius 0.028)
+      [-0.2, 0.1].forEach((cx) => {
+        ([-0.036, 0.036] as const).forEach((hz) => {
+          const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.038, 0.012), m.cncBillet);
+          hanger.position.set(cx, 0.233, hz);
+          hanger.userData.budgetTier = 'standard';
+          batG.add(hanger);
+        });
+      });
+      ctx.registerPart(
+        `${pfx}_battery`,
+        isTwoSeater ? '400V 24.8 kWh Under-Spine Floor Battery Pack' : '400V 20.4 kWh Under-Spine Floor Battery Pack',
+        'Powertrain',
+        'Shared high-density 400V finned horizontal structural floor battery slab suspended cleanly below the universal modular T-spine.',
+        batG,
+        [0, -0.22, 0]
+      );
     }
-  );
+  } else {
+    const rwG = new THREE.Group();
+    rwG.position.set(rearAxle[0], rearAxle[1], 0);
+    const useSbh = useElectricRear && (opts.structuralBatteryHub ?? true);
+    const rwSpin = createFatWheel(
+      {
+        outerR: RECUMBENT_SHARED_DATUMS.rearWheelOuterR,
+        tubeR: 0.032,
+        rimColorMat: m.rimBlack,
+        spokeStyle: 'wire',
+        treadStyle: 'street',
+        hasMotor: useElectricRear,
+        discSide: -1,
+        discR: 0.095,
+        showReflector: false,
+        showSidewallStripe: true,
+        showCassette: true,
+        structuralBatteryHub: useSbh,
+        partId: `${pfx}_rear_wheel`,
+        labelCategory: useElectricRear ? 'Powertrain' : 'Wheels',
+        ctx,
+      },
+      m
+    );
+    rwG.add(rwSpin);
+    ctx.setRearWheelSpin(rwSpin);
+
+    // Concentric swept brake-pad burnish wear track on 190 mm rear disc rotor (spins with wheel!)
+    const rBurnish = createSweptRotorBurnishOverlay({
+      outerR: 0.0935,
+      innerR: 0.072,
+      zOffset: 0.00225,
+      name: `${pfx}_rear_rotor_burnish`,
+    });
+    rBurnish.position.z = -0.072;
+    rwSpin.add(rBurnish);
+
+    // Precision rear hub cartridge bearing (6805-2RS on electric hub / 6902-2RS on classic hub) + drive-side PTFE grease collar
+    const rHubBrgNds = createPrecisionBallBearing({
+      outerR: useElectricRear ? 0.0275 : 0.0235,
+      innerR: 0.0114,
+      width: 0.0068,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `${pfx}_rear_hub_bearing_nds`,
+    });
+    rHubBrgNds.position.z = -0.0815;
+    rwG.add(rHubBrgNds);
+
+    const rAxleGrease = createGreaseFilmCollar({
+      radius: 0.0115,
+      width: 0.008,
+      color: 0x2b74b8,
+      name: `${pfx}_rear_axle_grease_ds`,
+    });
+    rAxleGrease.position.z = useElectricRear ? 0.0985 : 0.066;
+    rwG.add(rAxleGrease);
+    ctx.registerPart(
+      `${pfx}_rear_wheel`,
+      useElectricRear ? 'Rear 26" Structural Hub Motor & 10sp Cassette' : 'Rear 26" Classic Cassette Drive Wheel',
+      useElectricRear ? 'Powertrain' : 'Wheels',
+      useElectricRear
+        ? '26-inch structural-battery hub motor rear wheel with 10-speed pedal-assist cassette and 190 mm disc rotor.'
+        : 'Pure non-electric 26-inch wire-laced recumbent rear wheel with mechanical 10-speed freehub cassette and 190 mm disc rotor.',
+      rwG,
+      [-0.54, 0.0, 0],
+      {
+        [`${pfx}_drivetrain`]: { maxSocketOverlap: 0.05, alignmentTolerance: 0.06, slideAxis: [0, 0, 1] },
+      }
+    );
+  }
 
   // =========================================================================
   // 4. TRUE 1P & 2P INLINE TANDEM RECLINED BREATHABLE MESH BUCKET SEAT(S)
+  //    (Skipped cleanly when hideDefaultSeats=true so aeroModularKit bolts its quilted seats on!)
   // =========================================================================
-  const seatG = new THREE.Group();
-  const pilotHeadrestTop = buildRecumbentMeshBucketSeatUnit(seatG, m, {
-    dx: 0,
-    dy: 0,
-    spineY: 0.28,
-    rearAnchorX: isTwoSeater ? (aeroRecline ? -0.44 : -0.42) : -0.42,
-    rearAnchorY: isTwoSeater && aeroRecline ? 0.49 : 0.56,
-    rearAnchorZ: 0.055,
-    aeroRecline,
-  });
-
-  let stokerHeadrestTop: Vec3Tuple | undefined;
-  if (isTwoSeater) {
-    // Matching 2nd inline recumbent mesh bucket seat behind pilot (+30 mm elevated stadium sightline!)
-    stokerHeadrestTop = buildRecumbentMeshBucketSeatUnit(seatG, m, {
-      dx: -0.61,
-      dy: 0.03,
-      spineY: couplerY,
-      rearAnchorX: -0.42 + sx,
-      rearAnchorY: 0.56,
+  if (!hideDefaultSeats) {
+    const seatG = new THREE.Group();
+    pilotHeadrestTop = buildRecumbentMeshBucketSeatUnit(seatG, m, {
+      dx: 0,
+      dy: 0,
+      spineY: 0.28,
+      rearAnchorX: isTwoSeater ? (aeroRecline ? -0.44 : -0.42) : -0.42,
+      rearAnchorY: isTwoSeater && aeroRecline ? 0.49 : 0.56,
       rearAnchorZ: 0.055,
       aeroRecline,
     });
 
-    // Stoker lateral grab handles mounted cleanly to the 2nd seat rails (tucked inside ±0.295 m Model Y waist!)
-    const grabZ = aeroRecline ? 0.195 : 0.21;
-    ([-1, 1] as const).forEach((side) => {
-      const gz = side * grabZ;
-      const railZ = side * 0.132;
-      seatG.add(createTubeBetween([-0.63, 0.52, gz], [-0.79, 0.52, gz], 0.011, m.knurledGrip, 10, false));
-      seatG.add(createTubeBetween([-0.63, 0.52, gz], [-0.63, 0.36, railZ], 0.0085, m.cncBillet, 8, false));
-      seatG.add(createTubeBetween([-0.79, 0.52, gz], [-0.79, 0.38, railZ], 0.0085, m.cncBillet, 8, false));
-    });
+    if (isTwoSeater) {
+      // Matching 2nd inline recumbent mesh bucket seat behind pilot (+30 mm elevated stadium sightline!)
+      stokerHeadrestTop = buildRecumbentMeshBucketSeatUnit(seatG, m, {
+        dx: -0.61,
+        dy: 0.03,
+        spineY: couplerY,
+        rearAnchorX: -0.42 + sx,
+        rearAnchorY: 0.56,
+        rearAnchorZ: 0.055,
+        aeroRecline,
+      });
 
-    // Stoker folding billet footrests / pedals clamped cleanly to mid-coupler (x = -0.22 -> -0.16, y = 0.33, z = ±0.175)
-    seatG.add(createTubeBetween([couplerX, couplerY, -0.165], [couplerX, couplerY, 0.165], 0.011, m.anodizedGunmetal, 9, false));
-    ([-1, 1] as const).forEach((side) => {
-      seatG.add(createTubeBetween([couplerX, couplerY, side * 0.165], [-0.16, 0.33, side * 0.17], 0.0095, m.cncBillet, 8, false));
-      const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.018), m.anodizedGunmetal);
-      clevis.position.set(-0.16, 0.33, side * 0.17);
-      seatG.add(clevis);
-      const footPad = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.015, 0.056), m.knurledGrip);
-      footPad.position.set(-0.16, 0.33, side * 0.198);
-      footPad.rotation.z = -0.42;
-      footPad.castShadow = true;
-      seatG.add(footPad);
+      // Stoker lateral grab handles mounted cleanly to the 2nd seat rails (tucked inside ±0.295 m Model Y waist!)
+      const grabZ = aeroRecline ? 0.195 : 0.21;
+      ([-1, 1] as const).forEach((side) => {
+        const gz = side * grabZ;
+        const railZ = side * 0.132;
+        seatG.add(createTubeBetween([-0.63, 0.52, gz], [-0.79, 0.52, gz], 0.011, m.knurledGrip, 10, false));
+        seatG.add(createTubeBetween([-0.63, 0.52, gz], [-0.63, 0.36, railZ], 0.0085, m.cncBillet, 8, false));
+        seatG.add(createTubeBetween([-0.79, 0.52, gz], [-0.79, 0.38, railZ], 0.0085, m.cncBillet, 8, false));
+      });
+
+      // Stoker folding billet footrests / pedals clamped cleanly to mid-coupler (x = -0.22 -> -0.16, y = 0.33, z = ±0.175)
+      seatG.add(createTubeBetween([couplerX, couplerY, -0.165], [couplerX, couplerY, 0.165], 0.011, m.anodizedGunmetal, 9, false));
+      ([-1, 1] as const).forEach((side) => {
+        seatG.add(createTubeBetween([couplerX, couplerY, side * 0.165], [-0.16, 0.33, side * 0.17], 0.0095, m.cncBillet, 8, false));
+        const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.018), m.anodizedGunmetal);
+        clevis.position.set(-0.16, 0.33, side * 0.17);
+        seatG.add(clevis);
+        const footPad = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.015, 0.056), m.knurledGrip);
+        footPad.position.set(-0.16, 0.33, side * 0.198);
+        footPad.rotation.z = -0.42;
+        footPad.castShadow = true;
+        seatG.add(footPad);
+      });
+    }
+
+    registerLabelAnchor(ctx, {
+      id: `${pfx}_seat_mesh`,
+      partId: `${pfx}_seat`,
+      label: isTwoSeater ? '2P Inline Tandem Mesh Bucket Seats' : 'Reclined Mesh Bucket Seat',
+      detail: isTwoSeater
+        ? 'Matching pilot + elevated (+30 mm) stoker breathable mesh recumbent buckets with grab handles & folding footrests.'
+        : 'Breathable S-curved recumbent mesh bucket with padded headrest & aluminum side rails.',
+      category: 'Bodywork',
+      targetObject: seatG,
+      localOffset: isTwoSeater ? [-0.78, 0.56, 0] : [-0.36, aeroRecline ? 0.52 : 0.58, 0],
+      leaderDir: [-0.4, 0.9, 0.2],
     });
+    ctx.registerPart(
+      `${pfx}_seat`,
+      isTwoSeater ? '2P Inline Tandem Mesh Recumbent Seats' : 'Ergonomic Mesh Recumbent Seat',
+      isTwoSeater ? 'Custom 2-Seater' : 'Bodywork',
+      isTwoSeater
+        ? 'Inline dual reclined breathable mesh recumbent bucket seats (+30 mm stadium stoker elevation) with aluminum rails, side grab handles, and folding footrests.'
+        : 'Reclined breathable mesh recumbent bucket seat with lightweight tubular rails and integrated lumbar support.',
+      seatG,
+      [-0.16, 0.38, 0]
+    );
   }
-
-  registerLabelAnchor(ctx, {
-    id: `${pfx}_seat_mesh`,
-    partId: `${pfx}_seat`,
-    label: isTwoSeater ? '2P Inline Tandem Mesh Bucket Seats' : 'Reclined Mesh Bucket Seat',
-    detail: isTwoSeater
-      ? 'Matching pilot + elevated (+30 mm) stoker breathable mesh recumbent buckets with grab handles & folding footrests.'
-      : 'Breathable S-curved recumbent mesh bucket with padded headrest & aluminum side rails.',
-    category: 'Bodywork',
-    targetObject: seatG,
-    localOffset: isTwoSeater ? [-0.78, 0.56, 0] : [-0.36, aeroRecline ? 0.52 : 0.58, 0],
-    leaderDir: [-0.4, 0.9, 0.2],
-  });
-  ctx.registerPart(
-    `${pfx}_seat`,
-    isTwoSeater ? '2P Inline Tandem Mesh Recumbent Seats' : 'Ergonomic Mesh Recumbent Seat',
-    isTwoSeater ? 'Custom 2-Seater' : 'Bodywork',
-    isTwoSeater
-      ? 'Inline dual reclined breathable mesh recumbent bucket seats (+30 mm stadium stoker elevation) with aluminum rails, side grab handles, and folding footrests.'
-      : 'Reclined breathable mesh recumbent bucket seat with lightweight tubular rails and integrated lumbar support.',
-    seatG,
-    [-0.16, 0.38, 0]
-  );
 
   // =========================================================================
   // 5. UNDER-SEAT SIDE-STICK STEERING, LIVE ACKERMANN TIE-RODS & 3-WHEEL BRAKE LINES
@@ -1504,13 +1901,23 @@ export function buildRecumbentCore(
     rearBrakePts.push([-0.53, couplerY, -0.036], [couplerX + sx, couplerY, -0.038]);
     rearBrakeClamps.push([-0.53, couplerY, -0.036], [couplerX + sx, couplerY, -0.038]);
   }
-  rearBrakePts.push(
-    [-0.36 + sx, 0.345, -0.08],
-    [-0.58 + sx, 0.344, -0.098],
-    [rearAxle[0] + 0.092, 0.368, -0.098],
-    [rearAxle[0] + 0.077, 0.413, -0.072]
-  );
-  rearBrakeClamps.push([-0.36 + sx, 0.345, -0.08], [-0.58 + sx, 0.344, -0.098]);
+  if (isHublessRear) {
+    // Route cleanly >= 14 mm above hubless swingarm top (y=0.379) & clear of bulkhead/pivot bearings -> inner stator caliper banjo
+    rearBrakePts.push(
+      [hublessPivotX, 0.396, -0.128],
+      [(hublessPivotX + rearAxle[0]) * 0.5, 0.396, -0.12],
+      [rearAxle[0] - 0.209, rearAxle[1] + 0.055, -0.082]
+    );
+    rearBrakeClamps.push([hublessPivotX, 0.396, -0.128], [(hublessPivotX + rearAxle[0]) * 0.5, 0.396, -0.12]);
+  } else {
+    rearBrakePts.push(
+      [-0.36 + sx, 0.345, -0.08],
+      [-0.58 + sx, 0.344, -0.098],
+      [rearAxle[0] + 0.092, 0.368, -0.098],
+      [rearAxle[0] + 0.077, 0.413, -0.072]
+    );
+    rearBrakeClamps.push([-0.36 + sx, 0.345, -0.08], [-0.58 + sx, 0.344, -0.098]);
+  }
   barG.add(createCableHarness(rearBrakePts, 0.0028, m.matteBlack, rearBrakeClamps, m.cncBillet));
 
   const gUp = new THREE.Vector3(0, 1, 0);
@@ -1573,8 +1980,51 @@ export function buildRecumbentCore(
   );
 
   // =========================================================================
-  // 6. TELESCOPING CRANK BOOM (`m08_crank_boom` / `my14_crank_boom`) & ISO 606 CHAIN
+  // 6. TELESCOPING CRANK BOOM & ISO 606 CHAIN (OR 400V DIRECT-DRIVE FOOTREST BOOM)
   // =========================================================================
+  if (isHublessRear) {
+    const dtG = new THREE.Group();
+    const boomG = new THREE.Group();
+    boomG.name = `${pfx}_crank_boom`;
+    dtG.add(boomG);
+
+    boomG.add(createTubeBetween([0.44, 0.335, 0], [0.56, 0.38, 0], 0.024, m.matteBlack, 12, false));
+    const boomDir = new THREE.Vector3(0.12, 0.045, 0).normalize();
+    const boomGrease = createGreaseFilmCollar({
+      radius: 0.0246,
+      width: 0.015,
+      color: 0x2b74b8,
+      name: `${pfx}_boom_sleeve_grease`,
+    });
+    boomGrease.position.set(0.494, 0.355, 0);
+    boomGrease.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), boomDir);
+    boomG.add(boomGrease);
+
+    // Billet dead-pedal footrest crossbar & twin knurled pedal pads aligned to crankCenter [0.56, 0.38, ±0.14]
+    boomG.add(createTubeBetween([0.56, 0.38, -0.145], [0.56, 0.38, 0.145], 0.014, m.cncBillet, 10, false));
+    ([-0.135, 0.135] as const).forEach((pz) => {
+      const deadPad = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.014, 0.078), m.cncBillet);
+      deadPad.position.set(0.562, 0.384, pz);
+      deadPad.rotation.z = -0.38;
+      deadPad.userData.budgetTier = 'standard';
+      boomG.add(deadPad);
+
+      const gripStrip = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.004, 0.064), m.knurledGrip);
+      gripStrip.position.set(0.558, 0.391, pz);
+      gripStrip.rotation.z = -0.38;
+      gripStrip.userData.budgetTier = 'standard';
+      boomG.add(gripStrip);
+    });
+
+    ctx.registerPart(
+      `${pfx}_drivetrain`,
+      'Telescoping Front Footrest Boom & Billet Dead-Pedals',
+      'Drivetrain',
+      'Length-adjustable forward receiver boom with CNC billet footrest crossbar and anti-slip dead-pedals for 400V direct-drive hubless propulsion.',
+      dtG,
+      [0.36, 0.04, 0]
+    );
+  } else {
   const dtG = new THREE.Group();
   const boomG = new THREE.Group();
   boomG.name = `${pfx}_crank_boom`;
@@ -1914,12 +2364,15 @@ export function buildRecumbentCore(
     dtG,
     [0.36, 0.04, 0.28]
   );
+  }
 
   return {
     stretch,
     isTwoSeater,
+    rearDrivetrainMode,
     rearAxle,
     hardpoints,
+    rearRackBosses,
     pilotHeadrestTop,
     stokerHeadrestTop,
   };

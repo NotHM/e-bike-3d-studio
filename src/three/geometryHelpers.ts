@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import type {
+  AeroBodyStyle,
   BikeSubcomponentMeta,
   CruiserDrivetrainMode,
   CruiserTankMode,
@@ -128,6 +129,8 @@ export interface BuildContext {
   cruiserTankMode?: CruiserTankMode;
   /** Optional Model T (scrambler_01) build trim variant */
   modelTTrim?: ModelTTrim;
+  /** Optional modular aero bodywork style for Model Y (model_y_14) & Hubless Velomobile (velomobile_10) */
+  aeroBodyStyle?: AeroBodyStyle;
   cutawayPlane?: THREE.Plane;
   /** Two orthogonal planes for 90° upper-front quarter-section cutaway (use with clipIntersection: true). */
   cutawayPlanes?: THREE.Plane[];

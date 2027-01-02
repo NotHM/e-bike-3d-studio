@@ -16,6 +16,7 @@ export type BikeModelId =
   | 'model_y_14';
 
 export type ModelTTrim = 'standard' | 'mx_trail' | 'cafe_cargo';
+export type AeroBodyStyle = 'panoramic' | 'roadster' | 'streamliner' | 'touring';
 export type ShowcaseMode = 'none' | 'hubless_wheel' | 'led_lighting';
 export type MoldMaterialTier = 'petg_t1' | 'pa12cf_t2' | 'cfrp_splash_t3' | 'billet_7075_t4';
 

@@ -40,6 +40,7 @@ import {
   stepDriveSpeed,
 } from '../logic/studioMath';
 import type {
+  AeroBodyStyle,
   BikeCompartmentMeta,
   BikeModelId,
   BikePartMeta,
@@ -320,6 +321,7 @@ export class EBikeSceneEngine {
   private cruiserDrivetrainMode: CruiserDrivetrainMode = 'hub_chain';
   private cruiserTankMode: CruiserTankMode = 'battery';
   private modelTTrim: ModelTTrim = 'standard';
+  private aeroBodyStyle: AeroBodyStyle = 'panoramic';
   private moldMaterialTier: MoldMaterialTier = 'pa12cf_t2';
   private hublessWheelShowcase = false;
   private ledLightingShowcase = false;
@@ -1175,7 +1177,7 @@ export class EBikeSceneEngine {
     };
   }
 
-  public loadModel(modelId: BikeModelId): void {
+  public loadModel(modelId: BikeModelId, preserveCamera = false): void {
     this.modelId = modelId;
     if (this.bikeRoot) {
       this.lodController.reset();
@@ -1239,6 +1241,7 @@ export class EBikeSceneEngine {
       cruiserDrivetrainMode: this.cruiserDrivetrainMode,
       cruiserTankMode: this.cruiserTankMode,
       modelTTrim: this.modelTTrim,
+      aeroBodyStyle: this.aeroBodyStyle,
       structuralHubMode: this.structuralHubMode,
       cutawayPlane: this.structuralCutawayPlane,
       cutawayPlanes: this.structuralCutawayPlanes,
@@ -1396,7 +1399,9 @@ export class EBikeSceneEngine {
     this.rebuildWorkshopAccessories();
     this.clearRuler();
     this.emitViewState();
-    this.setCameraPreset(this.activePreset, false);
+    if (!preserveCamera) {
+      this.setCameraPreset(this.activePreset, false);
+    }
     this.updateGuideLines();
     this.emitParts();
     this.emitCompartments();
@@ -2689,6 +2694,19 @@ export class EBikeSceneEngine {
     this.modelTTrim = trim;
     if (this.modelId === 'scrambler_01') {
       this.loadModel(this.modelId);
+    }
+    this.requestRender();
+  }
+
+  public getAeroBodyStyle(): AeroBodyStyle {
+    return this.aeroBodyStyle;
+  }
+
+  public setAeroBodyStyle(style: AeroBodyStyle): void {
+    if (this.aeroBodyStyle === style) return;
+    this.aeroBodyStyle = style;
+    if (this.modelId === 'model_y_14' || this.modelId === 'velomobile_10') {
+      this.loadModel(this.modelId, true);
     }
     this.requestRender();
   }

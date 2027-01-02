@@ -44,6 +44,7 @@ import type { RulerMeasurement } from './three/cadDimensions';
 import { EBikeSceneEngine } from './three/EBikeSceneEngine';
 import type { MoldViewMode } from './three/moldTooling';
 import type {
+  AeroBodyStyle,
   BikeCompartmentMeta,
   BikeModelId,
   BikePartMeta,
@@ -71,13 +72,28 @@ function resolveInitialModelAndView(): {
   view: StudioCollectionView;
   chainless: boolean;
   showcase: ShowcaseMode;
+  aeroBodyStyle: AeroBodyStyle;
 } {
   if (typeof window === 'undefined') {
-    return { model: 'road_aero_13', view: 'classics', chainless: false, showcase: 'none' };
+    return {
+      model: 'road_aero_13',
+      view: 'classics',
+      chainless: false,
+      showcase: 'none',
+      aeroBodyStyle: 'panoramic',
+    };
   }
   const params = new URLSearchParams(window.location.search);
   const viewParam = params.get('view');
   const showcaseParam = params.get('showcase');
+  const bodyParam = params.get('body');
+  const aeroBodyStyle: AeroBodyStyle =
+    bodyParam === 'panoramic' ||
+    bodyParam === 'roadster' ||
+    bodyParam === 'streamliner' ||
+    bodyParam === 'touring'
+      ? bodyParam
+      : 'panoramic';
   const showcase: ShowcaseMode =
     showcaseParam === 'hubless_wheel'
       ? 'hubless_wheel'
@@ -92,14 +108,14 @@ function resolveInitialModelAndView(): {
   const chainless = params.get('drivetrain') === 'direct' || params.get('chainless') === '1';
 
   if (showcase === 'hubless_wheel') {
-    return { model: 'hubless_09', view: 'emotos_velomobiles', chainless, showcase };
+    return { model: 'hubless_09', view: 'emotos_velomobiles', chainless, showcase, aeroBodyStyle };
   }
   if (showcase === 'led_lighting') {
-    return { model: 'wheel_00', view: 'ebikes', chainless, showcase };
+    return { model: 'wheel_00', view: 'ebikes', chainless, showcase, aeroBodyStyle };
   }
   if (resolved) {
     const view = explicitView ?? resolveCollectionViewForModel(resolved, false);
-    return { model: resolved, view, chainless, showcase: 'none' };
+    return { model: resolved, view, chainless, showcase: 'none', aeroBodyStyle };
   }
   if (explicitView) {
     return {
@@ -107,9 +123,16 @@ function resolveInitialModelAndView(): {
       view: explicitView,
       chainless,
       showcase: 'none',
+      aeroBodyStyle,
     };
   }
-  return { model: 'road_aero_13', view: 'classics', chainless: false, showcase: 'none' };
+  return {
+    model: 'road_aero_13',
+    view: 'classics',
+    chainless: false,
+    showcase: 'none',
+    aeroBodyStyle,
+  };
 }
 
 function syncUrlQuery(
@@ -157,6 +180,9 @@ export default function App() {
     initialLaunchRef.current.showcase
   );
   const [modelTTrim, setModelTTrim] = useState<ModelTTrim>('standard');
+  const [aeroBodyStyle, setAeroBodyStyle] = useState<AeroBodyStyle>(
+    initialLaunchRef.current.aeroBodyStyle
+  );
   const [cruiserDrivetrainMode, setCruiserDrivetrainMode] = useState<CruiserDrivetrainMode>(
     initialLaunchRef.current.chainless ? 'direct_chainless' : 'hub_chain'
   );
@@ -318,6 +344,9 @@ export default function App() {
     engine.setPassengerHeightCm(initialProfileRef.current.passengerHeightCm);
     engine.setFitAdjustments(initialAdj);
     engine.setMoldMaterialTier('petg_t1');
+    if (initialLaunchRef.current.aeroBodyStyle !== 'panoramic') {
+      engine.setAeroBodyStyle(initialLaunchRef.current.aeroBodyStyle);
+    }
     if (initialLaunchRef.current.showcase === 'hubless_wheel') {
       engine.setHublessWheelShowcase(true);
     } else if (initialLaunchRef.current.showcase === 'led_lighting') {
@@ -449,6 +478,25 @@ export default function App() {
   const handleSelectModelTTrim = useCallback((trim: ModelTTrim) => {
     setModelTTrim(trim);
     engineRef.current?.setModelTTrim(trim);
+  }, []);
+
+  const handleSelectAeroBodyStyle = useCallback((style: AeroBodyStyle) => {
+    setAeroBodyStyle(style);
+    engineRef.current?.setAeroBodyStyle(style);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (style === 'panoramic') {
+        params.delete('body');
+      } else {
+        params.set('body', style);
+      }
+      const qs = params.toString();
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
+      );
+    }
   }, []);
 
   const handleChangeMoldMaterialTier = useCallback((tier: MoldMaterialTier) => {
@@ -1112,47 +1160,85 @@ export default function App() {
             </div>
           )}
 
-          {showModelYPill && (
-            <div className="p-1 rounded-full border border-emerald-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => handleSetTwoSeater(false)}
-                aria-pressed={!twoSeaterMode}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                  !twoSeaterMode
-                    ? 'bg-orange-500 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                1P Solo
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSetTwoSeater(true)}
-                aria-pressed={twoSeaterMode}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                  twoSeaterMode
-                    ? 'bg-orange-500 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                2P Double
-              </button>
-              <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5" />
-              <button
-                type="button"
-                onClick={() => {
-                  handleToggleCompartment('my14_canopy_front');
-                  if (twoSeaterMode) handleToggleCompartment('my14_canopy_rear');
-                }}
-                className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30 transition-colors whitespace-nowrap"
-              >
-                {compartments.some((c) => c.id === 'my14_canopy_front' && c.openRatio > 0.5)
-                  ? 'Close Canopy'
-                  : 'Open Canopy'}
-              </button>
-            </div>
-          )}
+          {showModelYPill && (() => {
+            const isOpenBaysMode = aeroBodyStyle === 'roadster' || aeroBodyStyle === 'touring';
+            const anyOpen = compartments.some((c) => c.openRatio > 0.5);
+            const canopyOpen = compartments.some(
+              (c) => c.id === 'my14_canopy_front' && c.openRatio > 0.5
+            );
+            return (
+              <div className="p-1 rounded-2xl sm:rounded-full border border-emerald-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex flex-wrap justify-center items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleSetTwoSeater(false)}
+                  aria-pressed={!twoSeaterMode}
+                  className={`px-2 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    !twoSeaterMode
+                      ? 'bg-orange-500 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  1P
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSetTwoSeater(true)}
+                  aria-pressed={twoSeaterMode}
+                  className={`px-2 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    twoSeaterMode
+                      ? 'bg-orange-500 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  2P
+                </button>
+                <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5 hidden sm:block" />
+                {(
+                  [
+                    { id: 'panoramic', label: 'Panoramic' },
+                    { id: 'roadster', label: 'Roadster' },
+                    { id: 'streamliner', label: 'Streamliner' },
+                    { id: 'touring', label: 'Touring' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleSelectAeroBodyStyle(opt.id)}
+                    aria-pressed={aeroBodyStyle === opt.id}
+                    className={`px-2 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                      aeroBodyStyle === opt.id
+                        ? 'bg-sky-500 text-slate-950 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5 hidden sm:block" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isOpenBaysMode) {
+                      handleCompartmentsOpenChange(anyOpen ? 0 : 100);
+                    } else {
+                      handleToggleCompartment('my14_canopy_front');
+                      if (twoSeaterMode) handleToggleCompartment('my14_canopy_rear');
+                    }
+                  }}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30 transition-colors whitespace-nowrap"
+                >
+                  {isOpenBaysMode
+                    ? anyOpen
+                      ? 'Close Bays'
+                      : 'Open Bays'
+                    : canopyOpen
+                      ? 'Close Canopy'
+                      : 'Open Canopy'}
+                </button>
+              </div>
+            );
+          })()}
 
           {showRecumbentPill && (
             <div className="p-1 rounded-full border border-emerald-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1">
@@ -1204,47 +1290,85 @@ export default function App() {
             </div>
           )}
 
-          {showVeloPill && (
-            <div className="p-1 rounded-full border border-orange-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => handleSetTwoSeater(false)}
-                aria-pressed={!twoSeaterMode}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                  !twoSeaterMode
-                    ? 'bg-orange-500 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                1P Solo
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSetTwoSeater(true)}
-                aria-pressed={twoSeaterMode}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                  twoSeaterMode
-                    ? 'bg-orange-500 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                2P Double
-              </button>
-              <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5" />
-              <button
-                type="button"
-                onClick={() => {
-                  handleToggleCompartment('v10_canopy_lid');
-                  if (twoSeaterMode) handleToggleCompartment('v10_canopy_rear');
-                }}
-                className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30 transition-colors whitespace-nowrap"
-              >
-                {compartments.some((c) => c.id === 'v10_canopy_lid' && c.openRatio > 0.5)
-                  ? 'Close Canopy'
-                  : 'Open Canopy'}
-              </button>
-            </div>
-          )}
+          {showVeloPill && (() => {
+            const isOpenBaysMode = aeroBodyStyle === 'roadster' || aeroBodyStyle === 'touring';
+            const anyOpen = compartments.some((c) => c.openRatio > 0.5);
+            const canopyOpen = compartments.some(
+              (c) => c.id === 'v10_canopy_lid' && c.openRatio > 0.5
+            );
+            return (
+              <div className="p-1 rounded-2xl sm:rounded-full border border-orange-500/35 bg-white/95 dark:bg-[#11141b]/92 backdrop-blur-md shadow-lg flex flex-wrap justify-center items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleSetTwoSeater(false)}
+                  aria-pressed={!twoSeaterMode}
+                  className={`px-2 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    !twoSeaterMode
+                      ? 'bg-orange-500 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  1P
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSetTwoSeater(true)}
+                  aria-pressed={twoSeaterMode}
+                  className={`px-2 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    twoSeaterMode
+                      ? 'bg-orange-500 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  2P
+                </button>
+                <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5 hidden sm:block" />
+                {(
+                  [
+                    { id: 'panoramic', label: 'Panoramic' },
+                    { id: 'roadster', label: 'Roadster' },
+                    { id: 'streamliner', label: 'Streamliner' },
+                    { id: 'touring', label: 'Touring' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleSelectAeroBodyStyle(opt.id)}
+                    aria-pressed={aeroBodyStyle === opt.id}
+                    className={`px-2 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                      aeroBodyStyle === opt.id
+                        ? 'bg-sky-500 text-slate-950 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                <div className="w-px h-4 bg-slate-200 dark:bg-white/15 mx-0.5 hidden sm:block" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isOpenBaysMode) {
+                      handleCompartmentsOpenChange(anyOpen ? 0 : 100);
+                    } else {
+                      handleToggleCompartment('v10_canopy_lid');
+                      if (twoSeaterMode) handleToggleCompartment('v10_canopy_rear');
+                    }
+                  }}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30 transition-colors whitespace-nowrap"
+                >
+                  {isOpenBaysMode
+                    ? anyOpen
+                      ? 'Close Bays'
+                      : 'Open Bays'
+                    : canopyOpen
+                      ? 'Close Canopy'
+                      : 'Open Canopy'}
+                </button>
+              </div>
+            );
+          })()}
         </div>
       )}
 
