@@ -268,6 +268,24 @@ export interface StructuralStrainHotspot {
   advice: string;
 }
 
+export interface GeometricCollisionHotspot {
+  id: string;
+  severity: 'critical' | 'warn';
+  category:
+    | 'tire_circumference'
+    | 'spoke_envelope'
+    | 'fork_crown_clearance'
+    | 'steering_sweep'
+    | 'tube_interference';
+  partA: string;
+  partB: string;
+  position: [number, number, number];
+  penetrationMm: number;
+  clearanceMm: number;
+  measurement: string;
+  advice: string;
+}
+
 export interface VisualEffectsConfig {
   quality: RenderQualityTier;
   reflections: boolean;
@@ -276,8 +294,10 @@ export interface VisualEffectsConfig {
   enrichedMeshes: boolean;
   showCogOverlay: boolean;
   showStressHeatmap: boolean;
-  /** Subtle red 4-arc stress-vein indicator that pops automatically at overloaded frame areas */
+  /** Subtle red 4-arc stress-vein indicator for DSM structural overload */
   showStrainPop?: boolean;
+  /** Subtle yellow 4-arc collision/clearance indicator for tire/spoke/tube interference */
+  showCollisionPop?: boolean;
   zebraCurvature: boolean;
   loadCase: StructuralLoadCase;
   riderMassKg: number;

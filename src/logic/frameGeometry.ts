@@ -705,8 +705,8 @@ export const BIKE_FRAME_SPECS: Record<Exclude<BikeModelId, 'wheel_00'>, BikeFram
       { id: 'cargo_root', label: 'Cargo rail root', category: 'cargo', a: [-0.635, 0.285, 0.03], b: [-0.115, 0.375, 0.195], pair: true, odMm: 28 },
       { id: 'cargo_lower', label: 'Cargo lower rail', category: 'cargo', a: [-0.115, 0.375, 0.195], b: [0.508, 0.365, 0.195], pair: true, odMm: 28 },
       { id: 'steer_brace', label: 'Steering column brace', category: 'cargo', a: [-0.175, 0.648, 0.024], b: [0.005, 0.374, 0.195], pair: true, odMm: 22 },
-      { id: 'front_ht_support', label: 'Front head tube support', category: 'front', a: [0.508, 0.365, 0.195], b: [0.695, 0.5, 0.022], pair: true, odMm: 24 },
-      { id: 'front_head', label: 'Front head tube', category: 'front', a: [0.68, 0.548, 0], b: [0.71, 0.45, 0], odMm: 44 },
+      { id: 'front_ht_support', label: 'Front head tube support', category: 'front', a: [0.508, 0.365, 0.195], b: [0.72, 0.612, 0.016], pair: true, odMm: 24 },
+      { id: 'front_head', label: 'Front head tube', category: 'front', a: [0.705, 0.66, 0], b: [0.735, 0.562, 0], odMm: 44 },
       { id: 'handlebar', label: 'Riser bar span', category: 'cockpit', a: [-0.265, 0.96, -0.32], b: [-0.265, 0.96, 0.32], odMm: 25 },
     ],
     bespokeBag: {

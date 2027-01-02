@@ -1610,33 +1610,35 @@ export function buildVergeTS(ctx: BuildContext): void {
     )
   );
 
-  // Compact triangulated rear tail-under license plate mount (no rim-halo crossing loop!)
+  // Compact triangulated rear tail-under license plate mount anchored solidly to moved plate (zero air gap!)
   [-1, 1].forEach((side) => {
     huggerExpG.add(
       createTubeBetween(
         [-0.72, 0.84, side * 0.064],
-        [-0.96, 0.72, side * 0.044],
+        [-0.986, 0.712, side * 0.044],
         0.0085,
         darkAlumMat,
         8
       )
     );
   });
-  huggerExpG.add(createTubeBetween([-0.96, 0.72, -0.044], [-0.96, 0.72, 0.044], 0.008, darkAlumMat, 8));
+  huggerExpG.add(createTubeBetween([-0.986, 0.712, -0.044], [-0.986, 0.712, 0.044], 0.008, darkAlumMat, 8));
+  // Short center gusset stub welding crossbar solidly to plate back face
+  huggerExpG.add(createTubeBetween([-0.986, 0.712, 0], [-0.992, 0.695, 0], 0.007, darkAlumMat, 6));
 
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.1, 0.12), hm.glossBodyMat);
-  plate.position.set(-0.98, 0.675, 0);
+  plate.position.set(-0.996, 0.695, 0);
   plate.rotation.z = 0.58;
   plate.castShadow = true;
   huggerExpG.add(plate);
 
   const reflectorMount = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.036, 0.072), m.matteBlack);
-  reflectorMount.position.set(-0.955, 0.625, 0);
+  reflectorMount.position.set(-0.974, 0.646, 0);
   reflectorMount.rotation.z = 0.58;
   huggerExpG.add(reflectorMount);
 
   const reflector = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.022, 0.064), m.redReflector);
-  reflector.position.set(-0.963, 0.621, 0);
+  reflector.position.set(-0.982, 0.642, 0);
   reflector.rotation.z = 0.58;
   huggerExpG.add(reflector);
 

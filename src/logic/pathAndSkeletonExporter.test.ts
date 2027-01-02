@@ -6,6 +6,7 @@ import {
   extractStructuralStrainHotspots,
   solveVehicleFrameStructure,
 } from './engineeringAnalysis';
+import { analyzeSceneGeometricCollisions } from './collisionAnalysis';
 import {
   buildEditablePathBundle,
   exportMeshCreaseWireframeToDXF,
@@ -140,3 +141,58 @@ test('exportMeshCreaseWireframeToDXF strips diagonal triangle soup and skips non
   assert.ok(res.dxf.includes('PART_FRAME_MAIN'));
   assert.ok(res.dxf.includes('EOF'));
 });
+
+test('yellow collision detector catches fork-crown / tire penetration mathematically and mounts yellow sprites', () => {
+  const root = new THREE.Group();
+  // Synthetic 20" front wheel (outerR=0.255m at [0.805, 0.255, 0])
+  const wheelG = new THREE.Group();
+  wheelG.userData.partId = 'c11_front_wheel';
+  const tire = new THREE.Mesh(
+    new THREE.TorusGeometry(0.23, 0.025, 10, 24),
+    new THREE.MeshBasicMaterial()
+  );
+  tire.position.set(0.805, 0.255, 0);
+  wheelG.add(tire);
+  root.add(wheelG);
+
+  // Deliberately colliding fork crown sitting 60mm inside the 20" tire
+  const forkG = new THREE.Group();
+  forkG.userData.partId = 'c11_fork';
+  const badCrown = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 0.03, 0.11),
+    new THREE.MeshBasicMaterial()
+  );
+  badCrown.position.set(0.72, 0.43, 0);
+  forkG.add(badCrown);
+  root.add(forkG);
+
+  const hits = analyzeSceneGeometricCollisions('cargo_front_11', root);
+  assert.ok(hits.length > 0);
+  assert.equal(hits[0].severity, 'critical');
+  assert.equal(hits[0].category, 'fork_crown_clearance');
+  assert.ok(hits[0].penetrationMm >= 15);
+  assert.ok(hits[0].measurement.includes('circum'));
+
+  // Verify yellow 4-arc sprite mounts as non-solid helper and clears cleanly once fixed
+  const rig = new EngineeringOverlayRig();
+  rig.setCollisionHotspots(hits, true, true);
+  assert.equal(rig.hasActiveCollisionPop(), true);
+  let foundYellow = false;
+  rig.group.traverse((o) => {
+    if ((o as THREE.Sprite).isSprite && o.name.startsWith('collision_pop_')) {
+      foundYellow = true;
+      assert.equal(o.userData.isNonSolidHelper, true);
+    }
+  });
+  assert.equal(foundYellow, true);
+  rig.update(0.2);
+
+  // Move fork crown cleanly above tire (y=0.54 -> r=297mm > 255mm) -> collision disappears!
+  badCrown.position.set(0.74, 0.54, 0);
+  const fixedHits = analyzeSceneGeometricCollisions('cargo_front_11', root);
+  assert.equal(fixedHits.length, 0);
+  rig.setCollisionHotspots(fixedHits, true, false);
+  assert.equal(rig.hasActiveCollisionPop(), false);
+  rig.dispose();
+});
+

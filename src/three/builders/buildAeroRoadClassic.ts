@@ -404,15 +404,15 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     );
   });
 
-  // Dropped aero monostay / chainstay blades splitting cleanly past x=-0.21m to 130 mm rear dropouts
-  const stayYoke = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.044, 0.062), carbonBeamMat);
-  stayYoke.position.set(-0.165, 0.275, 0);
+  // Dropped aero monostay / chainstay blades splitting cleanly ahead of 700c rear tire (front edge x=-0.164m)
+  const stayYoke = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.042, 0.058), carbonBeamMat);
+  stayYoke.position.set(-0.125, 0.275, 0);
   stayYoke.castShadow = true;
   frameG.add(stayYoke);
 
   [-1, 1].forEach((side) => {
     const zDrop = side * 0.069; // 130 mm O.L.D. inner face at ±0.065m
-    const bladeStart = new THREE.Vector3(-0.19, 0.275, side * 0.024);
+    const bladeStart = new THREE.Vector3(-0.145, 0.275, side * 0.032);
     const bladeEnd = new THREE.Vector3(rearAxle[0], rearAxle[1], zDrop);
     const dir = bladeEnd.clone().sub(bladeStart);
     const len = dir.length();
@@ -425,15 +425,15 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     stay.receiveShadow = true;
     frameG.add(stay);
 
-    // Subtle chainstay inner reinforcement gusset to BB yoke
+    // Subtle chainstay inner reinforcement gusset to BB yoke (outboard of ±18mm rear tire width)
     frameG.add(
       createTubeBetween(
-        [bb[0] - 0.02, bb[1] - 0.006, side * 0.026],
-        [-0.215, 0.28, side * 0.034],
-        0.013,
+        [bb[0] - 0.02, bb[1] - 0.006, side * 0.028],
+        [-0.195, 0.28, side * 0.036],
+        0.012,
         carbonBeamMat,
         10,
-        true
+        false
       )
     );
 

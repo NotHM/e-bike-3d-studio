@@ -277,9 +277,9 @@ export function buildClassicTandem(ctx: BuildContext): void {
     frameG.add(dropout);
   });
 
-  // Rear stay bridges & left rear disc caliper
-  frameG.add(createTubeBetween([-0.77, 0.56, -0.044], [-0.77, 0.56, 0.044], 0.007, cm.brushedAlloy, 8, true));
-  frameG.add(createTubeBetween([-0.6, 0.305, -0.036], [-0.6, 0.305, 0.036], 0.008, cm.brushedAlloy, 8, true));
+  // Rear stay bridges (mathematically cleared >=26mm outside 700c rear tire outerR=341mm & spoke plane)
+  frameG.add(createTubeBetween([-0.69, 0.662, -0.028], [-0.69, 0.662, 0.028], 0.007, cm.brushedAlloy, 8, false));
+  frameG.add(createTubeBetween([-0.542, 0.294, -0.034], [-0.542, 0.294, 0.034], 0.008, cm.brushedAlloy, 8, false));
   // Stoker left seatstay dual-bore rear brake & derailleur internal exit grommet
   frameG.add(
     createInternalRoutingGrommet({
@@ -404,11 +404,12 @@ export function buildClassicTandem(ctx: BuildContext): void {
   // 2. MATTE-BLACK AERO CARBON BLADED FRONT FORK
   // =========================================================================
   const forkG = new THREE.Group();
-  const crownCenter: Vec3Tuple = [headBot[0] + 0.008, headBot[1] - 0.022, 0];
+  // Arched aero carbon crown raised +14mm so 700c front tire clears >=14mm radially
+  const crownCenter: Vec3Tuple = [headBot[0] + 0.004, headBot[1] - 0.008, 0];
 
-  // Sculpted carbon aero crown
-  const crown = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.03, 0.112), cm.carbonFork);
-  crown.position.set(crownCenter[0], crownCenter[1], 0);
+  // Sculpted carbon aero crown arch (no blocky box grazing tire)
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.022, 0.104), cm.carbonFork);
+  crown.position.set(crownCenter[0], crownCenter[1] + 0.004, 0);
   crown.castShadow = true;
   forkG.add(crown);
 

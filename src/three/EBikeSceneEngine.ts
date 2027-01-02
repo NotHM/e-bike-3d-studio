@@ -11,6 +11,9 @@ import {
 import type { VehicleBuildArchitecture } from '../logic/minimalistBom';
 import { layoutCalloutLabels, type RawProjectedAnchor } from '../logic/labelLayout';
 import {
+  analyzeSceneGeometricCollisions,
+} from '../logic/collisionAnalysis';
+import {
   computeVehicleMassReport,
   DEFAULT_VISUAL_EFFECTS,
   extractStructuralStrainHotspots,
@@ -59,6 +62,7 @@ import type {
   CruiserTankMode,
   DragAxisMode,
   FrameStructuralReport,
+  GeometricCollisionHotspot,
   LabelMode,
   LocalBoxBounds,
   MechanicalFitRule,
@@ -214,7 +218,8 @@ export interface EngineCallbacks {
   onWasmReadyChanged?: (ready: boolean) => void;
   onEngineeringReportsChanged?: (
     mass: VehicleMassReport | null,
-    structural: FrameStructuralReport | null
+    structural: FrameStructuralReport | null,
+    collisionHotspots: GeometricCollisionHotspot[]
   ) => void;
 }
 
@@ -240,6 +245,7 @@ export class EBikeSceneEngine {
   private visualEffects: VisualEffectsConfig = { ...DEFAULT_VISUAL_EFFECTS };
   private latestMassReport: VehicleMassReport | null = null;
   private latestStructuralReport: FrameStructuralReport | null = null;
+  private latestCollisionHotspots: GeometricCollisionHotspot[] = [];
   private contactShadowScale: [number, number] = [1, 0.86];
   private enrichedLoadedForModel: BikeModelId | null = null;
   private guideLines: THREE.LineSegments;
@@ -808,9 +814,24 @@ export class EBikeSceneEngine {
         this.modelId !== 'wheel_00',
       triggerStrainPop
     );
+    this.latestCollisionHotspots =
+      this.bikeRoot && this.modelId !== 'wheel_00' && !this.partPreviewActive
+        ? analyzeSceneGeometricCollisions(this.modelId, this.bikeRoot, {
+            steerRad: this.steerCurrentRad,
+            maxHotspots: 6,
+          })
+        : [];
+    this.engineeringRig.setCollisionHotspots(
+      this.latestCollisionHotspots,
+      (this.visualEffects.showCollisionPop ?? true) &&
+        !this.partPreviewActive &&
+        this.modelId !== 'wheel_00',
+      triggerStrainPop
+    );
     this.callbacks.onEngineeringReportsChanged?.(
       this.latestMassReport,
-      this.latestStructuralReport
+      this.latestStructuralReport,
+      this.latestCollisionHotspots
     );
   }
 
@@ -3465,10 +3486,12 @@ export class EBikeSceneEngine {
       this.steerCurrentRad = dampScalar(this.steerCurrentRad, this.steerGoalRad, 14, dt);
       if (Math.abs(this.steerGoalRad - this.steerCurrentRad) <= 0.0012) {
         this.steerCurrentRad = this.steerGoalRad;
+        this.applySteeringPose(this.steerCurrentRad);
+        this.refreshEngineeringReports(true);
       } else {
         needsMoreFrames = true;
+        this.applySteeringPose(this.steerCurrentRad);
       }
-      this.applySteeringPose(this.steerCurrentRad);
     }
 
     // Damped Openable Compartment Articulation (hinged doors/lids & slide-out batteries)

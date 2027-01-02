@@ -53,8 +53,9 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   const rearHeadBot: Vec3Tuple = [-0.149, 0.57, 0];
   const rearHeadUpper: Vec3Tuple = [-0.21, 0.768, 0];
   const rearHeadLower: Vec3Tuple = [-0.162, 0.612, 0];
-  const frontHeadTop: Vec3Tuple = [0.68, 0.548, 0];
-  const frontHeadBot: Vec3Tuple = [0.71, 0.45, 0];
+  // Raised cleanly above 20" front tire (outerR = 255mm -> top y = 0.510m; crown sits +24mm clear)
+  const frontHeadTop: Vec3Tuple = [0.705, 0.66, 0];
+  const frontHeadBot: Vec3Tuple = [0.735, 0.562, 0];
 
   const cargoHalfW = 0.195;
   const cargoRearX = -0.115;
@@ -207,7 +208,7 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   );
   frameG.add(
     createInternalRoutingGrommet({
-      pos: [0.7012, 0.4774, -0.021],
+      pos: [0.7262, 0.5894, -0.021],
       normal: [-0.2, 0, -0.98],
       tangent: [fHtDirNorm.x, fHtDirNorm.y, 0],
       boreCount: 1,
@@ -315,9 +316,9 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     frameG.add(dropout);
   });
 
-  // Rear seatstay & chainstay bridges
-  frameG.add(createTubeBetween([-0.92, 0.56, -0.044], [-0.92, 0.56, 0.044], 0.007, cm.brushedAlloy, 8, true));
-  frameG.add(createTubeBetween([-0.74, 0.3, -0.036], [-0.74, 0.3, 0.036], 0.008, cm.brushedAlloy, 8, true));
+  // Rear seatstay & chainstay bridges (mathematically cleared >=26mm outside 700c tire outerR=341mm)
+  frameG.add(createTubeBetween([-0.84, 0.662, -0.028], [-0.84, 0.662, 0.028], 0.007, cm.brushedAlloy, 8, false));
+  frameG.add(createTubeBetween([-0.692, 0.292, -0.034], [-0.692, 0.292, 0.034], 0.008, cm.brushedAlloy, 8, false));
   // Chainstay internal brake/shift routing entry & rear exit grommets
   frameG.add(
     createInternalRoutingGrommet({
@@ -415,7 +416,7 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
       cm.violetLug
     )
   );
-  // Front hydraulic brake hose routed under deck left rail toward front headtube
+  // Front hydraulic brake hose routed under deck left rail up into raised front headtube exit grommet
   frameG.add(
     createCableHarness(
       [
@@ -423,7 +424,8 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
         [-0.12, 0.362, -0.175],
         [0.2, 0.354, -0.175],
         [0.49, 0.352, -0.165],
-        [0.68, 0.47, -0.036],
+        [0.64, 0.49, -0.095],
+        [0.722, 0.588, -0.028],
       ],
       0.0032,
       m.matteBlack,
@@ -436,7 +438,7 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   );
 
   // Twin-Rail Forward Long-John Cargo Cradle & Triangulated Truss Stays
-  const frontMidNode: Vec3Tuple = [0.695, 0.5, 0];
+  const frontMidNode: Vec3Tuple = [0.72, 0.612, 0];
   [-1, 1].forEach((side) => {
     const zRail = side * cargoHalfW;
     const pRear: Vec3Tuple = [cargoRearX, cargoRearY, zRail];
@@ -451,50 +453,50 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     );
     // Secondary triangulated lower root rail from downtube mid into rear cargo rail
     frameG.add(
-      createTubeBetween([-0.37, 0.468, side * 0.018], pRear, 0.011, cm.brushedAlloy, 10, true)
+      createTubeBetween([-0.37, 0.468, side * 0.018], pRear, 0.011, cm.brushedAlloy, 10, false)
     );
 
     // Steering column twin gusset braces (272 mm) dropping cleanly onto the cargo side rail
     frameG.add(
       createTubeBetween(
-        [-0.178, 0.658, side * 0.02],
+        [-0.178, 0.658, side * 0.016],
         [cargoRearX + 0.125, cargoRearY - 0.002, zRail],
         0.011,
         cm.brushedAlloy,
         10,
-        true
+        false
       )
     );
     frameG.add(
       createTubeBetween(
-        [rearHeadBot[0], rearHeadBot[1] + 0.008, side * 0.02],
+        [rearHeadBot[0], rearHeadBot[1] + 0.008, side * 0.016],
         pRear,
         0.0115,
         cm.brushedAlloy,
         10,
-        true
+        false
       )
     );
 
-    // Front head-tube converging support struts (212 mm)
+    // Front head-tube converging support struts (clean mitered weld into headtube, zero protruding end balls)
     frameG.add(
       createTubeBetween(
         pFront,
-        [frontMidNode[0], frontMidNode[1] + 0.018, side * 0.02],
+        [frontMidNode[0], frontMidNode[1] + 0.014, side * 0.012],
         0.012,
         cm.brushedAlloy,
         10,
-        true
+        false
       )
     );
     frameG.add(
       createTubeBetween(
         [cargoFrontX - 0.08, cargoFrontY, zRail],
-        [frontHeadBot[0], frontHeadBot[1] + 0.01, side * 0.02],
+        [frontHeadBot[0] - 0.004, frontHeadBot[1] + 0.016, side * 0.012],
         0.011,
         cm.brushedAlloy,
         10,
-        true
+        false
       )
     );
   });
@@ -685,8 +687,11 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
 
   const frontPitmanG = new THREE.Group();
   frontPitmanG.position.set(frontHeadBot[0], frontHeadBot[1], 0);
-  const frontArmTipLocal: Vec3Tuple = [-0.055, -0.114, -0.102]; // world [0.655, 0.336, -0.102]
-  frontPitmanG.add(createTubeBetween([0.006, -0.018, 0], frontArmTipLocal, 0.007, cm.violetLug, 8, true));
+  // Outboard L-shaped pitman arm: exits above tire (+36mm clearance) at crown lug, then drops at z=-102mm completely outside wheel
+  const frontArmElbowLocal: Vec3Tuple = [0.005, -0.026, -0.102]; // world [0.740, 0.536, -0.102]
+  const frontArmTipLocal: Vec3Tuple = [-0.08, -0.226, -0.102]; // world [0.655, 0.336, -0.102]
+  frontPitmanG.add(createTubeBetween([0.006, -0.024, 0], frontArmElbowLocal, 0.0075, cm.violetLug, 8, true));
+  frontPitmanG.add(createTubeBetween(frontArmElbowLocal, frontArmTipLocal, 0.0075, cm.violetLug, 8, true));
   const frontBallJoint = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), cm.violetLug);
   frontBallJoint.position.set(frontArmTipLocal[0], frontArmTipLocal[1], frontArmTipLocal[2]);
   frontPitmanG.add(frontBallJoint);
@@ -792,20 +797,42 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   );
 
   // =========================================================================
-  // 2. CURVED-BLADE FRONT FORK (STEERS AROUND FRONT HEAD TUBE!)
+  // 2. CURVED-BLADE FRONT FORK (STEERS AROUND RAISED FRONT HEAD TUBE!)
   // =========================================================================
   const forkG = new THREE.Group();
-  const crownCenter: Vec3Tuple = [frontHeadBot[0] + 0.008, frontHeadBot[1] - 0.02, 0];
-  const crownBox = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.026, 0.118), cm.brushedAlloy);
-  crownBox.position.set(crownCenter[0], crownCenter[1], 0);
-  crownBox.castShadow = true;
-  forkG.add(crownBox);
+  // Sculpted forged arched crown sitting cleanly +24mm above 20" front tire (top y=0.510m)
+  const crownCenter: Vec3Tuple = [frontHeadBot[0] + 0.009, frontHeadBot[1] - 0.028, 0];
+  const fHtDir = new THREE.Vector3(...frontSteerAxis).normalize();
+
+  // Forged cylindrical crown race collar aligned to steerer axis
+  const crownRace = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.022, 0.022, 16), cm.brushedAlloy);
+  crownRace.position.set(crownCenter[0] - fHtDir.x * 0.004, crownCenter[1] - fHtDir.y * 0.004, 0);
+  crownRace.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fHtDir);
+  crownRace.castShadow = true;
+  forkG.add(crownRace);
+
+  // Smooth forged twin-shoulder arched fork crown sweeping cleanly into left & right fork blades
+  forkG.add(
+    createCurvedTube(
+      [
+        [crownCenter[0] + 0.002, crownCenter[1] - 0.018, -0.056],
+        [crownCenter[0] + 0.001, crownCenter[1] + 0.002, -0.036],
+        [crownCenter[0], crownCenter[1] + 0.006, 0],
+        [crownCenter[0] + 0.001, crownCenter[1] + 0.002, 0.036],
+        [crownCenter[0] + 0.002, crownCenter[1] - 0.018, 0.056],
+      ],
+      0.0125,
+      cm.brushedAlloy,
+      18,
+      10,
+      false
+    )
+  );
 
   // Steerer tube extended +6mm past front headtube caps (zero coplanar end-cap Z-fighting)
-  const fHtDir = new THREE.Vector3(...frontSteerAxis).normalize();
   forkG.add(
     createTubeBetween(
-      [frontHeadBot[0] - fHtDir.x * 0.006, frontHeadBot[1] - fHtDir.y * 0.006, 0],
+      [frontHeadBot[0] - fHtDir.x * 0.026, frontHeadBot[1] - fHtDir.y * 0.026, 0],
       [frontHeadTop[0] + fHtDir.x * 0.006, frontHeadTop[1] + fHtDir.y * 0.006, 0],
       0.0145,
       cm.satinSilver,
@@ -814,15 +841,15 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     )
   );
 
-  // Graceful curved fork blades sweeping from crown forward to 20" front axle
+  // Graceful curved fork blades sweeping from arched crown shoulders forward to 20" front axle
   [-1, 1].forEach((side) => {
     const zBlade = side * 0.056;
     forkG.add(
       createCurvedTube(
         [
-          [crownCenter[0], crownCenter[1], zBlade],
-          [crownCenter[0] + 0.024, (crownCenter[1] + frontAxle[1]) * 0.52, zBlade],
-          [frontAxle[0] - 0.022, frontAxle[1] + 0.058, zBlade],
+          [crownCenter[0] + 0.002, crownCenter[1] - 0.018, zBlade],
+          [crownCenter[0] + 0.02, (crownCenter[1] + frontAxle[1]) * 0.54, zBlade],
+          [frontAxle[0] - 0.022, frontAxle[1] + 0.072, zBlade],
           [frontAxle[0], frontAxle[1], zBlade],
         ],
         0.0115,
@@ -892,18 +919,22 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
       })
     );
   });
-  // Fork-side brake hose routing up left blade
+  // Fork-side brake hose routed cleanly down back of left curved blade (zero crown clipping)
   forkG.add(
     createCableHarness(
       [
-        [frontHeadTop[0] + 0.008, frontHeadTop[1] - 0.05, -0.036],
-        [crownCenter[0], crownCenter[1], -0.06],
+        [0.722, 0.588, -0.028],
+        [crownCenter[0] - 0.004, crownCenter[1] - 0.016, -0.06],
+        [crownCenter[0] + 0.012, (crownCenter[1] + frontAxle[1]) * 0.54, -0.06],
         [frontAxle[0] - 0.032, frontAxle[1] + 0.09, -0.058],
         [frontAxle[0] - 0.0546, frontAxle[1] + 0.0757, frontRotorZ],
       ],
       0.003,
       m.matteBlack,
-      [[frontAxle[0] - 0.032, frontAxle[1] + 0.09, -0.058]],
+      [
+        [crownCenter[0] + 0.012, (crownCenter[1] + frontAxle[1]) * 0.54, -0.06],
+        [frontAxle[0] - 0.032, frontAxle[1] + 0.09, -0.058],
+      ],
       cm.violetLug
     )
   );

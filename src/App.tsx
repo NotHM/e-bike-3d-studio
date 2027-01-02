@@ -54,6 +54,7 @@ import type {
   CruiserTankMode,
   DragAxisMode,
   FrameStructuralReport,
+  GeometricCollisionHotspot,
   LabelMode,
   ModelTTrim,
   MoldMaterialTier,
@@ -265,6 +266,7 @@ export default function App() {
   const [wasmReady, setWasmReady] = useState<boolean>(false);
   const [massReport, setMassReport] = useState<VehicleMassReport | null>(null);
   const [structuralReport, setStructuralReport] = useState<FrameStructuralReport | null>(null);
+  const [collisionHotspots, setCollisionHotspots] = useState<GeometricCollisionHotspot[]>([]);
   const [runtimeQuality, setRuntimeQuality] = useState<RuntimeQualitySnapshot | null>(null);
 
   // Persist Bike Fit profile whenever it updates
@@ -319,9 +321,10 @@ export default function App() {
         onContextLost: (lost) => setContextLost(lost),
         onLightsChanged: (nextLightsOn) => setLightsOn(nextLightsOn),
         onWasmReadyChanged: (ready) => setWasmReady(ready),
-        onEngineeringReportsChanged: (mass, structural) => {
+        onEngineeringReportsChanged: (mass, structural, collisions) => {
           setMassReport(mass);
           setStructuralReport(structural);
+          setCollisionHotspots(collisions);
         },
       },
       initialLaunchRef.current.model
@@ -1553,6 +1556,7 @@ export default function App() {
             wasmReady={wasmReady}
             massReport={massReport}
             structuralReport={structuralReport}
+            collisionHotspots={collisionHotspots}
             runtimeQuality={runtimeQuality}
             onExportGLB={() => void engineRef.current?.exportActiveModelGLB()}
             onExportMoldHalfSTL={(half) => engineRef.current?.exportMoldHalfSTL(half)}

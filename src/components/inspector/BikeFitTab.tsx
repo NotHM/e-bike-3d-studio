@@ -30,7 +30,11 @@ import {
   type RiderMeasurements,
   type RiderPresetId,
 } from '../../logic/riderErgonomics';
-import type { BikeModelId, FrameStructuralReport } from '../../types/studio';
+import type {
+  BikeModelId,
+  FrameStructuralReport,
+  GeometricCollisionHotspot,
+} from '../../types/studio';
 
 interface BikeFitTabProps {
   modelId: BikeModelId;
@@ -47,6 +51,7 @@ interface BikeFitTabProps {
   onChangeFitAdjustments: (next: FitAdjustments) => void;
   handlebarStyle: HandlebarStyleId;
   structuralReport?: FrameStructuralReport | null;
+  collisionHotspots?: GeometricCollisionHotspot[];
   onResetSavedProfile: () => void;
 }
 
@@ -65,6 +70,7 @@ export function BikeFitTab({
   onChangeFitAdjustments,
   handlebarStyle,
   structuralReport = null,
+  collisionHotspots = [],
   onResetSavedProfile,
 }: BikeFitTabProps) {
   const [inseamLinked, setInseamLinked] = useState(true);
@@ -181,6 +187,33 @@ export function BikeFitTab({
             <span className="font-bold">Load Alert: {strainHotspots[0].label}</span>{' '}
             <span className="font-mono text-[9.5px]">(FoS {strainHotspots[0].fos.toFixed(2)}×)</span>
             <div className="text-[9.5px] opacity-85">{strainHotspots[0].advice}</div>
+          </div>
+        </div>
+      )}
+
+      {/* Subtle Live Geometric Collision Watch (Yellow — only renders on mathematically verified interference) */}
+      {collisionHotspots.length > 0 && (
+        <div className="px-2.5 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/45 flex items-start gap-2 text-[10px]">
+          <svg
+            viewBox="0 0 32 32"
+            aria-hidden="true"
+            className="w-4 h-4 shrink-0 mt-0.5 text-amber-500 dark:text-amber-300"
+          >
+            <path
+              fill="currentColor"
+              d="M15.4 3.2c1.2 4.8 4.4 8.2 9.4 9.5-5.8-.3-9.7-3.4-9.4-9.5zm13.4 12.2c-4.8 1.2-8.2 4.4-9.5 9.4.3-5.8 3.4-9.7 9.5-9.4zM16.6 28.8c-1.2-4.8-4.4-8.2-9.4-9.5 5.8.3 9.7 3.4 9.4 9.5zM3.2 16.6c4.8-1.2 8.2-4.4 9.5-9.4-.3 5.8-3.4 9.7-9.5 9.4z"
+            />
+          </svg>
+          <div className="min-w-0 leading-snug text-amber-950 dark:text-amber-200">
+            <span className="font-bold">
+              Collision: {collisionHotspots[0].partA} ↔ {collisionHotspots[0].partB}
+            </span>{' '}
+            <span className="font-mono text-[9px]">
+              ({collisionHotspots[0].penetrationMm > 0
+                ? `${collisionHotspots[0].penetrationMm.toFixed(1)}mm overlap`
+                : `${collisionHotspots[0].clearanceMm.toFixed(1)}mm gap`})
+            </span>
+            <div className="text-[9.5px] opacity-85">{collisionHotspots[0].advice}</div>
           </div>
         </div>
       )}

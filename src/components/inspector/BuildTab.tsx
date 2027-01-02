@@ -51,6 +51,7 @@ import type {
   BikeModelId,
   FrameMaterialOverride,
   FrameStructuralReport,
+  GeometricCollisionHotspot,
   MoldMaterialTier,
   RenderQualityTier,
   ShowcaseMode,
@@ -94,6 +95,7 @@ interface BuildTabProps {
   wasmReady: boolean;
   massReport: VehicleMassReport | null;
   structuralReport: FrameStructuralReport | null;
+  collisionHotspots?: GeometricCollisionHotspot[];
   runtimeQuality?: RuntimeQualitySnapshot | null;
   onExportGLB: () => void;
   onExportMoldHalfSTL: (half: 'left' | 'right') => void;
@@ -158,6 +160,7 @@ export function BuildTab({
   wasmReady,
   massReport,
   structuralReport,
+  collisionHotspots = [],
   runtimeQuality = null,
   onExportGLB,
   onExportMoldHalfSTL,
@@ -971,20 +974,38 @@ export function BuildTab({
                   <button
                     type="button"
                     aria-pressed={visualEffects.showStrainPop ?? true}
-                    title="Auto-show subtle red stress-vein marker at overloaded frame joints"
+                    title="Toggle Red 4-arc cues for verified DSM material/load stress"
                     onClick={() =>
                       onChangeVisualEffects({
                         ...visualEffects,
                         showStrainPop: !(visualEffects.showStrainPop ?? true),
                       })
                     }
-                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                    className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-bold transition-colors ${
                       (visualEffects.showStrainPop ?? true)
                         ? 'bg-red-500/20 text-red-700 dark:text-red-300 border border-red-500/40'
                         : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    Strain Pop
+                    Red
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={visualEffects.showCollisionPop ?? true}
+                    title="Toggle Yellow 4-arc cues for verified tire/spoke/clearance collisions"
+                    onClick={() =>
+                      onChangeVisualEffects({
+                        ...visualEffects,
+                        showCollisionPop: !(visualEffects.showCollisionPop ?? true),
+                      })
+                    }
+                    className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-bold transition-colors ${
+                      (visualEffects.showCollisionPop ?? true)
+                        ? 'bg-amber-400/25 text-amber-800 dark:text-amber-300 border border-amber-400/50'
+                        : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    Yellow{collisionHotspots.length > 0 ? ` (${collisionHotspots.length})` : ''}
                   </button>
                   <button
                     type="button"
@@ -995,13 +1016,13 @@ export function BuildTab({
                         showStressHeatmap: !visualEffects.showStressHeatmap,
                       })
                     }
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                    className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold transition-colors ${
                       visualEffects.showStressHeatmap
                         ? 'bg-rose-500 text-white'
                         : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    {visualEffects.showStressHeatmap ? 'Heatmap ON' : 'Show FEA'}
+                    {visualEffects.showStressHeatmap ? 'FEA ON' : 'FEA'}
                   </button>
                 </div>
               </div>
@@ -1198,6 +1219,17 @@ export function BuildTab({
                       </div>
                     );
                   })()}
+                  {collisionHotspots.length > 0 && (
+                    <div className="px-2 py-1 rounded-lg bg-amber-400/15 border border-amber-400/45 text-[9.5px] text-amber-900 dark:text-amber-200 leading-snug space-y-0.5">
+                      <div className="font-bold">
+                        Collision ({collisionHotspots.length}): {collisionHotspots[0].partA} ↔ {collisionHotspots[0].partB}
+                      </div>
+                      <div className="font-mono text-[8.5px] opacity-90">
+                        {collisionHotspots[0].measurement}
+                      </div>
+                      <div className="opacity-90">{collisionHotspots[0].advice}</div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">

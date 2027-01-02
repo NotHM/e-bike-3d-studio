@@ -25,6 +25,7 @@ export const DEFAULT_VISUAL_EFFECTS: VisualEffectsConfig = {
   showCogOverlay: false,
   showStressHeatmap: false,
   showStrainPop: true,
+  showCollisionPop: true,
   zebraCurvature: false,
   loadCase: 'iso_vertical',
   riderMassKg: 80,

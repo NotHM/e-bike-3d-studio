@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MODEL_ORDER } from '../src/data/models';
+import { analyzeSceneGeometricCollisions } from '../src/logic/collisionAnalysis';
 import { BIKE_FRAME_SPECS } from '../src/logic/frameGeometry';
 import {
   DEFAULT_FIT_ADJUSTMENTS,
@@ -1566,6 +1567,21 @@ export function auditBikeModelGeometry(
             suggestedFix: `Center rear wheel geometry cleanly on z = 0.`,
           });
         }
+      }
+
+      // Gate 17: Exact Mathematical Tire-Circumference, Spoke-Plane & Fork-Crown Clearance Audit
+      const geoCollisions = analyzeSceneGeometricCollisions(modelId, root, { maxHotspots: 8 });
+      for (const col of geoCollisions) {
+        findings.push({
+          id: nextFindingId(),
+          modelId,
+          partId: col.partA,
+          partName: `${col.partA} <-> ${col.partB}`,
+          severity: col.severity === 'critical' ? 'critical' : 'warning',
+          category: 'clearance',
+          message: `[Tire/Spoke Math] ${col.category}: ${col.measurement}`,
+          suggestedFix: col.advice,
+        });
       }
     }
 

@@ -2445,18 +2445,20 @@ function attachFrontWheelLinersAndGrommets(
       tagTier(wellWall, 'standard');
       shellG.add(wellWall);
 
+      // Upper wheel-arch splash ceiling clearing 20" tire (outerR=258mm @ [0.36, 0.26, ±0.445]) by +22mm
+      // CylinderGeometry axis Y -> rotateX(+PI/2) maps (x, y, z) -> (x, -z, y); theta PI..2*PI gives upper +Y arch!
       const archCeiling = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.245, 0.245, 0.14, 14, 1, true, 0, Math.PI),
+        new THREE.CylinderGeometry(0.28, 0.28, 0.092, 16, 1, true, Math.PI, Math.PI),
         linerMat
       );
       archCeiling.rotation.x = Math.PI / 2;
-      archCeiling.position.set(0.36, 0.31, side * 0.365);
+      archCeiling.position.set(0.36, 0.26, side * 0.445);
       tagTier(archCeiling, 'standard');
       shellG.add(archCeiling);
 
       // Recessed M5 fender arch perimeter fasteners along outer wheel-well lip
       [0.54, 0.36, 0.18].forEach((fx) => {
-        linerBolts.push({ pos: [fx, 0.264, side * 0.506], dir: [0, 0, side] });
+        linerBolts.push({ pos: [fx, 0.264, side * 0.542], dir: [0, 0, side] });
       });
     } else {
       // Contoured recessed matte-black wheel-arch splash liner closing the crossbeam cutout void
@@ -3619,7 +3621,7 @@ export function buildAeroModularBodyKit(
       shellG.add(blister);
     });
 
-    // 3) Sculpted Skirted Front 20" Wheel Arch Fairing Blisters (left + right, smooth 7-station Class-A curve!)
+    // 3) Sculpted Skirted Front 20" Wheel Arch Fairing Blisters (left + right, cleared >=18mm outside 258mm tire!)
     ([-1, 1] as const).forEach((side) => {
       const skirtStations: Array<{
         x: number;
@@ -3629,13 +3631,13 @@ export function buildAeroModularBodyKit(
         yClear: number;
         yCrown: number;
       }> = [
-        { x: 0.69, zIn: 0.21, zOut: 0.35, ySkirt: 0.285, yClear: 0.48, yCrown: 0.534 },
-        { x: 0.62, zIn: 0.216, zOut: 0.452, ySkirt: 0.264, yClear: 0.518, yCrown: 0.564 },
-        { x: 0.52, zIn: 0.222, zOut: 0.502, ySkirt: 0.25, yClear: 0.542, yCrown: 0.586 },
-        { x: 0.36, zIn: 0.23, zOut: 0.512, ySkirt: 0.245, yClear: 0.548, yCrown: 0.594 },
-        { x: 0.2, zIn: 0.24, zOut: 0.502, ySkirt: 0.25, yClear: 0.542, yCrown: 0.586 },
-        { x: 0.1, zIn: 0.25, zOut: 0.445, ySkirt: 0.266, yClear: 0.515, yCrown: 0.562 },
-        { x: 0.02, zIn: 0.26, zOut: 0.34, ySkirt: 0.285, yClear: 0.485, yCrown: 0.542 },
+        { x: 0.72, zIn: 0.21, zOut: 0.38, ySkirt: 0.285, yClear: 0.51, yCrown: 0.556 },
+        { x: 0.65, zIn: 0.216, zOut: 0.528, ySkirt: 0.264, yClear: 0.552, yCrown: 0.594 },
+        { x: 0.52, zIn: 0.222, zOut: 0.552, ySkirt: 0.25, yClear: 0.57, yCrown: 0.612 },
+        { x: 0.36, zIn: 0.23, zOut: 0.558, ySkirt: 0.245, yClear: 0.576, yCrown: 0.62 },
+        { x: 0.2, zIn: 0.24, zOut: 0.552, ySkirt: 0.25, yClear: 0.57, yCrown: 0.612 },
+        { x: 0.07, zIn: 0.25, zOut: 0.528, ySkirt: 0.266, yClear: 0.552, yCrown: 0.594 },
+        { x: 0.0, zIn: 0.26, zOut: 0.38, ySkirt: 0.285, yClear: 0.51, yCrown: 0.56 },
       ];
       const skirtBlister = createLoftedHull(
         skirtStations.map((s) => ({
@@ -3657,14 +3659,14 @@ export function buildAeroModularBodyKit(
       tagTier(skirtBlister, 'hero');
       shellG.add(skirtBlister);
 
-      // Contrasting carbon wheel-arch lower edge trim lip
+      // Contrasting carbon wheel-arch lower edge trim lip (strictly outboard at z >= 0.528)
       const archLip = createCurvedTube(
         [
-          [0.64, 0.265, side * 0.435],
-          [0.54, 0.252, side * 0.498],
-          [0.36, 0.246, side * 0.514],
-          [0.18, 0.252, side * 0.498],
-          [0.06, 0.275, side * 0.415],
+          [0.65, 0.265, side * 0.53],
+          [0.54, 0.252, side * 0.552],
+          [0.36, 0.246, side * 0.56],
+          [0.18, 0.252, side * 0.552],
+          [0.07, 0.266, side * 0.53],
         ],
         0.0085,
         secondaryMat,
@@ -3717,23 +3719,25 @@ export function buildAeroModularBodyKit(
     tagTier(midTubHull, 'hero');
     shellG.add(midTubHull);
 
-    // 5) Enclosed Hermite-smoothed Open-Bottom Aero Rear Boat-Tail (`x = -0.422 + sx -> -1.14 + sx`)
-    // Wraps cleanly OVER and AROUND spoked 26" AND 200 mm hubless rear wheel (yClear = 0.70, innerHalfZ = 0.132)!
+    // 5) Enclosed Hermite-smoothed Open-Bottom Aero Rear Boat-Tail
+    // Clears both spoked 26" (back edge -1.11 + sx) AND 400V hubless rear tire (back edge -1.168 + sx) by >=18mm!
+    const tailArchEndX = isHublessRear ? -1.186 + sx : -1.135 + sx;
+    tailTipX = tailArchEndX - 0.032;
     const rearTailStations = smoothStations5(
       [
-        [-0.422 + sx, 0.175, 0.702, 0.942, 0.29],
-        [-0.58 + sx, 0.185, 0.704, 0.924, 0.268],
-        [-0.78 + sx, 0.205, 0.706, 0.878, 0.232],
-        [-0.96 + sx, 0.235, 0.702, 0.818, 0.184],
-        [-1.11 + sx, 0.285, 0.694, 0.758, 0.138],
-        [-1.135 + sx, 0.34, 0.688, 0.742, 0.124],
+        [-0.422 + sx, 0.175, 0.712, 0.942, 0.29],
+        [-0.58 + sx, 0.185, 0.714, 0.924, 0.268],
+        [-0.78 + sx, 0.205, 0.716, 0.878, 0.232],
+        [-0.98 + sx, 0.235, 0.712, 0.818, 0.184],
+        [tailArchEndX + 0.03, 0.285, 0.706, 0.76, 0.142],
+        [tailArchEndX, 0.34, 0.702, 0.742, 0.126],
       ],
       2
     );
     const rearTailHull = createLoftedHull(
       rearTailStations.map(([x, ySk, yClr, yCr, oZ]) => ({
         x,
-        points: classARearWheelArchSectionYZ(ySk, yClr, yCr, oZ, Math.min(oZ - 0.025, 0.132), 20),
+        points: classARearWheelArchSectionYZ(ySk, yClr, yCr, oZ, Math.min(oZ - 0.024, 0.132), 20),
       })),
       true,
       primaryMat
@@ -3741,9 +3745,9 @@ export function buildAeroModularBodyKit(
     tagTier(rearTailHull, 'hero');
     shellG.add(rearTailHull);
 
-    // Matte-black inner rear wheel-bay splash liner sealing upper rear tire cavity cleanly
+    // Matte-black inner upper rear wheel-bay splash liner (theta PI..2*PI -> upper +Y arch, R=368mm >= +20mm clear)
     const rearWheelLiner = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.355, 0.355, 0.24, 16, 1, true, 0, Math.PI),
+      new THREE.CylinderGeometry(0.368, 0.368, 0.24, 16, 1, true, Math.PI, Math.PI),
       linerMat
     );
     rearWheelLiner.rotation.x = Math.PI / 2;
@@ -3751,11 +3755,11 @@ export function buildAeroModularBodyKit(
     tagTier(rearWheelLiner, 'standard');
     shellG.add(rearWheelLiner);
 
-    // Closed Boat-Tail Trailing Edge Cone behind the rear tire (`x = -1.128 + sx -> -1.16 + sx`)
+    // Closed Boat-Tail Trailing Edge Cone strictly behind rear tire back edge
     const tailTipStations: Array<[number, number, number, number]> = [
-      [-1.128 + sx, 0.36, 0.742, 0.122],
-      [-1.145 + sx, 0.398, 0.737, 0.111],
-      [-1.16 + sx, 0.44, 0.728, 0.098],
+      [tailArchEndX + 0.004, 0.36, 0.742, 0.124],
+      [tailArchEndX - 0.014, 0.398, 0.737, 0.111],
+      [tailTipX, 0.44, 0.728, 0.098],
     ];
     const tailTipCap = createLoftedHull(
       tailTipStations.map(([x, yB, yT, hz]) => ({

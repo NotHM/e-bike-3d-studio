@@ -25,6 +25,7 @@ import type {
   CollisionFeedback,
   DragAxisMode,
   FrameStructuralReport,
+  GeometricCollisionHotspot,
   MoldMaterialTier,
   ShellThicknessMode,
   ShowcaseMode,
@@ -119,6 +120,7 @@ interface InspectorDrawerProps {
   wasmReady: boolean;
   massReport: VehicleMassReport | null;
   structuralReport: FrameStructuralReport | null;
+  collisionHotspots?: GeometricCollisionHotspot[];
   runtimeQuality?: RuntimeQualitySnapshot | null;
   onExportGLB: () => void;
   onExportMoldHalfSTL: (half: 'left' | 'right') => void;
@@ -249,6 +251,7 @@ export function InspectorDrawer(props: InspectorDrawerProps) {
                 onChangeFitAdjustments={props.onChangeFitAdjustments}
                 handlebarStyle={props.handlebarStyle}
                 structuralReport={props.structuralReport}
+                collisionHotspots={props.collisionHotspots}
                 onResetSavedProfile={props.onResetSavedFitProfile}
               />
             )}
@@ -331,6 +334,7 @@ export function InspectorDrawer(props: InspectorDrawerProps) {
                 wasmReady={props.wasmReady}
                 massReport={props.massReport}
                 structuralReport={props.structuralReport}
+                collisionHotspots={props.collisionHotspots}
                 runtimeQuality={props.runtimeQuality}
                 onExportGLB={props.onExportGLB}
                 onExportMoldHalfSTL={props.onExportMoldHalfSTL}
