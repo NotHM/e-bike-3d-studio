@@ -71,6 +71,7 @@ import { buildCargoFrontClassic } from './builders/buildCargoFrontClassic';
 import { buildClassicTandem } from './builders/buildClassicTandem';
 import { buildGekkoTrike } from './builders/buildGekkoTrike';
 import { buildHublessVelomobile } from './builders/buildHublessVelomobile';
+import { buildLedLightingShowcase } from './builders/buildLedLightingShowcase';
 import { buildModelYAeromobile } from './builders/buildModelYAeromobile';
 import { buildStealthTrike } from './builders/buildStealthTrike';
 import { buildStructuralWheel00 } from './builders/buildStructuralWheel00';
@@ -321,6 +322,7 @@ export class EBikeSceneEngine {
   private modelTTrim: ModelTTrim = 'standard';
   private moldMaterialTier: MoldMaterialTier = 'pa12cf_t2';
   private hublessWheelShowcase = false;
+  private ledLightingShowcase = false;
   private structuralHubMode = true;
   private structuralCutaway = false;
   private structuralCutawayPlane = new THREE.Plane(new THREE.Vector3(-0.7, -0.7, 0).normalize(), 0.255);
@@ -1348,7 +1350,9 @@ export class EBikeSceneEngine {
       },
     };
 
-    if (modelId === 'wheel_00' && this.hublessWheelShowcase) {
+    if (modelId === 'wheel_00' && this.ledLightingShowcase) {
+      buildLedLightingShowcase(ctx);
+    } else if (modelId === 'wheel_00' && this.hublessWheelShowcase) {
       const hm = createHublessMaterials();
       buildHublessDonutWheelAssembly(ctx, hm, {
         prefix: 'm09',
@@ -2693,9 +2697,14 @@ export class EBikeSceneEngine {
     return this.hublessWheelShowcase;
   }
 
+  public getLedLightingShowcase(): boolean {
+    return this.ledLightingShowcase;
+  }
+
   public setHublessWheelShowcase(on: boolean): void {
-    if (this.hublessWheelShowcase === on && this.modelId === 'wheel_00') return;
+    if (this.hublessWheelShowcase === on && !this.ledLightingShowcase && this.modelId === 'wheel_00') return;
     this.hublessWheelShowcase = on;
+    if (on) this.ledLightingShowcase = false;
     if (on) {
       this.loadModel('wheel_00');
       this.explodeGoal = 0.45;
@@ -2706,7 +2715,27 @@ export class EBikeSceneEngine {
       this.cam.goalPhi = 1.32;
       this.cam.goalRadius = 1.65;
       this.cam.goalTarget.set(0, 0.34, 0);
-    } else if (this.modelId === 'wheel_00') {
+    } else if (this.modelId === 'wheel_00' && !this.ledLightingShowcase) {
+      this.loadModel('wheel_00');
+    }
+    this.requestRender();
+  }
+
+  public setLedLightingShowcase(on: boolean): void {
+    if (this.ledLightingShowcase === on && !this.hublessWheelShowcase && this.modelId === 'wheel_00') return;
+    this.ledLightingShowcase = on;
+    if (on) this.hublessWheelShowcase = false;
+    if (on) {
+      this.loadModel('wheel_00');
+      this.explodeGoal = 0.42;
+      this.explodeCurrent = 0.42;
+      this.applyExplodePose(0.42);
+      this.updateGuideLines();
+      this.cam.goalTheta = 0.65;
+      this.cam.goalPhi = 1.28;
+      this.cam.goalRadius = 1.35;
+      this.cam.goalTarget.set(0.02, 0.38, 0);
+    } else if (this.modelId === 'wheel_00' && !this.hublessWheelShowcase) {
       this.loadModel('wheel_00');
     }
     this.requestRender();

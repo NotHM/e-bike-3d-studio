@@ -35,31 +35,27 @@ export function TopBar({
   onSelectModel,
   onSelectShowcase,
 }: TopBarProps) {
-  const [moreOpen, setMoreOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [oneLastOpen, setOneLastOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement | null>(null);
   const pickerRef = useRef<HTMLDivElement | null>(null);
   const oneLastRef = useRef<HTMLDivElement | null>(null);
 
   const viewCfg = STUDIO_COLLECTION_VIEWS[activeView];
-  const extraItems = viewCfg.extraItems ?? [];
-  const allItems = [...viewCfg.items, ...extraItems];
-  const activeExtra = extraItems.find((item) => item.modelId === activeModel);
+  const allItems = viewCfg.items;
   const activeEntry = allItems.find((item) => item.modelId === activeModel) ?? viewCfg.items[0];
-  const isWheelShowcaseActive =
-    activeShowcase === 'hubless_wheel' || activeModel === 'wheel_00';
+  const isOneLastActive =
+    activeShowcase === 'hubless_wheel' ||
+    activeShowcase === 'led_lighting' ||
+    activeModel === 'wheel_00';
 
   useEffect(() => {
-    if (!moreOpen && !pickerOpen && !oneLastOpen) return;
+    if (!pickerOpen && !oneLastOpen) return;
     const onDown = (e: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
       if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) setPickerOpen(false);
       if (oneLastRef.current && !oneLastRef.current.contains(e.target as Node)) setOneLastOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setMoreOpen(false);
         setPickerOpen(false);
         setOneLastOpen(false);
       }
@@ -70,7 +66,7 @@ export function TopBar({
       window.removeEventListener('mousedown', onDown);
       window.removeEventListener('keydown', onKey);
     };
-  }, [moreOpen, pickerOpen, oneLastOpen]);
+  }, [pickerOpen, oneLastOpen]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-30 h-14 px-2 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2 border-b border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#11141b]/95 text-slate-900 dark:text-slate-100 backdrop-blur-md">
@@ -98,7 +94,6 @@ export function TopBar({
                 type="button"
                 onClick={() => {
                   onSelectView(viewId);
-                  setMoreOpen(false);
                   setPickerOpen(false);
                   setOneLastOpen(false);
                 }}
@@ -150,7 +145,6 @@ export function TopBar({
                 type="button"
                 onClick={() => {
                   onSelectModel(item.modelId, activeView);
-                  setMoreOpen(false);
                 }}
                 aria-pressed={isActive}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
@@ -163,43 +157,6 @@ export function TopBar({
               </button>
             );
           })}
-
-          {extraItems.length > 0 && activeExtra && (
-            <div ref={moreRef} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setMoreOpen((v) => !v)}
-                aria-expanded={moreOpen}
-                aria-haspopup="menu"
-                className="px-2 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors whitespace-nowrap bg-amber-500 text-slate-950 shadow-sm"
-              >
-                <span>{activeExtra.label}</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              {moreOpen && (
-                <div
-                  role="menu"
-                  className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141821] shadow-2xl p-1.5 z-50"
-                >
-                  {extraItems.map((item) => (
-                    <button
-                      key={item.modelId}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        onSelectModel(item.modelId, activeView);
-                        setMoreOpen(false);
-                      }}
-                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 text-white flex items-center justify-between gap-2"
-                    >
-                      <span>{item.label}</span>
-                      <span className="text-[9px] font-mono opacity-80">HUB</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
         </nav>
 
         {/* <1280px & Mobile: Adaptive Vehicle Dropdown Picker */}
@@ -214,13 +171,13 @@ export function TopBar({
             aria-haspopup="menu"
             aria-label="Select vehicle model"
             className={`px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold shadow-sm flex items-center gap-1 max-w-[116px] sm:max-w-[180px] ${
-              activeShowcase === 'hubless_wheel'
+              activeShowcase !== 'none'
                 ? 'bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-slate-100'
                 : 'bg-orange-500 text-white'
             }`}
           >
             <span className="truncate">
-              {activeShowcase === 'hubless_wheel' ? 'Vehicles' : activeEntry.mobileLabel}
+              {activeShowcase !== 'none' ? 'Vehicles' : activeEntry.mobileLabel}
             </span>
             <ChevronDown className="w-3.5 h-3.5 shrink-0" />
           </button>
@@ -279,9 +236,9 @@ export function TopBar({
             }}
             aria-expanded={oneLastOpen}
             aria-haspopup="menu"
-            aria-label="One Last Thing wheel showcases"
+            aria-label="One Last Thing hardware showcases"
             className={`px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border flex items-center gap-1 transition-colors whitespace-nowrap ${
-              isWheelShowcaseActive
+              isOneLastActive
                 ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-sm'
                 : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20'
             }`}
@@ -298,7 +255,7 @@ export function TopBar({
               className="absolute right-0 top-full mt-2 w-64 rounded-xl border border-amber-500/40 bg-white dark:bg-[#141821] shadow-2xl p-1.5 z-50 space-y-1"
             >
               <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                One Last Thing — Wheel Architecture
+                One Last Thing — Hardware Architecture
               </div>
               <button
                 type="button"
@@ -347,6 +304,31 @@ export function TopBar({
                   }`}
                 >
                   400V direct-drive donut · exploded showcase
+                </div>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onSelectShowcase('led_lighting');
+                  setOneLastOpen(false);
+                }}
+                className={`w-full text-left px-2.5 py-2 rounded-lg text-xs transition-colors ${
+                  activeShowcase === 'led_lighting'
+                    ? 'bg-amber-500 text-slate-950 font-bold'
+                    : 'text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+              >
+                <div className="font-semibold">Integrated LED Lighting</div>
+                <div
+                  className={`text-[10px] ${
+                    activeShowcase === 'led_lighting'
+                      ? 'text-slate-900/80'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Matrix headlamp · razor DRL · brake lightbar
                 </div>
               </button>
             </div>

@@ -79,7 +79,11 @@ function resolveInitialModelAndView(): {
   const viewParam = params.get('view');
   const showcaseParam = params.get('showcase');
   const showcase: ShowcaseMode =
-    showcaseParam === 'hubless_wheel' ? 'hubless_wheel' : 'none';
+    showcaseParam === 'hubless_wheel'
+      ? 'hubless_wheel'
+      : showcaseParam === 'led_lighting'
+        ? 'led_lighting'
+        : 'none';
   const explicitView: StudioCollectionView | null =
     viewParam === 'classics' || viewParam === 'ebikes' || viewParam === 'emotos_velomobiles'
       ? viewParam
@@ -89,6 +93,9 @@ function resolveInitialModelAndView(): {
 
   if (showcase === 'hubless_wheel') {
     return { model: 'hubless_09', view: 'emotos_velomobiles', chainless, showcase };
+  }
+  if (showcase === 'led_lighting') {
+    return { model: 'wheel_00', view: 'ebikes', chainless, showcase };
   }
   if (resolved) {
     const view = explicitView ?? resolveCollectionViewForModel(resolved, false);
@@ -112,8 +119,8 @@ function syncUrlQuery(
 ): void {
   if (typeof window === 'undefined') return;
   const params = new URLSearchParams(window.location.search);
-  if (showcase === 'hubless_wheel') {
-    params.set('showcase', 'hubless_wheel');
+  if (showcase === 'hubless_wheel' || showcase === 'led_lighting') {
+    params.set('showcase', showcase);
     params.delete('model');
     params.delete('view');
   } else {
@@ -313,6 +320,8 @@ export default function App() {
     engine.setMoldMaterialTier('petg_t1');
     if (initialLaunchRef.current.showcase === 'hubless_wheel') {
       engine.setHublessWheelShowcase(true);
+    } else if (initialLaunchRef.current.showcase === 'led_lighting') {
+      engine.setLedLightingShowcase(true);
     }
 
     return () => {
@@ -355,6 +364,7 @@ export default function App() {
       handleExitLibraryPreview();
       setActiveShowcase('none');
       engineRef.current?.setHublessWheelShowcase(false);
+      engineRef.current?.setLedLightingShowcase(false);
       setCollectionView(nextView);
       setActiveModel(modelId);
       setSelectedPartId(null);
@@ -388,6 +398,7 @@ export default function App() {
       handleExitLibraryPreview();
       setActiveShowcase('none');
       engineRef.current?.setHublessWheelShowcase(false);
+      engineRef.current?.setLedLightingShowcase(false);
       setCollectionView(view);
       setActiveModel(nextModel);
       setSelectedPartId(null);
@@ -421,8 +432,14 @@ export default function App() {
         setActiveModel('hubless_09');
         engineRef.current?.setHublessWheelShowcase(true);
         syncUrlQuery('hubless_09', 'emotos_velomobiles', 'hubless_wheel');
+      } else if (showcase === 'led_lighting') {
+        setCollectionView('ebikes');
+        setActiveModel('wheel_00');
+        engineRef.current?.setLedLightingShowcase(true);
+        syncUrlQuery('wheel_00', 'ebikes', 'led_lighting');
       } else {
         engineRef.current?.setHublessWheelShowcase(false);
+        engineRef.current?.setLedLightingShowcase(false);
         syncUrlQuery(activeModel, collectionView, 'none');
       }
     },
@@ -971,7 +988,10 @@ export default function App() {
     handleSelectPart,
   ]);
 
-  const isWheelOnly = activeModel === 'wheel_00' || activeShowcase === 'hubless_wheel';
+  const isWheelOnly =
+    activeModel === 'wheel_00' ||
+    activeShowcase === 'hubless_wheel' ||
+    activeShowcase === 'led_lighting';
   const isNonElectric =
     activeShowcase === 'none' && isClassicNonElectricModel(activeModel, collectionView);
   const supportsTwoSeater =

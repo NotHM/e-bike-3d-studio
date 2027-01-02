@@ -16,7 +16,7 @@ export type BikeModelId =
   | 'model_y_14';
 
 export type ModelTTrim = 'standard' | 'mx_trail' | 'cafe_cargo';
-export type ShowcaseMode = 'none' | 'hubless_wheel';
+export type ShowcaseMode = 'none' | 'hubless_wheel' | 'led_lighting';
 export type MoldMaterialTier = 'petg_t1' | 'pa12cf_t2' | 'cfrp_splash_t3' | 'billet_7075_t4';
 
 export type StudioCollectionView = 'classics' | 'ebikes' | 'emotos_velomobiles';

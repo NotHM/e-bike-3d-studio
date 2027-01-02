@@ -300,9 +300,6 @@ export const STUDIO_COLLECTION_VIEWS: Record<StudioCollectionView, CollectionVie
       { modelId: 'scrambler_01', label: 'Model T', mobileLabel: 'Model T', badge: '3 Trims' },
       { modelId: 'model_y_14', label: 'Model Y', mobileLabel: 'Model Y', badge: '1P / 2P Aero' },
     ],
-    extraItems: [
-      { modelId: 'wheel_00', label: '01 Structural Wheel', mobileLabel: 'Wheel' },
-    ],
   },
   emotos_velomobiles: {
     id: 'emotos_velomobiles',

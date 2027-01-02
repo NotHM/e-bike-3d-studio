@@ -43,19 +43,30 @@ export function TelemetryHud({
   drivetrainBadge,
 }: TelemetryHudProps) {
   const isHublessWheelShowcase = activeShowcase === 'hubless_wheel';
+  const isLedShowcase = activeShowcase === 'led_lighting';
   const meta = getEffectiveModelMeta(modelId, collectionView);
-  const titleText = isHublessWheelShowcase
-    ? 'Hubless Moto Wheel Design'
-    : displayName ?? meta.shortName;
-  const subtitleText = isHublessWheelShowcase
-    ? 'Direct-Drive Donut Motor · Exploded Showcase'
-    : drivetrainBadge ?? meta.subtitle;
-  const effectiveWatts = isHublessWheelShowcase
-    ? 3000
-    : isNonElectric
-      ? 0
-      : meta.specs.motorWatts;
-  const effectiveBatPct = isHublessWheelShowcase ? 95 : meta.batPct;
+  const titleText = isLedShowcase
+    ? 'Integrated LED Lighting'
+    : isHublessWheelShowcase
+      ? 'Hubless Moto Wheel Design'
+      : displayName ?? meta.shortName;
+  const subtitleText = isLedShowcase
+    ? 'Matrix TIR Headlamp · DRL · Brake Lightbar'
+    : isHublessWheelShowcase
+      ? 'Direct-Drive Donut Motor · Exploded Showcase'
+      : drivetrainBadge ?? meta.subtitle;
+  const effectiveWatts = isLedShowcase
+    ? 36
+    : isHublessWheelShowcase
+      ? 3000
+      : isNonElectric
+        ? 0
+        : meta.specs.motorWatts;
+  const effectiveBatPct = isLedShowcase
+    ? 100
+    : isHublessWheelShowcase
+      ? 95
+      : meta.batPct;
 
   // Compact Status Pill (bottom-left on desktop >=1024px, top-left on mobile/tablet <1024px)
   if (minimized) {
