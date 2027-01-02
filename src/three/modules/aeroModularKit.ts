@@ -721,38 +721,44 @@ function classASideFenderBlisterYZ(
   ySkirtBot: number,
   yWheelClear: number,
   yCrown: number,
-  wall = 0.014,
-  steps = 12
+  wall = 0.012,
+  steps = 16
 ): Array<[number, number]> {
-  const pts: Array<[number, number]> = [];
   const zIn = sideSign * zInner;
   const zOut = sideSign * zOuter;
-  const zMid = (zIn + zOut) * 0.5;
-  const zSpan = Math.abs(zOut - zIn) * 0.5;
-  const rise = Math.max(0.03, yCrown - ySkirtBot);
+  const peakLift = Math.max(0.02, yCrown - (yWheelClear * 0.52 + ySkirtBot * 0.48));
 
-  // Outer upper fender arc from inner shoulder -> wheel crown -> outer skirt lip
+  // Smooth G2-continuous outer Class-A teardrop pontoon arch (zero flat brick crease!)
+  const outer: Array<[number, number]> = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    const angle = Math.PI * (1 - t); // pi -> 0
-    const z = zMid + sideSign * Math.cos(angle) * zSpan;
-    const y =
-      t < 0.25
-        ? yWheelClear + (yCrown - yWheelClear) * (t / 0.25)
-        : ySkirtBot + Math.pow(Math.sin(t * Math.PI * 0.82 + 0.18), 0.62) * rise;
-    pts.push([y, z]);
+    const z = zIn + (zOut - zIn) * (0.5 - 0.5 * Math.cos(t * Math.PI));
+    const baseLine = yWheelClear * (1 - t) + ySkirtBot * t;
+    const dome = Math.pow(Math.max(0, Math.sin(Math.pow(t, 0.88) * Math.PI)), 0.68);
+    const y = baseLine + dome * peakLift;
+    outer.push([y, z]);
   }
-  // Inner wheel-well underside lining returning cleanly above tire crown
-  const zOutInner = zOut - sideSign * wall;
+
+  // Uniform-normal inward offset (12mm molded carbon wall thickness) -> hollow teardrop cavity!
+  const inner: Array<[number, number]> = [];
+  for (let i = 0; i <= steps; i++) {
+    const pPrev = outer[Math.max(0, i - 1)];
+    const pNext = outer[Math.min(steps, i + 1)];
+    const ty = pNext[0] - pPrev[0];
+    const tz = pNext[1] - pPrev[1];
+    const len = Math.hypot(ty, tz) || 1;
+    // Inward unit normal into wheel well: (-sideSign*tz, +sideSign*ty) / len
+    const ny = (-sideSign * tz) / len;
+    const nz = (sideSign * ty) / len;
+    const [oy, oz] = outer[i];
+    const iy = Math.max(ySkirtBot, oy + ny * wall);
+    const izAbs = Math.max(zInner, Math.abs(oz + nz * wall));
+    inner.push([iy, sideSign * izAbs]);
+  }
+
+  const pts: Array<[number, number]> = [...outer];
   for (let i = steps; i >= 0; i--) {
-    const t = i / steps;
-    const z = zIn + (zOutInner - zIn) * t;
-    const archBump = Math.sin(t * Math.PI) * 0.035;
-    const y =
-      t > 0.82
-        ? ySkirtBot + (yWheelClear - ySkirtBot) * ((1 - t) / 0.18)
-        : Math.max(ySkirtBot + 0.015, yWheelClear - 0.01 + archBump);
-    pts.push([y, z]);
+    pts.push(inner[i]);
   }
   return pts;
 }
@@ -2445,20 +2451,21 @@ function attachFrontWheelLinersAndGrommets(
       tagTier(wellWall, 'standard');
       shellG.add(wellWall);
 
-      // Upper wheel-arch splash ceiling clearing 20" tire (outerR=258mm @ [0.36, 0.26, ±0.445]) by +22mm
+      // Upper wheel-arch splash ceiling clearing 20" tire (outerR=258mm @ [0.36, 0.26, ±0.445])
+      // across full ±25° Ackermann steer sweep (max radial sweep from [0.36, 0.26] is 300mm -> 316mm gives >=16mm clearance)
       // CylinderGeometry axis Y -> rotateX(+PI/2) maps (x, y, z) -> (x, -z, y); theta PI..2*PI gives upper +Y arch!
       const archCeiling = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.28, 0.28, 0.092, 16, 1, true, Math.PI, Math.PI),
+        new THREE.CylinderGeometry(0.316, 0.316, 0.16, 18, 1, true, Math.PI, Math.PI),
         linerMat
       );
       archCeiling.rotation.x = Math.PI / 2;
-      archCeiling.position.set(0.36, 0.26, side * 0.445);
+      archCeiling.position.set(0.36, 0.26, side * 0.455);
       tagTier(archCeiling, 'standard');
       shellG.add(archCeiling);
 
       // Recessed M5 fender arch perimeter fasteners along outer wheel-well lip
       [0.54, 0.36, 0.18].forEach((fx) => {
-        linerBolts.push({ pos: [fx, 0.264, side * 0.542], dir: [0, 0, side] });
+        linerBolts.push({ pos: [fx, 0.264, side * 0.616], dir: [0, 0, side] });
       });
     } else {
       // Contoured recessed matte-black wheel-arch splash liner closing the crossbeam cutout void
@@ -3621,7 +3628,9 @@ export function buildAeroModularBodyKit(
       shellG.add(blister);
     });
 
-    // 3) Sculpted Skirted Front 20" Wheel Arch Fairing Blisters (left + right, cleared >=18mm outside 258mm tire!)
+    // 3) Sculpted Teardrop Skirted Front 20" Wheel Arch Fairing Blisters
+    // Smooth 9-station aero teardrop taper (x = +0.87 -> -0.17) + uniform 12mm molded shell wall,
+    // clearing full ±25° Ackermann steered tire envelope with >=20mm radial & lateral margin!
     ([-1, 1] as const).forEach((side) => {
       const skirtStations: Array<{
         x: number;
@@ -3631,13 +3640,15 @@ export function buildAeroModularBodyKit(
         yClear: number;
         yCrown: number;
       }> = [
-        { x: 0.72, zIn: 0.21, zOut: 0.38, ySkirt: 0.285, yClear: 0.51, yCrown: 0.556 },
-        { x: 0.65, zIn: 0.216, zOut: 0.528, ySkirt: 0.264, yClear: 0.552, yCrown: 0.594 },
-        { x: 0.52, zIn: 0.222, zOut: 0.552, ySkirt: 0.25, yClear: 0.57, yCrown: 0.612 },
-        { x: 0.36, zIn: 0.23, zOut: 0.558, ySkirt: 0.245, yClear: 0.576, yCrown: 0.62 },
-        { x: 0.2, zIn: 0.24, zOut: 0.552, ySkirt: 0.25, yClear: 0.57, yCrown: 0.612 },
-        { x: 0.07, zIn: 0.25, zOut: 0.528, ySkirt: 0.266, yClear: 0.552, yCrown: 0.594 },
-        { x: 0.0, zIn: 0.26, zOut: 0.38, ySkirt: 0.285, yClear: 0.51, yCrown: 0.56 },
+        { x: 0.87, zIn: 0.205, zOut: 0.245, ySkirt: 0.34, yClear: 0.455, yCrown: 0.485 },
+        { x: 0.78, zIn: 0.21, zOut: 0.44, ySkirt: 0.312, yClear: 0.515, yCrown: 0.556 },
+        { x: 0.68, zIn: 0.216, zOut: 0.562, ySkirt: 0.282, yClear: 0.564, yCrown: 0.606 },
+        { x: 0.56, zIn: 0.222, zOut: 0.616, ySkirt: 0.26, yClear: 0.592, yCrown: 0.634 },
+        { x: 0.36, zIn: 0.23, zOut: 0.626, ySkirt: 0.252, yClear: 0.604, yCrown: 0.648 },
+        { x: 0.16, zIn: 0.24, zOut: 0.616, ySkirt: 0.26, yClear: 0.592, yCrown: 0.634 },
+        { x: 0.04, zIn: 0.25, zOut: 0.562, ySkirt: 0.282, yClear: 0.564, yCrown: 0.606 },
+        { x: -0.06, zIn: 0.262, zOut: 0.44, ySkirt: 0.312, yClear: 0.515, yCrown: 0.556 },
+        { x: -0.17, zIn: 0.284, zOut: 0.305, ySkirt: 0.34, yClear: 0.455, yCrown: 0.49 },
       ];
       const skirtBlister = createLoftedHull(
         skirtStations.map((s) => ({
@@ -3649,8 +3660,8 @@ export function buildAeroModularBodyKit(
             s.ySkirt,
             s.yClear,
             s.yCrown,
-            0.014,
-            14
+            0.012,
+            16
           ),
         })),
         true,
@@ -3659,18 +3670,20 @@ export function buildAeroModularBodyKit(
       tagTier(skirtBlister, 'hero');
       shellG.add(skirtBlister);
 
-      // Contrasting carbon wheel-arch lower edge trim lip (strictly outboard at z >= 0.528)
+      // Contrasting carbon teardrop wheel-arch lower edge trim lip following outer contour cleanly
       const archLip = createCurvedTube(
         [
-          [0.65, 0.265, side * 0.53],
-          [0.54, 0.252, side * 0.552],
-          [0.36, 0.246, side * 0.56],
-          [0.18, 0.252, side * 0.552],
-          [0.07, 0.266, side * 0.53],
+          [0.78, 0.312, side * 0.442],
+          [0.68, 0.282, side * 0.564],
+          [0.56, 0.26, side * 0.618],
+          [0.36, 0.252, side * 0.628],
+          [0.16, 0.26, side * 0.618],
+          [0.04, 0.282, side * 0.564],
+          [-0.06, 0.312, side * 0.442],
         ],
         0.0085,
         secondaryMat,
-        14,
+        20,
         5
       );
       tagTier(archLip, 'standard');
@@ -3696,7 +3709,7 @@ export function buildAeroModularBodyKit(
     const midTubStations = smoothStations4(
       [
         [0.306, 0.146, 0.642, 0.278],
-        [0.14, 0.146, 0.625, 0.296],
+        [0.14, 0.146, 0.625, 0.282],
         [-0.12, 0.146, 0.628, 0.302],
         ...(twoSeater
           ? ([

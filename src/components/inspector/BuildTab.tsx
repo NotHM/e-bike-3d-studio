@@ -102,6 +102,7 @@ interface BuildTabProps {
   onExportFrameShellSTL: (part: 'left' | 'right' | 'fork' | 'hardware') => void;
   onExportHandlebarSTL: () => void;
   onExportEditablePaths: (format: 'skeleton_dxf' | 'crease_dxf' | 'paths_json' | 'rib_gcode') => void;
+  onExportMaker2d: (format: 'dxf' | 'svg', kerfMm: number, cncBitDiaMm: number) => void;
   onResetAllBuild: () => void;
 }
 
@@ -167,10 +168,13 @@ export function BuildTab({
   onExportFrameShellSTL,
   onExportHandlebarSTL,
   onExportEditablePaths,
+  onExportMaker2d,
   onResetAllBuild,
 }: BuildTabProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [qaExpanded, setQaExpanded] = useState(false);
+  const [makerKerfMm, setMakerKerfMm] = useState(0.15);
+  const [makerBitDiaMm, setMakerBitDiaMm] = useState(3.175);
 
   const activeQaKey = activeShowcase === 'hubless_wheel' ? 'hubless_wheel' : modelId;
   const qa = useMemo(() => getGeneratedQaReport(activeQaKey), [activeQaKey]);
@@ -1508,6 +1512,66 @@ export function BuildTab({
                 )}
               </div>
             </div>
+
+            {/* Lazy-Loaded Maker.js 2D Laser / Waterjet / CNC Flat-Pack Plates (0 KB startup overhead) */}
+            {!isWheelOnly && (
+              <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    2D Laser / CNC Plates (Maker.js)
+                  </span>
+                  <span className="text-[9px] font-mono text-slate-400">true arcs</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 text-[9.5px]">
+                  <label className="flex items-center justify-between gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    <span className="text-slate-500 dark:text-slate-400">Kerf</span>
+                    <input
+                      type="number"
+                      aria-label="Laser kerf in mm"
+                      min={0}
+                      max={2}
+                      step={0.05}
+                      value={makerKerfMm}
+                      onChange={(e) => setMakerKerfMm(Math.max(0, Math.min(2, Number(e.target.value) || 0)))}
+                      className="w-12 text-right font-mono font-bold bg-transparent text-slate-800 dark:text-slate-100 focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    <span className="text-slate-500 dark:text-slate-400">CNC Ø</span>
+                    <input
+                      type="number"
+                      aria-label="CNC dogbone bit diameter in mm"
+                      min={1}
+                      max={12.7}
+                      step={0.125}
+                      value={makerBitDiaMm}
+                      onChange={(e) => setMakerBitDiaMm(Math.max(1, Math.min(12.7, Number(e.target.value) || 3.175)))}
+                      className="w-12 text-right font-mono font-bold bg-transparent text-slate-800 dark:text-slate-100 focus:outline-none"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onExportMaker2d('dxf', makerKerfMm, makerBitDiaMm)}
+                    title="Nested true-arc DXF: Dropouts, CNC dogbone weld-jig tower, torque arm/gusset & LED rim ring"
+                    className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 flex items-center justify-center gap-1"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Flat Pack (DXF)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onExportMaker2d('svg', makerKerfMm, makerBitDiaMm)}
+                    title="Color-coded laser cut sheet SVG (Red outer, Blue inner, Green dogbones, Cyan bounds)"
+                    className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 flex items-center justify-center gap-1"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Cut Sheet (SVG)</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Reset All Build */}
             <div className="pt-2 border-t border-slate-200 dark:border-white/10">

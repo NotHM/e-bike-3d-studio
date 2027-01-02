@@ -1539,7 +1539,8 @@ export class EBikeSceneEngine {
       const jsonBlob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
       this.triggerBlobDownload(jsonBlob, `${this.modelId}.gltf`);
       return true;
-    } catch {
+    } catch (err) {
+      console.error('[Export] failed:', err);
       return false;
     }
   }
@@ -1558,7 +1559,8 @@ export class EBikeSceneEngine {
       const blob = new Blob([buffer as unknown as BlobPart], { type: 'application/sla' });
       this.triggerBlobDownload(blob, `${part.id}.stl`);
       return true;
-    } catch {
+    } catch (err) {
+      console.error('[Export] failed:', err);
       return false;
     }
   }
@@ -2191,9 +2193,14 @@ export class EBikeSceneEngine {
    * Steers front fork, handlebars, front wheel(s), fenders, and trike kingpins
    * around each model's true kinematic steering axes (positive deg = turn left).
    */
-  public setSteeringAngle(deg: number): void {
+  public setSteeringAngle(deg: number, snapImmediate = false): void {
     const clamped = Math.max(-32, Math.min(32, deg));
     this.steerGoalRad = (clamped * Math.PI) / 180;
+    if (snapImmediate) {
+      this.steerCurrentRad = this.steerGoalRad;
+      this.applySteeringPose(this.steerCurrentRad);
+      this.refreshEngineeringReports(false);
+    }
     this.requestRender();
   }
 
@@ -2365,6 +2372,98 @@ export class EBikeSceneEngine {
       this.updateCameraTransform();
     }
     this.requestRender();
+  }
+
+  /**
+   * Direct deterministic camera placement for automated multi-angle & close-up visual QA
+   * (used only by `?qa=1` inspection scripts — snaps immediately without damping lag).
+   */
+  public setCustomCamera(
+    theta: number,
+    phi: number,
+    radius: number,
+    target: [number, number, number],
+    snapImmediate = true
+  ): void {
+    this.cam.goalTheta = theta;
+    this.cam.goalPhi = clampPhi(phi);
+    this.cam.goalRadius = clampRadius(radius);
+    this.cam.goalTarget.set(target[0], target[1], target[2]);
+    if (snapImmediate) {
+      this.cam.theta = this.cam.goalTheta;
+      this.cam.phi = this.cam.goalPhi;
+      this.cam.radius = this.cam.goalRadius;
+      this.cam.target.copy(this.cam.goalTarget);
+      this.updateCameraTransform();
+    }
+    this.requestRender();
+  }
+
+  /**
+   * Returns a read-only telemetry & Red/Yellow mathematical cue snapshot for automated QA.
+   */
+  public getQaSnapshot(): {
+    modelId: BikeModelId;
+    twoSeaterMode: boolean;
+    aeroBodyStyle: AeroBodyStyle;
+    steerDeg: number;
+    explodePct: number;
+    lightsOn: boolean;
+    turnSignalMode: 'off' | 'left' | 'right' | 'hazard';
+    structuralMinFos: number | null;
+    iso4210Pass: boolean | null;
+    strainHotspots: ReturnType<typeof extractStructuralStrainHotspots>;
+    collisionHotspots: GeometricCollisionHotspot[];
+    activeStrainPop: boolean;
+    activeCollisionPop: boolean;
+  } {
+    return {
+      modelId: this.modelId,
+      twoSeaterMode: this.twoSeaterMode,
+      aeroBodyStyle: this.aeroBodyStyle,
+      steerDeg: Math.round(((this.steerCurrentRad * 180) / Math.PI) * 10) / 10,
+      explodePct: Math.round(this.explodeCurrent * 100),
+      lightsOn: this.lightsOn,
+      turnSignalMode: this.turnSignalMode,
+      structuralMinFos: this.latestStructuralReport?.minFos ?? null,
+      iso4210Pass: this.latestStructuralReport?.iso4210Pass ?? null,
+      strainHotspots: extractStructuralStrainHotspots(this.latestStructuralReport, 3),
+      collisionHotspots: [...this.latestCollisionHotspots],
+      activeStrainPop: this.engineeringRig.hasActiveStrainPop(),
+      activeCollisionPop: this.engineeringRig.hasActiveCollisionPop(),
+    };
+  }
+
+  /** Lazy-loaded Maker.js 2D Laser/Waterjet/CNC flat-pack DXF or SVG export (0 KB initial bundle cost). */
+  public async exportMaker2dFlatPack(
+    format: 'dxf' | 'svg',
+    opts: { kerfMm?: number; cncBitDiaMm?: number } = {}
+  ): Promise<boolean> {
+    if (this.modelId === 'wheel_00') return false;
+    try {
+      const { generateMaker2dFabPack } = await import('../logic/maker2dFab');
+      const res = await generateMaker2dFabPack(this.modelId, {
+        part: 'sheet',
+        kerfMm: opts.kerfMm ?? 0.15,
+        cncBitDiaMm: opts.cncBitDiaMm ?? 3.175,
+        structuralReport: this.latestStructuralReport,
+      });
+      if (format === 'dxf') {
+        this.triggerBlobDownload(
+          new Blob([res.dxf], { type: 'application/dxf' }),
+          `sparky_${this.modelId}_maker2d_flat_pack.dxf`
+        );
+      } else {
+        this.triggerBlobDownload(
+          new Blob([res.svg], { type: 'image/svg+xml' }),
+          `sparky_${this.modelId}_maker2d_cut_sheet.svg`
+        );
+      }
+      return true;
+    } catch (err) {
+      console.error('[Export] failed:', err);
+      return false;
+    }
   }
 
   public getLights(): boolean {
@@ -2889,7 +2988,8 @@ export class EBikeSceneEngine {
       const prefix = this.moldViewMode === 'fork' ? 'fork' : 'frame';
       this.triggerBlobDownload(blob, `${this.modelId}_${prefix}_mold_${half}.stl`);
       return true;
-    } catch {
+    } catch (err) {
+      console.error('[Export] failed:', err);
       return false;
     }
   }
@@ -2958,7 +3058,8 @@ export class EBikeSceneEngine {
         `sparky_${this.modelId}_${this.frameShellPreset}_shell_${part}.stl`
       );
       return true;
-    } catch {
+    } catch (err) {
+      console.error('[Export] failed:', err);
       return false;
     }
   }
@@ -3012,7 +3113,8 @@ export class EBikeSceneEngine {
       const tag = this.handlebarStyle !== 'stock' ? this.handlebarStyle : 'all_9_gallery';
       this.triggerBlobDownload(blob, `sparky_handlebar_${tag}.stl`);
       return true;
-    } catch {
+    } catch (err) {
+      console.error('[Export] failed:', err);
       return false;
     }
   }

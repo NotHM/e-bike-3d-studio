@@ -474,7 +474,7 @@ export function buildRoadLaserAndLedDemo(
   const fanMat = new THREE.MeshBasicMaterial({
     color: 0xff1a2a,
     transparent: true,
-    opacity: 0.075,
+    opacity: 0.032,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -566,7 +566,7 @@ export function buildRoadLaserAndLedDemo(
     for (const p of laserProjections) p.visible = laserActive;
     stripeMat.opacity = 0.94 * out.laserLanePwm;
     stripeMat.emissiveIntensity = Math.min(1.32, 1.32 * out.laserLanePwm);
-    fanMat.opacity = 0.075 * out.laserLanePwm;
+    fanMat.opacity = 0.032 * out.laserLanePwm;
     for (const dm of diodeLensMats) {
       dm.emissiveIntensity = Math.min(1.32, 1.32 * out.laserLanePwm);
     }

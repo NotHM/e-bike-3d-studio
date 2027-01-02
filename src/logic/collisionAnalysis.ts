@@ -11,6 +11,8 @@ export interface WheelEnvelopeSpec {
   wheelPartIds: string[];
   /** World axle center [x, y, z] in meters */
   axle: [number, number, number];
+  /** Exact 3D unit axle axis in world space (invariant to wheel Z-spin, exact for raked forks & Ackermann!) */
+  axleAxis: [number, number, number];
   /** Outer tire radius in meters (circumference = 2 * PI * outerR) */
   outerR: number;
   /** Inner rim / bead radius in meters where tire/rim volume begins */
@@ -192,7 +194,39 @@ export function buildWheelEnvelopesForModel(
       ax: [number, number, number],
       fallbackHalfW: number
     ) => {
+      // Extract the exact 3D world axle axis U_z directly from the largest wheel mesh's matrixWorld
+      // (local +Z is always the spin axis of our wheel cylinders/tori — exact at any rake/camber/steer!)
+      const axisVec = new THREE.Vector3(0, 0, 1);
+      let bestMesh: THREE.Mesh | null = null;
+      let bestVerts = -1;
+      for (const m of meshes) {
+        const mesh = m as THREE.Mesh;
+        const pos = mesh.geometry.getAttribute('position');
+        if (!pos) continue;
+        meshBox.setFromObject(mesh);
+        const mcz = (meshBox.min.z + meshBox.max.z) * 0.5;
+        if (Math.abs(mcz - ax[2]) > 0.25) continue;
+        if (pos.count > bestVerts) {
+          bestVerts = pos.count;
+          bestMesh = mesh;
+        }
+      }
+      if (bestMesh) {
+        // Transform local Z axis by world rotation (ignoring translation & non-uniform scale)
+        const rotMat = new THREE.Matrix3().setFromMatrix4(bestMesh.matrixWorld);
+        // For TorusGeometry (tire) local Z is the wheel axle; for CylinderGeometry rotated X=PI/2, local Y is the axle.
+        // Detect axle as the shortest world-projected bounding axis of the wheel's local Z vs Y.
+        const eZ = new THREE.Vector3(0, 0, 1).applyMatrix3(rotMat).normalize();
+        const eY = new THREE.Vector3(0, 1, 0).applyMatrix3(rotMat).normalize();
+        // Choose whichever candidate lies closer to horizontal lateral Z (steered axle always stays near horizontal XZ plane!)
+        axisVec.copy(Math.abs(eZ.y) <= Math.abs(eY.y) ? eZ : eY);
+        if (axisVec.z < 0) axisVec.negate();
+      } else if (Math.abs(steerRad) > 1e-4 && !isRear) {
+        axisVec.set(-Math.sin(steerRad), 0, Math.cos(steerRad)).normalize();
+      }
+
       let measuredR = 0;
+      const dVec = new THREE.Vector3();
       for (const m of meshes) {
         const mesh = m as THREE.Mesh;
         const pos = mesh.geometry.getAttribute('position');
@@ -203,7 +237,10 @@ export function buildWheelEnvelopesForModel(
         const step = Math.max(1, Math.floor(pos.count / 120));
         for (let i = 0; i < pos.count; i += step) {
           v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
-          const r = Math.hypot(v.x - ax[0], v.y - ax[1]);
+          dVec.set(v.x - ax[0], v.y - ax[1], v.z - ax[2]);
+          const axial = dVec.dot(axisVec);
+          dVec.addScaledVector(axisVec, -axial);
+          const r = dVec.length();
           if (r > measuredR && r < 0.6) measuredR = r;
         }
       }
@@ -214,6 +251,7 @@ export function buildWheelEnvelopesForModel(
         label,
         wheelPartIds: [pid],
         axle: ax,
+        axleAxis: [axisVec.x, axisVec.y, axisVec.z],
         outerR,
         rimInnerR: isRearHubless
           ? Math.max(0.24, outerR - 0.064)
@@ -329,19 +367,22 @@ export function analyzeSceneGeometricCollisions(
     meshName: string,
     env: WheelEnvelopeSpec
   ) => {
-    // Transform world point into wheel axle local coordinates (accounting for steering yaw around Y)
+    // Exact 3D projection onto the wheel's true world axle axis U_z (invariant to spin, exact at any rake/camber/steer!)
     const dx = wx - env.axle[0];
     const dy = wy - env.axle[1];
     const dz = wz - env.axle[2];
-    const sYaw = env.steerRad ?? 0;
-    const cosY = Math.cos(-sYaw);
-    const sinY = Math.sin(-sYaw);
-    const lx = dx * cosY - dz * sinY;
-    const lz = dx * sinY + dz * cosY;
-    const ly = dy;
+    const ux = env.axleAxis[0];
+    const uy = env.axleAxis[1];
+    const uz = env.axleAxis[2];
+    const lz = dx * ux + dy * uy + dz * uz;
+    const rx = dx - lz * ux;
+    const ry = dy - lz * uy;
+    const rz = dz - lz * uz;
 
-    const r = Math.hypot(lx, ly);
+    const r = Math.hypot(rx, ry, rz);
     const absZ = Math.abs(lz);
+    const ly = dy;
+    const sYaw = env.steerRad ?? 0;
 
     // 1. Exact Tire & Rim Outer-Circumference Interference Check
     // Any non-wheel solid geometry with r in [rimInnerR, outerR + minClearance] and |z| <= tireHalfW

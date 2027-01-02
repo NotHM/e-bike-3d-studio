@@ -105,7 +105,7 @@ npm run cad:pipeline -- --bike 05_utility_cargo --bike 01_scrambler --bike wheel
 # Live developer watch mode (re-enriches changed SCAD/rules & refreshes Studio physics/GLBs)
 npm run cad:watch
 
-# Typecheck, 13 unit test suites (71 tests incl. live WASM + v5 runtime texel/LOD/Zebra), 16-gate geometry audit, budgets & build
+# Typecheck, 15 unit test suites (79 tests incl. live WASM, Maker.js 2D fab & Red/Yellow cues), 17-gate geometry audit, budgets & build
 npm run lint
 npm run test:unit
 bun scripts/geometryAudit.ts
@@ -113,6 +113,13 @@ npm run orchestrate -- --profile phone-edge --verify
 npm run orchestrate -- --profile macbook-pro
 npm run orchestrate -- --profile hybrid-cluster
 GITHUB_PAGES=true npm run build
+
+# Lazy-loaded Maker.js 2D laser/waterjet/CNC flat-pack exporter (true ARC/CIRCLE DXF, SVG cut sheet, dogbone weld jigs & OpenSCAD 2.5D)
+npm run export:2d -- --model road_aero_13
+
+# Real-browser Chrome GPU E2E user-flow test suite & 19-target × 8-angle automated visual QA contact-sheet gallery
+npm run test:e2e
+npm run qa:visual -- --angles full
 
 # Optional Docker runner for real CalculiX (ccx) 3D solid FEA on generated hardware/fea/generated/*.inp decks
 docker build -f hardware/fea/Dockerfile.ccx -t sparky-ccx .

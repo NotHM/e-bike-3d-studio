@@ -939,6 +939,91 @@ export default function App() {
     });
   }, []);
 
+  // Read-only / deterministic automated QA inspection bridge (mounted ONLY when `?qa=1` is set)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!new URLSearchParams(window.location.search).has('qa')) return;
+
+    const api = {
+      setModel: (id: BikeModelId) => handleSelectModel(id),
+      setShowcase: (mode: ShowcaseMode) => handleSelectShowcase(mode),
+      setAeroBodyStyle: (style: AeroBodyStyle) => handleSelectAeroBodyStyle(style),
+      setCameraPreset: (preset: CameraPreset, snap = true) => {
+        setActiveView(preset);
+        engineRef.current?.setCameraPreset(preset, snap);
+      },
+      setCustomCamera: (
+        theta: number,
+        phi: number,
+        radius: number,
+        target: [number, number, number],
+        snap = true
+      ) => {
+        engineRef.current?.setCustomCamera(theta, phi, radius, target, snap);
+      },
+      setSteerDeg: (deg: number, snap = false) => {
+        setSteerDeg(deg);
+        engineRef.current?.setSteeringAngle(deg, snap);
+      },
+      setExplode: (pct: number) => handleExplodeChange(pct),
+      setLights: (on: boolean) => {
+        setLightsOn(on);
+        engineRef.current?.setLights(on);
+      },
+      setTurnSignal: (mode: 'off' | 'left' | 'right' | 'hazard') =>
+        handleChangeTurnSignalMode(mode),
+      setTwoSeater: (on: boolean) => handleSetTwoSeater(on),
+      setStudioTheme: (bright: boolean) => {
+        setStudioBright(bright);
+        engineRef.current?.setStudioBright(bright);
+      },
+      setVisualEffects: (patch: Partial<VisualEffectsConfig>) => {
+        setVisualEffects((prev) => {
+          const next = { ...prev, ...patch };
+          engineRef.current?.setVisualEffectsConfig(next);
+          return next;
+        });
+      },
+      setDockCollapsed: (collapsed: boolean) => setDockCollapsed(collapsed),
+      setInspectorOpen: (open: boolean) => setInspectorOpen(open),
+      waitForFrame: (frames = 3) =>
+        new Promise<void>((resolve) => {
+          let rem = Math.max(1, frames);
+          const step = () => {
+            rem -= 1;
+            if (rem <= 0) resolve();
+            else requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }),
+      getState: () => ({
+        wasmReady,
+        metrics,
+        activeModel,
+        activeShowcase,
+        visualEffects,
+        ...(engineRef.current?.getQaSnapshot() ?? {}),
+      }),
+    };
+    (window as unknown as { __SPARKY_QA__?: typeof api }).__SPARKY_QA__ = api;
+    return () => {
+      delete (window as unknown as { __SPARKY_QA__?: typeof api }).__SPARKY_QA__;
+    };
+  }, [
+    activeModel,
+    activeShowcase,
+    handleChangeTurnSignalMode,
+    handleExplodeChange,
+    handleSelectAeroBodyStyle,
+    handleSelectModel,
+    handleSelectShowcase,
+    handleSetTwoSeater,
+    handleSteerChange,
+    metrics,
+    visualEffects,
+    wasmReady,
+  ]);
+
   // Guarded keyboard shortcuts (never hijack Cmd/Ctrl/Alt or form fields!)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1561,6 +1646,9 @@ export default function App() {
             onExportGLB={() => void engineRef.current?.exportActiveModelGLB()}
             onExportMoldHalfSTL={(half) => engineRef.current?.exportMoldHalfSTL(half)}
             onExportEditablePaths={(fmt) => engineRef.current?.exportEditablePaths(fmt)}
+            onExportMaker2d={(fmt, kerfMm, cncBitDiaMm) =>
+              void engineRef.current?.exportMaker2dFlatPack(fmt, { kerfMm, cncBitDiaMm })
+            }
             onResetAllBuild={handleResetAllBuild}
           />
         </>

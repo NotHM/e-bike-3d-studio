@@ -125,6 +125,7 @@ interface InspectorDrawerProps {
   onExportGLB: () => void;
   onExportMoldHalfSTL: (half: 'left' | 'right') => void;
   onExportEditablePaths: (format: 'skeleton_dxf' | 'crease_dxf' | 'paths_json' | 'rib_gcode') => void;
+  onExportMaker2d: (format: 'dxf' | 'svg', kerfMm: number, cncBitDiaMm: number) => void;
   onResetAllBuild: () => void;
 }
 
@@ -341,6 +342,7 @@ export function InspectorDrawer(props: InspectorDrawerProps) {
                 onExportFrameShellSTL={props.onExportFrameShellSTL}
                 onExportHandlebarSTL={props.onExportHandlebarSTL}
                 onExportEditablePaths={props.onExportEditablePaths}
+                onExportMaker2d={props.onExportMaker2d}
                 onResetAllBuild={props.onResetAllBuild}
               />
             )}

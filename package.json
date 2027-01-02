@@ -9,8 +9,11 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test:unit": "bun test src/logic/studioMath.test.ts && bun test src/logic/partPhysics.test.ts && bun test src/logic/swarmOrchestrator.test.ts && bun test src/logic/labelLayout.test.ts && bun test src/logic/riderErgonomics.test.ts && bun test src/logic/minimalistBom.test.ts && bun test src/logic/frameShellPresets.test.ts && bun test src/logic/handlebarCatalog.test.ts && bun test src/logic/autoFit.test.ts && bun test src/logic/partCompatibility.test.ts && bun test src/logic/engineeringKernel.test.ts && bun test src/logic/pathAndSkeletonExporter.test.ts && bun test src/wasm/__tests__/wasmBridge.test.ts && bun test src/three/__tests__/v5RuntimeQuality.test.ts",
+    "test:unit": "bun test src/logic/studioMath.test.ts && bun test src/logic/partPhysics.test.ts && bun test src/logic/swarmOrchestrator.test.ts && bun test src/logic/labelLayout.test.ts && bun test src/logic/riderErgonomics.test.ts && bun test src/logic/minimalistBom.test.ts && bun test src/logic/frameShellPresets.test.ts && bun test src/logic/handlebarCatalog.test.ts && bun test src/logic/autoFit.test.ts && bun test src/logic/partCompatibility.test.ts && bun test src/logic/engineeringKernel.test.ts && bun test src/logic/pathAndSkeletonExporter.test.ts && bun test src/logic/maker2dFab.test.ts && bun test src/wasm/__tests__/wasmBridge.test.ts && bun test src/three/__tests__/v5RuntimeQuality.test.ts",
     "export:paths": "bun scripts/exportPaths.ts",
+    "export:2d": "bun scripts/exportMaker2d.ts",
+    "qa:visual": "bun scripts/visualQaCapture.ts",
+    "test:e2e": "bun scripts/e2eUserFlow.ts",
     "build:wasm": "PATH=\"$HOME/.cargo/bin:$PATH\" wasm-pack build rust/sparky-wasm --target web --release --out-dir ../../src/wasm/pkg && rm -f src/wasm/pkg/.gitignore",
     "test:rust": "PATH=\"$HOME/.cargo/bin:$PATH\" cargo test --manifest-path rust/Cargo.toml",
     "cad:pipeline": "PATH=\"$HOME/.cargo/bin:$PATH\" cargo run --release --manifest-path rust/Cargo.toml --bin sparky-cad -- pipeline",
@@ -23,6 +26,7 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.1",
     "lucide-react": "^0.546.0",
+    "makerjs": "^0.19.2",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "three": "^0.187.0",
@@ -32,6 +36,7 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "playwright-core": "^1.66.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2"
   }
