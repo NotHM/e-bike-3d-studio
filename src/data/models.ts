@@ -65,16 +65,16 @@ export const MODEL_META: Record<BikeModelId, BikeModelMeta> = {
   },
   cargo_05: {
     id: 'cargo_05',
-    shortName: 'Utility Cargo — Step-Through Moped',
-    tabLabel: 'Utility Cargo',
-    mobileLabel: 'Utility',
+    shortName: 'Model U — Utility Cargo Moped',
+    tabLabel: 'Model U',
+    mobileLabel: 'Model U',
     accentHex: '#eab308',
     subtitle: 'Low-CG Dual-Battery Hydroformed Utility Cargo Moped',
-    hudLabel: 'Utility Cargo Telemetry',
+    hudLabel: 'Model U Telemetry',
     batPct: 96,
     mode: '2',
     maxSpeed: 28.0,
-    fullTitle: 'Full Assembly (Utility Cargo)',
+    fullTitle: 'Full Assembly (Model U — Utility Cargo)',
     specs: {
       motorWatts: 1000,
       batteryWh: 1440,
@@ -294,10 +294,10 @@ export const STUDIO_COLLECTION_VIEWS: Record<StudioCollectionView, CollectionVie
     description: 'Electric cruisers, trikes, multi-trim scramblers, cargo & aeromobile builds',
     isNonElectric: false,
     items: [
+      { modelId: 'cargo_05', label: 'Model U', mobileLabel: 'Model U', badge: '16" Cargo' },
       { modelId: 'cruiser_02', label: 'Model H', mobileLabel: 'Model H', badge: 'Chain / Direct' },
       { modelId: 'rtrike_06', label: 'Model O', mobileLabel: 'Model O', badge: 'Electric Only' },
       { modelId: 'scrambler_01', label: 'Model T', mobileLabel: 'Model T', badge: '3 Trims' },
-      { modelId: 'cargo_05', label: 'Utility Cargo', mobileLabel: 'Utility', badge: '16" Cargo' },
       { modelId: 'model_y_14', label: 'Model Y', mobileLabel: 'Model Y', badge: '1P / 2P Aero' },
     ],
     extraItems: [

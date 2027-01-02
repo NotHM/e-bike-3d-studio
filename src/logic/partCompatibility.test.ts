@@ -33,7 +33,7 @@ test('Lineup matches v3 exact Classics & E-Bikes order with 13 active targets', 
   );
   assert.deepEqual(
     STUDIO_COLLECTION_VIEWS.ebikes.items.map((i) => i.modelId),
-    ['cruiser_02', 'rtrike_06', 'scrambler_01', 'cargo_05', 'model_y_14']
+    ['cargo_05', 'cruiser_02', 'rtrike_06', 'scrambler_01', 'model_y_14']
   );
   assert.equal(
     STUDIO_COLLECTION_VIEWS.classics.items.some((i) => i.modelId === 'cruiser_02'),
