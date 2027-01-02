@@ -234,8 +234,16 @@ export function buildClassicTandem(ctx: BuildContext): void {
   crown.castShadow = true;
   forkG.add(crown);
 
-  // Steerer tube inside head tube
-  forkG.add(createTubeBetween(headBot, headTop, 0.0145, cm.carbonFork, 12, false));
+  // Open-ended internal steerer tube inside headtube (zero hidden end-cap Z-fighting with stem)
+  const htAxDir = new THREE.Vector3(...steerAxis).normalize();
+  const stLen = Math.hypot(steerAxis[0], steerAxis[1], steerAxis[2]);
+  const stMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0138, 0.0138, stLen, 10, 1, true),
+    cm.carbonFork
+  );
+  stMesh.position.set((headBot[0] + headTop[0]) * 0.5, (headBot[1] + headTop[1]) * 0.5, 0);
+  stMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), htAxDir);
+  forkG.add(stMesh);
 
   // Tapered ovalized matte-black aero carbon fork blades (exact look of reference image 2!)
   [-1, 1].forEach((side) => {
@@ -479,7 +487,14 @@ export function buildClassicTandem(ctx: BuildContext): void {
   // =========================================================================
   const barsG = new THREE.Group();
   const stemTop: Vec3Tuple = [0.628, 0.892, 0];
-  barsG.add(createTubeBetween(headTop, [0.638, 0.865, 0], 0.015, cm.darkHub, 12, true));
+  // Stem starts at headTop - 0.024*axis (38mm below steerer top cap — zero coplanar end-cap ZF!)
+  const htDirBars = new THREE.Vector3(...steerAxis).normalize();
+  const stemBase: Vec3Tuple = [
+    headTop[0] - htDirBars.x * 0.024,
+    headTop[1] - htDirBars.y * 0.024,
+    0,
+  ];
+  barsG.add(createTubeBetween(stemBase, [0.638, 0.865, 0], 0.016, cm.darkHub, 12, true));
   barsG.add(createTubeBetween([0.638, 0.865, 0], stemTop, 0.014, cm.darkHub, 12, true));
 
   const stemClamp = new THREE.Mesh(

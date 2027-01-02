@@ -1,0 +1,454 @@
+{
+  "schemaVersion": "5.0.0",
+  "modelId": "tandem_12",
+  "displayName": "Classic Tandem — Twin-Rider Pedal",
+  "category": "classic_pedal",
+  "summary": {
+    "modelId": "tandem_12",
+    "bomRev": "SPARKY-V5.0-TAND12",
+    "specShaShort": "5a158f77ad4e",
+    "overallScore": 96,
+    "overallGrade": "A+",
+    "cad": {
+      "score": 90,
+      "watertightParts": 0,
+      "auditedParts": 0,
+      "minDraftDeg": 2.0,
+      "wallCvPct": 8.5,
+      "g2SmoothPct": 82.0,
+      "chordalDevMm": 0.12,
+      "flatnessRmsMm": 0.04,
+      "targetRaUm": 0.3
+    },
+    "runtime": {
+      "score": 94,
+      "lodNearM": 5,
+      "lodFarM": 12,
+      "targetHeroPxPerM": 512,
+      "overdrawBudget": 2
+    },
+    "bikeEng": {
+      "score": 100,
+      "stwRatioNMmPerKg": 6.31,
+      "bbLateralNMm": 17.88,
+      "htTorsionalNmDeg": 106.58,
+      "verticalComplianceMmKn": 18.875,
+      "fatigueCycles": 100000000.0,
+      "fatiguePassIso4210": true,
+      "hazKnockdown": 0.95,
+      "spokeLengthDsMm": 277.78,
+      "spokeLengthNdsMm": 279.24,
+      "wheelDishRatio": 0.615,
+      "iso286BearingFit": "H7/k6 (Ø28 mm)",
+      "rimErdMm": 584.0,
+      "serviceabilityScore": 100
+    },
+    "hardDefectCount": 0,
+    "advisoryCount": 1,
+    "advisories": [
+      "Spec-target CAD audit (no compiled OpenSCAD STLs present on disk yet)"
+    ],
+    "exportPayload": {
+      "bomRev": "SPARKY-V5.0-TAND12",
+      "cockpit": {
+        "bendRatio": 2.521,
+        "handlebar": "road_drop",
+        "ndt": "tap_and_ultrasonic",
+        "stemProcess": "cnc_billet_5axis",
+        "torqueNm": 5.5
+      },
+      "dsm": {
+        "bbLatNMm": 17.88,
+        "complianceMmKn": 18.875,
+        "fatigueCycles": 100000000.0,
+        "haz": 0.95,
+        "htTorNmDeg": 106.58,
+        "minFos": 3.24,
+        "peakMpa": 200.63,
+        "stw": 6.31
+      },
+      "frame": {
+        "argonPurge": false,
+        "bladderBar": 7.5,
+        "buttingMm": [
+          4.6,
+          2.4,
+          75.0
+        ],
+        "construction": "monocoque_carbon",
+        "dropoutDeg": 0.15,
+        "hydroformMinRatio": 0.9,
+        "layup": "[0/+45/-45/90]s",
+        "maxVoidPct": 1.1,
+        "miterMaxMm": 0.14,
+        "postWeldT6": false,
+        "reamFaceMm": 0.03,
+        "serviceability": 100,
+        "symmetryMm": 0.3,
+        "weldProcess": "carbon_monocoque_bladder"
+      },
+      "specSha256": "5a158f77ad4e",
+      "stackup": {
+        "axleRotorRssMm": 0.082,
+        "axleRotorWcMm": 0.18,
+        "bbChainRssMm": 0.097,
+        "bbChainWcMm": 0.215
+      },
+      "wheel": {
+        "bracingDeg": [
+          4.8,
+          7.82
+        ],
+        "crosses": 3.0,
+        "dishRatio": 0.615,
+        "erdMm": 584.0,
+        "iso286": {
+          "fit": "H7/k6",
+          "interfUm": [
+            -19.0,
+            15.0
+          ],
+          "odMm": 28.0
+        },
+        "nipple": "brass_nickel",
+        "profile": "butted_20_18_20",
+        "rimJoint": "welded_machined",
+        "spokeLenMm": [
+          277.78,
+          279.24
+        ],
+        "spokes": 36,
+        "tensionN": [
+          1280.0,
+          786.8
+        ]
+      }
+    }
+  },
+  "cadPartReports": [],
+  "structuralDsm": {
+    "modelId": "tandem_12",
+    "loadCase": "iso_vertical",
+    "riderMassKg": 80.0,
+    "peakVonMisesMpa": 200.63,
+    "maxDeflectionMm": 73.401,
+    "minFos": 3.24,
+    "iso4210Pass": false,
+    "criticalTubeId": "boom_tube",
+    "tubes": [
+      {
+        "id": "head",
+        "label": "Head tube",
+        "a": [
+          0.654,
+          0.806,
+          0.0
+        ],
+        "b": [
+          0.692,
+          0.681,
+          0.0
+        ],
+        "axialForceN": 137.97,
+        "bendingMomentNm": 5.48,
+        "vonMisesMpa": 1.26,
+        "yieldMpa": 650.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "top_tube_fwd",
+        "label": "Captain top tube",
+        "a": [
+          0.665,
+          0.77,
+          0.0
+        ],
+        "b": [
+          0.128,
+          0.769,
+          0.0
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 650.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "top_tube_rear",
+        "label": "Stoker top tube",
+        "a": [
+          0.128,
+          0.769,
+          0.0
+        ],
+        "b": [
+          -0.622,
+          0.768,
+          0.0
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 650.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "down_tube",
+        "label": "Captain down tube",
+        "a": [
+          0.684,
+          0.706,
+          0.0
+        ],
+        "b": [
+          0.265,
+          0.29,
+          0.0
+        ],
+        "axialForceN": 494.31,
+        "bendingMomentNm": 505.51,
+        "vonMisesMpa": 187.3,
+        "yieldMpa": 650.0,
+        "fos": 3.47,
+        "stressRatio": 0.288
+      },
+      {
+        "id": "boom_tube",
+        "label": "Tandem bottom boom tube",
+        "a": [
+          0.265,
+          0.29,
+          0.0
+        ],
+        "b": [
+          -0.485,
+          0.29,
+          0.0
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 662.12,
+        "vonMisesMpa": 200.63,
+        "yieldMpa": 650.0,
+        "fos": 3.24,
+        "stressRatio": 0.309
+      },
+      {
+        "id": "captain_seat",
+        "label": "Captain seat tube",
+        "a": [
+          0.265,
+          0.29,
+          0.0
+        ],
+        "b": [
+          0.097,
+          0.874,
+          0.0
+        ],
+        "axialForceN": 900.81,
+        "bendingMomentNm": 157.47,
+        "vonMisesMpa": 82.24,
+        "yieldMpa": 650.0,
+        "fos": 7.9,
+        "stressRatio": 0.127
+      },
+      {
+        "id": "stoker_seat",
+        "label": "Stoker seat tube",
+        "a": [
+          -0.485,
+          0.29,
+          0.0
+        ],
+        "b": [
+          -0.653,
+          0.874,
+          0.0
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 650.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "chainstay",
+        "label": "Rear chainstay",
+        "a": [
+          -0.485,
+          0.29,
+          0.032
+        ],
+        "b": [
+          -0.905,
+          0.345,
+          0.068
+        ],
+        "axialForceN": 192.17,
+        "bendingMomentNm": 120.47,
+        "vonMisesMpa": 154.77,
+        "yieldMpa": 650.0,
+        "fos": 4.2,
+        "stressRatio": 0.238
+      },
+      {
+        "id": "seatstay",
+        "label": "Rear seat stay",
+        "a": [
+          -0.622,
+          0.768,
+          0.018
+        ],
+        "b": [
+          -0.905,
+          0.345,
+          0.068
+        ],
+        "axialForceN": 313.29,
+        "bendingMomentNm": 42.55,
+        "vonMisesMpa": 88.97,
+        "yieldMpa": 650.0,
+        "fos": 7.31,
+        "stressRatio": 0.137
+      },
+      {
+        "id": "fork_blade",
+        "label": "Carbon aero fork blade",
+        "a": [
+          0.692,
+          0.681,
+          0.05
+        ],
+        "b": [
+          0.905,
+          0.345,
+          0.05
+        ],
+        "axialForceN": 740.0,
+        "bendingMomentNm": 186.62,
+        "vonMisesMpa": 144.11,
+        "yieldMpa": 650.0,
+        "fos": 4.28,
+        "stressRatio": 0.233
+      },
+      {
+        "id": "handlebar",
+        "label": "Captain bar span",
+        "a": [
+          0.576,
+          0.912,
+          -0.28
+        ],
+        "b": [
+          0.576,
+          0.912,
+          0.28
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 650.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      }
+    ],
+    "solver": "rust_wasm_dsm_3d",
+    "bbLateralStiffnessNPerMm": 17.88,
+    "htTorsionalStiffnessNmPerDeg": 106.58,
+    "frameTubesMassKg": 2.835,
+    "stwRatioNMmPerKg": 6.31,
+    "verticalComplianceMmPerKn": 18.875,
+    "estimatedFatigueCycles": 100000000.0,
+    "fatiguePassIso4210": true,
+    "hazKnockdownFactor": 0.95,
+    "hydroformThinningPass": true
+  },
+  "bikeManufacturingQa": {
+    "modelId": "tandem_12",
+    "bomStamp": {
+      "bomRev": "SPARKY-V5.0-TAND12",
+      "specSha256Short": "5a158f77ad4e"
+    },
+    "frame": {
+      "construction": "monocoque_carbon",
+      "hydroformPass": true,
+      "miterAndWeldPass": true,
+      "carbonCompactionPass": true,
+      "alignmentAndFacingPass": true,
+      "serviceabilityScore": 100,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "cockpit": {
+      "stemProcess": "cnc_billet_5axis",
+      "grainFlowContinuityScore": 84,
+      "bendRadiusRatio": 2.521,
+      "bendRadiusPass": true,
+      "faceplateAndTorquePass": true,
+      "steererReliefPass": true,
+      "ndtPass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "wheel": {
+      "rimJoint": "welded_machined",
+      "spokeLengthDsMm": 277.78,
+      "spokeLengthNdsMm": 279.24,
+      "dsBracingAngleDeg": 4.8,
+      "ndsBracingAngleDeg": 7.82,
+      "ndsToDsTensionRatio": 0.615,
+      "dsTensionN": 1280.0,
+      "ndsTensionN": 786.8,
+      "threadFatigueMultiplier": 1.35,
+      "jBendSeatPass": true,
+      "bearingFit": {
+        "nominalDiamMm": 28.0,
+        "fitClass": "H7/k6",
+        "boreTolMinUm": 0.0,
+        "boreTolMaxUm": 21.0,
+        "shaftTolMinUm": 2.0,
+        "shaftTolMaxUm": 15.0,
+        "minInterferenceUm": -19.0,
+        "maxInterferenceUm": 15.0,
+        "brinellingRisk": false,
+        "playRisk": false,
+        "pass": true
+      },
+      "rimAndTruePass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "axleRotorStackup": {
+      "chainName": "axle_hub_rotor_caliper",
+      "componentCount": 5,
+      "rssMm": 0.082,
+      "worstCaseMm": 0.18,
+      "allowableMm": 0.35,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bbChainlineStackup": {
+      "chainName": "bb_crank_chainline",
+      "componentCount": 5,
+      "rssMm": 0.097,
+      "worstCaseMm": 0.215,
+      "allowableMm": 0.5,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bikeEngScore": 100,
+    "grade": "A+",
+    "pass": true,
+    "advisories": [],
+    "hardDefects": []
+  },
+  "hardDefects": []
+}

@@ -1,12 +1,14 @@
 mod gmsh_ccx;
 mod mujoco_sync;
 mod pipeline;
+mod qa;
 
 use crate::gmsh_ccx::BikeFeaArtifact;
 use crate::pipeline::{
     emit_generated_physics_ts, load_generative_rules, load_materials_spec, resolve_bike_targets,
     run_enrich, run_fea_for_bike, run_mass_for_bike, run_verify, PhysicsArtifactFile,
 };
+use crate::qa::run_qa_command;
 use std::collections::HashMap;
 use std::env;
 use std::path::{Path, PathBuf};
@@ -27,6 +29,7 @@ struct CliOpts {
     load_case: String,
     run_gmsh: bool,
     run_ccx: bool,
+    strict: bool,
 }
 
 fn find_repo_root() -> PathBuf {
@@ -99,6 +102,7 @@ fn parse_flags(args: &[String]) -> Result<CliOpts, String> {
             }
             "--run-gmsh" => opts.run_gmsh = true,
             "--run-ccx" => opts.run_ccx = true,
+            "--strict" => opts.strict = true,
             "-h" | "--help" => {
                 print_usage();
                 std::process::exit(0);
@@ -114,17 +118,23 @@ fn parse_flags(args: &[String]) -> Result<CliOpts, String> {
 
 fn print_usage() {
     println!(
-        "sparky-cad 0.4.0 — Native Multi-Threaded Rust CAD & FEA CLI\n\
+        "sparky-cad 0.5.0 — Native Multi-Threaded Rust CAD, FEA & Cross-Discipline QA CLI\n\
          Usage:\n\
          \x20 sparky-cad enrich   --bike <id|all> [--glb] [--tolerance-mm 0.15] [--rules <path>]\n\
          \x20 sparky-cad verify   --bike <id|all> [--sweep] [--precision-mm 0.05]\n\
          \x20 sparky-cad mass     --bike <id|all> [--sync-mujoco] [--emit-ts] [--ts-out <path>]\n\
          \x20 sparky-cad fea      --bike <id|all> [--load-case all] [--run-gmsh] [--run-ccx]\n\
-         \x20 sparky-cad pipeline --bike <id|all> [--glb] [--sync-mujoco] [--run-gmsh] [--run-ccx]"
+         \x20 sparky-cad qa       --bike <id|all> [--strict]\n\
+         \x20 sparky-cad pipeline --bike <id|all> [--glb] [--sync-mujoco] [--run-gmsh] [--run-ccx] [--strict]"
     );
 }
 
 fn run_command(subcmd: &str, opts: &CliOpts, repo_root: &Path) -> Result<(), String> {
+    if subcmd == "qa" {
+        run_qa_command(repo_root, &opts.bike, opts.strict)?;
+        return Ok(());
+    }
+
     let targets = resolve_bike_targets(&opts.bike)?;
     let mats = load_materials_spec(repo_root, opts.materials_path.as_deref())?;
     let rules = load_generative_rules(repo_root, opts.rules_path.as_deref())?;
@@ -264,6 +274,7 @@ fn run_command(subcmd: &str, opts: &CliOpts, repo_root: &Path) -> Result<(), Str
                 &fea_map,
             )?;
             println!("[pipeline] emitted {}", ts_path.display());
+            run_qa_command(repo_root, &opts.bike, opts.strict)?;
         }
         other => {
             return Err(format!("Unknown subcommand '{}'. Run --help for usage.", other));

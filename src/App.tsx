@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CadViewportToolbar } from './components/CadViewportToolbar';
 import { ControlDock } from './components/ControlDock';
 import { InspectorDrawer, type InspectorTab } from './components/InspectorDrawer';
-import type { BuildSubTab } from './components/inspector/BuildTab';
+import type { BuildSubTab, RuntimeQualitySnapshot } from './components/inspector/BuildTab';
 import { TelemetryHud } from './components/TelemetryHud';
 import { TopBar } from './components/TopBar';
 import { ViewportLabelsOverlay } from './components/ViewportLabelsOverlay';
@@ -231,6 +231,7 @@ export default function App() {
   const [wasmReady, setWasmReady] = useState<boolean>(false);
   const [massReport, setMassReport] = useState<VehicleMassReport | null>(null);
   const [structuralReport, setStructuralReport] = useState<FrameStructuralReport | null>(null);
+  const [runtimeQuality, setRuntimeQuality] = useState<RuntimeQualitySnapshot | null>(null);
 
   // Persist Bike Fit profile whenever it updates
   useEffect(() => {
@@ -269,7 +270,10 @@ export default function App() {
         onCompartmentsChanged: (nextComp) => setCompartments(nextComp),
         onPartSelected: (nextId) => setSelectedPartId(nextId),
         onSpeedChanged: (nextSpeed) => setSpeedMph(nextSpeed),
-        onMetricsChanged: (nextMetrics) => setMetrics(nextMetrics),
+        onMetricsChanged: (nextMetrics) => {
+          setMetrics(nextMetrics);
+          setRuntimeQuality(engineRef.current?.getRuntimeQualitySnapshot() ?? null);
+        },
         onLabelsProjected: (nextLabels) => setProjectedLabels(nextLabels),
         onCadTagsProjected: (nextTags) => setCadTags(nextTags),
         onRulerChanged: (measurement, hasA) => {
@@ -291,6 +295,7 @@ export default function App() {
     const initReports = engine.getLatestEngineeringReports();
     setMassReport(initReports.mass);
     setStructuralReport(initReports.structural);
+    setRuntimeQuality(engine.getRuntimeQualitySnapshot());
 
     const isClassic = STUDIO_COLLECTION_VIEWS[initialLaunchRef.current.view].isNonElectric;
     const initMode: CruiserDrivetrainMode = initialLaunchRef.current.chainless
@@ -1388,6 +1393,7 @@ export default function App() {
             wasmReady={wasmReady}
             massReport={massReport}
             structuralReport={structuralReport}
+            runtimeQuality={runtimeQuality}
             onExportGLB={() => void engineRef.current?.exportActiveModelGLB()}
             onExportMoldHalfSTL={(half) => engineRef.current?.exportMoldHalfSTL(half)}
             onResetAllBuild={handleResetAllBuild}

@@ -2,6 +2,8 @@ import {
   Activity,
   Backpack,
   Box,
+  ChevronDown,
+  ChevronUp,
   Cpu,
   Download,
   Lock,
@@ -9,9 +11,11 @@ import {
   RotateCcw,
   Ruler,
   Scale,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { getGeneratedQaReport } from '../../data/generatedQaReports';
 import {
   BIKE_FRAME_SPECS,
   computeFrameMetrics,
@@ -37,6 +41,8 @@ import {
 } from '../../logic/recumbentPlatformSpecs';
 import type { FitAdjustments } from '../../logic/riderErgonomics';
 import type { MoldViewMode } from '../../three/moldTooling';
+import type { RuntimeBudgetReport } from '../../three/lodAndBudget';
+import type { TexelDensityStats } from '../../three/texelDensity';
 import type {
   BikeModelId,
   FrameStructuralReport,
@@ -47,6 +53,11 @@ import type {
   VehicleMassReport,
   VisualEffectsConfig,
 } from '../../types/studio';
+
+export interface RuntimeQualitySnapshot {
+  budget: RuntimeBudgetReport;
+  texel: TexelDensityStats;
+}
 
 export type BuildSubTab = 'paint' | 'molds' | 'studio' | 'cutlist';
 
@@ -78,6 +89,7 @@ interface BuildTabProps {
   wasmReady: boolean;
   massReport: VehicleMassReport | null;
   structuralReport: FrameStructuralReport | null;
+  runtimeQuality?: RuntimeQualitySnapshot | null;
   onExportGLB: () => void;
   onExportMoldHalfSTL: (half: 'left' | 'right') => void;
   onExportFrameShellSTL: (part: 'left' | 'right' | 'fork' | 'hardware') => void;
@@ -140,6 +152,7 @@ export function BuildTab({
   wasmReady,
   massReport,
   structuralReport,
+  runtimeQuality = null,
   onExportGLB,
   onExportMoldHalfSTL,
   onExportFrameShellSTL,
@@ -147,6 +160,10 @@ export function BuildTab({
   onResetAllBuild,
 }: BuildTabProps) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [qaExpanded, setQaExpanded] = useState(false);
+
+  const activeQaKey = activeShowcase === 'hubless_wheel' ? 'hubless_wheel' : modelId;
+  const qa = useMemo(() => getGeneratedQaReport(activeQaKey), [activeQaKey]);
 
   const isWheelOnly = modelId === 'wheel_00' || activeShowcase === 'hubless_wheel';
   const bikeId = modelId === 'wheel_00' ? 'cruiser_02' : modelId;
@@ -248,6 +265,34 @@ export function BuildTab({
                 );
               })}
             </div>
+
+            {/* Compact Zebra Class-A Surface Check chip */}
+            <button
+              type="button"
+              aria-pressed={visualEffects.zebraCurvature}
+              onClick={() =>
+                onChangeVisualEffects({
+                  ...visualEffects,
+                  zebraCurvature: !visualEffects.zebraCurvature,
+                })
+              }
+              className={`w-full py-1.5 px-2.5 rounded-lg text-[10px] font-semibold border transition-colors flex items-center justify-between gap-2 ${
+                visualEffects.zebraCurvature
+                  ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
+                  : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <span>Zebra Class-A Surface Check</span>
+              <span
+                className={`px-1.5 py-0.2 rounded font-mono text-[9px] font-bold ${
+                  visualEffects.zebraCurvature
+                    ? 'bg-cyan-500 text-slate-950'
+                    : 'bg-slate-200/70 dark:bg-white/10 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {visualEffects.zebraCurvature ? 'G2/G3 ON' : 'OFF'}
+              </span>
+            </button>
           </div>
 
           <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-white/10">
@@ -789,6 +834,34 @@ export function BuildTab({
                 );
               })}
             </div>
+
+            {/* Compact Zebra Class-A Surface Check chip */}
+            <button
+              type="button"
+              aria-pressed={visualEffects.zebraCurvature}
+              onClick={() =>
+                onChangeVisualEffects({
+                  ...visualEffects,
+                  zebraCurvature: !visualEffects.zebraCurvature,
+                })
+              }
+              className={`w-full py-1.5 px-2.5 rounded-lg text-[10px] font-semibold border transition-colors flex items-center justify-between gap-2 ${
+                visualEffects.zebraCurvature
+                  ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
+                  : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <span>Zebra Class-A Surface Check</span>
+              <span
+                className={`px-1.5 py-0.2 rounded font-mono text-[9px] font-bold ${
+                  visualEffects.zebraCurvature
+                    ? 'bg-cyan-500 text-slate-950'
+                    : 'bg-slate-200/70 dark:bg-white/10 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {visualEffects.zebraCurvature ? 'G2/G3 ON' : 'OFF'}
+              </span>
+            </button>
           </div>
 
           {/* 3D Center of Gravity & Real Weights Card */}
@@ -994,11 +1067,121 @@ export function BuildTab({
                       {structuralReport.iso4210Pass ? 'ISO 4210 PASS' : 'ISO 4210 WARN'}
                     </span>
                   </div>
+                  {typeof structuralReport.stwRatioNMmPerKg === 'number' &&
+                    typeof structuralReport.estimatedFatigueCycles === 'number' && (
+                      <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                        StW {Math.round(structuralReport.stwRatioNMmPerKg)} N/mm/kg ·{' '}
+                        {structuralReport.estimatedFatigueCycles >= 1e7
+                          ? '>10⁷'
+                          : `${(structuralReport.estimatedFatigueCycles / 1e6).toFixed(1)}M`}{' '}
+                        cyc
+                      </div>
+                    )}
                 </div>
               ) : (
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">
                   Solving 3D space-frame DSM…
                 </p>
+              )}
+            </div>
+          )}
+
+          {/* Single Collapsible Quality QA Pill (collapsed by default!) */}
+          {qa && (
+            <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={qaExpanded}
+                onClick={() => setQaExpanded((v) => !v)}
+                className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100/80 dark:hover:bg-white/[0.04] transition-colors"
+              >
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                    Quality QA
+                  </span>
+                  <span className="text-[9px] font-mono text-slate-400 truncate">
+                    {qa.bomRev}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1 shrink-0">
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md font-mono text-[9px] font-bold ${
+                      qa.overallGrade === 'A+' || qa.overallGrade === 'A'
+                        ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                        : qa.overallGrade === 'B'
+                          ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                          : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                    }`}
+                  >
+                    Grade {qa.overallGrade} · {qa.overallScore}/100
+                  </span>
+                  {qaExpanded ? (
+                    <ChevronUp className="w-3 h-3 text-slate-400" />
+                  ) : (
+                    <ChevronDown className="w-3 h-3 text-slate-400" />
+                  )}
+                </span>
+              </button>
+
+              {qaExpanded && (
+                <div className="px-2.5 pb-2.5 pt-1.5 border-t border-slate-200/70 dark:border-white/10 space-y-1.5 text-[9.5px] font-mono">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-sans font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                      CAD/Mfg ({qa.cad.score})
+                    </span>
+                    <span className="truncate text-slate-800 dark:text-slate-200">
+                      Manifold {qa.cad.watertightParts}/{qa.cad.auditedParts || 1} · G2{' '}
+                      {Math.round(qa.cad.g2SmoothPct)}% · Ra {qa.cad.targetRaUm}µm
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-sans font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                      Visual/RT ({qa.runtime.score})
+                    </span>
+                    <span className="truncate text-slate-800 dark:text-slate-200">
+                      LOD {qa.runtime.lodNearM}/{qa.runtime.lodFarM}m · {qa.runtime.targetHeroPxPerM}
+                      px/m ·{' '}
+                      {runtimeQuality
+                        ? `${runtimeQuality.budget.backgroundTriPct.toFixed(0)}% bg`
+                        : '0 Z-fight'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-sans font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                      Bike Eng ({qa.bikeEng.score})
+                    </span>
+                    <span className="truncate text-slate-800 dark:text-slate-200">
+                      {isWheelOnly
+                        ? `ERD ${qa.bikeEng.rimErdMm}mm · Fit ${qa.bikeEng.iso286BearingFit} · Svc ${qa.bikeEng.serviceabilityScore}%`
+                        : `StW ${Math.round(qa.bikeEng.stwRatioNMmPerKg)} · ${qa.bikeEng.verticalComplianceMmKn.toFixed(1)}mm/kN · ${
+                            qa.bikeEng.fatigueCycles >= 1e7
+                              ? '>10⁷'
+                              : `${(qa.bikeEng.fatigueCycles / 1e6).toFixed(1)}M`
+                          } cyc · Dish ${(qa.bikeEng.wheelDishRatio * 100).toFixed(0)}%`}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const json = JSON.stringify({ ...qa, liveRuntime: runtimeQuality }, null, 2);
+                      const blob = new Blob([json], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `${qa.modelId}_qa_${qa.bomRev}.json`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="w-full mt-1 py-1.5 px-2 rounded-lg font-sans text-[10px] font-semibold bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-100 hover:bg-slate-300 dark:hover:bg-white/20 flex items-center justify-center gap-1 transition-colors"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Export QA JSON</span>
+                  </button>
+                </div>
               )}
             </div>
           )}

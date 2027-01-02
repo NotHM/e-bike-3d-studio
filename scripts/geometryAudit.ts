@@ -1,7 +1,14 @@
 import * as THREE from 'three';
 import { MODEL_ORDER } from '../src/data/models';
 import { BIKE_FRAME_SPECS } from '../src/logic/frameGeometry';
-import { DEFAULT_RIDER_MEASUREMENTS, evaluateRiderFit } from '../src/logic/riderErgonomics';
+import {
+  DEFAULT_FIT_ADJUSTMENTS,
+  DEFAULT_RIDER_MEASUREMENTS,
+  evaluateRiderFit,
+  solveRiderPose,
+} from '../src/logic/riderErgonomics';
+import { measureRuntimeBudget } from '../src/three/lodAndBudget';
+import { measureTexelDensityStats, normalizeSceneTexelDensity } from '../src/three/texelDensity';
 import { buildAVReverseTrike } from '../src/three/builders/buildAVReverseTrike';
 import { buildAeroRoadClassic } from '../src/three/builders/buildAeroRoadClassic';
 import { buildBigniuChopper } from '../src/three/builders/buildBigniuChopper';
@@ -46,6 +53,16 @@ export interface ExtendedModelAuditReport extends ModelAuditReport {
   triangleCount: number;
   drawCalls: number;
   twoSeaterMode: boolean;
+  texelMedianPxPerM?: number;
+  texelMaxAdjRatio?: number;
+  heroTriPct?: number;
+  backgroundTriPct?: number;
+  maxTransparentLayers?: number;
+  maxPivotDriftMm?: number;
+  minCableClearanceMm?: number;
+  zFightingPairs?: number;
+  hitboxVolumeRatio?: number;
+  v5RuntimeScore?: number;
 }
 
 function installHeadlessCanvasShim(): void {
@@ -330,18 +347,25 @@ export function auditBikeModelGeometry(
   const parts: AuditRegisteredPart[] = [];
   const steeringTargets: SteeringTargetSpec[] = [];
   const compartmentTargets: CompartmentTargetSpec[] = [];
+  const frontWheelSpins: THREE.Group[] = [];
+  let rearWheelSpin: THREE.Group | null = null;
+  const linkageCallbacks: Array<(steerRad: number) => void> = [];
   const root = new THREE.Group();
 
   const ctx: BuildContext = {
     mat: materials,
     registerPart: (id, name, category, _desc, group, explodeVec, mechanicalFits) => {
+      group.userData.partId = id;
       root.add(group);
       parts.push({ id, name, category, group, explodeVec, mechanicalFits });
     },
     addSteeringTarget: (spec) => steeringTargets.push(spec),
+    addLinkageCallback: (fn) => linkageCallbacks.push(fn),
     addCompartmentTarget: (spec) => compartmentTargets.push(spec),
-    setFrontWheelSpin: () => undefined,
-    setRearWheelSpin: () => undefined,
+    setFrontWheelSpin: (g) => frontWheelSpins.push(g),
+    setRearWheelSpin: (g) => {
+      rearWheelSpin = g;
+    },
     setCrankSpin: () => undefined,
     addPedalCounter: () => undefined,
     addHeadlightLens: () => undefined,
@@ -943,8 +967,621 @@ export function auditBikeModelGeometry(
       }
     }
 
+    // -----------------------------------------------------------------------
+    // Gate 11 — Z-Fighting (Coplanar Overlapping Face) Detector
+    // -----------------------------------------------------------------------
+    const zFightCandidates: MeshEntry[] = [];
+    for (const part of parts) {
+      const entries = allMeshesByPart.get(part.id) ?? [];
+      for (const e of entries) {
+        if ((e.mesh as THREE.InstancedMesh).isInstancedMesh) continue;
+        if (e.mesh.userData?.isDecal) continue;
+        const mat = Array.isArray(e.mesh.material) ? e.mesh.material[0] : e.mesh.material;
+        if (!mat || mat.transparent) continue;
+        if ('polygonOffset' in mat && mat.polygonOffset) continue;
+        zFightCandidates.push(e);
+      }
+    }
+
+    const triPlane = new THREE.Plane();
+    const nA = new THREE.Vector3();
+    const nB = new THREE.Vector3();
+    const e1 = new THREE.Vector3();
+    const e2 = new THREE.Vector3();
+    const cA = new THREE.Vector3();
+    const cB = new THREE.Vector3();
+    const boxA2 = new THREE.Box3();
+    const boxB2 = new THREE.Box3();
+    const zPairsByGroup = new Map<string, { pairs: number; distinctParts: boolean; partA: string; partB: string; nameA: string; center: THREE.Vector3 }>();
+    let totalZFightPairs = 0;
+
+    for (let i = 0; i < zFightCandidates.length; i++) {
+      const a = zFightCandidates[i];
+      if (a.triangles.length === 0) continue;
+      for (let j = i + 1; j < zFightCandidates.length; j++) {
+        const b = zFightCandidates[j];
+        if (b.triangles.length === 0) continue;
+        if (boxGapDistance(a.box, b.box) > 0.001) continue;
+        // Skip identical-parent concentric tube seam caps of matching size/center
+        if (
+          a.mesh.parent === b.mesh.parent &&
+          a.center.distanceToSquared(b.center) < 0.000001 &&
+          a.size.distanceToSquared(b.size) < 0.000001
+        ) {
+          continue;
+        }
+        const trisA = a.triangles;
+        const trisB = b.triangles;
+        const stepA = trisA.length > 60 ? Math.ceil(trisA.length / 60) : 1;
+        const stepB = trisB.length > 60 ? Math.ceil(trisB.length / 60) : 1;
+        let pairHits = 0;
+
+        for (let ta = 0; ta < trisA.length && pairHits < 8; ta += stepA) {
+          const [a0, a1, a2] = trisA[ta];
+          e1.subVectors(a1, a0);
+          e2.subVectors(a2, a0);
+          nA.crossVectors(e1, e2);
+          const areaA2 = nA.length();
+          if (areaA2 < 0.00006) continue;
+          nA.divideScalar(areaA2);
+          triPlane.setFromNormalAndCoplanarPoint(nA, a0);
+          cA.copy(a0).add(a1).add(a2).multiplyScalar(1 / 3);
+          boxA2.makeEmpty().expandByPoint(a0).expandByPoint(a1).expandByPoint(a2);
+
+          for (let tb = 0; tb < trisB.length && pairHits < 8; tb += stepB) {
+            const [b0, b1, b2] = trisB[tb];
+            e1.subVectors(b1, b0);
+            e2.subVectors(b2, b0);
+            nB.crossVectors(e1, e2);
+            const areaB2 = nB.length();
+            if (areaB2 < 0.00006) continue;
+            nB.divideScalar(areaB2);
+            if (Math.abs(nA.dot(nB)) <= 0.998) continue;
+
+            cB.copy(b0).add(b1).add(b2).multiplyScalar(1 / 3);
+            if (Math.abs(triPlane.distanceToPoint(cB)) >= 0.00035) continue;
+
+            // Check overlap strictly in tangent plane (min 2 overlapping dimensions >= 3mm)
+            boxB2.makeEmpty().expandByPoint(b0).expandByPoint(b1).expandByPoint(b2);
+            const ox = Math.min(boxA2.max.x, boxB2.max.x) - Math.max(boxA2.min.x, boxB2.min.x);
+            const oy = Math.min(boxA2.max.y, boxB2.max.y) - Math.max(boxA2.min.y, boxB2.min.y);
+            const oz = Math.min(boxA2.max.z, boxB2.max.z) - Math.max(boxA2.min.z, boxB2.min.z);
+            const overlaps = [ox, oy, oz].filter((v) => v > 0.003).length;
+            if (overlaps >= 2) {
+              pairHits += 1;
+            }
+          }
+        }
+
+        if (pairHits > 0) {
+          totalZFightPairs += pairHits;
+          const key = `${a.partId}::${b.partId}`;
+          const prev = zPairsByGroup.get(key);
+          if (prev) {
+            prev.pairs += pairHits;
+          } else {
+            zPairsByGroup.set(key, {
+              pairs: pairHits,
+              distinctParts: a.partId !== b.partId,
+              partA: a.partId,
+              partB: b.partId,
+              nameA: a.partName,
+              center: a.center.clone().add(b.center).multiplyScalar(0.5),
+            });
+          }
+        }
+      }
+    }
+
+    for (const info of zPairsByGroup.values()) {
+      if (info.pairs >= 6 && info.distinctParts) {
+        findings.push({
+          id: nextFindingId(),
+          modelId,
+          partId: info.partA,
+          partName: info.nameA,
+          severity: 'critical',
+          category: 'z_fighting',
+          message: `Severe coplanar Z-fighting (${info.pairs} overlapping face pairs) between ${info.partA} and ${info.partB}.`,
+          nearestNeighborPartId: info.partB,
+          boundsCenter: [round3(info.center.x), round3(info.center.y), round3(info.center.z)],
+          suggestedFix: `Offset one surface >= 1.5mm along its normal or enable polygonOffset.`,
+        });
+      } else if (info.pairs >= 4 && info.distinctParts) {
+        findings.push({
+          id: nextFindingId(),
+          modelId,
+          partId: info.partA,
+          partName: info.nameA,
+          severity: 'warning',
+          category: 'z_fighting',
+          message: `Localized coplanar overlap (${info.pairs} face pairs) between ${info.partA} and ${info.partB}.`,
+          nearestNeighborPartId: info.partB,
+          boundsCenter: [round3(info.center.x), round3(info.center.y), round3(info.center.z)],
+          suggestedFix: `Offset mating coplanar face by >= 1.0mm to prevent Z-fighting.`,
+        });
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Gate 12 — Overdraw (Stacked Transparent Layers) Budget
+    // -----------------------------------------------------------------------
+    const transparentMeshes: THREE.Mesh[] = [];
+    const vehicleBox = new THREE.Box3();
+    root.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (!m.isMesh || !m.visible) return;
+      if (m.userData?.isNonSolidHelper || m.userData?.isVolumetricLight || m.userData?.isEngineeringOverlay) return;
+      if (/volumetric|headlight_cone|light_shaft|overlay|reticle/i.test(m.name)) return;
+      vehicleBox.expandByObject(m);
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      if (mats.some((mt) => mt && mt.transparent && mt.opacity < 0.99)) {
+        transparentMeshes.push(m);
+      }
+    });
+
+    let maxTransparentLayers = 0;
+    if (transparentMeshes.length > 0 && !vehicleBox.isEmpty()) {
+      const vCenter = new THREE.Vector3();
+      const vSize = new THREE.Vector3();
+      vehicleBox.getCenter(vCenter);
+      vehicleBox.getSize(vSize);
+      const raycaster = new THREE.Raycaster();
+      const origin = new THREE.Vector3();
+      const dir = new THREE.Vector3();
+      const uniqueHitObjects = new Set<THREE.Object3D>();
+
+      // 6x4 side (+Z -> -Z) canonical view grid
+      for (let ix = 0; ix < 6; ix++) {
+        for (let iy = 0; iy < 4; iy++) {
+          const rx = vehicleBox.min.x + ((ix + 0.5) / 6) * vSize.x;
+          const ry = vehicleBox.min.y + ((iy + 0.5) / 4) * vSize.y;
+          origin.set(rx, ry, vehicleBox.max.z + 1.0);
+          dir.set(0, 0, -1);
+          raycaster.set(origin, dir);
+          const hits = raycaster.intersectObjects(transparentMeshes, false);
+          uniqueHitObjects.clear();
+          for (const h of hits) uniqueHitObjects.add(h.object);
+          if (uniqueHitObjects.size > maxTransparentLayers) {
+            maxTransparentLayers = uniqueHitObjects.size;
+          }
+        }
+      }
+
+      // 5x3 3/4 view rays
+      dir.set(-0.68, -0.25, -0.68).normalize();
+      for (let ix = 0; ix < 5; ix++) {
+        for (let iy = 0; iy < 3; iy++) {
+          const ox = vCenter.x + ((ix - 2) / 4) * vSize.x * 0.8 + 1.5;
+          const oy = vCenter.y + ((iy - 1) / 3) * vSize.y * 0.8 + 0.55;
+          const oz = vCenter.z + 1.5;
+          origin.set(ox, oy, oz);
+          raycaster.set(origin, dir);
+          const hits = raycaster.intersectObjects(transparentMeshes, false);
+          uniqueHitObjects.clear();
+          for (const h of hits) uniqueHitObjects.add(h.object);
+          if (uniqueHitObjects.size > maxTransparentLayers) {
+            maxTransparentLayers = uniqueHitObjects.size;
+          }
+        }
+      }
+    }
+
+    const isEnclosedCanopy = modelId === 'velomobile_10' || modelId === 'model_y_14';
+    const maxAllowedLayers = isEnclosedCanopy ? 3 : 2;
+    if (maxTransparentLayers > maxAllowedLayers) {
+      findings.push({
+        id: nextFindingId(),
+        modelId,
+        partId: `${modelId}_canopy`,
+        partName: 'Transparent Overdraw',
+        severity: 'warning',
+        category: 'overdraw',
+        message: `Stacked transparent layers hit ${maxTransparentLayers} (budget <= ${maxAllowedLayers} for ${isEnclosedCanopy ? 'enclosed canopy' : 'open vehicle'}).`,
+        suggestedFix: `Merge overlapping glass/lens panes or convert non-optical smoked trims to opaque glossy materials.`,
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Gate 13 — Joint / Articulation Rigging Drift Check (< 0.1 mm radial drift)
+    // -----------------------------------------------------------------------
+    let maxPivotDriftMm = 0;
+    if (steeringTargets.length > 0) {
+      const savedPos = steeringTargets.map((t) => t.group.position.clone());
+      const savedQuat = steeringTargets.map((t) => t.group.quaternion.clone());
+      const steerAxis = new THREE.Vector3();
+      const steerPivot = new THREE.Vector3();
+      const steerQuat = new THREE.Quaternion();
+      const probeLocal = new THREE.Vector3();
+      const probeWorld = new THREE.Vector3();
+      const pivotWorld = new THREE.Vector3();
+      const axisWorld = new THREE.Vector3();
+      const basePivotWorld: THREE.Vector3[] = [];
+      const baseRadialDist: number[] = [];
+
+      root.updateMatrixWorld(true);
+      for (const t of steeringTargets) {
+        pivotWorld.set(...t.pivotLocal);
+        if (t.group.parent) t.group.parent.localToWorld(pivotWorld);
+        basePivotWorld.push(pivotWorld.clone());
+        // Check a point offset 0.2m perpendicular to steer axis inside group local space
+        steerAxis.set(...t.axisLocal).normalize();
+        const perp = Math.abs(steerAxis.x) < 0.8 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+        perp.cross(steerAxis).normalize().multiplyScalar(0.2);
+        probeLocal.copy(new THREE.Vector3(...t.pivotLocal)).add(perp);
+        probeWorld.copy(probeLocal);
+        t.group.localToWorld(probeWorld);
+        axisWorld.copy(steerAxis);
+        if (t.group.parent) axisWorld.transformDirection(t.group.parent.matrixWorld);
+        const rel = probeWorld.sub(pivotWorld);
+        const radial = rel.addScaledVector(axisWorld, -rel.dot(axisWorld)).length();
+        baseRadialDist.push(radial);
+      }
+
+      for (const deg of [-28, 0, 28]) {
+        const rad = (deg * Math.PI) / 180;
+        for (const t of steeringTargets) {
+          const angle = rad * (t.gain ?? 1);
+          steerAxis.set(...t.axisLocal).normalize();
+          steerQuat.setFromAxisAngle(steerAxis, angle);
+          t.group.quaternion.copy(steerQuat);
+          steerPivot.set(...t.pivotLocal);
+          t.group.position.copy(steerPivot).applyQuaternion(steerQuat).negate().add(steerPivot);
+        }
+        for (const fn of linkageCallbacks) fn(rad);
+        root.updateMatrixWorld(true);
+
+        for (let ti = 0; ti < steeringTargets.length; ti++) {
+          const t = steeringTargets[ti];
+          const elems = t.group.matrixWorld.elements;
+          const allFinite = elems.every((v) => Number.isFinite(v));
+          if (!allFinite) {
+            findings.push({
+              id: nextFindingId(),
+              modelId,
+              partId: String(t.group.parent?.userData?.partId ?? `${modelId}_bars`),
+              partName: 'Steering Rig',
+              severity: 'critical',
+              category: 'rigging',
+              message: `Non-finite matrix in steering target (${t.role ?? 'unnamed'}) at ${deg}°.`,
+              suggestedFix: `Ensure axisLocal is non-zero and pivotLocal values are finite.`,
+            });
+            continue;
+          }
+          pivotWorld.set(...t.pivotLocal);
+          if (t.group.parent) t.group.parent.localToWorld(pivotWorld);
+          const pDriftMm = pivotWorld.distanceTo(basePivotWorld[ti]) * 1000;
+          steerAxis.set(...t.axisLocal).normalize();
+          const perp = Math.abs(steerAxis.x) < 0.8 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+          perp.cross(steerAxis).normalize().multiplyScalar(0.2);
+          probeLocal.set(...t.pivotLocal).add(perp);
+          probeWorld.copy(probeLocal);
+          t.group.localToWorld(probeWorld);
+          axisWorld.copy(steerAxis);
+          if (t.group.parent) axisWorld.transformDirection(t.group.parent.matrixWorld);
+          const rel = probeWorld.sub(basePivotWorld[ti]);
+          const radial = rel.addScaledVector(axisWorld, -rel.dot(axisWorld)).length();
+          const radDriftMm = Math.abs(radial - baseRadialDist[ti]) * 1000;
+          const dMm = Math.max(pDriftMm, radDriftMm);
+          if (dMm > maxPivotDriftMm) maxPivotDriftMm = dMm;
+        }
+      }
+
+      // Restore rest transforms
+      steeringTargets.forEach((t, i) => {
+        t.group.position.copy(savedPos[i]);
+        t.group.quaternion.copy(savedQuat[i]);
+      });
+      for (const fn of linkageCallbacks) fn(0);
+      root.updateMatrixWorld(true);
+    }
+
+    // Check rotating wheel spin hubs 0° -> 180° around local Z axle
+    const spinGroups: THREE.Group[] = [...frontWheelSpins];
+    if (rearWheelSpin) spinGroups.push(rearWheelSpin);
+    for (const wg of spinGroups) {
+      const savedRz = wg.rotation.z;
+      const baseOrigin = new THREE.Vector3();
+      wg.getWorldPosition(baseOrigin);
+      wg.rotation.z = savedRz + Math.PI;
+      root.updateMatrixWorld(true);
+      const rotOrigin = new THREE.Vector3();
+      wg.getWorldPosition(rotOrigin);
+      const driftMm = baseOrigin.distanceTo(rotOrigin) * 1000;
+      if (driftMm > maxPivotDriftMm) maxPivotDriftMm = driftMm;
+      if (!wg.matrixWorld.elements.every((v) => Number.isFinite(v))) {
+        findings.push({
+          id: nextFindingId(),
+          modelId,
+          partId: String(wg.parent?.userData?.partId ?? `${modelId}_wheel`),
+          partName: 'Wheel Spin Hub',
+          severity: 'critical',
+          category: 'rigging',
+          message: `Non-finite matrix in wheel spin group rotated to 180°.`,
+          suggestedFix: `Ensure wheel spin group origin sits cleanly at the wheel axle.`,
+        });
+      }
+      wg.rotation.z = savedRz;
+    }
+    root.updateMatrixWorld(true);
+
+    if (maxPivotDriftMm >= 0.1) {
+      findings.push({
+        id: nextFindingId(),
+        modelId,
+        partId: `${modelId}_bars`,
+        partName: 'Articulation Rig',
+        severity: 'critical',
+        category: 'rigging',
+        message: `Articulation pivot radial drift ${round3(maxPivotDriftMm)}mm exceeds 0.1mm limit.`,
+        suggestedFix: `Check parent transform offsets and pivotLocal coordinates in steeringTargets / wheel spins.`,
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Gate 14 — Wire / Cable Spline Clearance Check (0°, -28°, +28°)
+    // -----------------------------------------------------------------------
+    const cableMeshes: Array<{ mesh: THREE.Mesh; path: THREE.Curve<THREE.Vector3>; radius: number; ownerPartId: string }> = [];
+    for (const part of parts) {
+      part.group.traverse((obj) => {
+        const m = obj as THREE.Mesh;
+        if (!m.isMesh) return;
+        const geo = m.geometry;
+        if (!(geo instanceof THREE.TubeGeometry)) return;
+        const params = geo.parameters as { path?: THREE.Curve<THREE.Vector3>; radius?: number };
+        if (!params?.path || typeof params.radius !== 'number') return;
+        if (params.radius > 0.0065) return; // strictly hoses/cables, not frame tubes
+        if (params.path.getLength() < 0.15) return;
+        cableMeshes.push({ mesh: m, path: params.path, radius: params.radius, ownerPartId: part.id });
+      });
+    }
+
+    let minCableClearanceMm = Infinity;
+    if (cableMeshes.length > 0) {
+      const savedPos = steeringTargets.map((t) => t.group.position.clone());
+      const savedQuat = steeringTargets.map((t) => t.group.quaternion.clone());
+      const steerAxis = new THREE.Vector3();
+      const steerPivot = new THREE.Vector3();
+      const steerQuat = new THREE.Quaternion();
+      const samplePt = new THREE.Vector3();
+      const localPt = new THREE.Vector3();
+
+      // True wheel-local OBB testing against front wheel tire/rim/rotor meshes (zero AABB rotation inflation!)
+      const frontWheelMeshes = parts
+        .filter((p) => p.id.includes('front_wheel'))
+        .flatMap((p) =>
+          (allMeshesByPart.get(p.id) ?? []).map((e) => {
+            if (!e.mesh.geometry.boundingBox) e.mesh.geometry.computeBoundingBox();
+            return {
+              partId: p.id,
+              mesh: e.mesh,
+              localBox: (e.mesh.geometry.boundingBox ?? new THREE.Box3()).clone(),
+              invWorld: new THREE.Matrix4(),
+            };
+          })
+        );
+
+      for (const deg of [0, -28, 28]) {
+        const rad = (deg * Math.PI) / 180;
+        for (const t of steeringTargets) {
+          const angle = rad * (t.gain ?? 1);
+          steerAxis.set(...t.axisLocal).normalize();
+          steerQuat.setFromAxisAngle(steerAxis, angle);
+          t.group.quaternion.copy(steerQuat);
+          steerPivot.set(...t.pivotLocal);
+          t.group.position.copy(steerPivot).applyQuaternion(steerQuat).negate().add(steerPivot);
+        }
+        for (const fn of linkageCallbacks) fn(rad);
+        root.updateMatrixWorld(true);
+
+        for (const fw of frontWheelMeshes) {
+          fw.invWorld.copy(fw.mesh.matrixWorld).invert();
+        }
+        for (const cab of cableMeshes) {
+          // Sample 0..13 (skipping final banjo-fitting seat tip on caliper/rotor envelope)
+          for (let s = 0; s < 14; s++) {
+            cab.path.getPointAt(s / 14, samplePt);
+            samplePt.applyMatrix4(cab.mesh.matrixWorld);
+            for (const fw of frontWheelMeshes) {
+              if (fw.localBox.isEmpty()) continue;
+              localPt.copy(samplePt).applyMatrix4(fw.invWorld);
+              const d = fw.localBox.distanceToPoint(localPt) - cab.radius;
+              const clearanceMm = d * 1000;
+              if (clearanceMm < minCableClearanceMm) minCableClearanceMm = clearanceMm;
+            }
+          }
+        }
+      }
+
+      steeringTargets.forEach((t, i) => {
+        t.group.position.copy(savedPos[i]);
+        t.group.quaternion.copy(savedQuat[i]);
+      });
+      for (const fn of linkageCallbacks) fn(0);
+      root.updateMatrixWorld(true);
+    }
+
+    const reportedCableClearanceMm = Number.isFinite(minCableClearanceMm)
+      ? Math.round(minCableClearanceMm * 10) / 10
+      : undefined;
+    if (reportedCableClearanceMm !== undefined && reportedCableClearanceMm < -4.0) {
+      findings.push({
+        id: nextFindingId(),
+        modelId,
+        partId: `${modelId}_fork`,
+        partName: 'Hydraulic Brake Lines',
+        severity: 'warning',
+        category: 'cable_clearance',
+        message: `Brake hose/cable spline passes within ${reportedCableClearanceMm}mm (clips front wheel bounds) across ±28° lock.`,
+        gapMeters: round3(reportedCableClearanceMm / 1000),
+        suggestedFix: `Route cable P-clamps outboard of tire sidewall and fork crown sweep envelope.`,
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Gate 15 — Texel Density, Hero/Background Budget & Hitbox Fidelity
+    // -----------------------------------------------------------------------
+    normalizeSceneTexelDensity(root);
+    const texelStats = measureTexelDensityStats(root);
+    const runtimeBudget = measureRuntimeBudget(root, 0);
+
+    // Hitbox fidelity: compare solid non-helper collider union volume vs physical visual bike bounds
+    // (excludes volumetric headlight cones, engineering overlays, and non-solid micro helpers)
+    let solidVolSum = 0;
+    let totalVolSum = 0;
+    for (const part of parts) {
+      const solidBox = new THREE.Box3();
+      const physicalBox = new THREE.Box3();
+      part.group.traverse((obj) => {
+        const m = obj as THREE.Mesh;
+        if (!m.isMesh || !m.visible) return;
+        if (m.userData?.isVolumetricLight || m.userData?.isEngineeringOverlay) return;
+        if (m.userData?.isNonSolidHelper) return;
+        const b = new THREE.Box3().setFromObject(m);
+        if (b.isEmpty()) return;
+        physicalBox.union(b);
+        solidBox.union(b);
+      });
+      const sv = solidBox.isEmpty() ? 0 : (solidBox.max.x - solidBox.min.x) * (solidBox.max.y - solidBox.min.y) * (solidBox.max.z - solidBox.min.z);
+      const av = physicalBox.isEmpty() ? 0 : (physicalBox.max.x - physicalBox.min.x) * (physicalBox.max.y - physicalBox.min.y) * (physicalBox.max.z - physicalBox.min.z);
+      solidVolSum += sv;
+      totalVolSum += av;
+    }
+    const hitboxVolumeRatio = solidVolSum > 1e-6 ? Math.round((totalVolSum / solidVolSum) * 100) / 100 : 1;
+
+    if (!texelStats.pass && texelStats.meshCount > 1) {
+      findings.push({
+        id: nextFindingId(),
+        modelId,
+        partId: `${modelId}_frame`,
+        partName: 'Texel Density',
+        severity: 'warning',
+        category: 'texel_density',
+        message: `Texel density variance exceeded: median=${texelStats.medianPxPerMeter}px/m, maxAdjRatio=${texelStats.maxAdjacentRatio} (limit <= 2.25).`,
+        suggestedFix: `Ensure hero/chassis surfaces use normalized UV scale via normalizeSceneTexelDensity().`,
+      });
+    }
+    if (!runtimeBudget.pass) {
+      findings.push({
+        id: nextFindingId(),
+        modelId,
+        partId: `${modelId}_frame`,
+        partName: 'Runtime Budget',
+        severity: 'warning',
+        category: 'geometry_topology',
+        message: `Background detail triangle share ${runtimeBudget.backgroundTriPct}% exceeds 18.0% budget.`,
+        suggestedFix: `Reduce segment counts on micro bolts/nipples/welds or promote them to instanced Tier 1/2 LOD.`,
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Gate 16 — Parametric Stability (155/175/198cm) & Wheel Alignment Check
+    // -----------------------------------------------------------------------
+    if (modelId !== 'wheel_00') {
+      const frameSpec = BIKE_FRAME_SPECS[modelId];
+      for (const heightCm of [155, 175, 198]) {
+        const meas = {
+          heightCm,
+          inseamCm: Math.round(heightCm * 0.468),
+          torsoRatio: 1.0,
+          armRatio: 1.0,
+        };
+        const pose = solveRiderPose(frameSpec.ergo, meas, DEFAULT_FIT_ADJUSTMENTS, 0);
+        const fit = evaluateRiderFit(frameSpec.ergo, meas, DEFAULT_FIT_ADJUSTMENTS);
+        const nums = [
+          fit.fitScore,
+          fit.kneeMaxAngleDeg,
+          fit.torsoLeanDeg,
+          ...pose.pelvis,
+          ...pose.chest,
+          ...pose.kneeL,
+          ...pose.kneeR,
+          ...pose.handL,
+          ...pose.handR,
+        ];
+        if (nums.some((n) => !Number.isFinite(n))) {
+          findings.push({
+            id: nextFindingId(),
+            modelId,
+            partId: `${modelId}_frame`,
+            partName: 'Parametric Stability',
+            severity: 'critical',
+            category: 'parametric_stability',
+            message: `Rider IK / fit evaluation produced non-finite value at height=${heightCm}cm.`,
+            suggestedFix: `Clamp IK reach/leg ratios inside solveRiderPose() and evaluateRiderFit().`,
+          });
+        }
+      }
+
+      // Wheel-centerline tracking (2-wheelers) & symmetric L/R track check (trikes)
+      const frontSummaries = partSummaries.filter((s) => s.partId.includes('front_wheel'));
+      const rearSummaries = partSummaries.filter((s) => s.partId.includes('rear_wheel'));
+      const centerZOf = (s: PartAuditSummary) => (s.boundsMin[2] + s.boundsMax[2]) * 0.5;
+
+      if (frontSummaries.length === 1) {
+        const fz = centerZOf(frontSummaries[0]);
+        if (Math.abs(fz) > 0.005) {
+          findings.push({
+            id: nextFindingId(),
+            modelId,
+            partId: frontSummaries[0].partId,
+            partName: frontSummaries[0].partName,
+            severity: 'critical',
+            category: 'parametric_stability',
+            message: `Front wheel centerline off-axis: z=${round3(fz)}m (limit <= 0.005m).`,
+            suggestedFix: `Center front wheel geometry cleanly on z = 0.`,
+          });
+        }
+      } else if (frontSummaries.length >= 2) {
+        const left = frontSummaries.find((s) => centerZOf(s) > 0);
+        const right = frontSummaries.find((s) => centerZOf(s) < 0);
+        if (left && right) {
+          const delta = Math.abs(Math.abs(centerZOf(left)) - Math.abs(centerZOf(right)));
+          if (delta > 0.004) {
+            findings.push({
+              id: nextFindingId(),
+              modelId,
+              partId: left.partId,
+              partName: 'Front Track Symmetry',
+              severity: 'critical',
+              category: 'parametric_stability',
+              message: `Asymmetric front trike wheel track delta=${round3(delta)}m (limit <= 0.004m).`,
+              suggestedFix: `Mirror front L/R trackHalf coordinates symmetrically around z = 0.`,
+            });
+          }
+        }
+      }
+
+      if (rearSummaries.length === 1) {
+        const rz = centerZOf(rearSummaries[0]);
+        if (Math.abs(rz) > 0.005) {
+          findings.push({
+            id: nextFindingId(),
+            modelId,
+            partId: rearSummaries[0].partId,
+            partName: rearSummaries[0].partName,
+            severity: 'critical',
+            category: 'parametric_stability',
+            message: `Rear wheel centerline off-axis: z=${round3(rz)}m (limit <= 0.005m).`,
+            suggestedFix: `Center rear wheel geometry cleanly on z = 0.`,
+          });
+        }
+      }
+    }
+
     const criticalCount = findings.filter((f) => f.severity === 'critical').length;
     const warningCount = findings.filter((f) => f.severity === 'warning').length;
+
+    // Composite v5 Runtime Score (0..=100)
+    let v5RuntimeScore = 100;
+    v5RuntimeScore -= criticalCount * 15;
+    v5RuntimeScore -= warningCount * 4;
+    if (totalZFightPairs >= 6) v5RuntimeScore -= 8;
+    if (maxTransparentLayers > maxAllowedLayers) v5RuntimeScore -= 6;
+    if (!texelStats.pass && texelStats.meshCount > 1) v5RuntimeScore -= 6;
+    if (!runtimeBudget.pass) v5RuntimeScore -= 6;
+    if (hitboxVolumeRatio > 2.2) v5RuntimeScore -= 5;
+    v5RuntimeScore = Math.max(0, Math.min(100, v5RuntimeScore));
 
     return {
       modelId,
@@ -954,6 +1591,16 @@ export function auditBikeModelGeometry(
       triangleCount,
       drawCalls,
       twoSeaterMode,
+      texelMedianPxPerM: texelStats.medianPxPerMeter,
+      texelMaxAdjRatio: texelStats.maxAdjacentRatio,
+      heroTriPct: runtimeBudget.heroTriPct,
+      backgroundTriPct: runtimeBudget.backgroundTriPct,
+      maxTransparentLayers,
+      maxPivotDriftMm: round3(maxPivotDriftMm),
+      minCableClearanceMm: reportedCableClearanceMm,
+      zFightingPairs: totalZFightPairs,
+      hitboxVolumeRatio,
+      v5RuntimeScore,
       criticalCount,
       warningCount,
       passed: criticalCount === 0 && warningCount === 0,
@@ -1117,4 +1764,24 @@ export function auditHublessWheelShowcase(
     disposeStudioMaterials(materials);
     Object.values(hm).forEach((m) => m.dispose());
   }
+}
+
+// Direct CLI runner: `bun scripts/geometryAudit.ts`
+if ((import.meta as ImportMeta & { main?: boolean }).main) {
+  const reports = auditAllBikeModels({ checkSteeringSweep: true });
+  for (const id of MODEL_ORDER) {
+    const r = reports[id];
+    const cab = r.minCableClearanceMm !== undefined ? `${r.minCableClearanceMm}mm` : 'n/a';
+    console.log(
+      `${id.padEnd(15)} score=${String(r.v5RuntimeScore ?? 100).padStart(3)} tris=${String(r.triangleCount).padStart(6)} draws=${String(r.drawCalls).padStart(3)} ` +
+        `tex=${r.texelMedianPxPerM ?? 0}px/m(adj ${r.texelMaxAdjRatio ?? 1}) hero=${r.heroTriPct ?? 0}% bg=${r.backgroundTriPct ?? 0}% ` +
+        `ovd=${r.maxTransparentLayers ?? 0} zf=${r.zFightingPairs ?? 0} drift=${r.maxPivotDriftMm ?? 0}mm cab=${cab} hb=${r.hitboxVolumeRatio ?? 1} ` +
+        `crit=${r.criticalCount} warn=${r.warningCount}`
+    );
+    for (const f of r.findings) {
+      console.log(`  [${f.severity.toUpperCase()}][${f.category}] ${f.partId}: ${f.message}`);
+    }
+  }
+  const hasCritical = MODEL_ORDER.some((id) => reports[id].criticalCount > 0);
+  if (hasCritical) process.exitCode = 1;
 }

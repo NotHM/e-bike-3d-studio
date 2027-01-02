@@ -1,0 +1,1361 @@
+{
+  "schemaVersion": "5.0.0",
+  "modelId": "scrambler_01",
+  "displayName": "Model T — Trail Scrambler",
+  "category": "ebike",
+  "summary": {
+    "modelId": "scrambler_01",
+    "bomRev": "SPARKY-V5.0-SCRAM01",
+    "specShaShort": "3560d9da7034",
+    "overallScore": 87,
+    "overallGrade": "A",
+    "cad": {
+      "score": 61,
+      "watertightParts": 14,
+      "auditedParts": 14,
+      "minDraftDeg": -70.04,
+      "wallCvPct": 144.38,
+      "g2SmoothPct": 55.67,
+      "chordalDevMm": 2.329,
+      "flatnessRmsMm": 0.127,
+      "targetRaUm": 3.2
+    },
+    "runtime": {
+      "score": 94,
+      "lodNearM": 5,
+      "lodFarM": 12,
+      "targetHeroPxPerM": 512,
+      "overdrawBudget": 2
+    },
+    "bikeEng": {
+      "score": 100,
+      "stwRatioNMmPerKg": 105.3,
+      "bbLateralNMm": 1359.41,
+      "htTorsionalNmDeg": 1969.87,
+      "verticalComplianceMmKn": 0.484,
+      "fatigueCycles": 100000000.0,
+      "fatiguePassIso4210": true,
+      "hazKnockdown": 0.88,
+      "spokeLengthDsMm": 143.73,
+      "spokeLengthNdsMm": 144.92,
+      "wheelDishRatio": 0.823,
+      "iso286BearingFit": "H7/k6 (Ø37 mm)",
+      "rimErdMm": 390.0,
+      "serviceabilityScore": 100
+    },
+    "hardDefectCount": 0,
+    "advisoryCount": 2,
+    "advisories": [
+      "Prototype STL min draft -70.0 deg < 2.0 deg production mold target",
+      "LOD0 STL mean chordal sagitta 2.329 mm > 0.15 mm Class-A target (increase $fn for tooling export)"
+    ],
+    "exportPayload": {
+      "bomRev": "SPARKY-V5.0-SCRAM01",
+      "cockpit": {
+        "bendRatio": 2.342,
+        "handlebar": "moto_fatbar",
+        "ndt": "dye_penetrant",
+        "stemProcess": "cnc_billet_5axis",
+        "torqueNm": 6.0
+      },
+      "dsm": {
+        "bbLatNMm": 1359.41,
+        "complianceMmKn": 0.484,
+        "fatigueCycles": 100000000.0,
+        "haz": 0.88,
+        "htTorNmDeg": 1969.87,
+        "minFos": 5.02,
+        "peakMpa": 80.68,
+        "stw": 105.3
+      },
+      "frame": {
+        "argonPurge": true,
+        "bladderBar": null,
+        "buttingMm": [
+          1.8,
+          1.2,
+          55.0
+        ],
+        "construction": "welded_4130_crmo",
+        "dropoutDeg": 0.18,
+        "hydroformMinRatio": 0.88,
+        "layup": null,
+        "maxVoidPct": null,
+        "miterMaxMm": 0.18,
+        "postWeldT6": false,
+        "reamFaceMm": 0.04,
+        "serviceability": 100,
+        "symmetryMm": 0.35,
+        "weldProcess": "tig_4130_purged"
+      },
+      "specSha256": "3560d9da7034",
+      "stackup": {
+        "axleRotorRssMm": 0.095,
+        "axleRotorWcMm": 0.21,
+        "bbChainRssMm": 0.11,
+        "bbChainWcMm": 0.22
+      },
+      "wheel": {
+        "bracingDeg": [
+          12.85,
+          15.68
+        ],
+        "crosses": 2.0,
+        "dishRatio": 0.823,
+        "erdMm": 390.0,
+        "iso286": {
+          "fit": "H7/k6",
+          "interfUm": [
+            -23.0,
+            18.0
+          ],
+          "odMm": 37.0
+        },
+        "nipple": "brass_nickel",
+        "profile": "heavy_cargo_23_20",
+        "rimJoint": "welded_machined",
+        "spokeLenMm": [
+          143.73,
+          144.92
+        ],
+        "spokes": 36,
+        "tensionN": [
+          1250.0,
+          1028.47
+        ]
+      }
+    }
+  },
+  "cadPartReports": [
+    {
+      "part_id": "m01_bars",
+      "triangle_count": 3172,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": 6,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -68.6,
+        "mean_draft_deg": 0.61,
+        "low_draft_face_pct": 64.47,
+        "undercut_face_count": 489,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 256,
+        "min_mm": 1.967,
+        "mean_mm": 33.126,
+        "max_mm": 242.439,
+        "cv_pct": 107.92,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 239,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 27.81,
+        "g1_crease_edge_pct": 17.09,
+        "g2_smooth_edge_pct": 55.11,
+        "sliver_triangle_pct": 32.69,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.015,
+        "chordal_deviation_mm": 1.65
+      },
+      "gdt": {
+        "signed_volume_mm3": 1142145.37,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 18.806,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 62,
+      "advisories": [
+        "489 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 239 wall sample(s) exceed 3x nominal (242.4 mm > 4.8 mm)",
+        "Sliver triangles (32.7% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 1.650 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 18.806 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_battery",
+      "triangle_count": 844,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": 6,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -63.0,
+        "mean_draft_deg": -0.79,
+        "low_draft_face_pct": 81.07,
+        "undercut_face_count": 88,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 255,
+        "min_mm": 3.0,
+        "mean_mm": 77.667,
+        "max_mm": 417.567,
+        "cv_pct": 99.76,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 225,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 32.54,
+        "g1_crease_edge_pct": 17.06,
+        "g2_smooth_edge_pct": 50.39,
+        "sliver_triangle_pct": 27.13,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.394,
+        "chordal_deviation_mm": 5.593
+      },
+      "gdt": {
+        "signed_volume_mm3": 9380102.928,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 9.512,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 62,
+      "advisories": [
+        "88 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 225 wall sample(s) exceed 3x nominal (417.6 mm > 4.8 mm)",
+        "Sliver triangles (27.1% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 5.593 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 9.512 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_drivetrain",
+      "triangle_count": 110112,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": -296,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -70.03,
+        "mean_draft_deg": 0.02,
+        "low_draft_face_pct": 79.54,
+        "undercut_face_count": 10483,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 256,
+        "min_mm": 0.538,
+        "mean_mm": 5.972,
+        "max_mm": 103.472,
+        "cv_pct": 252.42,
+        "thin_wall_samples": 69,
+        "thick_sink_samples": 39,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 33.38,
+        "g1_crease_edge_pct": 14.54,
+        "g2_smooth_edge_pct": 52.08,
+        "sliver_triangle_pct": 22.79,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.001,
+        "chordal_deviation_mm": 0.084
+      },
+      "gdt": {
+        "signed_volume_mm3": 852016.969,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.069,
+        "bore_concentricity_mm": 29.761,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 48,
+      "advisories": [
+        "10483 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "69 wall sample(s) below 1.20 mm min wall (min 0.54 mm)",
+        "Thick sink risk: 39 wall sample(s) exceed 3x nominal (103.5 mm > 4.8 mm)",
+        "Sliver triangles (22.8% > 5% threshold, aspect ratio > 12)",
+        "Mounting datum flatness RMS 0.069 mm exceeds 0.05 mm GD&T target",
+        "Cylindrical bore concentricity 29.761 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_fenders",
+      "triangle_count": 3330,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": -6,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -69.98,
+        "mean_draft_deg": 6.47,
+        "low_draft_face_pct": 48.73,
+        "undercut_face_count": 181,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 254,
+        "min_mm": 2.389,
+        "mean_mm": 30.178,
+        "max_mm": 376.713,
+        "cv_pct": 192.16,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 188,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 22.22,
+        "g1_crease_edge_pct": 25.07,
+        "g2_smooth_edge_pct": 52.71,
+        "sliver_triangle_pct": 30.6,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.0,
+        "chordal_deviation_mm": 0.248
+      },
+      "gdt": {
+        "signed_volume_mm3": 1866903.008,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 202.155,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 67,
+      "advisories": [
+        "181 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 188 wall sample(s) exceed 3x nominal (376.7 mm > 4.8 mm)",
+        "Sliver triangles (30.6% > 5% threshold, aspect ratio > 12)",
+        "Cylindrical bore concentricity 202.155 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_fork",
+      "triangle_count": 5302,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": -28,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -68.41,
+        "mean_draft_deg": 1.37,
+        "low_draft_face_pct": 58.88,
+        "undercut_face_count": 858,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 254,
+        "min_mm": 0.353,
+        "mean_mm": 42.514,
+        "max_mm": 715.688,
+        "cv_pct": 200.16,
+        "thin_wall_samples": 2,
+        "thick_sink_samples": 230,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 32.79,
+        "g1_crease_edge_pct": 11.22,
+        "g2_smooth_edge_pct": 55.99,
+        "sliver_triangle_pct": 32.18,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.007,
+        "chordal_deviation_mm": 0.372
+      },
+      "gdt": {
+        "signed_volume_mm3": 2846597.04,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 0.0,
+        "surface_ra_um": 3.2,
+        "pass_gdt": true
+      },
+      "cad_score": 57,
+      "advisories": [
+        "858 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "2 wall sample(s) below 1.20 mm min wall (min 0.35 mm)",
+        "Thick sink risk: 230 wall sample(s) exceed 3x nominal (715.7 mm > 4.8 mm)",
+        "Sliver triangles (32.2% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 0.372 mm > 0.25 mm)"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_frame",
+      "triangle_count": 2458,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": -12,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -68.22,
+        "mean_draft_deg": -0.23,
+        "low_draft_face_pct": 64.42,
+        "undercut_face_count": 528,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 255,
+        "min_mm": 2.0,
+        "mean_mm": 86.805,
+        "max_mm": 980.051,
+        "cv_pct": 210.77,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 250,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 29.26,
+        "g1_crease_edge_pct": 11.12,
+        "g2_smooth_edge_pct": 59.61,
+        "sliver_triangle_pct": 48.66,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.032,
+        "chordal_deviation_mm": 3.798
+      },
+      "gdt": {
+        "signed_volume_mm3": 5496144.381,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 55.848,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 62,
+      "advisories": [
+        "528 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 250 wall sample(s) exceed 3x nominal (980.1 mm > 4.8 mm)",
+        "Sliver triangles (48.7% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 3.798 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 55.848 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_front_wheel",
+      "triangle_count": 7506,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": -70,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -69.08,
+        "mean_draft_deg": -0.0,
+        "low_draft_face_pct": 66.56,
+        "undercut_face_count": 790,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 256,
+        "min_mm": 2.545,
+        "mean_mm": 39.547,
+        "max_mm": 233.782,
+        "cv_pct": 107.63,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 213,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 33.95,
+        "g1_crease_edge_pct": 9.12,
+        "g2_smooth_edge_pct": 56.93,
+        "sliver_triangle_pct": 16.13,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.169,
+        "chordal_deviation_mm": 2.662
+      },
+      "gdt": {
+        "signed_volume_mm3": 21726071.301,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 48.066,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 62,
+      "advisories": [
+        "790 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 213 wall sample(s) exceed 3x nominal (233.8 mm > 4.8 mm)",
+        "Sliver triangles (16.1% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 2.662 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 48.066 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_lights",
+      "triangle_count": 576,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": 8,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -63.0,
+        "mean_draft_deg": 0.0,
+        "low_draft_face_pct": 78.86,
+        "undercut_face_count": 24,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 256,
+        "min_mm": 10.0,
+        "mean_mm": 50.183,
+        "max_mm": 161.22,
+        "cv_pct": 102.36,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 256,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 34.26,
+        "g1_crease_edge_pct": 6.02,
+        "g2_smooth_edge_pct": 59.72,
+        "sliver_triangle_pct": 10.42,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 3.129,
+        "chordal_deviation_mm": 0.39
+      },
+      "gdt": {
+        "signed_volume_mm3": 1565102.805,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 5.608,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 62,
+      "advisories": [
+        "24 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 256 wall sample(s) exceed 3x nominal (161.2 mm > 4.8 mm)",
+        "Sliver triangles (10.4% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 0.390 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 5.608 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_rear_wheel",
+      "triangle_count": 7818,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": -70,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -69.08,
+        "mean_draft_deg": -0.0,
+        "low_draft_face_pct": 67.15,
+        "undercut_face_count": 790,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 256,
+        "min_mm": 2.545,
+        "mean_mm": 47.602,
+        "max_mm": 214.96,
+        "cv_pct": 116.43,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 216,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 33.65,
+        "g1_crease_edge_pct": 8.77,
+        "g2_smooth_edge_pct": 57.59,
+        "sliver_triangle_pct": 14.95,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.169,
+        "chordal_deviation_mm": 2.074
+      },
+      "gdt": {
+        "signed_volume_mm3": 25067540.746,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 0.0,
+        "surface_ra_um": 3.2,
+        "pass_gdt": true
+      },
+      "cad_score": 69,
+      "advisories": [
+        "790 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 216 wall sample(s) exceed 3x nominal (215.0 mm > 4.8 mm)",
+        "Sliver triangles (14.9% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 2.074 mm > 0.25 mm)"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_seat",
+      "triangle_count": 552,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": 2,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -57.14,
+        "mean_draft_deg": 4.74,
+        "low_draft_face_pct": 70.51,
+        "undercut_face_count": 0,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 256,
+        "min_mm": 6.0,
+        "mean_mm": 141.757,
+        "max_mm": 540.0,
+        "cv_pct": 108.89,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 256,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 21.5,
+        "g1_crease_edge_pct": 12.44,
+        "g2_smooth_edge_pct": 66.06,
+        "sliver_triangle_pct": 36.05,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.393,
+        "chordal_deviation_mm": 1.924
+      },
+      "gdt": {
+        "signed_volume_mm3": 7930301.574,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 38.373,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 69,
+      "advisories": [
+        "70.5% of side-wall faces below 1.5 deg minimum draft (min -57.1 deg)",
+        "Thick sink risk: 256 wall sample(s) exceed 3x nominal (540.0 mm > 4.8 mm)",
+        "Sliver triangles (36.0% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 1.924 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 38.373 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_shocks",
+      "triangle_count": 11416,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": 0,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -70.04,
+        "mean_draft_deg": -0.0,
+        "low_draft_face_pct": 52.17,
+        "undercut_face_count": 2156,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 256,
+        "min_mm": 2.617,
+        "mean_mm": 19.037,
+        "max_mm": 233.091,
+        "cv_pct": 161.62,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 253,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 12.65,
+        "g1_crease_edge_pct": 38.69,
+        "g2_smooth_edge_pct": 48.66,
+        "sliver_triangle_pct": 9.74,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.321,
+        "chordal_deviation_mm": 0.428
+      },
+      "gdt": {
+        "signed_volume_mm3": 927342.606,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 16.316,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 62,
+      "advisories": [
+        "2156 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 253 wall sample(s) exceed 3x nominal (233.1 mm > 4.8 mm)",
+        "Sliver triangles (9.7% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 0.428 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 16.316 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_side_pod",
+      "triangle_count": 712,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": -4,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -67.5,
+        "mean_draft_deg": 0.0,
+        "low_draft_face_pct": 78.52,
+        "undercut_face_count": 8,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 256,
+        "min_mm": 2.5,
+        "mean_mm": 88.951,
+        "max_mm": 325.286,
+        "cv_pct": 105.0,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 216,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 26.78,
+        "g1_crease_edge_pct": 22.47,
+        "g2_smooth_edge_pct": 50.75,
+        "sliver_triangle_pct": 28.37,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.342,
+        "chordal_deviation_mm": 7.542
+      },
+      "gdt": {
+        "signed_volume_mm3": 9233370.238,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 2.868,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 62,
+      "advisories": [
+        "8 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 216 wall sample(s) exceed 3x nominal (325.3 mm > 4.8 mm)",
+        "Sliver triangles (28.4% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 7.542 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 2.868 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_swingarm",
+      "triangle_count": 1494,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": 4,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -63.52,
+        "mean_draft_deg": 2.88,
+        "low_draft_face_pct": 64.36,
+        "undercut_face_count": 318,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 255,
+        "min_mm": 1.2,
+        "mean_mm": 34.751,
+        "max_mm": 392.524,
+        "cv_pct": 196.44,
+        "thin_wall_samples": 10,
+        "thick_sink_samples": 225,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 35.39,
+        "g1_crease_edge_pct": 10.84,
+        "g2_smooth_edge_pct": 53.77,
+        "sliver_triangle_pct": 37.48,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.045,
+        "chordal_deviation_mm": 0.288
+      },
+      "gdt": {
+        "signed_volume_mm3": 641086.249,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 18.645,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 50,
+      "advisories": [
+        "318 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "10 wall sample(s) below 1.20 mm min wall (min 1.20 mm)",
+        "Thick sink risk: 225 wall sample(s) exceed 3x nominal (392.5 mm > 4.8 mm)",
+        "Sliver triangles (37.5% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 0.288 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 18.645 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    },
+    {
+      "part_id": "m01_tank",
+      "triangle_count": 192,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": 2,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -69.71,
+        "mean_draft_deg": 6.25,
+        "low_draft_face_pct": 60.56,
+        "undercut_face_count": 0,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 192,
+        "min_mm": 87.782,
+        "mean_mm": 215.47,
+        "max_mm": 435.0,
+        "cv_pct": 59.75,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 192,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 16.67,
+        "g1_crease_edge_pct": 23.26,
+        "g2_smooth_edge_pct": 60.07,
+        "sliver_triangle_pct": 9.9,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 8.499,
+        "chordal_deviation_mm": 5.548
+      },
+      "gdt": {
+        "signed_volume_mm3": 8689655.863,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 1.711,
+        "bore_concentricity_mm": 13.36,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 62,
+      "advisories": [
+        "60.6% of side-wall faces below 1.5 deg minimum draft (min -69.7 deg)",
+        "Thick sink risk: 192 wall sample(s) exceed 3x nominal (435.0 mm > 4.8 mm)",
+        "Sliver triangles (9.9% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 5.548 mm > 0.25 mm)",
+        "Mounting datum flatness RMS 1.711 mm exceeds 0.05 mm GD&T target",
+        "Cylindrical bore concentricity 13.360 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    }
+  ],
+  "structuralDsm": {
+    "modelId": "scrambler_01",
+    "loadCase": "iso_vertical",
+    "riderMassKg": 80.0,
+    "peakVonMisesMpa": 80.68,
+    "maxDeflectionMm": 6.158,
+    "minFos": 5.02,
+    "iso4210Pass": true,
+    "criticalTubeId": "fork_leg",
+    "tubes": [
+      {
+        "id": "head",
+        "label": "Head tube",
+        "a": [
+          0.36,
+          0.96,
+          0.0
+        ],
+        "b": [
+          0.43,
+          0.74,
+          0.0
+        ],
+        "axialForceN": 40.83,
+        "bendingMomentNm": 93.07,
+        "vonMisesMpa": 31.32,
+        "yieldMpa": 460.0,
+        "fos": 14.69,
+        "stressRatio": 0.068
+      },
+      {
+        "id": "head_yoke_top",
+        "label": "Upper head gusset yoke",
+        "a": [
+          0.36,
+          0.96,
+          0.0
+        ],
+        "b": [
+          0.36,
+          0.88,
+          0.096
+        ],
+        "axialForceN": 159.71,
+        "bendingMomentNm": 29.35,
+        "vonMisesMpa": 23.77,
+        "yieldMpa": 460.0,
+        "fos": 19.3,
+        "stressRatio": 0.052
+      },
+      {
+        "id": "head_yoke_bot",
+        "label": "Lower head gusset yoke",
+        "a": [
+          0.43,
+          0.74,
+          0.0
+        ],
+        "b": [
+          0.41,
+          0.77,
+          0.035
+        ],
+        "axialForceN": 49.95,
+        "bendingMomentNm": 22.02,
+        "vonMisesMpa": 21.36,
+        "yieldMpa": 460.0,
+        "fos": 21.53,
+        "stressRatio": 0.046
+      },
+      {
+        "id": "top_rail_fwd",
+        "label": "Forward top cradle rail",
+        "a": [
+          0.36,
+          0.88,
+          0.096
+        ],
+        "b": [
+          -0.26,
+          0.81,
+          0.096
+        ],
+        "axialForceN": 384.04,
+        "bendingMomentNm": 21.43,
+        "vonMisesMpa": 21.99,
+        "yieldMpa": 460.0,
+        "fos": 20.92,
+        "stressRatio": 0.048
+      },
+      {
+        "id": "top_rail_rear",
+        "label": "Rear subframe rail",
+        "a": [
+          -0.26,
+          0.81,
+          0.096
+        ],
+        "b": [
+          -0.74,
+          0.81,
+          0.096
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 460.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "down_tube",
+        "label": "Front downtube",
+        "a": [
+          0.41,
+          0.77,
+          0.035
+        ],
+        "b": [
+          0.22,
+          0.34,
+          0.096
+        ],
+        "axialForceN": 114.02,
+        "bendingMomentNm": 26.15,
+        "vonMisesMpa": 22.33,
+        "yieldMpa": 460.0,
+        "fos": 20.6,
+        "stressRatio": 0.049
+      },
+      {
+        "id": "truss_diag",
+        "label": "Slotted truss diagonal",
+        "a": [
+          0.36,
+          0.88,
+          0.096
+        ],
+        "b": [
+          -0.26,
+          0.33,
+          0.096
+        ],
+        "axialForceN": 475.27,
+        "bendingMomentNm": 13.11,
+        "vonMisesMpa": 15.08,
+        "yieldMpa": 460.0,
+        "fos": 30.51,
+        "stressRatio": 0.033
+      },
+      {
+        "id": "lower_cradle",
+        "label": "Lower cradle rail",
+        "a": [
+          0.22,
+          0.34,
+          0.096
+        ],
+        "b": [
+          -0.26,
+          0.33,
+          0.096
+        ],
+        "axialForceN": 204.66,
+        "bendingMomentNm": 16.18,
+        "vonMisesMpa": 14.59,
+        "yieldMpa": 460.0,
+        "fos": 31.54,
+        "stressRatio": 0.032
+      },
+      {
+        "id": "seat_post",
+        "label": "Vertical cradle mast",
+        "a": [
+          -0.26,
+          0.33,
+          0.096
+        ],
+        "b": [
+          -0.26,
+          0.81,
+          0.096
+        ],
+        "axialForceN": 174.57,
+        "bendingMomentNm": 7.65,
+        "vonMisesMpa": 7.58,
+        "yieldMpa": 460.0,
+        "fos": 60.65,
+        "stressRatio": 0.016
+      },
+      {
+        "id": "seat_cross",
+        "label": "Seat cluster cross-brace",
+        "a": [
+          -0.26,
+          0.81,
+          0.0
+        ],
+        "b": [
+          -0.26,
+          0.81,
+          0.096
+        ],
+        "axialForceN": 24.96,
+        "bendingMomentNm": 35.02,
+        "vonMisesMpa": 22.42,
+        "yieldMpa": 460.0,
+        "fos": 18.06,
+        "stressRatio": 0.055
+      },
+      {
+        "id": "pivot_cross",
+        "label": "Swingarm pivot cross-tube",
+        "a": [
+          -0.26,
+          0.33,
+          0.0
+        ],
+        "b": [
+          -0.26,
+          0.33,
+          0.096
+        ],
+        "axialForceN": 34.44,
+        "bendingMomentNm": 13.67,
+        "vonMisesMpa": 5.41,
+        "yieldMpa": 460.0,
+        "fos": 74.78,
+        "stressRatio": 0.013
+      },
+      {
+        "id": "front_cross",
+        "label": "Lower cradle front cross",
+        "a": [
+          0.22,
+          0.34,
+          0.0
+        ],
+        "b": [
+          0.22,
+          0.34,
+          0.096
+        ],
+        "axialForceN": 12.59,
+        "bendingMomentNm": 10.61,
+        "vonMisesMpa": 6.83,
+        "yieldMpa": 460.0,
+        "fos": 59.3,
+        "stressRatio": 0.017
+      },
+      {
+        "id": "swingarm",
+        "label": "Swingarm chainstay",
+        "a": [
+          -0.26,
+          0.33,
+          0.096
+        ],
+        "b": [
+          -0.62,
+          0.33,
+          0.114
+        ],
+        "axialForceN": 455.21,
+        "bendingMomentNm": 8.21,
+        "vonMisesMpa": 10.16,
+        "yieldMpa": 460.0,
+        "fos": 45.26,
+        "stressRatio": 0.022
+      },
+      {
+        "id": "rear_axle_hub",
+        "label": "Rear axle dropout tie",
+        "a": [
+          -0.62,
+          0.33,
+          0.0
+        ],
+        "b": [
+          -0.62,
+          0.33,
+          0.114
+        ],
+        "axialForceN": 4.34,
+        "bendingMomentNm": 71.39,
+        "vonMisesMpa": 45.37,
+        "yieldMpa": 460.0,
+        "fos": 8.92,
+        "stressRatio": 0.112
+      },
+      {
+        "id": "rear_shock",
+        "label": "Twin rear coilover strut",
+        "a": [
+          -0.26,
+          0.81,
+          0.096
+        ],
+        "b": [
+          -0.62,
+          0.33,
+          0.114
+        ],
+        "axialForceN": 772.66,
+        "bendingMomentNm": 10.18,
+        "vonMisesMpa": 12.35,
+        "yieldMpa": 460.0,
+        "fos": 37.23,
+        "stressRatio": 0.027
+      },
+      {
+        "id": "fork_leg",
+        "label": "Fork stanchion + slider",
+        "a": [
+          0.38,
+          1.0,
+          0.104
+        ],
+        "b": [
+          0.62,
+          0.33,
+          0.104
+        ],
+        "axialForceN": 462.02,
+        "bendingMomentNm": 117.78,
+        "vonMisesMpa": 80.68,
+        "yieldMpa": 460.0,
+        "fos": 5.02,
+        "stressRatio": 0.199
+      },
+      {
+        "id": "handlebar",
+        "label": "Handlebar span",
+        "a": [
+          0.27,
+          1.24,
+          -0.36
+        ],
+        "b": [
+          0.27,
+          1.24,
+          0.36
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 460.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      }
+    ],
+    "solver": "rust_wasm_dsm_3d",
+    "bbLateralStiffnessNPerMm": 1359.41,
+    "htTorsionalStiffnessNmPerDeg": 1969.87,
+    "frameTubesMassKg": 12.909,
+    "stwRatioNMmPerKg": 105.3,
+    "verticalComplianceMmPerKn": 0.484,
+    "estimatedFatigueCycles": 100000000.0,
+    "fatiguePassIso4210": true,
+    "hazKnockdownFactor": 0.88,
+    "hydroformThinningPass": true
+  },
+  "bikeManufacturingQa": {
+    "modelId": "scrambler_01",
+    "bomStamp": {
+      "bomRev": "SPARKY-V5.0-SCRAM01",
+      "specSha256Short": "3560d9da7034"
+    },
+    "frame": {
+      "construction": "welded_4130_crmo",
+      "hydroformPass": true,
+      "miterAndWeldPass": true,
+      "carbonCompactionPass": true,
+      "alignmentAndFacingPass": true,
+      "serviceabilityScore": 100,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "cockpit": {
+      "stemProcess": "cnc_billet_5axis",
+      "grainFlowContinuityScore": 84,
+      "bendRadiusRatio": 2.342,
+      "bendRadiusPass": true,
+      "faceplateAndTorquePass": true,
+      "steererReliefPass": true,
+      "ndtPass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "wheel": {
+      "rimJoint": "welded_machined",
+      "spokeLengthDsMm": 143.73,
+      "spokeLengthNdsMm": 144.92,
+      "dsBracingAngleDeg": 12.85,
+      "ndsBracingAngleDeg": 15.68,
+      "ndsToDsTensionRatio": 0.823,
+      "dsTensionN": 1250.0,
+      "ndsTensionN": 1028.47,
+      "threadFatigueMultiplier": 1.35,
+      "jBendSeatPass": true,
+      "bearingFit": {
+        "nominalDiamMm": 37.0,
+        "fitClass": "H7/k6",
+        "boreTolMinUm": 0.0,
+        "boreTolMaxUm": 25.0,
+        "shaftTolMinUm": 2.0,
+        "shaftTolMaxUm": 18.0,
+        "minInterferenceUm": -23.0,
+        "maxInterferenceUm": 18.0,
+        "brinellingRisk": false,
+        "playRisk": false,
+        "pass": true
+      },
+      "rimAndTruePass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "axleRotorStackup": {
+      "chainName": "axle_hub_rotor_caliper",
+      "componentCount": 5,
+      "rssMm": 0.095,
+      "worstCaseMm": 0.21,
+      "allowableMm": 0.35,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bbChainlineStackup": {
+      "chainName": "bb_crank_chainline",
+      "componentCount": 4,
+      "rssMm": 0.11,
+      "worstCaseMm": 0.22,
+      "allowableMm": 0.5,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bikeEngScore": 100,
+    "grade": "A+",
+    "pass": true,
+    "advisories": [],
+    "hardDefects": []
+  },
+  "hardDefects": []
+}

@@ -103,14 +103,15 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     frameG.add(drop);
 
     // Stationary slotted billet steel hub-motor torque arm & pinch bolt clamped outboard to rear dropout
+    // Torque arm offset +1.5mm outboard of dropout inner/outer mating face to avoid coaxial Z-fighting
     const torqueArm = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.018, 0.008), m.steel);
-    torqueArm.position.set(rearAxle[0] + 0.022, rearAxle[1] + 0.006, side * (rearDropoutZ + 0.009));
+    torqueArm.position.set(rearAxle[0] + 0.022, rearAxle[1] + 0.006, side * (rearDropoutZ + 0.0105));
     torqueArm.rotation.z = 0.16;
     frameG.add(torqueArm);
 
     const pinchBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.014, 6), m.chrome);
     pinchBolt.rotation.x = Math.PI / 2;
-    pinchBolt.position.set(rearAxle[0] + 0.042, rearAxle[1] + 0.01, side * (rearDropoutZ + 0.007));
+    pinchBolt.position.set(rearAxle[0] + 0.042, rearAxle[1] + 0.01, side * (rearDropoutZ + 0.0085));
     frameG.add(pinchBolt);
   });
 

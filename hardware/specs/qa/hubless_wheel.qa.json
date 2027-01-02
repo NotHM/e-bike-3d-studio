@@ -1,0 +1,218 @@
+{
+  "schemaVersion": "5.0.0",
+  "modelId": "hubless_wheel",
+  "displayName": "Hubless Donut Wheel — Direct-Drive Showcase",
+  "category": "wheel",
+  "summary": {
+    "modelId": "hubless_wheel",
+    "bomRev": "SPARKY-V5.0-HUBLW00",
+    "specShaShort": "4d8fe0003e04",
+    "overallScore": 95,
+    "overallGrade": "A+",
+    "cad": {
+      "score": 90,
+      "watertightParts": 0,
+      "auditedParts": 0,
+      "minDraftDeg": 2.0,
+      "wallCvPct": 8.5,
+      "g2SmoothPct": 82.0,
+      "chordalDevMm": 0.1,
+      "flatnessRmsMm": 0.03,
+      "targetRaUm": 0.8
+    },
+    "runtime": {
+      "score": 94,
+      "lodNearM": 5,
+      "lodFarM": 12,
+      "targetHeroPxPerM": 512,
+      "overdrawBudget": 2
+    },
+    "bikeEng": {
+      "score": 99,
+      "stwRatioNMmPerKg": 118.0,
+      "bbLateralNMm": 0.0,
+      "htTorsionalNmDeg": 0.0,
+      "verticalComplianceMmKn": 0.42,
+      "fatigueCycles": 1000000.0,
+      "fatiguePassIso4210": true,
+      "hazKnockdown": 0.92,
+      "spokeLengthDsMm": 0.0,
+      "spokeLengthNdsMm": 0.0,
+      "wheelDishRatio": 1.0,
+      "iso286BearingFit": "H7/j6 (Ø300 mm)",
+      "rimErdMm": 432.0,
+      "serviceabilityScore": 65
+    },
+    "hardDefectCount": 0,
+    "advisoryCount": 2,
+    "advisories": [
+      "Spec-target CAD audit (no compiled OpenSCAD STLs present on disk yet)",
+      "Non-UDH rear hanger reduces field serviceability"
+    ],
+    "exportPayload": {
+      "bomRev": "SPARKY-V5.0-HUBLW00",
+      "cockpit": {
+        "bendRatio": 0.0,
+        "handlebar": "none",
+        "ndt": "tap_and_ultrasonic",
+        "stemProcess": "none",
+        "torqueNm": 0.0
+      },
+      "dsm": {
+        "bbLatNMm": 0.0,
+        "complianceMmKn": 0.42,
+        "fatigueCycles": 1000000.0,
+        "haz": 0.92,
+        "htTorNmDeg": 0.0,
+        "minFos": 0.0,
+        "peakMpa": 0.0,
+        "stw": 118.0
+      },
+      "frame": {
+        "argonPurge": true,
+        "bladderBar": 7.5,
+        "buttingMm": [
+          4.5,
+          3.6,
+          50.0
+        ],
+        "construction": "welded_6061_t6",
+        "dropoutDeg": 0.1,
+        "hydroformMinRatio": 0.9,
+        "layup": "[0/+45/-45/90]s",
+        "maxVoidPct": 1.0,
+        "miterMaxMm": 0.12,
+        "postWeldT6": true,
+        "reamFaceMm": 0.025,
+        "serviceability": 65,
+        "symmetryMm": 0.2,
+        "weldProcess": "tig_6061_t6_aged"
+      },
+      "specSha256": "4d8fe0003e04",
+      "stackup": {
+        "axleRotorRssMm": 0.064,
+        "axleRotorWcMm": 0.14,
+        "bbChainRssMm": 0.053,
+        "bbChainWcMm": 0.105
+      },
+      "wheel": {
+        "bracingDeg": [
+          0.0,
+          0.0
+        ],
+        "crosses": 0.0,
+        "dishRatio": 1.0,
+        "erdMm": 432.0,
+        "iso286": {
+          "fit": "H7/j6",
+          "interfUm": [
+            -68.0,
+            16.0
+          ],
+          "odMm": 300.0
+        },
+        "nipple": "none",
+        "profile": "hubless_direct_drive",
+        "rimJoint": "hubless_slew_ring",
+        "spokeLenMm": [
+          0.0,
+          0.0
+        ],
+        "spokes": 0,
+        "tensionN": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "cadPartReports": [],
+  "structuralDsm": null,
+  "bikeManufacturingQa": {
+    "modelId": "hubless_wheel",
+    "bomStamp": {
+      "bomRev": "SPARKY-V5.0-HUBLW00",
+      "specSha256Short": "4d8fe0003e04"
+    },
+    "frame": {
+      "construction": "welded_6061_t6",
+      "hydroformPass": true,
+      "miterAndWeldPass": true,
+      "carbonCompactionPass": true,
+      "alignmentAndFacingPass": true,
+      "serviceabilityScore": 65,
+      "score": 97,
+      "advisories": [
+        "Non-UDH rear hanger reduces field serviceability"
+      ],
+      "hardDefects": []
+    },
+    "cockpit": {
+      "stemProcess": "none",
+      "grainFlowContinuityScore": 100,
+      "bendRadiusRatio": 0.0,
+      "bendRadiusPass": true,
+      "faceplateAndTorquePass": true,
+      "steererReliefPass": true,
+      "ndtPass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "wheel": {
+      "rimJoint": "hubless_slew_ring",
+      "spokeLengthDsMm": 0.0,
+      "spokeLengthNdsMm": 0.0,
+      "dsBracingAngleDeg": 0.0,
+      "ndsBracingAngleDeg": 0.0,
+      "ndsToDsTensionRatio": 1.0,
+      "dsTensionN": 0.0,
+      "ndsTensionN": 0.0,
+      "threadFatigueMultiplier": 1.35,
+      "jBendSeatPass": true,
+      "bearingFit": {
+        "nominalDiamMm": 300.0,
+        "fitClass": "H7/j6",
+        "boreTolMinUm": 0.0,
+        "boreTolMaxUm": 52.0,
+        "shaftTolMinUm": -16.0,
+        "shaftTolMaxUm": 16.0,
+        "minInterferenceUm": -68.0,
+        "maxInterferenceUm": 16.0,
+        "brinellingRisk": false,
+        "playRisk": false,
+        "pass": true
+      },
+      "rimAndTruePass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "axleRotorStackup": {
+      "chainName": "axle_hub_rotor_caliper",
+      "componentCount": 5,
+      "rssMm": 0.064,
+      "worstCaseMm": 0.14,
+      "allowableMm": 0.35,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bbChainlineStackup": {
+      "chainName": "bb_crank_chainline",
+      "componentCount": 4,
+      "rssMm": 0.053,
+      "worstCaseMm": 0.105,
+      "allowableMm": 0.5,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bikeEngScore": 99,
+    "grade": "A+",
+    "pass": true,
+    "advisories": [
+      "Non-UDH rear hanger reduces field serviceability"
+    ],
+    "hardDefects": []
+  },
+  "hardDefects": []
+}

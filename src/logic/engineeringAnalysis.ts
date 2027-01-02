@@ -18,6 +18,7 @@ export const DEFAULT_VISUAL_EFFECTS: VisualEffectsConfig = {
   enrichedMeshes: false,
   showCogOverlay: false,
   showStressHeatmap: false,
+  zebraCurvature: false,
   loadCase: 'bump_25g',
   riderMassKg: 80,
 };
@@ -101,14 +102,25 @@ export function solveVehicleFrameStructure(
   riderMassKg: number
 ): FrameStructuralReport {
   const frame = BIKE_FRAME_SPECS[modelId];
+  const frameMaterialId = resolveFrameMaterialId(modelId);
+  const weldProcess =
+    frameMaterialId === 'cfrp_ud_t800'
+      ? 'carbon_monocoque_bladder'
+      : frameMaterialId === 'steel_4130_crmo'
+        ? 'tig_4130_purged'
+        : 'tig_6061_t6_aged';
+  const surfaceRaUm = frameMaterialId === 'cfrp_ud_t800' ? 0.4 : 1.6;
   const specJson = JSON.stringify({
     modelId,
-    materialId: resolveFrameMaterialId(modelId),
+    frameMaterialId,
+    weldProcess,
+    surfaceRaUm,
     frontAxle: frame.frontAxle,
     rearAxle: frame.rearAxle,
     bbDatum: frame.bbDatum,
     seatTop: frame.seatTop,
     headTop: frame.headTop,
+    frontTrackHalfM: frame.frontTrackHalfM,
     tubes: frame.tubes,
   });
 

@@ -1,8 +1,10 @@
 use js_sys::{Float32Array, Uint8Array};
+use sparky_core::bike_manufacturing_qa::{audit_bike_manufacturing, BikeManufacturingSpec};
 use sparky_core::bvh_collision::CollisionWorld;
 use sparky_core::mass_properties::{compute_vehicle_mass_from_spec, VehicleMassSpecInput};
 use sparky_core::pbr_texture_gen::{
-    bake_pbr_texture_set as core_bake_pbr, PbrMaterialKind, PbrTextureSet,
+    bake_pbr_texture_set as core_bake_pbr, material_ra_um as core_material_ra_um, PbrMaterialKind,
+    PbrTextureSet,
 };
 use sparky_core::procedural_detail::{
     generate_instance_matrices as core_generate_instances, InstanceBatch, InstanceGeneratorKind,
@@ -47,6 +49,22 @@ pub fn bake_pbr_texture_set(kind: &str, size_px: u32, seed: u32) -> PbrTextureSe
     let parsed = PbrMaterialKind::from_str_kind(kind);
     PbrTextureSetWasm {
         inner: core_bake_pbr(parsed, size_px, seed),
+    }
+}
+
+#[wasm_bindgen]
+pub fn material_ra_um(kind: &str) -> f32 {
+    core_material_ra_um(PbrMaterialKind::from_str_kind(kind))
+}
+
+#[wasm_bindgen]
+pub fn audit_bike_manufacturing_json(spec_json: &str) -> String {
+    match serde_json::from_str::<BikeManufacturingSpec>(spec_json) {
+        Ok(spec) => {
+            let report = audit_bike_manufacturing(&spec);
+            serde_json::to_string(&report).unwrap_or_else(|_| "{}".into())
+        }
+        Err(err) => serde_json::json!({ "error": err.to_string() }).to_string(),
     }
 }
 

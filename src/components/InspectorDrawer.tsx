@@ -33,7 +33,7 @@ import type {
   VisualEffectsConfig,
 } from '../types/studio';
 import { BikeFitTab } from './inspector/BikeFitTab';
-import { BuildTab, type BuildSubTab } from './inspector/BuildTab';
+import { BuildTab, type BuildSubTab, type RuntimeQualitySnapshot } from './inspector/BuildTab';
 import { PartLibraryTab } from './inspector/PartLibraryTab';
 import { PartsTab } from './inspector/PartsTab';
 
@@ -119,6 +119,7 @@ interface InspectorDrawerProps {
   wasmReady: boolean;
   massReport: VehicleMassReport | null;
   structuralReport: FrameStructuralReport | null;
+  runtimeQuality?: RuntimeQualitySnapshot | null;
   onExportGLB: () => void;
   onExportMoldHalfSTL: (half: 'left' | 'right') => void;
   onResetAllBuild: () => void;
@@ -328,6 +329,7 @@ export function InspectorDrawer(props: InspectorDrawerProps) {
                 wasmReady={props.wasmReady}
                 massReport={props.massReport}
                 structuralReport={props.structuralReport}
+                runtimeQuality={props.runtimeQuality}
                 onExportGLB={props.onExportGLB}
                 onExportMoldHalfSTL={props.onExportMoldHalfSTL}
                 onExportFrameShellSTL={props.onExportFrameShellSTL}

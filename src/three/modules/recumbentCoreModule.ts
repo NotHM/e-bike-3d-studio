@@ -328,8 +328,10 @@ function createRecumbentMultiIdlerChainLoop(
 
   const maxLinks = isTwoSeater ? 336 : 264;
   const linkCount = Math.max(48, Math.min(maxLinks, 2 * Math.round(totalLen / (2 * isoPitch))));
-  const plateGeo = new THREE.BoxGeometry(isoPitch * 0.94, 0.0098, 0.0012);
-  const plateInst = new THREE.InstancedMesh(plateGeo, rollerMat, linkCount * 2);
+  const linkPlateMat = rollerMat.clone();
+  linkPlateMat.side = THREE.DoubleSide;
+  const plateGeo = new THREE.PlaneGeometry(isoPitch * 0.94, 0.0098);
+  const plateInst = new THREE.InstancedMesh(plateGeo, linkPlateMat, linkCount * 2);
   plateInst.userData.isNonSolidHelper = true;
 
   const rollerGeo = new THREE.CylinderGeometry(0.00388, 0.00388, 0.0038, 4, 1, true);
@@ -754,7 +756,8 @@ export function buildRecumbentCore(
       createTubeBetween([-0.42 + sx, 0.56, side * 0.055], [rearAxle[0], rearAxle[1], zDrop], 0.013, chassisMat, 9, false)
     );
     const drop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.044, 0.012), chassisMat);
-    drop.position.set(rearAxle[0], rearAxle[1], zDrop);
+    // Offset +2 mm outboard so inner dropout face clears rear hub cap cleanly (zero Z-fighting)
+    drop.position.set(rearAxle[0], rearAxle[1], side * (rearDropHalf + 0.002));
     frameG.add(drop);
   });
   frameG.add(createTubeBetween([-0.42 + sx, 0.56, -0.055], [-0.42 + sx, 0.56, 0.055], 0.014, chassisMat, 9, false));

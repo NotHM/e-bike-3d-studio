@@ -184,15 +184,16 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     swingG.add(drop);
   });
   const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  rCal.position.set(rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.074);
+  rCal.position.set(rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.072);
   rCal.rotation.z = Math.atan2(0.08, 0.058) - Math.PI / 2;
+  rCal.scale.z = 0.84; // Keep bilateral clearance to both rotor (-0.070) and rear hub motor (-0.059)
   swingG.add(rCal);
 
   // CNC billet IS rear caliper mounting bracket anchoring caliper cleanly to left swingarm
   swingG.add(
     createTubeBetween(
       [rearAxle[0] + 0.018, rearAxle[1] - 0.002, -0.114],
-      [rearAxle[0] + 0.058, rearAxle[1] + 0.076, -0.085],
+      [rearAxle[0] + 0.058, rearAxle[1] + 0.076, -0.081],
       0.0075,
       m.cncBillet,
       8,
@@ -206,7 +207,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
         [-0.24, 0.27, -0.105],
         [-0.44, 0.295, -0.116],
         [-0.58, 0.35, -0.1],
-        [rearAxle[0] + 0.0829, rearAxle[1] + 0.0922, -0.074],
+        [rearAxle[0] + 0.0829, rearAxle[1] + 0.0922, -0.072],
       ],
       0.0036,
       m.matteBlack,
@@ -232,7 +233,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     detail: 'Left-side dual-piston rear brake caliper with routed hose.',
     category: 'Chassis',
     targetObject: swingG,
-    localOffset: [rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.074],
+    localOffset: [rearAxle[0] + 0.058, rearAxle[1] + 0.08, -0.072],
     leaderDir: [-0.3, 0.4, -0.9],
   });
 
@@ -1122,7 +1123,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   // 7. Long Raked Dual-Crown Chopper Fork with Billet Clamps & Hydraulic Hose (widened ±0.106m stance)
   const forkG = new THREE.Group();
   const forkAngle = Math.atan2(frontAxle[0] - 0.35, 1.0 - frontAxle[1]);
-  forkG.add(createTubeBetween([0.34, 0.99, 0], [0.43, 0.77, 0], 0.016, m.steel, 10, false));
+  forkG.add(createTubeBetween([0.34, 0.99, 0], [0.4325, 0.7645, 0], 0.016, m.steel, 10, false));
   const forkBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.106, 0.106].forEach((z) => {
     const side = z > 0 ? 1 : -1;
@@ -1153,16 +1154,23 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   });
   forkG.add(createHardwareFasteners(forkBolts, 0.0042, 0.004, m.chrome));
 
+  const fCalAngle = Math.PI * 0.56;
+  const fCalR = 0.112;
+  const fCalX = frontAxle[0] + Math.cos(fCalAngle) * fCalR;
+  const fCalY = frontAxle[1] + Math.sin(fCalAngle) * fCalR;
+  const fCalRotZ = fCalAngle - Math.PI / 2;
+  const fBanjoX = fCalX + 0.013 * Math.cos(fCalRotZ) - 0.0245 * Math.sin(fCalRotZ);
+  const fBanjoY = fCalY + 0.013 * Math.sin(fCalRotZ) + 0.0245 * Math.cos(fCalRotZ);
   const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  fCal.position.set(frontAxle[0] - 0.064, frontAxle[1] + 0.092, -0.074);
-  fCal.rotation.z = Math.atan2(0.092, -0.064) - Math.PI / 2;
+  fCal.position.set(fCalX, fCalY, -0.072);
+  fCal.rotation.z = fCalRotZ;
   forkG.add(fCal);
 
   // CNC billet post-mount front caliper bracket anchoring caliper cleanly to left fork slider
   forkG.add(
     createTubeBetween(
-      [frontAxle[0] - 0.059, frontAxle[1] + 0.095, -0.106],
-      [frontAxle[0] - 0.064, frontAxle[1] + 0.092, -0.084],
+      [frontAxle[0] - 0.056, frontAxle[1] + 0.104, -0.106],
+      [fCalX - 0.004, fCalY, -0.082],
       0.0075,
       m.cncBillet,
       8,
@@ -1170,20 +1178,21 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     )
   );
 
-  // Front hydraulic brake hose routed cleanly from headtube junction down widened left fork leg to exact banjo
+  // Front hydraulic brake hose routed cleanly from headtube junction down widened left fork leg to exact banjo above rotor crown
   forkG.add(
     createCableHarness(
       [
         [0.34, 0.99, -0.105],
-        [0.48, 0.76, -0.131],
-        [0.6, 0.56, -0.13],
-        [frontAxle[0] - 0.0673, frontAxle[1] + 0.1195, -0.074],
+        [0.48, 0.76, -0.132],
+        [0.6, 0.56, -0.132],
+        [fBanjoX - 0.028, fBanjoY + 0.036, -0.118],
+        [fBanjoX, fBanjoY, -0.072],
       ],
       0.0036,
       m.matteBlack,
       [
-        [0.48, 0.76, -0.131],
-        [0.6, 0.56, -0.13],
+        [0.48, 0.76, -0.132],
+        [0.6, 0.56, -0.132],
       ],
       m.chrome
     )
@@ -1798,7 +1807,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
           [fShldX, fShldY, side * 0.108],
           [fLipX, fLipY, side * 0.068],
         ],
-        0.0055,
+        0.0028,
         m.frameBlack,
         14,
         6

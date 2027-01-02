@@ -264,6 +264,7 @@ export interface VisualEffectsConfig {
   enrichedMeshes: boolean;
   showCogOverlay: boolean;
   showStressHeatmap: boolean;
+  zebraCurvature: boolean;
   loadCase: StructuralLoadCase;
   riderMassKg: number;
 }
@@ -312,4 +313,59 @@ export interface FrameStructuralReport {
   criticalTubeId: string;
   tubes: TubeStressResult[];
   solver: 'rust_wasm_dsm_3d' | 'ts_fallback_dsm_3d';
+  bbLateralStiffnessNPerMm?: number;
+  htTorsionalStiffnessNmPerDeg?: number;
+  frameTubesMassKg?: number;
+  stwRatioNMmPerKg?: number;
+  verticalComplianceMmPerKn?: number;
+  estimatedFatigueCycles?: number;
+  fatiguePassIso4210?: boolean;
+  hazKnockdownFactor?: number;
+  hydroformThinningPass?: boolean;
+}
+
+export interface CrossDisciplineQaSummary {
+  modelId: string;
+  bomRev: string;
+  specShaShort: string;
+  overallScore: number;
+  overallGrade: 'A+' | 'A' | 'B' | 'C';
+  cad: {
+    score: number;
+    watertightParts: number;
+    auditedParts: number;
+    minDraftDeg: number;
+    wallCvPct: number;
+    g2SmoothPct: number;
+    chordalDevMm: number;
+    flatnessRmsMm: number;
+    targetRaUm: number;
+  };
+  runtime: {
+    score: number;
+    lodNearM: number;
+    lodFarM: number;
+    targetHeroPxPerM: number;
+    overdrawBudget: number;
+  };
+  bikeEng: {
+    score: number;
+    stwRatioNMmPerKg: number;
+    bbLateralNMm: number;
+    htTorsionalNmDeg: number;
+    verticalComplianceMmKn: number;
+    fatigueCycles: number;
+    fatiguePassIso4210: boolean;
+    hazKnockdown: number;
+    spokeLengthDsMm: number;
+    spokeLengthNdsMm: number;
+    wheelDishRatio: number;
+    iso286BearingFit: string;
+    rimErdMm: number;
+    serviceabilityScore: number;
+  };
+  hardDefectCount: number;
+  advisoryCount: number;
+  advisories: string[];
+  exportPayload: Record<string, unknown>;
 }

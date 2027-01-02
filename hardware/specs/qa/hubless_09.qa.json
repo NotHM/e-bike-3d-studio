@@ -1,0 +1,435 @@
+{
+  "schemaVersion": "5.0.0",
+  "modelId": "hubless_09",
+  "displayName": "Hubless Moto — Direct-Drive Donut",
+  "category": "hubless",
+  "summary": {
+    "modelId": "hubless_09",
+    "bomRev": "SPARKY-V5.0-HUBL09",
+    "specShaShort": "219023738cf7",
+    "overallScore": 92,
+    "overallGrade": "A",
+    "cad": {
+      "score": 81,
+      "watertightParts": 1,
+      "auditedParts": 1,
+      "minDraftDeg": -61.88,
+      "wallCvPct": 64.32,
+      "g2SmoothPct": 65.59,
+      "chordalDevMm": 0.164,
+      "flatnessRmsMm": 0.0,
+      "targetRaUm": 0.8
+    },
+    "runtime": {
+      "score": 94,
+      "lodNearM": 5,
+      "lodFarM": 12,
+      "targetHeroPxPerM": 512,
+      "overdrawBudget": 2
+    },
+    "bikeEng": {
+      "score": 99,
+      "stwRatioNMmPerKg": 127.24,
+      "bbLateralNMm": 771.88,
+      "htTorsionalNmDeg": 166.94,
+      "verticalComplianceMmKn": 6.119,
+      "fatigueCycles": 100000000.0,
+      "fatiguePassIso4210": true,
+      "hazKnockdown": 0.92,
+      "spokeLengthDsMm": 0.0,
+      "spokeLengthNdsMm": 0.0,
+      "wheelDishRatio": 1.0,
+      "iso286BearingFit": "H7/j6 (Ø300 mm)",
+      "rimErdMm": 432.0,
+      "serviceabilityScore": 65
+    },
+    "hardDefectCount": 0,
+    "advisoryCount": 3,
+    "advisories": [
+      "Prototype STL min draft -61.9 deg < 2.0 deg production mold target",
+      "LOD0 STL mean chordal sagitta 0.164 mm > 0.10 mm Class-A target (increase $fn for tooling export)",
+      "Non-UDH rear hanger reduces field serviceability"
+    ],
+    "exportPayload": {
+      "bomRev": "SPARKY-V5.0-HUBL09",
+      "cockpit": {
+        "bendRatio": 2.342,
+        "handlebar": "moto_fatbar",
+        "ndt": "tap_and_ultrasonic",
+        "stemProcess": "cnc_billet_5axis",
+        "torqueNm": 6.0
+      },
+      "dsm": {
+        "bbLatNMm": 771.88,
+        "complianceMmKn": 6.119,
+        "fatigueCycles": 100000000.0,
+        "haz": 0.92,
+        "htTorNmDeg": 166.94,
+        "minFos": 6.28,
+        "peakMpa": 75.22,
+        "stw": 127.24
+      },
+      "frame": {
+        "argonPurge": true,
+        "bladderBar": 7.0,
+        "buttingMm": [
+          4.2,
+          3.2,
+          70.0
+        ],
+        "construction": "welded_6061_t6",
+        "dropoutDeg": 0.12,
+        "hydroformMinRatio": 0.88,
+        "layup": "[0/+45/-45/90]s",
+        "maxVoidPct": 1.2,
+        "miterMaxMm": 0.14,
+        "postWeldT6": true,
+        "reamFaceMm": 0.03,
+        "serviceability": 65,
+        "symmetryMm": 0.25,
+        "weldProcess": "tig_6061_t6_aged"
+      },
+      "specSha256": "219023738cf7",
+      "stackup": {
+        "axleRotorRssMm": 0.069,
+        "axleRotorWcMm": 0.15,
+        "bbChainRssMm": 0.06,
+        "bbChainWcMm": 0.12
+      },
+      "wheel": {
+        "bracingDeg": [
+          0.0,
+          0.0
+        ],
+        "crosses": 0.0,
+        "dishRatio": 1.0,
+        "erdMm": 432.0,
+        "iso286": {
+          "fit": "H7/j6",
+          "interfUm": [
+            -68.0,
+            16.0
+          ],
+          "odMm": 300.0
+        },
+        "nipple": "none",
+        "profile": "hubless_direct_drive",
+        "rimJoint": "hubless_slew_ring",
+        "spokeLenMm": [
+          0.0,
+          0.0
+        ],
+        "spokes": 0,
+        "tensionN": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "cadPartReports": [
+    {
+      "part_id": "m09_tank",
+      "triangle_count": 124,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": 2,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "min_draft_deg": -61.88,
+        "mean_draft_deg": 0.0,
+        "low_draft_face_pct": 77.78,
+        "undercut_face_count": 0,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 124,
+        "min_mm": 14.0,
+        "mean_mm": 41.702,
+        "max_mm": 67.673,
+        "cv_pct": 64.32,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 124,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 34.41,
+        "g1_crease_edge_pct": 0.0,
+        "g2_smooth_edge_pct": 65.59,
+        "sliver_triangle_pct": 16.13,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 6.665,
+        "chordal_deviation_mm": 0.164
+      },
+      "gdt": {
+        "signed_volume_mm3": 50517.466,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 0.0,
+        "surface_ra_um": 0.8,
+        "pass_gdt": true
+      },
+      "cad_score": 81,
+      "advisories": [
+        "77.8% of side-wall faces below 1.5 deg minimum draft (min -61.9 deg)",
+        "Thick sink risk: 124 wall sample(s) exceed 3x nominal (67.7 mm > 10.2 mm)",
+        "Sliver triangles (16.1% > 5% threshold, aspect ratio > 12)"
+      ],
+      "hard_defects": []
+    }
+  ],
+  "structuralDsm": {
+    "modelId": "hubless_09",
+    "loadCase": "iso_vertical",
+    "riderMassKg": 80.0,
+    "peakVonMisesMpa": 75.22,
+    "maxDeflectionMm": 15.322,
+    "minFos": 6.28,
+    "iso4210Pass": true,
+    "criticalTubeId": "swingarm",
+    "tubes": [
+      {
+        "id": "head",
+        "label": "Steering head tube",
+        "a": [
+          0.515,
+          0.855,
+          0.0
+        ],
+        "b": [
+          0.605,
+          0.655,
+          0.0
+        ],
+        "axialForceN": 281.49,
+        "bendingMomentNm": 131.21,
+        "vonMisesMpa": 14.45,
+        "yieldMpa": 503.0,
+        "fos": 34.8,
+        "stressRatio": 0.029
+      },
+      {
+        "id": "neck_upper",
+        "label": "Upper neck gusset",
+        "a": [
+          0.34,
+          0.78,
+          0.0
+        ],
+        "b": [
+          0.535,
+          0.81,
+          0.0
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 503.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "neck_lower",
+        "label": "Lower neck brace",
+        "a": [
+          0.4,
+          0.6,
+          0.0
+        ],
+        "b": [
+          0.58,
+          0.69,
+          0.0
+        ],
+        "axialForceN": 138.05,
+        "bendingMomentNm": 161.32,
+        "vonMisesMpa": 22.34,
+        "yieldMpa": 503.0,
+        "fos": 22.52,
+        "stressRatio": 0.044
+      },
+      {
+        "id": "monocoque",
+        "label": "Battery monocoque spine",
+        "a": [
+          0.42,
+          0.56,
+          0.0
+        ],
+        "b": [
+          -0.34,
+          0.46,
+          0.0
+        ],
+        "axialForceN": 40.27,
+        "bendingMomentNm": 388.51,
+        "vonMisesMpa": 8.06,
+        "yieldMpa": 503.0,
+        "fos": 62.43,
+        "stressRatio": 0.016
+      },
+      {
+        "id": "swingarm",
+        "label": "Billet hubless swingarm",
+        "a": [
+          -0.36,
+          0.35,
+          0.12
+        ],
+        "b": [
+          -0.74,
+          0.34,
+          0.13
+        ],
+        "axialForceN": 26.01,
+        "bendingMomentNm": 372.6,
+        "vonMisesMpa": 75.22,
+        "yieldMpa": 503.0,
+        "fos": 6.28,
+        "stressRatio": 0.159
+      },
+      {
+        "id": "usd_fork",
+        "label": "Inverted sport fork leg",
+        "a": [
+          0.53,
+          0.88,
+          0.1
+        ],
+        "b": [
+          0.79,
+          0.31,
+          0.1
+        ],
+        "axialForceN": 412.04,
+        "bendingMomentNm": 117.75,
+        "vonMisesMpa": 34.61,
+        "yieldMpa": 503.0,
+        "fos": 13.37,
+        "stressRatio": 0.075
+      },
+      {
+        "id": "handlebar",
+        "label": "Streetfighter bar span",
+        "a": [
+          0.405,
+          0.965,
+          -0.385
+        ],
+        "b": [
+          0.405,
+          0.965,
+          0.385
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 503.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      }
+    ],
+    "solver": "rust_wasm_dsm_3d",
+    "bbLateralStiffnessNPerMm": 771.88,
+    "htTorsionalStiffnessNmPerDeg": 166.94,
+    "frameTubesMassKg": 6.066,
+    "stwRatioNMmPerKg": 127.24,
+    "verticalComplianceMmPerKn": 6.119,
+    "estimatedFatigueCycles": 100000000.0,
+    "fatiguePassIso4210": true,
+    "hazKnockdownFactor": 0.92,
+    "hydroformThinningPass": true
+  },
+  "bikeManufacturingQa": {
+    "modelId": "hubless_09",
+    "bomStamp": {
+      "bomRev": "SPARKY-V5.0-HUBL09",
+      "specSha256Short": "219023738cf7"
+    },
+    "frame": {
+      "construction": "welded_6061_t6",
+      "hydroformPass": true,
+      "miterAndWeldPass": true,
+      "carbonCompactionPass": true,
+      "alignmentAndFacingPass": true,
+      "serviceabilityScore": 65,
+      "score": 97,
+      "advisories": [
+        "Non-UDH rear hanger reduces field serviceability"
+      ],
+      "hardDefects": []
+    },
+    "cockpit": {
+      "stemProcess": "cnc_billet_5axis",
+      "grainFlowContinuityScore": 84,
+      "bendRadiusRatio": 2.342,
+      "bendRadiusPass": true,
+      "faceplateAndTorquePass": true,
+      "steererReliefPass": true,
+      "ndtPass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "wheel": {
+      "rimJoint": "hubless_slew_ring",
+      "spokeLengthDsMm": 0.0,
+      "spokeLengthNdsMm": 0.0,
+      "dsBracingAngleDeg": 0.0,
+      "ndsBracingAngleDeg": 0.0,
+      "ndsToDsTensionRatio": 1.0,
+      "dsTensionN": 0.0,
+      "ndsTensionN": 0.0,
+      "threadFatigueMultiplier": 1.35,
+      "jBendSeatPass": true,
+      "bearingFit": {
+        "nominalDiamMm": 300.0,
+        "fitClass": "H7/j6",
+        "boreTolMinUm": 0.0,
+        "boreTolMaxUm": 52.0,
+        "shaftTolMinUm": -16.0,
+        "shaftTolMaxUm": 16.0,
+        "minInterferenceUm": -68.0,
+        "maxInterferenceUm": 16.0,
+        "brinellingRisk": false,
+        "playRisk": false,
+        "pass": true
+      },
+      "rimAndTruePass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "axleRotorStackup": {
+      "chainName": "axle_hub_rotor_caliper",
+      "componentCount": 5,
+      "rssMm": 0.069,
+      "worstCaseMm": 0.15,
+      "allowableMm": 0.35,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bbChainlineStackup": {
+      "chainName": "bb_crank_chainline",
+      "componentCount": 4,
+      "rssMm": 0.06,
+      "worstCaseMm": 0.12,
+      "allowableMm": 0.5,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bikeEngScore": 99,
+    "grade": "A+",
+    "pass": true,
+    "advisories": [
+      "Non-UDH rear hanger reduces field serviceability"
+    ],
+    "hardDefects": []
+  },
+  "hardDefects": []
+}

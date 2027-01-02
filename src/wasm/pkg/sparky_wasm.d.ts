@@ -29,11 +29,15 @@ export class WasmCollisionWorld {
     upsert_box_part(id: string, boxes_flat: Float32Array | number[], ox: number, oy: number, oz: number): void;
 }
 
+export function audit_bike_manufacturing_json(spec_json: string): string;
+
 export function bake_pbr_texture_set(kind: string, size_px: number, seed: number): PbrTextureSetWasm;
 
 export function compute_vehicle_mass_json(spec_json: string): string;
 
 export function generate_instance_matrices(kind: string, params_json: string): InstanceBatchWasm;
+
+export function material_ra_um(kind: string): number;
 
 export function solve_frame_structure_json(spec_json: string, load_case: string, rider_mass_kg: number): string;
 
@@ -44,12 +48,14 @@ export interface InitOutput {
     readonly __wbg_instancebatchwasm_free: (a: number, b: number) => void;
     readonly __wbg_pbrtexturesetwasm_free: (a: number, b: number) => void;
     readonly __wbg_wasmcollisionworld_free: (a: number, b: number) => void;
+    readonly audit_bike_manufacturing_json: (a: number, b: number) => [number, number];
     readonly bake_pbr_texture_set: (a: number, b: number, c: number, d: number) => number;
     readonly compute_vehicle_mass_json: (a: number, b: number) => [number, number];
     readonly generate_instance_matrices: (a: number, b: number, c: number, d: number) => number;
     readonly instancebatchwasm_colors: (a: number) => any;
     readonly instancebatchwasm_count: (a: number) => number;
     readonly instancebatchwasm_matrices: (a: number) => any;
+    readonly material_ra_um: (a: number, b: number) => number;
     readonly pbrtexturesetwasm_albedo: (a: number) => any;
     readonly pbrtexturesetwasm_clearcoat_normal: (a: number) => any;
     readonly pbrtexturesetwasm_normal: (a: number) => any;

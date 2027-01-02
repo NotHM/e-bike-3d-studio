@@ -1,0 +1,672 @@
+{
+  "schemaVersion": "5.0.0",
+  "modelId": "rtrike_07",
+  "displayName": "Trail Trike — Classic Reverse Trike",
+  "category": "classic_pedal",
+  "summary": {
+    "modelId": "rtrike_07",
+    "bomRev": "SPARKY-V5.0-TRK07",
+    "specShaShort": "84571f70f93a",
+    "overallScore": 87,
+    "overallGrade": "A",
+    "cad": {
+      "score": 62,
+      "watertightParts": 1,
+      "auditedParts": 1,
+      "minDraftDeg": -63.0,
+      "wallCvPct": 178.1,
+      "g2SmoothPct": 50.48,
+      "chordalDevMm": 1.332,
+      "flatnessRmsMm": 0.0,
+      "targetRaUm": 3.2
+    },
+    "runtime": {
+      "score": 94,
+      "lodNearM": 5,
+      "lodFarM": 12,
+      "targetHeroPxPerM": 512,
+      "overdrawBudget": 2
+    },
+    "bikeEng": {
+      "score": 100,
+      "stwRatioNMmPerKg": 57.67,
+      "bbLateralNMm": 575.2,
+      "htTorsionalNmDeg": 446.79,
+      "verticalComplianceMmKn": 0.078,
+      "fatigueCycles": 100000000.0,
+      "fatiguePassIso4210": true,
+      "hazKnockdown": 0.88,
+      "spokeLengthDsMm": 236.06,
+      "spokeLengthNdsMm": 237.56,
+      "wheelDishRatio": 0.622,
+      "iso286BearingFit": "H7/k6 (Ø28 mm)",
+      "rimErdMm": 492.0,
+      "serviceabilityScore": 100
+    },
+    "hardDefectCount": 0,
+    "advisoryCount": 2,
+    "advisories": [
+      "Prototype STL min draft -63.0 deg < 2.0 deg production mold target",
+      "LOD0 STL mean chordal sagitta 1.332 mm > 0.15 mm Class-A target (increase $fn for tooling export)"
+    ],
+    "exportPayload": {
+      "bomRev": "SPARKY-V5.0-TRK07",
+      "cockpit": {
+        "bendRatio": 2.342,
+        "handlebar": "riser",
+        "ndt": "dye_penetrant",
+        "stemProcess": "cold_forged_3d",
+        "torqueNm": 5.5
+      },
+      "dsm": {
+        "bbLatNMm": 575.2,
+        "complianceMmKn": 0.078,
+        "fatigueCycles": 100000000.0,
+        "haz": 0.88,
+        "htTorNmDeg": 446.79,
+        "minFos": 15.4,
+        "peakMpa": 26.28,
+        "stw": 57.67
+      },
+      "frame": {
+        "argonPurge": true,
+        "bladderBar": null,
+        "buttingMm": [
+          1.8,
+          1.2,
+          60.0
+        ],
+        "construction": "welded_4130_crmo",
+        "dropoutDeg": 0.18,
+        "hydroformMinRatio": 0.88,
+        "layup": null,
+        "maxVoidPct": null,
+        "miterMaxMm": 0.16,
+        "postWeldT6": false,
+        "reamFaceMm": 0.04,
+        "serviceability": 100,
+        "symmetryMm": 0.35,
+        "weldProcess": "tig_4130_purged"
+      },
+      "specSha256": "84571f70f93a",
+      "stackup": {
+        "axleRotorRssMm": 0.093,
+        "axleRotorWcMm": 0.205,
+        "bbChainRssMm": 0.101,
+        "bbChainWcMm": 0.2
+      },
+      "wheel": {
+        "bracingDeg": [
+          5.53,
+          8.9
+        ],
+        "crosses": 3.0,
+        "dishRatio": 0.622,
+        "erdMm": 492.0,
+        "iso286": {
+          "fit": "H7/k6",
+          "interfUm": [
+            -19.0,
+            15.0
+          ],
+          "odMm": 28.0
+        },
+        "nipple": "brass_nickel",
+        "profile": "butted_20_18_20",
+        "rimJoint": "sleeved_bonded",
+        "spokeLenMm": [
+          236.06,
+          237.56
+        ],
+        "spokes": 32,
+        "tensionN": [
+          1150.0,
+          715.62
+        ]
+      }
+    }
+  },
+  "cadPartReports": [
+    {
+      "part_id": "m07_battery",
+      "triangle_count": 692,
+      "watertight": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "euler_characteristic": -2,
+      "draft": {
+        "pull_axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "min_draft_deg": -63.0,
+        "mean_draft_deg": -0.08,
+        "low_draft_face_pct": 81.5,
+        "undercut_face_count": 34,
+        "pass_draft": false
+      },
+      "wall_thickness": {
+        "sample_count": 256,
+        "min_mm": 2.357,
+        "mean_mm": 23.552,
+        "max_mm": 193.464,
+        "cv_pct": 178.1,
+        "thin_wall_samples": 0,
+        "thick_sink_samples": 185,
+        "uniformity_pass": false
+      },
+      "surfacing": {
+        "g0_sharp_edge_pct": 30.92,
+        "g1_crease_edge_pct": 18.59,
+        "g2_smooth_edge_pct": 50.48,
+        "sliver_triangle_pct": 34.83,
+        "degenerate_face_count": 0,
+        "min_edge_length_mm": 0.09,
+        "chordal_deviation_mm": 1.332
+      },
+      "gdt": {
+        "signed_volume_mm3": 176844.025,
+        "outward_normals_consistent": true,
+        "flatness_rms_mm": 0.0,
+        "bore_concentricity_mm": 4.289,
+        "surface_ra_um": 3.2,
+        "pass_gdt": false
+      },
+      "cad_score": 62,
+      "advisories": [
+        "34 cavity undercut face(s) (< -0.5 deg along pull axis)",
+        "Thick sink risk: 185 wall sample(s) exceed 3x nominal (193.5 mm > 4.8 mm)",
+        "Sliver triangles (34.8% > 5% threshold, aspect ratio > 12)",
+        "Coarse curved tessellation (chordal deviation 1.332 mm > 0.25 mm)",
+        "Cylindrical bore concentricity 4.289 mm exceeds 0.03 mm TIR target"
+      ],
+      "hard_defects": []
+    }
+  ],
+  "structuralDsm": {
+    "modelId": "rtrike_07",
+    "loadCase": "iso_vertical",
+    "riderMassKg": 80.0,
+    "peakVonMisesMpa": 26.28,
+    "maxDeflectionMm": 0.165,
+    "minFos": 15.4,
+    "iso4210Pass": true,
+    "criticalTubeId": "rear_axle_hub",
+    "tubes": [
+      {
+        "id": "head_up",
+        "label": "Upper headstock tower",
+        "a": [
+          0.42,
+          0.94,
+          0.0
+        ],
+        "b": [
+          0.44,
+          0.72,
+          0.0
+        ],
+        "axialForceN": 143.61,
+        "bendingMomentNm": 2.88,
+        "vonMisesMpa": 1.63,
+        "yieldMpa": 460.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "head",
+        "label": "Mid headstock tower",
+        "a": [
+          0.44,
+          0.72,
+          0.0
+        ],
+        "b": [
+          0.46,
+          0.5,
+          0.0
+        ],
+        "axialForceN": 559.37,
+        "bendingMomentNm": 63.82,
+        "vonMisesMpa": 20.5,
+        "yieldMpa": 460.0,
+        "fos": 19.74,
+        "stressRatio": 0.051
+      },
+      {
+        "id": "head_low",
+        "label": "Lower headstock tower",
+        "a": [
+          0.46,
+          0.5,
+          0.0
+        ],
+        "b": [
+          0.48,
+          0.32,
+          0.0
+        ],
+        "axialForceN": 179.04,
+        "bendingMomentNm": 36.41,
+        "vonMisesMpa": 11.2,
+        "yieldMpa": 460.0,
+        "fos": 36.13,
+        "stressRatio": 0.028
+      },
+      {
+        "id": "top_backbone",
+        "label": "Upper trail backbone",
+        "a": [
+          0.44,
+          0.72,
+          0.0
+        ],
+        "b": [
+          -0.28,
+          0.76,
+          0.04
+        ],
+        "axialForceN": 387.19,
+        "bendingMomentNm": 10.43,
+        "vonMisesMpa": 12.27,
+        "yieldMpa": 460.0,
+        "fos": 37.5,
+        "stressRatio": 0.027
+      },
+      {
+        "id": "lower_backbone",
+        "label": "Lower trail backbone",
+        "a": [
+          0.46,
+          0.5,
+          0.0
+        ],
+        "b": [
+          -0.18,
+          0.33,
+          0.08
+        ],
+        "axialForceN": 479.41,
+        "bendingMomentNm": 6.35,
+        "vonMisesMpa": 9.25,
+        "yieldMpa": 460.0,
+        "fos": 49.72,
+        "stressRatio": 0.02
+      },
+      {
+        "id": "lower_keel",
+        "label": "Front keel tie",
+        "a": [
+          0.48,
+          0.32,
+          0.0
+        ],
+        "b": [
+          -0.18,
+          0.33,
+          0.0
+        ],
+        "axialForceN": 142.03,
+        "bendingMomentNm": 9.18,
+        "vonMisesMpa": 5.53,
+        "yieldMpa": 460.0,
+        "fos": 83.15,
+        "stressRatio": 0.012
+      },
+      {
+        "id": "seat_tube",
+        "label": "Seatpost mast",
+        "a": [
+          -0.18,
+          0.33,
+          0.0
+        ],
+        "b": [
+          -0.28,
+          0.76,
+          0.0
+        ],
+        "axialForceN": 43.57,
+        "bendingMomentNm": 11.76,
+        "vonMisesMpa": 5.5,
+        "yieldMpa": 460.0,
+        "fos": 80.27,
+        "stressRatio": 0.012
+      },
+      {
+        "id": "seat_cross",
+        "label": "Seat cluster shock yoke",
+        "a": [
+          -0.28,
+          0.76,
+          0.0
+        ],
+        "b": [
+          -0.28,
+          0.76,
+          0.04
+        ],
+        "axialForceN": 34.3,
+        "bendingMomentNm": 19.51,
+        "vonMisesMpa": 12.86,
+        "yieldMpa": 460.0,
+        "fos": 31.47,
+        "stressRatio": 0.032
+      },
+      {
+        "id": "pivot_cross",
+        "label": "Swingarm pivot bridge",
+        "a": [
+          -0.18,
+          0.33,
+          0.0
+        ],
+        "b": [
+          -0.18,
+          0.33,
+          0.08
+        ],
+        "axialForceN": 39.65,
+        "bendingMomentNm": 9.3,
+        "vonMisesMpa": 3.68,
+        "yieldMpa": 460.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "swingarm",
+        "label": "Rear trail swingarm",
+        "a": [
+          -0.18,
+          0.33,
+          0.08
+        ],
+        "b": [
+          -0.68,
+          0.32,
+          0.104
+        ],
+        "axialForceN": 403.96,
+        "bendingMomentNm": 4.35,
+        "vonMisesMpa": 7.33,
+        "yieldMpa": 460.0,
+        "fos": 62.72,
+        "stressRatio": 0.016
+      },
+      {
+        "id": "rear_axle_hub",
+        "label": "Rear axle dropout tie",
+        "a": [
+          -0.68,
+          0.32,
+          0.0
+        ],
+        "b": [
+          -0.68,
+          0.32,
+          0.104
+        ],
+        "axialForceN": 39.09,
+        "bendingMomentNm": 41.09,
+        "vonMisesMpa": 26.28,
+        "yieldMpa": 460.0,
+        "fos": 15.4,
+        "stressRatio": 0.065
+      },
+      {
+        "id": "rear_shock",
+        "label": "Rear trail suspension strut",
+        "a": [
+          -0.28,
+          0.76,
+          0.04
+        ],
+        "b": [
+          -0.68,
+          0.32,
+          0.104
+        ],
+        "axialForceN": 606.59,
+        "bendingMomentNm": 4.13,
+        "vonMisesMpa": 9.48,
+        "yieldMpa": 460.0,
+        "fos": 48.5,
+        "stressRatio": 0.021
+      },
+      {
+        "id": "a_arm_mount",
+        "label": "Front A-arm lower subframe",
+        "a": [
+          0.48,
+          0.32,
+          0.0
+        ],
+        "b": [
+          0.58,
+          0.32,
+          0.064
+        ],
+        "axialForceN": 68.16,
+        "bendingMomentNm": 5.06,
+        "vonMisesMpa": 4.7,
+        "yieldMpa": 460.0,
+        "fos": 86.1,
+        "stressRatio": 0.012
+      },
+      {
+        "id": "a_arm_tower",
+        "label": "Front A-arm shock tower brace",
+        "a": [
+          0.46,
+          0.5,
+          0.0
+        ],
+        "b": [
+          0.58,
+          0.32,
+          0.064
+        ],
+        "axialForceN": 47.27,
+        "bendingMomentNm": 6.9,
+        "vonMisesMpa": 6.93,
+        "yieldMpa": 460.0,
+        "fos": 58.41,
+        "stressRatio": 0.017
+      },
+      {
+        "id": "a_arm_cross",
+        "label": "Front A-arm subframe cross-tube",
+        "a": [
+          0.58,
+          0.32,
+          -0.064
+        ],
+        "b": [
+          0.58,
+          0.32,
+          0.064
+        ],
+        "axialForceN": 241.02,
+        "bendingMomentNm": 0.7,
+        "vonMisesMpa": 1.86,
+        "yieldMpa": 460.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "a_arm",
+        "label": "Front lower A-arm",
+        "a": [
+          0.58,
+          0.32,
+          0.064
+        ],
+        "b": [
+          0.64,
+          0.32,
+          0.385
+        ],
+        "axialForceN": 290.7,
+        "bendingMomentNm": 1.1,
+        "vonMisesMpa": 4.18,
+        "yieldMpa": 460.0,
+        "fos": 96.73,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "a_arm_upper",
+        "label": "Front upper A-arm wishbone",
+        "a": [
+          0.46,
+          0.5,
+          0.0
+        ],
+        "b": [
+          0.64,
+          0.32,
+          0.385
+        ],
+        "axialForceN": 372.08,
+        "bendingMomentNm": 1.23,
+        "vonMisesMpa": 5.7,
+        "yieldMpa": 460.0,
+        "fos": 71.07,
+        "stressRatio": 0.014
+      },
+      {
+        "id": "front_shock",
+        "label": "Front coilover shock strut",
+        "a": [
+          0.44,
+          0.72,
+          0.0
+        ],
+        "b": [
+          0.64,
+          0.32,
+          0.385
+        ],
+        "axialForceN": 609.61,
+        "bendingMomentNm": 2.14,
+        "vonMisesMpa": 7.61,
+        "yieldMpa": 460.0,
+        "fos": 53.16,
+        "stressRatio": 0.019
+      },
+      {
+        "id": "handlebar",
+        "label": "MTB riser bar span",
+        "a": [
+          0.24,
+          1.06,
+          -0.373
+        ],
+        "b": [
+          0.24,
+          1.06,
+          0.373
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 460.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      }
+    ],
+    "solver": "rust_wasm_dsm_3d",
+    "bbLateralStiffnessNPerMm": 575.2,
+    "htTorsionalStiffnessNmPerDeg": 446.79,
+    "frameTubesMassKg": 9.973,
+    "stwRatioNMmPerKg": 57.67,
+    "verticalComplianceMmPerKn": 0.078,
+    "estimatedFatigueCycles": 100000000.0,
+    "fatiguePassIso4210": true,
+    "hazKnockdownFactor": 0.88,
+    "hydroformThinningPass": true
+  },
+  "bikeManufacturingQa": {
+    "modelId": "rtrike_07",
+    "bomStamp": {
+      "bomRev": "SPARKY-V5.0-TRK07",
+      "specSha256Short": "84571f70f93a"
+    },
+    "frame": {
+      "construction": "welded_4130_crmo",
+      "hydroformPass": true,
+      "miterAndWeldPass": true,
+      "carbonCompactionPass": true,
+      "alignmentAndFacingPass": true,
+      "serviceabilityScore": 100,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "cockpit": {
+      "stemProcess": "cold_forged_3d",
+      "grainFlowContinuityScore": 96,
+      "bendRadiusRatio": 2.342,
+      "bendRadiusPass": true,
+      "faceplateAndTorquePass": true,
+      "steererReliefPass": true,
+      "ndtPass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "wheel": {
+      "rimJoint": "sleeved_bonded",
+      "spokeLengthDsMm": 236.06,
+      "spokeLengthNdsMm": 237.56,
+      "dsBracingAngleDeg": 5.53,
+      "ndsBracingAngleDeg": 8.9,
+      "ndsToDsTensionRatio": 0.622,
+      "dsTensionN": 1150.0,
+      "ndsTensionN": 715.62,
+      "threadFatigueMultiplier": 1.35,
+      "jBendSeatPass": true,
+      "bearingFit": {
+        "nominalDiamMm": 28.0,
+        "fitClass": "H7/k6",
+        "boreTolMinUm": 0.0,
+        "boreTolMaxUm": 21.0,
+        "shaftTolMinUm": 2.0,
+        "shaftTolMaxUm": 15.0,
+        "minInterferenceUm": -19.0,
+        "maxInterferenceUm": 15.0,
+        "brinellingRisk": false,
+        "playRisk": false,
+        "pass": true
+      },
+      "rimAndTruePass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "axleRotorStackup": {
+      "chainName": "axle_hub_rotor_caliper",
+      "componentCount": 5,
+      "rssMm": 0.093,
+      "worstCaseMm": 0.205,
+      "allowableMm": 0.35,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bbChainlineStackup": {
+      "chainName": "bb_crank_chainline",
+      "componentCount": 4,
+      "rssMm": 0.101,
+      "worstCaseMm": 0.2,
+      "allowableMm": 0.5,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bikeEngScore": 100,
+    "grade": "A+",
+    "pass": true,
+    "advisories": [],
+    "hardDefects": []
+  },
+  "hardDefects": []
+}

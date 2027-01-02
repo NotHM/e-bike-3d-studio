@@ -48,6 +48,9 @@ jobs:
       - name: Run cargo test suite
         run: cargo test --manifest-path rust/Cargo.toml
 
+      - name: Run Sparky v5 Cross-Discipline CAD & Bike QA Gate
+        run: cargo run --release --manifest-path rust/Cargo.toml -p sparky-cad-cli -- qa --bike all --strict
+
   hardware-swarm-audit:
     name: Hardware Swarm Budget (${{ matrix.profile }})
     needs: typecheck-and-unit-tests

@@ -455,8 +455,18 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   crownBox.castShadow = true;
   forkG.add(crownBox);
 
-  // Steerer tube passing smoothly inside front head tube
-  forkG.add(createTubeBetween(frontHeadBot, frontHeadTop, 0.0145, cm.satinSilver, 12, false));
+  // Steerer tube extended +6mm past front headtube caps (zero coplanar end-cap Z-fighting)
+  const fHtDir = new THREE.Vector3(...frontSteerAxis).normalize();
+  forkG.add(
+    createTubeBetween(
+      [frontHeadBot[0] - fHtDir.x * 0.006, frontHeadBot[1] - fHtDir.y * 0.006, 0],
+      [frontHeadTop[0] + fHtDir.x * 0.006, frontHeadTop[1] + fHtDir.y * 0.006, 0],
+      0.0145,
+      cm.satinSilver,
+      12,
+      false
+    )
+  );
 
   // Graceful curved fork blades sweeping from crown forward to 20" front axle
   [-1, 1].forEach((side) => {
@@ -698,7 +708,14 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   // =========================================================================
   const barsG = new THREE.Group();
   const stemTop: Vec3Tuple = [-0.242, 0.885, 0];
-  barsG.add(createTubeBetween(rearHeadTop, stemTop, 0.015, cm.brushedAlloy, 12, true));
+  // Stem begins 12mm inside rear headtube (zero coplanar cap Z-fighting)
+  const rHtDir = new THREE.Vector3(...rearSteerAxis).normalize();
+  const stemBase: Vec3Tuple = [
+    rearHeadTop[0] - rHtDir.x * 0.012,
+    rearHeadTop[1] - rHtDir.y * 0.012,
+    0,
+  ];
+  barsG.add(createTubeBetween(stemBase, stemTop, 0.015, cm.brushedAlloy, 12, true));
 
   const stemClamp = new THREE.Mesh(
     new THREE.CylinderGeometry(0.018, 0.018, 0.044, 16),

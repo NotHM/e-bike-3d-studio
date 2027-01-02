@@ -655,10 +655,10 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     spinG.add(visG);
     rimInternalGroups.push({ partId: 'w00_cathode', group: visG });
 
-    visG.add(new THREE.Mesh(makeRingLathe(2.388 * S, 2.45 * S, 0.76 * S, 64), cathodeMat));
+    visG.add(new THREE.Mesh(makeRingLathe(2.388 * S, 2.45 * S, 0.72 * S, 64), cathodeMat));
 
-    const alCollar = new THREE.Mesh(makeRingLathe(2.392 * S, 2.444 * S, 0.024 * S, 56), alMat);
-    alCollar.position.z = 0.382 * S;
+    const alCollar = new THREE.Mesh(makeRingLathe(2.392 * S, 2.444 * S, 0.02 * S, 56), alMat);
+    alCollar.position.z = 0.36 * S;
     alCollar.userData.isNonSolidHelper = true;
     visG.add(alCollar);
 

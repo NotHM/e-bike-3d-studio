@@ -26,9 +26,9 @@ module part_m05_fork() {
         [arch[0], M05_FORK_Y, arch[2] - 42]
     ], r = 11);
 
-    // Front post-mount hydraulic brake caliper at y = +72 mm (z_three = -0.072), disc_r = 90 mm
-    cal_pos = [M05_FRONT_AXLE[0] - 58, 72, M05_FRONT_AXLE[2] + 58];
+    // Front post-mount hydraulic brake caliper at y = +70.5 mm (1.5 mm clear of r=23 fork slider at y=75 mm)
+    cal_pos = [M05_FRONT_AXLE[0] - 58, 70.5, M05_FRONT_AXLE[2] + 58];
     translate(cal_pos) hydraulic_caliper();
-    translate([cal_pos[0] + 14, 90, cal_pos[2] - 4]) chamfered_box([52, 14, 52], bevel = 2, r = 6);
+    translate([cal_pos[0] + 14, 88, cal_pos[2] - 4]) chamfered_box([52, 22, 52], bevel = 2, r = 6);
 }
 if (is_undef(SUPPRESS_TOPLEVEL)) part_m05_fork();

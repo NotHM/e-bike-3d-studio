@@ -112,6 +112,11 @@ import {
 } from './engineeringOverlays';
 import { FrameShellRig } from './frameShells';
 import { HandlebarSwapRig } from './handlebarRig';
+import {
+  measureRuntimeBudget,
+  SceneLodController,
+  type RuntimeBudgetReport,
+} from './lodAndBudget';
 import { MoldToolingRig, type MoldViewMode } from './moldTooling';
 import { PartPreviewRig } from './partPreviewRig';
 import { upgradeMaterialsWithWasmPbr } from './pbrTexturePipeline';
@@ -119,8 +124,14 @@ import { StudioPostPipeline } from './postProcessing';
 import { RiderPreviewRig } from './riderPreview';
 import { createAutomotiveStudioEnvironment } from './studioEnvironment';
 import { StudioReflectiveFloor } from './studioFloor';
+import {
+  measureTexelDensityStats,
+  normalizeSceneTexelDensity,
+  type TexelDensityStats,
+} from './texelDensity';
 import { VolumetricStudioShaft } from './volumetricLighting';
 import { WorkshopFixtureRig } from './workshopFixtures';
+import { ZebraCurvatureRig } from './zebraCurvatureShader';
 import {
   createWasmCollisionWorld,
   initSparkyWasm,
@@ -207,6 +218,12 @@ export class EBikeSceneEngine {
   private postPipeline: StudioPostPipeline;
   private volumetricShaft: VolumetricStudioShaft;
   private engineeringRig: EngineeringOverlayRig;
+  private lodController = new SceneLodController({ nearDistanceM: 5.0, farDistanceM: 12.0 });
+  private zebraRig = new ZebraCurvatureRig();
+  private latestRuntimeQuality: {
+    budget: RuntimeBudgetReport;
+    texel: TexelDensityStats;
+  } | null = null;
   private wasmCollisionWorld: WasmCollisionHandle | null = null;
   private visualEffects: VisualEffectsConfig = { ...DEFAULT_VISUAL_EFFECTS };
   private latestMassReport: VehicleMassReport | null = null;
@@ -564,6 +581,7 @@ export class EBikeSceneEngine {
       if (ok) {
         const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
         upgradeMaterialsWithWasmPbr(this.materials, maxAniso);
+        this.refreshRuntimeQualityAfterMaterialOrMeshUpdate();
         this.rebuildWasmCollisionWorld();
         this.refreshEngineeringReports();
       }
@@ -1158,6 +1176,10 @@ export class EBikeSceneEngine {
   public loadModel(modelId: BikeModelId): void {
     this.modelId = modelId;
     if (this.bikeRoot) {
+      this.lodController.reset();
+      if (this.zebraRig.isEnabled()) {
+        this.zebraRig.setEnabled(this.bikeRoot, false);
+      }
       this.scene.remove(this.bikeRoot);
       this.disposeBikeGroup(this.bikeRoot);
     }
@@ -1380,6 +1402,7 @@ export class EBikeSceneEngine {
     this.emitMetrics();
     this.rebuildWasmCollisionWorld();
     this.refreshEngineeringReports();
+    this.refreshRuntimeQualityAfterMaterialOrMeshUpdate();
     if (this.visualEffects.enrichedMeshes && this.bikeRoot) {
       this.enrichedLoadedForModel = this.modelId;
       void loadEnrichedHeroGlbOverrides(
@@ -1388,10 +1411,29 @@ export class EBikeSceneEngine {
         this.partRegistry,
         this.structuralCutaway ? this.structuralCutawayPlanes : undefined
       ).then((count) => {
-        if (count > 0 && !this.disposed) this.requestRender();
+        if (count > 0 && !this.disposed) {
+          this.refreshRuntimeQualityAfterMaterialOrMeshUpdate();
+          this.requestRender();
+        }
       });
     }
     this.requestRender();
+  }
+
+  private refreshRuntimeQualityAfterMaterialOrMeshUpdate(): void {
+    if (!this.bikeRoot) return;
+    const shouldZebra = this.visualEffects.zebraCurvature;
+    if (this.zebraRig.isEnabled()) {
+      this.zebraRig.setEnabled(this.bikeRoot, false);
+    }
+    const texel = normalizeSceneTexelDensity(this.bikeRoot);
+    this.lodController.attach(this.bikeRoot);
+    const activeTier = this.lodController.update(this.cam.radius);
+    const budget = measureRuntimeBudget(this.bikeRoot, activeTier);
+    this.latestRuntimeQuality = { budget, texel };
+    if (shouldZebra) {
+      this.zebraRig.setEnabled(this.bikeRoot, true);
+    }
   }
 
   private triggerBlobDownload(blob: Blob, filename: string): void {
@@ -2368,8 +2410,16 @@ export class EBikeSceneEngine {
     };
   }
 
+  public getRuntimeQualitySnapshot(): {
+    budget: RuntimeBudgetReport;
+    texel: TexelDensityStats;
+  } | null {
+    return this.latestRuntimeQuality;
+  }
+
   public setVisualEffectsConfig(next: VisualEffectsConfig): void {
     const prevEnriched = this.visualEffects.enrichedMeshes;
+    const prevZebra = this.visualEffects.zebraCurvature;
     this.visualEffects = { ...next };
     const effectiveQuality = this.isSoftwareGl ? 'performance' : this.visualEffects.quality;
     this.studioFloor.setQuality(effectiveQuality, this.visualEffects.reflections);
@@ -2385,6 +2435,10 @@ export class EBikeSceneEngine {
     );
     this.refreshEngineeringReports();
 
+    if (this.bikeRoot && next.zebraCurvature !== prevZebra) {
+      this.zebraRig.setEnabled(this.bikeRoot, next.zebraCurvature);
+    }
+
     if (
       this.visualEffects.enrichedMeshes &&
       (!prevEnriched || this.enrichedLoadedForModel !== this.modelId) &&
@@ -2397,7 +2451,10 @@ export class EBikeSceneEngine {
         this.partRegistry,
         this.structuralCutaway ? this.structuralCutawayPlanes : undefined
       ).then((count) => {
-        if (count > 0 && !this.disposed) this.requestRender();
+        if (count > 0 && !this.disposed) {
+          this.refreshRuntimeQualityAfterMaterialOrMeshUpdate();
+          this.requestRender();
+        }
       });
     } else if (!this.visualEffects.enrichedMeshes && prevEnriched) {
       this.enrichedLoadedForModel = null;
@@ -3298,6 +3355,21 @@ export class EBikeSceneEngine {
     this.volumetricShaft.update(this.elapsedSimSec);
     this.engineeringRig.update(this.elapsedSimSec);
 
+    // Distance-based LOD controller (zero per-frame allocations in steady state; ±0.35m hysteresis)
+    if (this.bikeRoot && !this.partPreviewActive) {
+      const prevTier = this.lodController.getActiveTier();
+      const nextTier = this.lodController.update(this.cam.radius);
+      if (nextTier !== prevTier && this.latestRuntimeQuality) {
+        const wasZebra = this.zebraRig.isEnabled();
+        this.latestRuntimeQuality = {
+          budget: measureRuntimeBudget(this.bikeRoot, nextTier),
+          texel: wasZebra
+            ? this.latestRuntimeQuality.texel
+            : measureTexelDensityStats(this.bikeRoot),
+        };
+      }
+    }
+
     // Keep live 3D Rider Mannequin synchronized with pedaling cranks & steering bars
     if (this.riderPreviewOn && this.modelId !== 'wheel_00') {
       this.updateRiderPoseLive();
@@ -3380,6 +3452,8 @@ export class EBikeSceneEngine {
     window.clearTimeout(this.frameId);
     this.unbindEvents();
 
+    this.lodController.dispose();
+    this.zebraRig.dispose();
     if (this.bikeRoot) {
       this.scene.remove(this.bikeRoot);
       this.disposeBikeGroup(this.bikeRoot);

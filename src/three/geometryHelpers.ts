@@ -815,8 +815,11 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
     tireLayerG.add(centerRib);
 
     const chevronCount = 32;
-    const ribGeo = new THREE.BoxGeometry(0.0028, 0.0065, tireHalfW * 0.42);
-    const ribInst = new THREE.InstancedMesh(ribGeo, m.tireRubber, chevronCount * 2);
+    const ribGeo = new THREE.PlaneGeometry(tireHalfW * 0.42, 0.0068);
+    ribGeo.rotateY(Math.PI / 2);
+    const ribMat = m.tireRubber.clone();
+    ribMat.side = THREE.DoubleSide;
+    const ribInst = new THREE.InstancedMesh(ribGeo, ribMat, chevronCount * 2);
     ribInst.userData.isNonSolidHelper = true;
     let idx = 0;
     const ribR = crownR - tubeR * 0.036;
@@ -936,9 +939,9 @@ export function createFatWheel(opts: FatWheelOptions, m: StudioMaterialLibrary):
       spokeLayerG.add(flangeRing);
     });
 
-    // Instanced 3-cross tangent laced spokes + brass nipples
-    const spokeGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 1, 6);
-    const nippleGeo = new THREE.CylinderGeometry(0.0032, 0.0032, 0.012, 6);
+    // Instanced 3-cross tangent laced spokes + brass nipples (lean 4-seg wire)
+    const spokeGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 1, 4);
+    const nippleGeo = new THREE.CylinderGeometry(0.0032, 0.0032, 0.012, 6, 1, true);
     const spokeInst = new THREE.InstancedMesh(spokeGeo, m.chrome, wireCount);
     const nippleInst = new THREE.InstancedMesh(nippleGeo, m.copperAnodized, wireCount);
     spokeInst.userData.isNonSolidHelper = true;
@@ -1979,18 +1982,8 @@ export function createHardwareFasteners(
   headHeight: number,
   mat: THREE.Material
 ): THREE.InstancedMesh {
-  // Beveled SHCS socket-head cylinder with recessed hex socket lip (lean 10-seg LatheGeometry)
-  const hHalf = headHeight * 0.5;
-  const profile = [
-    new THREE.Vector2(0.0001, -hHalf),
-    new THREE.Vector2(radius * 1.0, -hHalf),
-    new THREE.Vector2(radius * 1.0, hHalf * 0.72),
-    new THREE.Vector2(radius * 0.84, hHalf),
-    new THREE.Vector2(radius * 0.54, hHalf),
-    new THREE.Vector2(radius * 0.46, hHalf * 0.32),
-    new THREE.Vector2(0.0001, hHalf * 0.28),
-  ];
-  const geo = new THREE.LatheGeometry(profile, 10);
+  // Crisp 6-sided flanged hex-head bolt (24 tris/bolt vs 120-tri lathe — lean background budget)
+  const geo = new THREE.CylinderGeometry(radius * 0.96, radius * 1.04, headHeight, 6);
   geo.computeVertexNormals();
 
   const count = Math.max(1, transforms.length);
@@ -2427,8 +2420,10 @@ export function createRollerChainLoop(
   const chainLen = curve.getLength();
   const linkCount = Math.max(24, Math.min(320, 2 * Math.round(chainLen / (2 * isoPitch))));
 
-  const plateGeo = new THREE.BoxGeometry(isoPitch * 0.94, 0.0098, 0.0012);
-  const plateInst = new THREE.InstancedMesh(plateGeo, linkMat, linkCount * 2);
+  const plateMat = linkMat.clone();
+  plateMat.side = THREE.DoubleSide;
+  const plateGeo = new THREE.PlaneGeometry(isoPitch * 0.94, 0.0098);
+  const plateInst = new THREE.InstancedMesh(plateGeo, plateMat, linkCount * 2);
   plateInst.userData.isNonSolidHelper = true;
 
   const rollerGeo = new THREE.CylinderGeometry(0.00388, 0.00388, 0.0038, 4, 1, true);

@@ -1,0 +1,354 @@
+{
+  "schemaVersion": "5.0.0",
+  "modelId": "road_aero_13",
+  "displayName": "Road Bike — Aero Beam TT",
+  "category": "classic_pedal",
+  "summary": {
+    "modelId": "road_aero_13",
+    "bomRev": "SPARKY-V5.0-ROAD13",
+    "specShaShort": "17c167f9fb24",
+    "overallScore": 96,
+    "overallGrade": "A+",
+    "cad": {
+      "score": 90,
+      "watertightParts": 0,
+      "auditedParts": 0,
+      "minDraftDeg": 2.0,
+      "wallCvPct": 8.5,
+      "g2SmoothPct": 82.0,
+      "chordalDevMm": 0.1,
+      "flatnessRmsMm": 0.03,
+      "targetRaUm": 0.3
+    },
+    "runtime": {
+      "score": 94,
+      "lodNearM": 5,
+      "lodFarM": 12,
+      "targetHeroPxPerM": 512,
+      "overdrawBudget": 2
+    },
+    "bikeEng": {
+      "score": 100,
+      "stwRatioNMmPerKg": 80.96,
+      "bbLateralNMm": 132.49,
+      "htTorsionalNmDeg": 105.83,
+      "verticalComplianceMmKn": 8.188,
+      "fatigueCycles": 100000000.0,
+      "fatiguePassIso4210": true,
+      "hazKnockdown": 0.95,
+      "spokeLengthDsMm": 228.25,
+      "spokeLengthNdsMm": 231.66,
+      "wheelDishRatio": 0.559,
+      "iso286BearingFit": "H7/k6 (Ø28 mm)",
+      "rimErdMm": 482.0,
+      "serviceabilityScore": 100
+    },
+    "hardDefectCount": 0,
+    "advisoryCount": 1,
+    "advisories": [
+      "Spec-target CAD audit (no compiled OpenSCAD STLs present on disk yet)"
+    ],
+    "exportPayload": {
+      "bomRev": "SPARKY-V5.0-ROAD13",
+      "cockpit": {
+        "bendRatio": 2.613,
+        "handlebar": "aero_tt_basebar",
+        "ndt": "tap_and_ultrasonic",
+        "stemProcess": "monocoque_carbon",
+        "torqueNm": 5.0
+      },
+      "dsm": {
+        "bbLatNMm": 132.49,
+        "complianceMmKn": 8.188,
+        "fatigueCycles": 100000000.0,
+        "haz": 0.95,
+        "htTorNmDeg": 105.83,
+        "minFos": 1.88,
+        "peakMpa": 345.19,
+        "stw": 80.96
+      },
+      "frame": {
+        "argonPurge": false,
+        "bladderBar": 8.0,
+        "buttingMm": [
+          4.4,
+          1.8,
+          65.0
+        ],
+        "construction": "monocoque_carbon",
+        "dropoutDeg": 0.12,
+        "hydroformMinRatio": 0.92,
+        "layup": "[0/+45/-45/90]s",
+        "maxVoidPct": 1.0,
+        "miterMaxMm": 0.12,
+        "postWeldT6": false,
+        "reamFaceMm": 0.025,
+        "serviceability": 100,
+        "symmetryMm": 0.25,
+        "weldProcess": "carbon_monocoque_bladder"
+      },
+      "specSha256": "17c167f9fb24",
+      "stackup": {
+        "axleRotorRssMm": 0.064,
+        "axleRotorWcMm": 0.14,
+        "bbChainRssMm": 0.063,
+        "bbChainWcMm": 0.125
+      },
+      "wheel": {
+        "bracingDeg": [
+          4.94,
+          8.86
+        ],
+        "crosses": 2.0,
+        "dishRatio": 0.559,
+        "erdMm": 482.0,
+        "iso286": {
+          "fit": "H7/k6",
+          "interfUm": [
+            -19.0,
+            15.0
+          ],
+          "odMm": 28.0
+        },
+        "nipple": "alloy_7075",
+        "profile": "butted_20_15_20",
+        "rimJoint": "monocoque_carbon",
+        "spokeLenMm": [
+          228.25,
+          231.66
+        ],
+        "spokes": 24,
+        "tensionN": [
+          1180.0,
+          659.51
+        ]
+      }
+    }
+  },
+  "cadPartReports": [],
+  "structuralDsm": {
+    "modelId": "road_aero_13",
+    "loadCase": "iso_vertical",
+    "riderMassKg": 80.0,
+    "peakVonMisesMpa": 345.19,
+    "maxDeflectionMm": 14.207,
+    "minFos": 1.88,
+    "iso4210Pass": true,
+    "criticalTubeId": "mono_stay",
+    "tubes": [
+      {
+        "id": "head",
+        "label": "Bayonet head tube",
+        "a": [
+          0.315,
+          0.798,
+          0.0
+        ],
+        "b": [
+          0.344,
+          0.706,
+          0.0
+        ],
+        "axialForceN": 507.93,
+        "bendingMomentNm": 104.08,
+        "vonMisesMpa": 29.99,
+        "yieldMpa": 650.0,
+        "fos": 21.68,
+        "stressRatio": 0.046
+      },
+      {
+        "id": "mono_beam",
+        "label": "Cantilever monocoque beam",
+        "a": [
+          0.325,
+          0.755,
+          0.0
+        ],
+        "b": [
+          -0.215,
+          0.68,
+          0.0
+        ],
+        "axialForceN": 53.43,
+        "bendingMomentNm": 307.04,
+        "vonMisesMpa": 28.93,
+        "yieldMpa": 650.0,
+        "fos": 22.47,
+        "stressRatio": 0.045
+      },
+      {
+        "id": "seat_tower",
+        "label": "Kammback seat tower",
+        "a": [
+          -0.095,
+          0.275,
+          0.0
+        ],
+        "b": [
+          -0.215,
+          0.838,
+          0.0
+        ],
+        "axialForceN": 536.93,
+        "bendingMomentNm": 373.73,
+        "vonMisesMpa": 46.9,
+        "yieldMpa": 650.0,
+        "fos": 13.86,
+        "stressRatio": 0.072
+      },
+      {
+        "id": "mono_stay",
+        "label": "Dropped rear monostay",
+        "a": [
+          -0.095,
+          0.275,
+          0.032
+        ],
+        "b": [
+          -0.505,
+          0.345,
+          0.065
+        ],
+        "axialForceN": 151.23,
+        "bendingMomentNm": 364.56,
+        "vonMisesMpa": 345.19,
+        "yieldMpa": 650.0,
+        "fos": 1.88,
+        "stressRatio": 0.531
+      },
+      {
+        "id": "fork_blade",
+        "label": "Bladed carbon aero fork",
+        "a": [
+          0.344,
+          0.706,
+          0.048
+        ],
+        "b": [
+          0.505,
+          0.345,
+          0.048
+        ],
+        "axialForceN": 486.39,
+        "bendingMomentNm": 85.74,
+        "vonMisesMpa": 52.1,
+        "yieldMpa": 650.0,
+        "fos": 11.85,
+        "stressRatio": 0.084
+      },
+      {
+        "id": "handlebar",
+        "label": "Aero basebar wing span",
+        "a": [
+          0.415,
+          0.782,
+          -0.205
+        ],
+        "b": [
+          0.415,
+          0.782,
+          0.205
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 650.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      }
+    ],
+    "solver": "rust_wasm_dsm_3d",
+    "bbLateralStiffnessNPerMm": 132.49,
+    "htTorsionalStiffnessNmPerDeg": 105.83,
+    "frameTubesMassKg": 1.636,
+    "stwRatioNMmPerKg": 80.96,
+    "verticalComplianceMmPerKn": 8.188,
+    "estimatedFatigueCycles": 100000000.0,
+    "fatiguePassIso4210": true,
+    "hazKnockdownFactor": 0.95,
+    "hydroformThinningPass": true
+  },
+  "bikeManufacturingQa": {
+    "modelId": "road_aero_13",
+    "bomStamp": {
+      "bomRev": "SPARKY-V5.0-ROAD13",
+      "specSha256Short": "17c167f9fb24"
+    },
+    "frame": {
+      "construction": "monocoque_carbon",
+      "hydroformPass": true,
+      "miterAndWeldPass": true,
+      "carbonCompactionPass": true,
+      "alignmentAndFacingPass": true,
+      "serviceabilityScore": 100,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "cockpit": {
+      "stemProcess": "monocoque_carbon",
+      "grainFlowContinuityScore": 92,
+      "bendRadiusRatio": 2.613,
+      "bendRadiusPass": true,
+      "faceplateAndTorquePass": true,
+      "steererReliefPass": true,
+      "ndtPass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "wheel": {
+      "rimJoint": "monocoque_carbon",
+      "spokeLengthDsMm": 228.25,
+      "spokeLengthNdsMm": 231.66,
+      "dsBracingAngleDeg": 4.94,
+      "ndsBracingAngleDeg": 8.86,
+      "ndsToDsTensionRatio": 0.559,
+      "dsTensionN": 1180.0,
+      "ndsTensionN": 659.51,
+      "threadFatigueMultiplier": 1.35,
+      "jBendSeatPass": true,
+      "bearingFit": {
+        "nominalDiamMm": 28.0,
+        "fitClass": "H7/k6",
+        "boreTolMinUm": 0.0,
+        "boreTolMaxUm": 21.0,
+        "shaftTolMinUm": 2.0,
+        "shaftTolMaxUm": 15.0,
+        "minInterferenceUm": -19.0,
+        "maxInterferenceUm": 15.0,
+        "brinellingRisk": false,
+        "playRisk": false,
+        "pass": true
+      },
+      "rimAndTruePass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "axleRotorStackup": {
+      "chainName": "axle_hub_rotor_caliper",
+      "componentCount": 5,
+      "rssMm": 0.064,
+      "worstCaseMm": 0.14,
+      "allowableMm": 0.35,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bbChainlineStackup": {
+      "chainName": "bb_crank_chainline",
+      "componentCount": 4,
+      "rssMm": 0.063,
+      "worstCaseMm": 0.125,
+      "allowableMm": 0.5,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bikeEngScore": 100,
+    "grade": "A+",
+    "pass": true,
+    "advisories": [],
+    "hardDefects": []
+  },
+  "hardDefects": []
+}

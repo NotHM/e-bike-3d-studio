@@ -726,10 +726,10 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
 
     const rearBlade = createLoftedHull(
       [
-        { x: -0.785, points: cheekLoop(0.716, 0.66, 0.094, 0.112) },
-        { x: -0.62, points: cheekLoop(0.718, 0.648, 0.094, 0.118) },
-        { x: -0.45, points: cheekLoop(0.718, 0.644, 0.094, 0.118) },
-        { x: -0.185, points: cheekLoop(0.712, 0.65, 0.092, 0.114) },
+        { x: -0.785, points: cheekLoop(0.716, 0.66, 0.097, 0.114) },
+        { x: -0.62, points: cheekLoop(0.718, 0.648, 0.097, 0.119) },
+        { x: -0.45, points: cheekLoop(0.718, 0.644, 0.097, 0.119) },
+        { x: -0.185, points: cheekLoop(0.712, 0.65, 0.096, 0.115) },
       ],
       true,
       m.satinFairingWhite
@@ -756,7 +756,7 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
 
   [-0.03, 0.032].forEach((dx) => {
     const div = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.012, 0.128), m.anodizedGunmetal);
-    div.position.set(dx, 0.002, 0);
+    div.position.set(dx, 0.004, 0);
     gloveboxG.add(div);
   });
 
@@ -1093,7 +1093,7 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   const swingG = new THREE.Group();
 
   const pivotBarrel = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.025, 0.025, 0.214, 12),
+    new THREE.CylinderGeometry(0.025, 0.025, 0.224, 12),
     m.anodizedGunmetal
   );
   pivotBarrel.rotation.x = Math.PI / 2;
@@ -1224,7 +1224,7 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   const forkAngle = Math.atan2(forkDir.x, -forkDir.y);
 
   // Full-length internal steerer column linking upper & lower CNC triple trees through headtube
-  forkG.add(createTubeBetween([0.398, 0.965, 0], headBot, 0.0155, m.steel, 10, false));
+  forkG.add(createTubeBetween([0.398, 0.965, 0], [0.508, 0.672, 0], 0.0155, m.steel, 10, false));
 
   // True Dual-Crown CNC Billet Triple Clamps (upper & lower, +32 mm fork offset!)
   [
@@ -1306,19 +1306,27 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     )
   );
 
-  // Front post-mount hydraulic brake caliper straddling 180 mm rotor at z = -0.072 (r = 0.082)
-  const fCalPos: Vec3Tuple = [frontAxle[0] - 0.058, frontAxle[1] + 0.058, rotorZ];
+  // Front post-mount hydraulic brake caliper straddling 180 mm rotor at z = -0.072 (r = 0.0825, upper quadrant)
+  const fCalAngle = Math.PI * 0.56;
+  const fCalR = 0.0825;
+  const fCalRotZ = fCalAngle - Math.PI / 2;
+  const fCalPos: Vec3Tuple = [
+    frontAxle[0] + Math.cos(fCalAngle) * fCalR,
+    frontAxle[1] + Math.sin(fCalAngle) * fCalR,
+    rotorZ,
+  ];
   const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
   fCal.position.set(fCalPos[0], fCalPos[1], fCalPos[2]);
+  fCal.rotation.z = fCalRotZ;
   forkG.add(fCal);
 
-  const fCalPlate = createBeveledBlock(0.052, 0.052, 0.014, 0.006, m.cncBillet, 0.002);
-  fCalPlate.position.set(fCalPos[0] + 0.014, fCalPos[1] - 0.004, -0.09);
+  const fCalPlate = createBeveledBlock(0.052, 0.048, 0.014, 0.006, m.cncBillet, 0.002);
+  fCalPlate.position.set(fCalPos[0] - 0.006, fCalPos[1] - 0.006, -0.09);
   forkG.add(fCalPlate);
   forkG.add(
     createTubeBetween(
       [frontAxle[0] - 0.022, frontAxle[1] + 0.058, -forkHalfW],
-      [fCalPos[0] + 0.01, fCalPos[1] - 0.004, -0.084],
+      [fCalPos[0] - 0.004, fCalPos[1] - 0.004, -0.084],
       0.0085,
       m.cncBillet,
       8,
@@ -1327,22 +1335,26 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   );
 
   // Continuous clamped front hydraulic brake hose:
-  // Exact handoff from cockpit [0.498, 0.705, -0.094] -> clamped down left fork leg -> exact caliper banjo!
-  const fBanjoPos: Vec3Tuple = [fCalPos[0] + 0.013, fCalPos[1] + 0.0245, rotorZ];
+  // Exact handoff from cockpit [0.498, 0.705, -0.094] -> clamped down left fork leg -> exact caliper banjo above rotor crown!
+  const fBanjoPos: Vec3Tuple = [
+    fCalPos[0] + 0.013 * Math.cos(fCalRotZ) - 0.0245 * Math.sin(fCalRotZ),
+    fCalPos[1] + 0.013 * Math.sin(fCalRotZ) + 0.0245 * Math.cos(fCalRotZ),
+    rotorZ,
+  ];
   forkG.add(
     createCableHarness(
       [
         [0.498, 0.705, -0.094],
         [0.556, 0.578, -0.116],
-        [0.612, 0.448, -0.118],
-        [0.638, 0.402, -0.095],
+        [0.612, 0.456, -0.118],
+        [fBanjoPos[0] - 0.018, fBanjoPos[1] + 0.026, -0.104],
         fBanjoPos,
       ],
       0.0038,
       m.matteBlack,
       [
         [0.556, 0.578, -0.116],
-        [0.612, 0.448, -0.118],
+        [0.612, 0.456, -0.118],
       ],
       m.cncBillet
     )
@@ -1965,15 +1977,15 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     frontFenderSteer.add(
       createCurvedTube(
         [
-          [frontAxle[0] - 0.012, frontAxle[1] + 0.01, side * forkHalfW],
-          [frontAxle[0] - 0.15, frontAxle[1] + 0.095, side * 0.096],
+          [frontAxle[0] - 0.016, frontAxle[1] + 0.032, side * (forkHalfW + 0.01)],
+          [frontAxle[0] - 0.15, frontAxle[1] + 0.102, side * 0.1],
           [
-            frontAxle[0] + fenderR * Math.cos(fTailAng),
-            frontAxle[1] + fenderR * Math.sin(fTailAng),
-            side * 0.064,
+            frontAxle[0] + (fenderR + 0.005) * Math.cos(fTailAng),
+            frontAxle[1] + (fenderR + 0.005) * Math.sin(fTailAng),
+            side * 0.068,
           ],
         ],
-        0.005,
+        0.0028,
         m.anodizedGunmetal,
         8,
         5

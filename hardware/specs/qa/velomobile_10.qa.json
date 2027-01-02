@@ -1,0 +1,359 @@
+{
+  "schemaVersion": "5.0.0",
+  "modelId": "velomobile_10",
+  "displayName": "Hubless Velomobile — Recumbent Aero",
+  "category": "hubless",
+  "summary": {
+    "modelId": "velomobile_10",
+    "bomRev": "SPARKY-V5.0-VELO10",
+    "specShaShort": "0b680225acb2",
+    "overallScore": 95,
+    "overallGrade": "A+",
+    "cad": {
+      "score": 90,
+      "watertightParts": 0,
+      "auditedParts": 0,
+      "minDraftDeg": 3.5,
+      "wallCvPct": 8.5,
+      "g2SmoothPct": 82.0,
+      "chordalDevMm": 0.12,
+      "flatnessRmsMm": 0.04,
+      "targetRaUm": 0.4
+    },
+    "runtime": {
+      "score": 94,
+      "lodNearM": 5,
+      "lodFarM": 12,
+      "targetHeroPxPerM": 512,
+      "overdrawBudget": 3
+    },
+    "bikeEng": {
+      "score": 99,
+      "stwRatioNMmPerKg": 49.03,
+      "bbLateralNMm": 168.59,
+      "htTorsionalNmDeg": 27.22,
+      "verticalComplianceMmKn": 2.569,
+      "fatigueCycles": 100000000.0,
+      "fatiguePassIso4210": true,
+      "hazKnockdown": 0.95,
+      "spokeLengthDsMm": 0.0,
+      "spokeLengthNdsMm": 0.0,
+      "wheelDishRatio": 1.0,
+      "iso286BearingFit": "H7/j6 (Ø300 mm)",
+      "rimErdMm": 432.0,
+      "serviceabilityScore": 65
+    },
+    "hardDefectCount": 0,
+    "advisoryCount": 2,
+    "advisories": [
+      "Spec-target CAD audit (no compiled OpenSCAD STLs present on disk yet)",
+      "Non-UDH rear hanger reduces field serviceability"
+    ],
+    "exportPayload": {
+      "bomRev": "SPARKY-V5.0-VELO10",
+      "cockpit": {
+        "bendRatio": 2.162,
+        "handlebar": "velo_tiller",
+        "ndt": "tap_and_ultrasonic",
+        "stemProcess": "underseat_linkage",
+        "torqueNm": 5.5
+      },
+      "dsm": {
+        "bbLatNMm": 168.59,
+        "complianceMmKn": 2.569,
+        "fatigueCycles": 100000000.0,
+        "haz": 0.95,
+        "htTorNmDeg": 27.22,
+        "minFos": 3.85,
+        "peakMpa": 160.35,
+        "stw": 49.03
+      },
+      "frame": {
+        "argonPurge": false,
+        "bladderBar": 7.0,
+        "buttingMm": [
+          5.8,
+          2.6,
+          80.0
+        ],
+        "construction": "monocoque_carbon",
+        "dropoutDeg": 0.15,
+        "hydroformMinRatio": 0.9,
+        "layup": "[0/+45/-45/90]s",
+        "maxVoidPct": 1.2,
+        "miterMaxMm": 0.15,
+        "postWeldT6": false,
+        "reamFaceMm": 0.035,
+        "serviceability": 65,
+        "symmetryMm": 0.3,
+        "weldProcess": "carbon_monocoque_bladder"
+      },
+      "specSha256": "0b680225acb2",
+      "stackup": {
+        "axleRotorRssMm": 0.071,
+        "axleRotorWcMm": 0.155,
+        "bbChainRssMm": 0.08,
+        "bbChainWcMm": 0.16
+      },
+      "wheel": {
+        "bracingDeg": [
+          0.0,
+          0.0
+        ],
+        "crosses": 0.0,
+        "dishRatio": 1.0,
+        "erdMm": 432.0,
+        "iso286": {
+          "fit": "H7/j6",
+          "interfUm": [
+            -68.0,
+            16.0
+          ],
+          "odMm": 300.0
+        },
+        "nipple": "none",
+        "profile": "hubless_direct_drive",
+        "rimJoint": "hubless_slew_ring",
+        "spokeLenMm": [
+          0.0,
+          0.0
+        ],
+        "spokes": 0,
+        "tensionN": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "cadPartReports": [],
+  "structuralDsm": {
+    "modelId": "velomobile_10",
+    "loadCase": "iso_vertical",
+    "riderMassKg": 80.0,
+    "peakVonMisesMpa": 160.35,
+    "maxDeflectionMm": 6.736,
+    "minFos": 3.85,
+    "iso4210Pass": true,
+    "criticalTubeId": "a_arm_lower",
+    "tubes": [
+      {
+        "id": "keel_spine",
+        "label": "Carbon-alloy floor keel",
+        "a": [
+          0.88,
+          0.18,
+          0.0
+        ],
+        "b": [
+          -0.4,
+          0.2,
+          0.0
+        ],
+        "axialForceN": 3.36,
+        "bendingMomentNm": 228.04,
+        "vonMisesMpa": 7.66,
+        "yieldMpa": 650.0,
+        "fos": 84.89,
+        "stressRatio": 0.012
+      },
+      {
+        "id": "a_arm_upper",
+        "label": "Front upper A-arm",
+        "a": [
+          0.66,
+          0.34,
+          0.16
+        ],
+        "b": [
+          0.66,
+          0.33,
+          0.355
+        ],
+        "axialForceN": 7.39,
+        "bendingMomentNm": 28.12,
+        "vonMisesMpa": 60.71,
+        "yieldMpa": 650.0,
+        "fos": 10.17,
+        "stressRatio": 0.098
+      },
+      {
+        "id": "a_arm_lower",
+        "label": "Front lower A-arm",
+        "a": [
+          0.66,
+          0.2,
+          0.16
+        ],
+        "b": [
+          0.66,
+          0.21,
+          0.355
+        ],
+        "axialForceN": 186.7,
+        "bendingMomentNm": 91.65,
+        "vonMisesMpa": 160.35,
+        "yieldMpa": 650.0,
+        "fos": 3.85,
+        "stressRatio": 0.26
+      },
+      {
+        "id": "roll_hoop",
+        "label": "Cockpit roll hoop",
+        "a": [
+          -0.26,
+          0.21,
+          0.18
+        ],
+        "b": [
+          -0.28,
+          0.68,
+          0.14
+        ],
+        "axialForceN": 933.13,
+        "bendingMomentNm": 41.92,
+        "vonMisesMpa": 33.33,
+        "yieldMpa": 650.0,
+        "fos": 19.5,
+        "stressRatio": 0.051
+      },
+      {
+        "id": "swingarm",
+        "label": "Hubless billet swingarm",
+        "a": [
+          -0.36,
+          0.26,
+          0.125
+        ],
+        "b": [
+          -0.56,
+          0.3,
+          0.132
+        ],
+        "axialForceN": 141.56,
+        "bendingMomentNm": 145.8,
+        "vonMisesMpa": 35.23,
+        "yieldMpa": 650.0,
+        "fos": 18.45,
+        "stressRatio": 0.054
+      },
+      {
+        "id": "uss_bars",
+        "label": "USS cockpit handles",
+        "a": [
+          0.06,
+          0.5,
+          -0.21
+        ],
+        "b": [
+          0.06,
+          0.5,
+          0.21
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 650.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      }
+    ],
+    "solver": "rust_wasm_dsm_3d",
+    "bbLateralStiffnessNPerMm": 168.59,
+    "htTorsionalStiffnessNmPerDeg": 27.22,
+    "frameTubesMassKg": 3.438,
+    "stwRatioNMmPerKg": 49.03,
+    "verticalComplianceMmPerKn": 2.569,
+    "estimatedFatigueCycles": 100000000.0,
+    "fatiguePassIso4210": true,
+    "hazKnockdownFactor": 0.95,
+    "hydroformThinningPass": true
+  },
+  "bikeManufacturingQa": {
+    "modelId": "velomobile_10",
+    "bomStamp": {
+      "bomRev": "SPARKY-V5.0-VELO10",
+      "specSha256Short": "0b680225acb2"
+    },
+    "frame": {
+      "construction": "monocoque_carbon",
+      "hydroformPass": true,
+      "miterAndWeldPass": true,
+      "carbonCompactionPass": true,
+      "alignmentAndFacingPass": true,
+      "serviceabilityScore": 65,
+      "score": 97,
+      "advisories": [
+        "Non-UDH rear hanger reduces field serviceability"
+      ],
+      "hardDefects": []
+    },
+    "cockpit": {
+      "stemProcess": "underseat_linkage",
+      "grainFlowContinuityScore": 88,
+      "bendRadiusRatio": 2.162,
+      "bendRadiusPass": true,
+      "faceplateAndTorquePass": true,
+      "steererReliefPass": true,
+      "ndtPass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "wheel": {
+      "rimJoint": "hubless_slew_ring",
+      "spokeLengthDsMm": 0.0,
+      "spokeLengthNdsMm": 0.0,
+      "dsBracingAngleDeg": 0.0,
+      "ndsBracingAngleDeg": 0.0,
+      "ndsToDsTensionRatio": 1.0,
+      "dsTensionN": 0.0,
+      "ndsTensionN": 0.0,
+      "threadFatigueMultiplier": 1.35,
+      "jBendSeatPass": true,
+      "bearingFit": {
+        "nominalDiamMm": 300.0,
+        "fitClass": "H7/j6",
+        "boreTolMinUm": 0.0,
+        "boreTolMaxUm": 52.0,
+        "shaftTolMinUm": -16.0,
+        "shaftTolMaxUm": 16.0,
+        "minInterferenceUm": -68.0,
+        "maxInterferenceUm": 16.0,
+        "brinellingRisk": false,
+        "playRisk": false,
+        "pass": true
+      },
+      "rimAndTruePass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "axleRotorStackup": {
+      "chainName": "axle_hub_rotor_caliper",
+      "componentCount": 5,
+      "rssMm": 0.071,
+      "worstCaseMm": 0.155,
+      "allowableMm": 0.35,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bbChainlineStackup": {
+      "chainName": "bb_crank_chainline",
+      "componentCount": 4,
+      "rssMm": 0.08,
+      "worstCaseMm": 0.16,
+      "allowableMm": 0.5,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bikeEngScore": 99,
+    "grade": "A+",
+    "pass": true,
+    "advisories": [
+      "Non-UDH rear hanger reduces field serviceability"
+    ],
+    "hardDefects": []
+  },
+  "hardDefects": []
+}

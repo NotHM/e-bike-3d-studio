@@ -167,6 +167,25 @@ export class WasmCollisionWorld {
 if (Symbol.dispose) WasmCollisionWorld.prototype[Symbol.dispose] = WasmCollisionWorld.prototype.free;
 
 /**
+ * @param {string} spec_json
+ * @returns {string}
+ */
+export function audit_bike_manufacturing_json(spec_json) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(spec_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.audit_bike_manufacturing_json(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * @param {string} kind
  * @param {number} size_px
  * @param {number} seed
@@ -219,6 +238,17 @@ export function generate_instance_matrices(kind, params_json) {
     }
     const ret = wasm.generate_instance_matrices(ptr0, len0, ptr1, len1);
     return InstanceBatchWasm.__wrap(ret);
+}
+
+/**
+ * @param {string} kind
+ * @returns {number}
+ */
+export function material_ra_um(kind) {
+    const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.material_ra_um(ptr0, len0);
+    return ret;
 }
 
 /**

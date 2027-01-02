@@ -13,7 +13,13 @@ export interface GeometryFinding {
     | 'grounding'
     | 'clearance'
     | 'orientation'
-    | 'geometry_topology';
+    | 'geometry_topology'
+    | 'z_fighting'
+    | 'overdraw'
+    | 'rigging'
+    | 'cable_clearance'
+    | 'texel_density'
+    | 'parametric_stability';
   message: string;
   nearestNeighborPartId?: string;
   gapMeters?: number;

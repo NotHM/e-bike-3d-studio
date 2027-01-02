@@ -199,9 +199,9 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   bbShell.castShadow = true;
   frameG.add(bbShell);
 
-  [-0.036, 0.036].forEach((z) => {
+  [-0.0332, 0.0332].forEach((z) => {
     const cup = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0235, 0.0235, 0.008, 18),
+      new THREE.CylinderGeometry(0.0235, 0.0235, 0.0045, 18),
       cm.darkHub
     );
     cup.rotation.x = Math.PI / 2;
@@ -704,7 +704,7 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   stemShape.quadraticCurveTo(barClamp[0] - 0.03, barClamp[1] + 0.018, barClamp[0] + 0.018, barClamp[1] + 0.008);
   stemShape.lineTo(barClamp[0] + 0.018, barClamp[1] - 0.024);
   stemShape.closePath();
-  barsG.add(makeExtrudedCenterZ(stemShape, 0.046, 0.0035, carbonBeamMat, 14));
+  barsG.add(makeExtrudedCenterZ(stemShape, 0.042, 0.0035, carbonBeamMat, 14));
 
   // Swept curved carbon airfoil wing basebar (410 mm span)
   const wingCurve = createCurvedTube(

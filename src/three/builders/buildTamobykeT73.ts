@@ -146,7 +146,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   const rearBanjoWorld: Vec3Tuple = [
     rCalX + 0.013 * Math.cos(rCalRotZ) - 0.0245 * Math.sin(rCalRotZ),
     rCalY + 0.013 * Math.sin(rCalRotZ) + 0.0245 * Math.cos(rCalRotZ),
-    -0.074,
+    -0.072,
   ];
 
   // 1. Main Tubular Double-Cradle Frame + Slotted Rear Truss Tail Subframe & Grab Loop
@@ -432,7 +432,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   [-0.114, 0.114].forEach((z) => {
     const side = z > 0 ? 1 : -1;
     swingG.add(
-      createTubeBetween([-0.26, 0.34, z * 0.88], [rearAxle[0], rearAxle[1], z], 0.015, m.frameBlack)
+      createTubeBetween([-0.264, 0.34, z * 0.88], [rearAxle[0], rearAxle[1], z], 0.015, m.frameBlack)
     );
     swingG.add(
       createTubeBetween([-0.26, 0.42, z * 0.88], [-0.52, 0.4, z], 0.012, m.frameBlack)
@@ -458,15 +458,15 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     }
   });
 
-  // Rear hydraulic caliper aligned at z = -0.074 on outer rotor track (r = 0.099m)
+  // Rear hydraulic caliper centered on rotor plane z = -0.072 (r = 0.099m)
   const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
-  rCal.position.set(rCalX, rCalY, -0.074);
+  rCal.position.set(rCalX, rCalY, -0.072);
   rCal.rotation.z = rCalRotZ;
   swingG.add(rCal);
   swingG.add(
     createTubeBetween(
       [-0.545, 0.365, -0.111],
-      [rCalX, rCalY - 0.004, -0.085],
+      [rCalX, rCalY - 0.004, -0.083],
       0.007,
       m.anodizedGunmetal,
       10
@@ -696,8 +696,8 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     topStrap.castShadow = true;
     batG.add(topStrap);
     [-1, 1].forEach((side) => {
-      const sideStrap = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.168, 0.006), m.frameBlack);
-      sideStrap.position.set(sx, 0.653, side * 0.073);
+      const sideStrap = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.166, 0.006), m.frameBlack);
+      sideStrap.position.set(sx, 0.654, side * 0.073);
       batG.add(sideStrap);
       const clampFoot = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.01, 0.02), m.frameBlack);
       clampFoot.position.set(sx, 0.569, side * 0.076);
@@ -958,8 +958,8 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     z,
   ];
 
-  // Steerer tube inside headtube
-  forkG.add(createTubeBetween([0.36, 1.0, 0], [0.43, 0.74, 0], 0.015, m.steel, 12));
+  // Steerer tube inside headtube (extended past bottom cap to eliminate coplanar Z-fighting)
+  forkG.add(createTubeBetween([0.36, 1.0, 0], [0.4325, 0.732, 0], 0.015, m.steel, 12));
   // Hollow front axle shaft spanning billet lugs
   forkG.add(createTubeBetween([frontAxle[0], frontAxle[1], -0.108], [frontAxle[0], frontAxle[1], 0.108], 0.012, m.steel, 12));
 
@@ -1056,8 +1056,8 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   hoseClip.rotation.z = forkAngle;
   forkG.add(hoseClip);
 
-  // Radial-mount front hydraulic caliper aligned at z = -0.074 on outer rotor track (r = 0.099m)
-  const fCalAngle = Math.PI * 0.76;
+  // Radial-mount front hydraulic caliper centered on rotor plane z = -0.072 (r = 0.099m, upper quadrant)
+  const fCalAngle = Math.PI * 0.58;
   const fCalR = 0.11 * 0.9;
   const fCalX = frontAxle[0] + Math.cos(fCalAngle) * fCalR;
   const fCalY = frontAxle[1] + Math.sin(fCalAngle) * fCalR;
@@ -1065,17 +1065,17 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   const frontBanjoWorld: Vec3Tuple = [
     fCalX + 0.013 * Math.cos(fCalRotZ) - 0.0245 * Math.sin(fCalRotZ),
     fCalY + 0.013 * Math.sin(fCalRotZ) + 0.0245 * Math.cos(fCalRotZ),
-    -0.074,
+    -0.072,
   ];
   const fCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
-  fCal.position.set(fCalX, fCalY, -0.074);
+  fCal.position.set(fCalX, fCalY, -0.072);
   fCal.rotation.z = fCalRotZ;
   forkG.add(fCal);
   // Twin CNC radial-mount caliper struts to left billet axle lug
   forkG.add(
     createTubeBetween(
       [frontAxle[0] - 0.014, frontAxle[1] + 0.048, -forkHalfW],
-      [fCalX + 0.009, fCalY + 0.006, -0.084],
+      [fCalX + 0.004, fCalY + 0.006, -0.082],
       0.0065,
       m.cncBillet,
       8
@@ -1084,7 +1084,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   forkG.add(
     createTubeBetween(
       [frontAxle[0] - 0.01, frontAxle[1] + 0.018, -forkHalfW],
-      [fCalX + 0.012, fCalY - 0.014, -0.084],
+      [fCalX + 0.008, fCalY - 0.012, -0.082],
       0.0065,
       m.cncBillet,
       8
@@ -1099,7 +1099,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
         [0.382, 0.995, -0.122],
         [0.46, 0.775, -0.128],
         [clipPt[0] + 0.004, clipPt[1], -0.129],
-        [0.54, 0.48, -0.118],
+        [0.54, 0.49, -0.118],
         frontBanjoWorld,
       ],
       0.0036,
@@ -1608,7 +1608,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
         m.matteBlack
       )
     );
-    const fCrownPad = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.014, 0.028), m.cncBillet);
+    const fCrownPad = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.014, 0.024), m.cncBillet);
     fCrownPad.position.set(archPt[0] + 0.008, archPt[1] - 0.022, 0);
     fCrownPad.rotation.z = archEarTilt;
     frontFenderSteer.add(fCrownPad);

@@ -1,0 +1,534 @@
+{
+  "schemaVersion": "5.0.0",
+  "modelId": "cargo_front_11",
+  "displayName": "Long-John Cargo — Front-Loader Pedal",
+  "category": "classic_pedal",
+  "summary": {
+    "modelId": "cargo_front_11",
+    "bomRev": "SPARKY-V5.0-LONGJ11",
+    "specShaShort": "8723e037be7f",
+    "overallScore": 96,
+    "overallGrade": "A+",
+    "cad": {
+      "score": 90,
+      "watertightParts": 0,
+      "auditedParts": 0,
+      "minDraftDeg": 2.0,
+      "wallCvPct": 8.5,
+      "g2SmoothPct": 82.0,
+      "chordalDevMm": 0.15,
+      "flatnessRmsMm": 0.05,
+      "targetRaUm": 1.6
+    },
+    "runtime": {
+      "score": 94,
+      "lodNearM": 5,
+      "lodFarM": 12,
+      "targetHeroPxPerM": 512,
+      "overdrawBudget": 2
+    },
+    "bikeEng": {
+      "score": 100,
+      "stwRatioNMmPerKg": 17.69,
+      "bbLateralNMm": 155.36,
+      "htTorsionalNmDeg": 149.35,
+      "verticalComplianceMmKn": 2.71,
+      "fatigueCycles": 4969072.0,
+      "fatiguePassIso4210": true,
+      "hazKnockdown": 0.88,
+      "spokeLengthDsMm": 284.11,
+      "spokeLengthNdsMm": 285.45,
+      "wheelDishRatio": 0.597,
+      "iso286BearingFit": "H7/k6 (Ø28 mm)",
+      "rimErdMm": 598.0,
+      "serviceabilityScore": 100
+    },
+    "hardDefectCount": 0,
+    "advisoryCount": 1,
+    "advisories": [
+      "Spec-target CAD audit (no compiled OpenSCAD STLs present on disk yet)"
+    ],
+    "exportPayload": {
+      "bomRev": "SPARKY-V5.0-LONGJ11",
+      "cockpit": {
+        "bendRatio": 2.342,
+        "handlebar": "riser",
+        "ndt": "dye_penetrant",
+        "stemProcess": "cold_forged_3d",
+        "torqueNm": 6.0
+      },
+      "dsm": {
+        "bbLatNMm": 155.36,
+        "complianceMmKn": 2.71,
+        "fatigueCycles": 4969072.0,
+        "haz": 0.88,
+        "htTorNmDeg": 149.35,
+        "minFos": 1.78,
+        "peakMpa": 259.03,
+        "stw": 17.69
+      },
+      "frame": {
+        "argonPurge": true,
+        "bladderBar": null,
+        "buttingMm": [
+          2.0,
+          1.4,
+          70.0
+        ],
+        "construction": "welded_4130_crmo",
+        "dropoutDeg": 0.18,
+        "hydroformMinRatio": 0.86,
+        "layup": null,
+        "maxVoidPct": null,
+        "miterMaxMm": 0.18,
+        "postWeldT6": false,
+        "reamFaceMm": 0.04,
+        "serviceability": 100,
+        "symmetryMm": 0.35,
+        "weldProcess": "tig_4130_purged"
+      },
+      "specSha256": "8723e037be7f",
+      "stackup": {
+        "axleRotorRssMm": 0.093,
+        "axleRotorWcMm": 0.205,
+        "bbChainRssMm": 0.1,
+        "bbChainWcMm": 0.2
+      },
+      "wheel": {
+        "bracingDeg": [
+          4.37,
+          7.34
+        ],
+        "crosses": 3.0,
+        "dishRatio": 0.597,
+        "erdMm": 598.0,
+        "iso286": {
+          "fit": "H7/k6",
+          "interfUm": [
+            -19.0,
+            15.0
+          ],
+          "odMm": 28.0
+        },
+        "nipple": "brass_nickel",
+        "profile": "heavy_cargo_23_20",
+        "rimJoint": "welded_machined",
+        "spokeLenMm": [
+          284.11,
+          285.45
+        ],
+        "spokes": 36,
+        "tensionN": [
+          1280.0,
+          764.62
+        ]
+      }
+    }
+  },
+  "cadPartReports": [],
+  "structuralDsm": {
+    "modelId": "cargo_front_11",
+    "loadCase": "iso_vertical",
+    "riderMassKg": 80.0,
+    "peakVonMisesMpa": 259.03,
+    "maxDeflectionMm": 31.839,
+    "minFos": 1.78,
+    "iso4210Pass": false,
+    "criticalTubeId": "cargo_lower",
+    "tubes": [
+      {
+        "id": "top_tube",
+        "label": "Top tube",
+        "a": [
+          -0.769,
+          0.751,
+          0.0
+        ],
+        "b": [
+          -0.21,
+          0.768,
+          0.0
+        ],
+        "axialForceN": 672.34,
+        "bendingMomentNm": 34.42,
+        "vonMisesMpa": 31.62,
+        "yieldMpa": 460.0,
+        "fos": 14.55,
+        "stressRatio": 0.069
+      },
+      {
+        "id": "head_up",
+        "label": "Upper head tube",
+        "a": [
+          -0.228,
+          0.828,
+          0.0
+        ],
+        "b": [
+          -0.21,
+          0.768,
+          0.0
+        ],
+        "axialForceN": 138.13,
+        "bendingMomentNm": 2.6,
+        "vonMisesMpa": 1.39,
+        "yieldMpa": 460.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "head",
+        "label": "Head tube (steering mast)",
+        "a": [
+          -0.21,
+          0.768,
+          0.0
+        ],
+        "b": [
+          -0.162,
+          0.612,
+          0.0
+        ],
+        "axialForceN": 376.67,
+        "bendingMomentNm": 65.31,
+        "vonMisesMpa": 24.37,
+        "yieldMpa": 460.0,
+        "fos": 16.61,
+        "stressRatio": 0.06
+      },
+      {
+        "id": "head_low",
+        "label": "Lower head tube",
+        "a": [
+          -0.162,
+          0.612,
+          0.0
+        ],
+        "b": [
+          -0.149,
+          0.57,
+          0.0
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 460.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      },
+      {
+        "id": "down_tube",
+        "label": "Down tube",
+        "a": [
+          -0.162,
+          0.612,
+          0.0
+        ],
+        "b": [
+          -0.635,
+          0.285,
+          0.0
+        ],
+        "axialForceN": 330.82,
+        "bendingMomentNm": 69.23,
+        "vonMisesMpa": 35.03,
+        "yieldMpa": 460.0,
+        "fos": 12.8,
+        "stressRatio": 0.078
+      },
+      {
+        "id": "seat_tube",
+        "label": "Seat tube main",
+        "a": [
+          -0.635,
+          0.285,
+          0.0
+        ],
+        "b": [
+          -0.769,
+          0.751,
+          0.0
+        ],
+        "axialForceN": 139.93,
+        "bendingMomentNm": 26.14,
+        "vonMisesMpa": 21.59,
+        "yieldMpa": 460.0,
+        "fos": 21.31,
+        "stressRatio": 0.047
+      },
+      {
+        "id": "seat_mast_ext",
+        "label": "Seatpost mast extension",
+        "a": [
+          -0.769,
+          0.751,
+          0.0
+        ],
+        "b": [
+          -0.802,
+          0.867,
+          0.0
+        ],
+        "axialForceN": 901.57,
+        "bendingMomentNm": 30.93,
+        "vonMisesMpa": 24.84,
+        "yieldMpa": 460.0,
+        "fos": 16.3,
+        "stressRatio": 0.061
+      },
+      {
+        "id": "chainstay",
+        "label": "Cargo chainstay",
+        "a": [
+          -0.635,
+          0.285,
+          0.032
+        ],
+        "b": [
+          -1.055,
+          0.345,
+          0.068
+        ],
+        "axialForceN": 717.3,
+        "bendingMomentNm": 28.79,
+        "vonMisesMpa": 52.69,
+        "yieldMpa": 460.0,
+        "fos": 8.73,
+        "stressRatio": 0.115
+      },
+      {
+        "id": "seatstay",
+        "label": "Cargo seat stay",
+        "a": [
+          -0.769,
+          0.751,
+          0.018
+        ],
+        "b": [
+          -1.055,
+          0.345,
+          0.068
+        ],
+        "axialForceN": 1241.41,
+        "bendingMomentNm": 55.03,
+        "vonMisesMpa": 116.09,
+        "yieldMpa": 460.0,
+        "fos": 3.81,
+        "stressRatio": 0.262
+      },
+      {
+        "id": "cargo_root",
+        "label": "Cargo rail root",
+        "a": [
+          -0.635,
+          0.285,
+          0.03
+        ],
+        "b": [
+          -0.115,
+          0.375,
+          0.195
+        ],
+        "axialForceN": 481.97,
+        "bendingMomentNm": 150.05,
+        "vonMisesMpa": 149.87,
+        "yieldMpa": 460.0,
+        "fos": 3.02,
+        "stressRatio": 0.331
+      },
+      {
+        "id": "cargo_lower",
+        "label": "Cargo lower rail",
+        "a": [
+          -0.115,
+          0.375,
+          0.195
+        ],
+        "b": [
+          0.508,
+          0.365,
+          0.195
+        ],
+        "axialForceN": 4.62,
+        "bendingMomentNm": 237.37,
+        "vonMisesMpa": 259.03,
+        "yieldMpa": 460.0,
+        "fos": 1.78,
+        "stressRatio": 0.563
+      },
+      {
+        "id": "steer_brace",
+        "label": "Steering column brace",
+        "a": [
+          -0.162,
+          0.612,
+          0.024
+        ],
+        "b": [
+          -0.115,
+          0.375,
+          0.195
+        ],
+        "axialForceN": 534.06,
+        "bendingMomentNm": 129.23,
+        "vonMisesMpa": 191.37,
+        "yieldMpa": 460.0,
+        "fos": 2.12,
+        "stressRatio": 0.473
+      },
+      {
+        "id": "front_ht_support",
+        "label": "Front head tube support",
+        "a": [
+          0.508,
+          0.365,
+          0.195
+        ],
+        "b": [
+          0.695,
+          0.5,
+          0.022
+        ],
+        "axialForceN": 134.72,
+        "bendingMomentNm": 80.77,
+        "vonMisesMpa": 121.94,
+        "yieldMpa": 460.0,
+        "fos": 3.32,
+        "stressRatio": 0.301
+      },
+      {
+        "id": "front_head",
+        "label": "Front head tube",
+        "a": [
+          0.68,
+          0.548,
+          0.0
+        ],
+        "b": [
+          0.71,
+          0.45,
+          0.0
+        ],
+        "axialForceN": 275.12,
+        "bendingMomentNm": 8.63,
+        "vonMisesMpa": 5.57,
+        "yieldMpa": 460.0,
+        "fos": 72.7,
+        "stressRatio": 0.014
+      },
+      {
+        "id": "handlebar",
+        "label": "Riser bar span",
+        "a": [
+          -0.265,
+          0.96,
+          -0.32
+        ],
+        "b": [
+          -0.265,
+          0.96,
+          0.32
+        ],
+        "axialForceN": 0.0,
+        "bendingMomentNm": 0.0,
+        "vonMisesMpa": 0.0,
+        "yieldMpa": 460.0,
+        "fos": 99.9,
+        "stressRatio": 0.01
+      }
+    ],
+    "solver": "rust_wasm_dsm_3d",
+    "bbLateralStiffnessNPerMm": 155.36,
+    "htTorsionalStiffnessNmPerDeg": 149.35,
+    "frameTubesMassKg": 8.784,
+    "stwRatioNMmPerKg": 17.69,
+    "verticalComplianceMmPerKn": 2.71,
+    "estimatedFatigueCycles": 4969072.0,
+    "fatiguePassIso4210": true,
+    "hazKnockdownFactor": 0.88,
+    "hydroformThinningPass": true
+  },
+  "bikeManufacturingQa": {
+    "modelId": "cargo_front_11",
+    "bomStamp": {
+      "bomRev": "SPARKY-V5.0-LONGJ11",
+      "specSha256Short": "8723e037be7f"
+    },
+    "frame": {
+      "construction": "welded_4130_crmo",
+      "hydroformPass": true,
+      "miterAndWeldPass": true,
+      "carbonCompactionPass": true,
+      "alignmentAndFacingPass": true,
+      "serviceabilityScore": 100,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "cockpit": {
+      "stemProcess": "cold_forged_3d",
+      "grainFlowContinuityScore": 96,
+      "bendRadiusRatio": 2.342,
+      "bendRadiusPass": true,
+      "faceplateAndTorquePass": true,
+      "steererReliefPass": true,
+      "ndtPass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "wheel": {
+      "rimJoint": "welded_machined",
+      "spokeLengthDsMm": 284.11,
+      "spokeLengthNdsMm": 285.45,
+      "dsBracingAngleDeg": 4.37,
+      "ndsBracingAngleDeg": 7.34,
+      "ndsToDsTensionRatio": 0.597,
+      "dsTensionN": 1280.0,
+      "ndsTensionN": 764.62,
+      "threadFatigueMultiplier": 1.35,
+      "jBendSeatPass": true,
+      "bearingFit": {
+        "nominalDiamMm": 28.0,
+        "fitClass": "H7/k6",
+        "boreTolMinUm": 0.0,
+        "boreTolMaxUm": 21.0,
+        "shaftTolMinUm": 2.0,
+        "shaftTolMaxUm": 15.0,
+        "minInterferenceUm": -19.0,
+        "maxInterferenceUm": 15.0,
+        "brinellingRisk": false,
+        "playRisk": false,
+        "pass": true
+      },
+      "rimAndTruePass": true,
+      "score": 100,
+      "advisories": [],
+      "hardDefects": []
+    },
+    "axleRotorStackup": {
+      "chainName": "axle_hub_rotor_caliper",
+      "componentCount": 5,
+      "rssMm": 0.093,
+      "worstCaseMm": 0.205,
+      "allowableMm": 0.35,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bbChainlineStackup": {
+      "chainName": "bb_crank_chainline",
+      "componentCount": 4,
+      "rssMm": 0.1,
+      "worstCaseMm": 0.2,
+      "allowableMm": 0.5,
+      "rssPass": true,
+      "worstCasePass": true
+    },
+    "bikeEngScore": 100,
+    "grade": "A+",
+    "pass": true,
+    "advisories": [],
+    "hardDefects": []
+  },
+  "hardDefects": []
+}
