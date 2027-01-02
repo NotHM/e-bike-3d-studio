@@ -8,10 +8,13 @@ export interface StudioReflectiveFloorOptions {
   isSoftwareGl?: boolean;
 }
 
+// Clean architectural neutral dark-slate studio cyclorama (high silhouette contrast for dark carbon bikes)
 const DARK_BG_HEX = 0x0e1015;
-const DARK_FLOOR_HEX = 0x13161c;
+const DARK_FLOOR_CENTER_HEX = 0x262b33;
+const DARK_FLOOR_EDGE_HEX = 0x171a20;
 const BRIGHT_BG_HEX = 0xe2e8f0;
-const BRIGHT_FLOOR_HEX = 0xcbd5e1;
+const BRIGHT_FLOOR_CENTER_HEX = 0xdbe2ec;
+const BRIGHT_FLOOR_EDGE_HEX = 0xcbd5e1;
 
 function createContactShadowTexture(): THREE.CanvasTexture | THREE.DataTexture {
   if (typeof document === 'undefined') {
@@ -29,14 +32,14 @@ function createContactShadowTexture(): THREE.CanvasTexture | THREE.DataTexture {
     const grad = ctx.createRadialGradient(
       size * 0.5,
       size * 0.5,
-      size * 0.05,
+      size * 0.04,
       size * 0.5,
       size * 0.5,
       size * 0.5
     );
-    grad.addColorStop(0, 'rgba(0,0,0,0.88)');
-    grad.addColorStop(0.45, 'rgba(0,0,0,0.44)');
-    grad.addColorStop(0.78, 'rgba(0,0,0,0.12)');
+    grad.addColorStop(0, 'rgba(0,0,0,0.78)');
+    grad.addColorStop(0.42, 'rgba(0,0,0,0.36)');
+    grad.addColorStop(0.76, 'rgba(0,0,0,0.10)');
     grad.addColorStop(1, 'rgba(0,0,0,0.0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
@@ -47,21 +50,21 @@ function createContactShadowTexture(): THREE.CanvasTexture | THREE.DataTexture {
 }
 
 /**
- * Custom GLSL shader for Reflector combining:
- *  - 5-tap micro-roughness blur simulating satin architectural epoxy showroom concrete
- *  - Schlick Fresnel grazing angle reflection falloff
- *  - Center showroom spotlight sheen
- *  - Smooth radial fade into studio cyclorama background (zero hard disc boundary)
+ * Refined matte-satin architectural wind-tunnel studio floor shader:
+ *  - Neutral dark-slate `#262b33` center gently vignetting to `#171a20` and seamless cyclorama edge
+ *  - 9-tap wide frosted blur simulating brushed matte concrete / wind-tunnel flooring (NOT a black mirror!)
+ *  - Ultra-restrained Schlick Fresnel reflection (`~0.08–0.12` max) preserving dark-bike readability
  */
 const EPOXY_REFLECTOR_SHADER = {
   name: 'SparkyEpoxyReflectorShader',
   uniforms: {
-    color: { value: new THREE.Color(DARK_FLOOR_HEX) },
+    color: { value: new THREE.Color(DARK_FLOOR_CENTER_HEX) },
+    uEdgeColor: { value: new THREE.Color(DARK_FLOOR_EDGE_HEX) },
     tDiffuse: { value: null as THREE.Texture | null },
     textureMatrix: { value: new THREE.Matrix4() },
     uBgColor: { value: new THREE.Color(DARK_BG_HEX) },
-    uReflectStrength: { value: 0.42 },
-    uBlurStep: { value: 0.0034 },
+    uReflectStrength: { value: 0.1 },
+    uBlurStep: { value: 0.0082 },
     uRadius: { value: 10.0 },
     uBright: { value: 0.0 },
   },
@@ -83,6 +86,7 @@ const EPOXY_REFLECTOR_SHADER = {
   `,
   fragmentShader: /* glsl */ `
     uniform vec3 color;
+    uniform vec3 uEdgeColor;
     uniform sampler2D tDiffuse;
     uniform vec3 uBgColor;
     uniform float uReflectStrength;
@@ -95,19 +99,19 @@ const EPOXY_REFLECTOR_SHADER = {
 
     #include <logdepthbuf_pars_fragment>
 
-    vec3 sampleBlurredReflection(vec4 projCoord, float blur) {
+    vec3 sampleSoftMatteReflection(vec4 projCoord, float blur) {
       vec2 uv = projCoord.xy / max(0.0001, projCoord.w);
-      vec2 c0 = clamp(uv, 0.002, 0.998);
-      vec2 o1 = clamp(uv + vec2( blur,  blur), 0.002, 0.998);
-      vec2 o2 = clamp(uv + vec2(-blur,  blur), 0.002, 0.998);
-      vec2 o3 = clamp(uv + vec2( blur, -blur), 0.002, 0.998);
-      vec2 o4 = clamp(uv + vec2(-blur, -blur), 0.002, 0.998);
-
-      vec3 acc = texture2D(tDiffuse, c0).rgb * 0.36;
-      acc += texture2D(tDiffuse, o1).rgb * 0.16;
-      acc += texture2D(tDiffuse, o2).rgb * 0.16;
-      acc += texture2D(tDiffuse, o3).rgb * 0.16;
-      acc += texture2D(tDiffuse, o4).rgb * 0.16;
+      vec2 c0 = clamp(uv, 0.003, 0.997);
+      float d = blur * 0.72;
+      vec3 acc = texture2D(tDiffuse, c0).rgb * 0.20;
+      acc += texture2D(tDiffuse, clamp(uv + vec2( blur,  0.0), 0.003, 0.997)).rgb * 0.11;
+      acc += texture2D(tDiffuse, clamp(uv + vec2(-blur,  0.0), 0.003, 0.997)).rgb * 0.11;
+      acc += texture2D(tDiffuse, clamp(uv + vec2( 0.0,  blur), 0.003, 0.997)).rgb * 0.11;
+      acc += texture2D(tDiffuse, clamp(uv + vec2( 0.0, -blur), 0.003, 0.997)).rgb * 0.11;
+      acc += texture2D(tDiffuse, clamp(uv + vec2( d,  d), 0.003, 0.997)).rgb * 0.09;
+      acc += texture2D(tDiffuse, clamp(uv + vec2(-d,  d), 0.003, 0.997)).rgb * 0.09;
+      acc += texture2D(tDiffuse, clamp(uv + vec2( d, -d), 0.003, 0.997)).rgb * 0.09;
+      acc += texture2D(tDiffuse, clamp(uv + vec2(-d, -d), 0.003, 0.997)).rgb * 0.09;
       return acc;
     }
 
@@ -115,25 +119,26 @@ const EPOXY_REFLECTOR_SHADER = {
       #include <logdepthbuf_fragment>
 
       float dist = length(vWorldPos.xz);
-      float radialFade = 1.0 - smoothstep(uRadius * 0.34, uRadius * 0.94, dist);
+      float vignette = smoothstep(0.0, uRadius * 0.68, dist);
+      float radialFade = 1.0 - smoothstep(uRadius * 0.42, uRadius * 0.96, dist);
 
-      // View-dependent Schlick Fresnel curve for realistic grazing epoxy reflection
+      // Gentle grazing Fresnel falloff capped tightly so floor stays matte-satin concrete
       vec3 viewDir = normalize(cameraPosition - vWorldPos);
       float ndotv = clamp(viewDir.y, 0.0, 1.0);
-      float fresnel = mix(0.22, 1.0, pow(1.0 - ndotv, 2.8));
+      float fresnel = mix(0.35, 1.0, pow(1.0 - ndotv, 3.0));
 
-      // Slight radial blur growth further from bike centerline
-      float blur = uBlurStep * (1.0 + dist * 0.18);
-      vec3 refl = sampleBlurredReflection(vUv, blur);
+      float blur = uBlurStep * (1.0 + dist * 0.28);
+      vec3 refl = sampleSoftMatteReflection(vUv, blur);
 
-      // Subtle architectural showroom pool highlight directly beneath the vehicle
-      float pool = exp(-dist * dist * 0.18);
-      vec3 epoxyBase = color * mix(0.92, 1.16, pool * (1.0 - uBright * 0.55));
+      // Clean architectural neutral slate studio floor vignette (#262b33 -> #171a20)
+      vec3 floorBase = mix(color, uEdgeColor, vignette);
 
-      float mixAmt = clamp(uReflectStrength * fresnel * radialFade, 0.0, 0.72);
-      vec3 surfaceCol = mix(epoxyBase, refl, mixAmt);
+      // Subtle soft reflection only near the vehicle footprint (<= 13% max)
+      float reflFade = 1.0 - smoothstep(uRadius * 0.16, uRadius * 0.58, dist);
+      float mixAmt = clamp(uReflectStrength * fresnel * reflFade, 0.0, 0.13);
+      vec3 surfaceCol = mix(floorBase, refl, mixAmt);
 
-      // Seamless cyclorama edge blend into scene background/fog
+      // Seamless outer fade into studio cyclorama background
       vec3 finalCol = mix(uBgColor, surfaceCol, radialFade);
 
       gl_FragColor = vec4(finalCol, 1.0);
@@ -145,9 +150,9 @@ const EPOXY_REFLECTOR_SHADER = {
 };
 
 /**
- * Architectural reflective epoxy studio floor with 5-tap micro-roughness planar reflection,
- * Schlick Fresnel falloff, PCF shadow receiver, anti-aliased fading CAD grid, soft contact
- * shadow disc, and zero-cost matte fallback in performance / software-WebGL mode.
+ * Architectural neutral dark-slate matte studio floor with subtle hairline CAD grid,
+ * ultra-soft low-opacity frosted Fresnel bounce (`<= 0.12`), PCF shadow receiver,
+ * grounded contact shadow disc, and zero-cost matte fallback in performance / software mode.
  */
 export class StudioReflectiveFloor {
   public readonly group = new THREE.Group();
@@ -180,12 +185,12 @@ export class StudioReflectiveFloor {
 
     this.group.name = 'studio_reflective_floor';
 
-    // 1. Matte fallback floor (y = -0.001 with polygonOffset so tires at y = 0.000 never Z-fight)
+    // 1. Matte neutral dark-slate studio floor (y = -0.001 w/ polygonOffset so tires at y = 0 never Z-fight)
     const fallbackGeo = new THREE.CircleGeometry(this.radius, 64);
     this.matteMat = new THREE.MeshStandardMaterial({
-      color: DARK_FLOOR_HEX,
-      roughness: 0.84,
-      metalness: 0.14,
+      color: DARK_FLOOR_CENTER_HEX,
+      roughness: 0.94,
+      metalness: 0.04,
       polygonOffset: true,
       polygonOffsetFactor: 2,
       polygonOffsetUnits: 2,
@@ -197,7 +202,7 @@ export class StudioReflectiveFloor {
     this.matteMesh.name = 'studio_floor_matte';
     this.group.add(this.matteMesh);
 
-    // 2. Planar Reflector (created only when hardware WebGL is available)
+    // 2. Subtle frosted satin Reflector (hardware WebGL only; ultra-low reflection strength)
     if (!this.isSoftwareGl) {
       this.reflectorGeo = new THREE.CircleGeometry(this.radius, 72);
       const texW = this.computeReflectorTexSize(this.viewportW);
@@ -206,7 +211,7 @@ export class StudioReflectiveFloor {
         clipBias: 0.0025,
         textureWidth: texW,
         textureHeight: texH,
-        color: DARK_FLOOR_HEX,
+        color: DARK_FLOOR_CENTER_HEX,
         shader: EPOXY_REFLECTOR_SHADER,
         multisample: this.quality === 'ultra' ? 4 : 2,
       });
@@ -223,8 +228,8 @@ export class StudioReflectiveFloor {
 
     // 3. Dedicated transparent PCF shadow receiver layered cleanly atop reflector (y = 0.0002)
     this.shadowReceiverMat = new THREE.ShadowMaterial({
-      color: 0x020617,
-      opacity: 0.42,
+      color: 0x05070c,
+      opacity: 0.34,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -240,15 +245,15 @@ export class StudioReflectiveFloor {
     this.shadowReceiverMesh.name = 'studio_floor_shadow_receiver';
     this.group.add(this.shadowReceiverMesh);
 
-    // 4. Anti-aliased radial-fading CAD epoxy studio grid (y = 0.0012, single draw call)
+    // 4. Crisp subtle hairline CAD studio grid (y = 0.0012, single draw call)
     this.gridMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       uniforms: {
-        uMajorColor: { value: new THREE.Color(0x334155) },
-        uMinorColor: { value: new THREE.Color(0x1e293b) },
-        uOpacity: { value: 0.28 },
-        uFadeRadius: { value: Math.min(5.2, this.radius * 0.52) },
+        uMajorColor: { value: new THREE.Color(0x475569) },
+        uMinorColor: { value: new THREE.Color(0x334155) },
+        uOpacity: { value: 0.22 },
+        uFadeRadius: { value: Math.min(5.6, this.radius * 0.56) },
       },
       vertexShader: /* glsl */ `
         varying vec3 vWorldPos;
@@ -274,11 +279,11 @@ export class StudioReflectiveFloor {
 
         void main() {
           float dist = length(vWorldPos.xz);
-          float fade = 1.0 - smoothstep(uFadeRadius * 0.35, uFadeRadius, dist);
+          float fade = 1.0 - smoothstep(uFadeRadius * 0.32, uFadeRadius, dist);
           if (fade <= 0.001) discard;
 
-          float major = gridFactor(vWorldPos.xz, 0.5, 1.15);
-          float minor = gridFactor(vWorldPos.xz, 0.1, 0.85) * 0.42;
+          float major = gridFactor(vWorldPos.xz, 0.5, 1.05);
+          float minor = gridFactor(vWorldPos.xz, 0.1, 0.78) * 0.34;
           float g = max(major, minor);
           if (g <= 0.01) discard;
 
@@ -288,7 +293,7 @@ export class StudioReflectiveFloor {
       `,
     });
     this.gridMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(Math.min(5.6, this.radius * 0.56), 64),
+      new THREE.CircleGeometry(Math.min(5.8, this.radius * 0.58), 64),
       this.gridMat
     );
     this.gridMesh.rotation.x = -Math.PI / 2;
@@ -301,7 +306,7 @@ export class StudioReflectiveFloor {
     this.contactShadowMat = new THREE.MeshBasicMaterial({
       map: this.contactShadowTex,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.46,
       depthWrite: false,
     });
     this.contactDisc = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), this.contactShadowMat);
@@ -317,13 +322,14 @@ export class StudioReflectiveFloor {
   private tagNonSolid(root: THREE.Object3D): void {
     root.traverse((obj) => {
       obj.userData.isNonSolidHelper = true;
+      obj.userData.skipZebra = true;
     });
   }
 
   private computeReflectorTexSize(dim: number): number {
-    const scale = this.quality === 'ultra' ? 0.72 : 0.48;
-    const minPx = this.quality === 'ultra' ? 512 : 384;
-    const maxPx = this.quality === 'ultra' ? 1440 : 960;
+    const scale = this.quality === 'ultra' ? 0.55 : 0.42;
+    const minPx = this.quality === 'ultra' ? 384 : 320;
+    const maxPx = this.quality === 'ultra' ? 1024 : 768;
     return Math.max(minPx, Math.min(maxPx, Math.round(dim * scale)));
   }
 
@@ -337,26 +343,32 @@ export class StudioReflectiveFloor {
     if (this.reflector) {
       this.reflector.visible = useReflector;
       const rMat = this.reflector.material as THREE.ShaderMaterial;
-      const baseStrength = this.quality === 'ultra' ? 0.52 : 0.4;
-      rMat.uniforms.uReflectStrength.value = this.brightMode ? baseStrength * 0.62 : baseStrength;
-      rMat.uniforms.uBlurStep.value = this.quality === 'ultra' ? 0.0028 : 0.0038;
-      rMat.uniforms.color.value.setHex(this.brightMode ? BRIGHT_FLOOR_HEX : DARK_FLOOR_HEX);
+      // Restrained wind-tunnel matte-satin reflection (0.08–0.12 max, never a glossy mirror)
+      const baseStrength = this.quality === 'ultra' ? 0.115 : 0.085;
+      rMat.uniforms.uReflectStrength.value = this.brightMode ? baseStrength * 0.65 : baseStrength;
+      rMat.uniforms.uBlurStep.value = this.quality === 'ultra' ? 0.0076 : 0.0092;
+      rMat.uniforms.color.value.setHex(
+        this.brightMode ? BRIGHT_FLOOR_CENTER_HEX : DARK_FLOOR_CENTER_HEX
+      );
+      rMat.uniforms.uEdgeColor.value.setHex(
+        this.brightMode ? BRIGHT_FLOOR_EDGE_HEX : DARK_FLOOR_EDGE_HEX
+      );
       rMat.uniforms.uBgColor.value.setHex(this.brightMode ? BRIGHT_BG_HEX : DARK_BG_HEX);
       rMat.uniforms.uBright.value = this.brightMode ? 1.0 : 0.0;
     }
 
     this.matteMesh.visible = !useReflector;
-    this.matteMat.color.setHex(this.brightMode ? BRIGHT_FLOOR_HEX : DARK_FLOOR_HEX);
+    this.matteMat.color.setHex(this.brightMode ? BRIGHT_FLOOR_CENTER_HEX : DARK_FLOOR_CENTER_HEX);
 
     // Shadow receiver only needed when Reflector is active (matteMesh already receives shadows)
     this.shadowReceiverMesh.visible = useReflector;
-    this.shadowReceiverMat.opacity = this.brightMode ? 0.24 : 0.42;
+    this.shadowReceiverMat.opacity = this.brightMode ? 0.22 : 0.34;
 
-    // Tune CAD grid & contact shadow for bright/dark modes
-    this.gridMat.uniforms.uMajorColor.value.setHex(this.brightMode ? 0x64748b : 0x334155);
-    this.gridMat.uniforms.uMinorColor.value.setHex(this.brightMode ? 0x94a3b8 : 0x1e293b);
-    this.gridMat.uniforms.uOpacity.value = this.brightMode ? 0.2 : 0.28;
-    this.contactShadowMat.opacity = this.brightMode ? 0.34 : 0.52;
+    // Crisp understated hairline grid & grounded contact shadow
+    this.gridMat.uniforms.uMajorColor.value.setHex(this.brightMode ? 0x64748b : 0x475569);
+    this.gridMat.uniforms.uMinorColor.value.setHex(this.brightMode ? 0x94a3b8 : 0x334155);
+    this.gridMat.uniforms.uOpacity.value = this.brightMode ? 0.18 : 0.22;
+    this.contactShadowMat.opacity = this.brightMode ? 0.3 : 0.46;
   }
 
   public setQuality(quality: RenderQualityTier, reflectionsEnabled: boolean): void {

@@ -24,6 +24,12 @@ import {
   createHublessMaterials,
   scaleGeometryUvs,
 } from '../modules/hublessModules';
+import {
+  createFrictionBrakePadPair,
+  createGreaseFilmCollar,
+  createPrecisionBallBearing,
+  createSweptRotorBurnishOverlay,
+} from '../modules/bearingAndTribology';
 
 /**
  * Model 09 — Standalone Hubless Moto & Direct-Drive Donut Architecture.
@@ -56,16 +62,63 @@ export function buildVergeTS(ctx: BuildContext): void {
   bellyPan.position.set(0.02, 0.21, 0);
   frameG.add(bellyPan);
 
-  // Under-belly cooling skid ribs
+  // Under-belly cooling skid ribs + F1-inspired Venturi rear aero diffuser vanes under hollow cargo core
   for (let i = -3; i <= 3; i++) {
     const rib = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.02, 0.26), m.matteBlack);
     rib.position.set(0.02 + i * 0.09, 0.194, 0);
     rib.rotation.y = 0.32;
     frameG.add(rib);
   }
+  const diffuserShape = new THREE.Shape();
+  diffuserShape.moveTo(0, 0);
+  diffuserShape.lineTo(0.21, 0);
+  diffuserShape.lineTo(0.21, -0.016);
+  diffuserShape.quadraticCurveTo(0.08, -0.024, 0, -0.036);
+  diffuserShape.closePath();
+  const diffuserVaneGeo = new THREE.ExtrudeGeometry(diffuserShape, {
+    depth: 0.0055,
+    bevelEnabled: false,
+  });
+  diffuserVaneGeo.translate(0, 0, -0.00275);
+  [-0.105, -0.052, 0, 0.052, 0.105].forEach((vz) => {
+    const vane = new THREE.Mesh(diffuserVaneGeo, m.carbonTwill);
+    vane.position.set(-0.335, 0.196, vz);
+    vane.castShadow = true;
+    frameG.add(vane);
+  });
 
-  // Forward steering headtube & twin cast-alloy triangular neck gussets
+  // Forward steering headtube & precision upper/lower 2RS cartridge headset bearings w/ PTFE grease
   frameG.add(createTubeBetween([0.515, 0.855, 0], [0.605, 0.655, 0], 0.032, darkAlumMat, 18));
+  {
+    const htAxis = new THREE.Vector3(-0.09, 0.2, 0).normalize();
+    const htQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), htAxis);
+    const upperBrg = createPrecisionBallBearing({
+      outerR: 0.0345,
+      innerR: 0.019,
+      width: 0.009,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: 'm09_headset_upper_bearing',
+    });
+    upperBrg.position.set(0.515, 0.855, 0).addScaledVector(htAxis, 0.0055);
+    upperBrg.quaternion.copy(htQuat);
+    frameG.add(upperBrg);
+
+    const lowerBrg = createPrecisionBallBearing({
+      outerR: 0.035,
+      innerR: 0.019,
+      width: 0.009,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: 'm09_headset_lower_bearing',
+    });
+    // Placed 26mm above headBot to clear lower triple clamp cleanly (0 Z-fighting)
+    lowerBrg.position.set(0.605, 0.655, 0).addScaledVector(htAxis, 0.026);
+    lowerBrg.quaternion.copy(htQuat);
+    frameG.add(lowerBrg);
+  }
 
   // Open Left & Right Perimeter Trellis Spars framing the hollow center cargo bay (z = ±0.132)
   [-1, 1].forEach((side) => {
@@ -84,11 +137,30 @@ export function buildVergeTS(ctx: BuildContext): void {
     // Diagonal front neck brace
     frameG.add(createTubeBetween([0.43, 0.56, z], [0.3, 0.8, z], 0.014, m.frameBlack, 10));
 
-    // Cast billet swingarm pivot boss plate
+    // Cast billet swingarm pivot boss plate + sealed 2RS bearing & marine PTFE grease collar
     const pivotBoss = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.024, 16), machinedAlumMat);
     pivotBoss.rotation.x = Math.PI / 2;
     pivotBoss.position.set(-0.26, 0.34, z);
     frameG.add(pivotBoss);
+    const pvBrg = createPrecisionBallBearing({
+      outerR: 0.033,
+      innerR: 0.022,
+      width: 0.01,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m09_swingarm_bearing_${side > 0 ? 'r' : 'l'}`,
+    });
+    pvBrg.position.set(-0.26, 0.34, z + side * 0.018);
+    frameG.add(pvBrg);
+    const pvGrease = createGreaseFilmCollar({
+      radius: 0.024,
+      width: 0.02,
+      color: 0x2b74b8,
+      name: `m09_swingarm_grease_${side > 0 ? 'r' : 'l'}`,
+    });
+    pvGrease.position.set(-0.26, 0.34, z - side * 0.022);
+    frameG.add(pvGrease);
 
     // Cantilevered open-lattice rear tail subframe spars
     frameG.add(createTubeBetween([-0.18, 0.74, z * 0.78], [-0.74, 0.88, side * 0.072], 0.016, darkAlumMat, 10));
@@ -556,10 +628,10 @@ export function buildVergeTS(ctx: BuildContext): void {
     buildExtendedTwoSeater(ctx, {
       id: 'm09_seat',
       ox: -0.34,
-      oy: 0.74,
+      oy: 0.786,
       riderLen: 0.22,
       passLen: 0.44,
-      stepY: 0.08,
+      stepY: 0.105,
       backHeight: 0.26,
       backLean: -0.17,
       frontLift: 0.015,
@@ -568,19 +640,19 @@ export function buildVergeTS(ctx: BuildContext): void {
       supportMounts: [
         [
           [-0.56, 0.8, -0.085],
-          [-0.76, 0.81, -0.085],
+          [-0.76, 0.882, -0.085],
         ],
         [
           [-0.56, 0.8, 0.085],
-          [-0.76, 0.81, 0.085],
+          [-0.76, 0.882, 0.085],
         ],
         [
           [-0.52, 0.7, -0.09],
-          [-0.74, 0.81, -0.085],
+          [-0.74, 0.882, -0.085],
         ],
         [
           [-0.52, 0.7, 0.09],
-          [-0.74, 0.81, -0.085],
+          [-0.74, 0.882, -0.085],
         ],
       ],
       pegPos: [-0.46, 0.34, 0.145],
@@ -777,6 +849,26 @@ export function buildVergeTS(ctx: BuildContext): void {
         8
       )
     );
+    // Stationary sintered copper-bronze brake pad pair straddling each front 290mm floating rotor
+    const fPads = createFrictionBrakePadPair({
+      radius: 0.145,
+      thickness: 0.004,
+      padWidth: 0.034,
+      angleRad: Math.PI * 0.75,
+      sideZ: 0,
+      name: `m09_front_brake_pads_${side > 0 ? 'r' : 'l'}`,
+    });
+    fPads.position.set(frontAxle[0], frontAxle[1], side * 0.064);
+    forkG.add(fPads);
+    // Front axle PTFE grease film collar between hub seal and fork foot
+    const fAxleGrease = createGreaseFilmCollar({
+      radius: 0.012,
+      width: 0.016,
+      color: 0x2b74b8,
+      name: `m09_front_axle_grease_${side > 0 ? 'r' : 'l'}`,
+    });
+    fAxleGrease.position.set(frontAxle[0], frontAxle[1], side * 0.08);
+    forkG.add(fAxleGrease);
   });
 
   forkG.add(
@@ -893,7 +985,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     new THREE.Vector2(0.228, 0.068),
     new THREE.Vector2(0.194, 0.056),
   ];
-  const fTireGeo = new THREE.LatheGeometry(fTirePts, 48);
+  const fTireGeo = new THREE.LatheGeometry(fTirePts, 32);
   fTireGeo.rotateX(Math.PI / 2);
   const fTire = new THREE.Mesh(fTireGeo, m.tireRubber);
   fTire.castShadow = true;
@@ -923,21 +1015,35 @@ export function buildVergeTS(ctx: BuildContext): void {
     new THREE.Vector2(0.2, -0.044),
     new THREE.Vector2(0.2, -0.054),
   ];
-  const fRimGeo = new THREE.LatheGeometry(fRimPts, 40);
+  const fRimGeo = new THREE.LatheGeometry(fRimPts, 28);
   fRimGeo.rotateX(Math.PI / 2);
   const fRim = new THREE.Mesh(fRimGeo, m.matteBlack);
   fRim.castShadow = true;
   fwRimG.add(fRim);
 
   [-0.05, 0.05].forEach((rz) => {
-    const rPin = new THREE.Mesh(new THREE.TorusGeometry(0.194, 0.0028, 8, 40), hm.rimHaloMat);
+    const rPin = new THREE.Mesh(new THREE.TorusGeometry(0.194, 0.0028, 6, 28), hm.rimHaloMat);
     rPin.position.z = rz;
     fwRimG.add(rPin);
   });
 
-  const fHub = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.165, 18), m.matteBlack);
+  const fHub = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.165, 14), m.matteBlack);
   fHub.rotation.x = Math.PI / 2;
   fwHubG.add(fHub);
+  // Sealed 2RS front hub cartridge bearings w/ synthetic PTFE grease bead
+  [-0.0885, 0.0885].forEach((hz) => {
+    const fHubBrg = createPrecisionBallBearing({
+      outerR: 0.031,
+      innerR: 0.014,
+      width: 0.01,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `m09_front_hub_bearing_${hz > 0 ? 'r' : 'l'}`,
+    });
+    fHubBrg.position.z = hz;
+    fwHubG.add(fHubBrg);
+  });
 
   // Tapered filleted split-5 Y-spokes seated cleanly from hub flange into inner rim bed
   for (let i = 0; i < 5; i++) {
@@ -954,10 +1060,26 @@ export function buildVergeTS(ctx: BuildContext): void {
   const fDiscLeft = createDiscBrake(0.145, m.steel, m.matteBlack);
   fDiscLeft.position.z = -0.064;
   fwDiscLeftG.add(fDiscLeft);
+  const fBurnishLeft = createSweptRotorBurnishOverlay({
+    outerR: 0.142,
+    innerR: 0.098,
+    zOffset: 0.0022,
+    name: 'm09_front_rotor_burnish_l',
+  });
+  fBurnishLeft.position.z = -0.064;
+  fwDiscLeftG.add(fBurnishLeft);
 
   const fDiscRight = createDiscBrake(0.145, m.steel, m.matteBlack);
   fDiscRight.position.z = 0.064;
   fwDiscRightG.add(fDiscRight);
+  const fBurnishRight = createSweptRotorBurnishOverlay({
+    outerR: 0.142,
+    innerR: 0.098,
+    zOffset: 0.0022,
+    name: 'm09_front_rotor_burnish_r',
+  });
+  fBurnishRight.position.z = 0.064;
+  fwDiscRightG.add(fBurnishRight);
 
   registerSubgroupExplode(ctx, fwTireG, [0, 0, -0.22], 'detail');
   registerSubgroupExplode(ctx, fwRimG, [0, 0, -0.07], 'detail');
@@ -1163,7 +1285,9 @@ export function buildVergeTS(ctx: BuildContext): void {
   headlightHousing.castShadow = true;
   hlMount.add(headlightHousing);
 
-  const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.052, 0.106), m.ledDiffuser);
+  const hblLensMat = m.ledDiffuser.clone();
+  hblLensMat.emissiveIntensity = Math.min(0.35, m.ledDiffuser.emissiveIntensity);
+  const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.052, 0.106), hblLensMat);
   ledStrip.position.set(0.102, -0.042, 0);
   ledStrip.rotation.z = -forkRake - 0.18;
   hlMount.add(ledStrip);
@@ -1171,7 +1295,7 @@ export function buildVergeTS(ctx: BuildContext): void {
 
   [-0.032, 0.032].forEach((pz) => {
     const bezel = new THREE.Mesh(
-      new THREE.TorusGeometry(0.018, 0.0032, 8, 18),
+      new THREE.TorusGeometry(0.018, 0.0032, 6, 12),
       m.orangeAccent
     );
     bezel.rotation.y = Math.PI / 2;
@@ -1179,7 +1303,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     bezel.position.set(0.108, -0.042, pz);
     hlMount.add(bezel);
     const optic = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.014, 0.016, 0.016, 14),
+      new THREE.CylinderGeometry(0.014, 0.016, 0.016, 10),
       machinedAlumMat
     );
     optic.rotation.z = Math.PI / 2 - forkRake - 0.18;
@@ -1200,7 +1324,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   registerSubgroupExplode(ctx, tlExpG, [-0.4, 0.2, 0], 'macro');
 
   const tailBezel = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.044, 0.044, 0.018, 22),
+    new THREE.CylinderGeometry(0.044, 0.044, 0.018, 16),
     m.matteBlack
   );
   tailBezel.rotation.z = Math.PI / 2;
@@ -1213,7 +1337,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     emissiveIntensity: 0.35,
     roughness: 0.15,
   });
-  const tailLight = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0085, 12, 24), tailLightMat);
+  const tailLight = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0085, 8, 16), tailLightMat);
   tailLight.position.set(-0.784, 0.865, 0);
   tailLight.rotation.y = Math.PI / 2;
   tlExpG.add(tailLight);
@@ -1297,6 +1421,21 @@ export function buildVergeTS(ctx: BuildContext): void {
   const standFoot = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.01, 0.036), m.matteBlack);
   standFoot.position.set(-0.34, 0.005, -0.22);
   standExpG.add(standFoot);
+
+  // Cutaway precision slew-ring inspection bearing band + amber PTFE grease bead on hubless rear seam
+  // Positioned 2mm proud (+0.0865) of m09_bearing (+0.055..+0.081) -> zero Z-fighting, clean inspection view
+  const slewInspect = createPrecisionBallBearing({
+    outerR: 0.23,
+    innerR: 0.188,
+    width: 0.007,
+    sealColor: 0xd95f18,
+    showGrease: true,
+    greaseColor: 0xc88b2e,
+    showCutawayBalls: true,
+    name: 'm09_slew_inspection_bearing',
+  });
+  slewInspect.position.set(rearCenter[0], rearCenter[1], rearCenter[2] + 0.0865);
+  accG.add(slewInspect);
 
   ctx.registerPart(
     'm09_fenders',

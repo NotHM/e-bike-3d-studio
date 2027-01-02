@@ -165,6 +165,7 @@ pub fn bake_pbr_texture_set(kind: PbrMaterialKind, size_px: u32, seed: u32) -> P
 
             let (r, g, b, h, cch, ao, rough_local, metal) = match kind {
                 PbrMaterialKind::CarbonTwill => {
+                    // Smooth resin-infused aerospace 2x2 satin twill (no TV-static speckle)
                     let cells = 8.0f32;
                     let cu = u * cells;
                     let cv = v * cells;
@@ -176,130 +177,135 @@ pub fn bake_pbr_texture_set(kind: PbrMaterialKind, size_px: u32, seed: u32) -> P
                     let warp_over = phase < 2;
 
                     let arch = if warp_over {
-                        (fu * std::f32::consts::PI).sin().powf(0.65)
-                            * (0.65 + 0.35 * (fv * std::f32::consts::PI).sin())
+                        (fu * std::f32::consts::PI).sin().powf(0.75)
+                            * (0.72 + 0.28 * (fv * std::f32::consts::PI).sin())
                     } else {
-                        (fv * std::f32::consts::PI).sin().powf(0.65)
-                            * (0.65 + 0.35 * (fu * std::f32::consts::PI).sin())
+                        (fv * std::f32::consts::PI).sin().powf(0.75)
+                            * (0.72 + 0.28 * (fu * std::f32::consts::PI).sin())
                     };
                     let strand = if warp_over {
-                        0.5 + 0.5 * (fu * TAU * 6.0).sin()
+                        0.5 + 0.5 * (fu * TAU * 4.0).sin()
                     } else {
-                        0.5 + 0.5 * (fv * TAU * 6.0).sin()
+                        0.5 + 0.5 * (fv * TAU * 4.0).sin()
                     };
-                    let sheen = if warp_over { 0.19 } else { 0.12 };
-                    let tone = 0.08 + arch * sheen + strand * 0.025;
-                    let h_val = clamp01(0.18 + arch * 0.72 + strand * 0.06);
-                    let ao_val = clamp01(0.55 + arch * 0.45);
-                    let rough_val = clamp01(0.28 + (1.0 - arch) * 0.24 + if warp_over { -0.04 } else { 0.04 });
-                    let cc_h = 0.5 + (arch - 0.5) * 0.25 + (periodic_noise(u, v, 24, 24, seed) - 0.5) * 0.06;
-                    (tone, tone * 1.03, tone * 1.08, h_val, cc_h, ao_val, rough_val, 0.28)
+                    let sheen = if warp_over { 0.092 } else { 0.052 };
+                    let tone = 0.092 + arch * sheen + strand * 0.008;
+                    let h_val = clamp01(0.38 + arch * 0.24 + strand * 0.015);
+                    let ao_val = clamp01(0.68 + arch * 0.32);
+                    let rough_val = clamp01(
+                        0.30 + (1.0 - arch) * 0.14 + if warp_over { -0.025 } else { 0.025 },
+                    );
+                    let cc_h = 0.5 + (arch - 0.5) * 0.08 + (periodic_noise(u, v, 12, 12, seed) - 0.5) * 0.018;
+                    (tone, tone * 1.02, tone * 1.05, h_val, cc_h, ao_val, rough_val, 0.18)
                 }
                 PbrMaterialKind::CarbonUd => {
-                    let fiber = periodic_fbm(u, v, 6, 96, 3, seed);
-                    let micro = periodic_noise(u, v, 12, 160, seed ^ 0x51a3);
-                    let band = 0.5 + 0.5 * (v * TAU * 10.0 + fiber * 1.6).sin();
-                    let tone = 0.11 + fiber * 0.075 + micro * 0.03 + band * 0.015;
-                    let h_val = clamp01(0.3 + fiber * 0.45 + micro * 0.22);
-                    let ao_val = clamp01(0.74 + fiber * 0.24);
-                    let rough_val = clamp01(0.36 + (1.0 - fiber) * 0.14);
-                    let cc_h = 0.5 + (fiber - 0.5) * 0.18;
-                    (tone, tone * 1.02, tone * 1.05, h_val, cc_h, ao_val, rough_val, 0.22)
+                    // Smooth resin-infused unidirectional aerospace carbon (deep graphite, soft fiber flow)
+                    let fiber = periodic_fbm(u, v, 4, 32, 3, seed);
+                    let band = 0.5 + 0.5 * (v * TAU * 6.0 + fiber * 0.9).sin();
+                    let tone = 0.105 + fiber * 0.042 + band * 0.010;
+                    let h_val = clamp01(0.43 + fiber * 0.11 + band * 0.025);
+                    let ao_val = clamp01(0.84 + fiber * 0.15);
+                    let rough_val = clamp01(0.34 + (1.0 - fiber) * 0.09 + (1.0 - band) * 0.02);
+                    let cc_h = 0.5 + (fiber - 0.5) * 0.06;
+                    (tone, tone * 1.015, tone * 1.035, h_val, cc_h, ao_val, rough_val, 0.16)
                 }
                 PbrMaterialKind::CncBillet => {
-                    // Seamless periodic CNC swept end-mill toolpath passes (periodic across [0, 1))
+                    // Clean satin radial lathe turning sheen (soft micro-concentric toolpaths, height <= 0.10, zero moire)
                     let cx = (u - 0.5).abs().min(1.0 - (u - 0.5).abs());
                     let cy = (v - 0.5).abs().min(1.0 - (v - 0.5).abs());
                     let rad = (cx * cx + cy * cy).sqrt();
-                    let stepover = 0.5 + 0.5 * (rad * TAU * 36.0).sin();
-                    let pass_ripple = 0.5 + 0.5 * ((u * 18.0 + v * 4.0) * TAU).sin();
-                    let grain = periodic_noise(u, v, 64, 16, seed);
-                    let h_val = clamp01(0.42 + stepover * 0.26 + pass_ripple * 0.16 + grain * 0.14);
-                    let base = 0.76 + (h_val - 0.5) * 0.14;
-                    let ao_val = clamp01(0.84 + h_val * 0.16);
-                    let rough_val = clamp01(0.18 + (1.0 - stepover) * 0.1 + grain * 0.05);
-                    let cc_h = 0.5 + (stepover - 0.5) * 0.14;
-                    (base * 0.97, base * 0.99, base * 1.02, h_val, cc_h, ao_val, rough_val, 0.93)
+                    let lathe = 0.5 + 0.5 * (rad * TAU * 12.0).sin();
+                    let fine_harmonic = 0.5 + 0.5 * (rad * TAU * 24.0).cos();
+                    let micro_sheen = periodic_fbm(u, v, 12, 12, 2, seed);
+                    let h_val = clamp01(0.452 + lathe * 0.072 + fine_harmonic * 0.016 + micro_sheen * 0.008);
+                    let base = 0.775 + (lathe - 0.5) * 0.052 + (fine_harmonic - 0.5) * 0.014;
+                    let ao_val = clamp01(0.82 + lathe * 0.16 + fine_harmonic * 0.02);
+                    let rough_val = clamp01(0.252 + (1.0 - lathe) * 0.088 + (1.0 - fine_harmonic) * 0.015);
+                    let cc_h = 0.5 + (lathe - 0.5) * 0.04;
+                    (base * 0.975, base * 0.99, base * 1.01, h_val, cc_h, ao_val, rough_val, 0.91)
                 }
                 PbrMaterialKind::BrushedAlloy => {
-                    let streak = periodic_fbm(u, v, 6, 128, 3, seed);
-                    let fine = periodic_noise(u, v, 10, 192, seed ^ 0x2b71);
-                    let h_val = clamp01(0.32 + streak * 0.44 + fine * 0.22);
-                    let base = 0.72 + (h_val - 0.5) * 0.16;
-                    let ao_val = clamp01(0.82 + streak * 0.18);
-                    let rough_val = clamp01(0.22 + (1.0 - streak) * 0.14);
-                    let cc_h = 0.5 + (fine - 0.5) * 0.16;
-                    (base * 0.96, base * 0.98, base, h_val, cc_h, ao_val, rough_val, 0.88)
+                    // Fine satin directional brushed aluminum (smooth elongated grain, no noise spikes)
+                    let streak = periodic_fbm(u, v, 4, 48, 3, seed);
+                    let fine = periodic_noise(u, v, 8, 72, seed ^ 0x2b71);
+                    let h_val = clamp01(0.43 + streak * 0.10 + fine * 0.03);
+                    let base = 0.75 + (streak - 0.5) * 0.07 + (fine - 0.5) * 0.02;
+                    let ao_val = clamp01(0.86 + streak * 0.13);
+                    let rough_val = clamp01(0.26 + (1.0 - streak) * 0.09);
+                    let cc_h = 0.5 + (streak - 0.5) * 0.04;
+                    (base * 0.97, base * 0.985, base, h_val, cc_h, ao_val, rough_val, 0.87)
                 }
                 PbrMaterialKind::PowderCoat => {
-                    let peel = periodic_fbm(u, v, 24, 24, 4, seed);
-                    let stipple = periodic_noise(u, v, 96, 96, seed ^ 0x91e7);
-                    let h_val = clamp01(0.35 + peel * 0.45 + stipple * 0.2);
-                    let lum = 0.92 + (peel - 0.5) * 0.08;
-                    let ao_val = clamp01(0.86 + peel * 0.14);
-                    let rough_val = clamp01(0.34 + (1.0 - peel) * 0.14 + stipple * 0.05);
-                    let cc_h = clamp01(0.3 + peel * 0.55 + stipple * 0.15);
-                    (lum, lum, lum, h_val, cc_h, ao_val, rough_val, 0.08)
+                    // Silky automotive satin powder-coat (micro orange-peel <= 0.03, uniform 0.38-0.44 roughness)
+                    let peel = periodic_fbm(u, v, 10, 10, 2, seed);
+                    let h_val = clamp01(0.486 + peel * 0.028);
+                    let lum = 0.935 + (peel - 0.5) * 0.024;
+                    let ao_val = clamp01(0.95 + peel * 0.05);
+                    let rough_val = clamp01(0.382 + (1.0 - peel) * 0.054);
+                    let cc_h = clamp01(0.488 + peel * 0.024);
+                    (lum, lum, lum, h_val, cc_h, ao_val, rough_val, 0.06)
                 }
                 PbrMaterialKind::TireRubber => {
-                    let pebble = periodic_fbm(u, v, 36, 36, 4, seed);
-                    let grit = periodic_noise(u, v, 128, 128, seed ^ 0x44f1);
-                    let rib = 0.5 + 0.5 * (v * TAU * 16.0).sin();
-                    let h_val = clamp01(0.28 + pebble * 0.4 + grit * 0.2 + rib * 0.12);
-                    let tone = 0.09 + pebble * 0.04 + grit * 0.02;
-                    let ao_val = clamp01(0.68 + pebble * 0.3);
-                    let rough_val = clamp01(0.82 + (1.0 - pebble) * 0.12);
-                    let cc_h = 0.5 + (pebble - 0.5) * 0.1;
-                    (tone, tone, tone * 1.04, h_val, cc_h, ao_val, rough_val, 0.02)
+                    // Clean vulcanized matte rubber compound (fine subtle tread rib, zero coarse static)
+                    let pebble = periodic_fbm(u, v, 18, 18, 3, seed);
+                    let rib = 0.5 + 0.5 * (v * TAU * 12.0).sin();
+                    let h_val = clamp01(0.41 + pebble * 0.14 + rib * 0.05);
+                    let tone = 0.095 + pebble * 0.025 + rib * 0.008;
+                    let ao_val = clamp01(0.80 + pebble * 0.18);
+                    let rough_val = clamp01(0.85 + (1.0 - pebble) * 0.08);
+                    let cc_h = 0.5 + (pebble - 0.5) * 0.03;
+                    (tone, tone, tone * 1.03, h_val, cc_h, ao_val, rough_val, 0.02)
                 }
                 PbrMaterialKind::LeatherStitch => {
-                    let grain = periodic_fbm(u, v, 28, 28, 4, seed);
-                    let pore = periodic_noise(u, v, 112, 112, seed ^ 0x77b3);
+                    // Silky smooth fine-grain matte automotive leather / microsuede (pebble height <= 0.08, albedo 0.11-0.14, rough 0.78-0.86)
+                    let pebble = periodic_fbm(u, v, 14, 14, 3, seed);
                     let d_seam = (u - 0.18).abs().min((u - 0.82).abs());
-                    let seam_groove = clamp01(1.0 - d_seam / 0.022);
-                    let stitch_dash = (0.5 + 0.5 * (v * TAU * 20.0).sin()).powf(4.0);
-                    let is_thread = seam_groove > 0.55 && stitch_dash > 0.42;
+                    let seam_t = clamp01(1.0 - d_seam / 0.014);
+                    let seam_groove = seam_t * seam_t * (3.0 - 2.0 * seam_t);
+                    let stitch_dash = (0.5 + 0.5 * (v * TAU * 18.0).sin()).powf(5.0);
+                    let is_thread = seam_groove > 0.62 && stitch_dash > 0.50;
 
-                    let base_h = clamp01(0.45 + grain * 0.38 - pore * 0.12 - seam_groove * 0.36);
-                    let h_val = if is_thread { clamp01(base_h + 0.28) } else { base_h };
+                    let base_h = clamp01(0.48 + (pebble - 0.5) * 0.072 - seam_groove * 0.15);
+                    let h_val = if is_thread { clamp01(base_h + 0.09) } else { base_h };
                     let (cr, cg, cb) = if is_thread {
-                        (0.36, 0.34, 0.32)
+                        (0.24, 0.23, 0.22)
                     } else {
-                        let t = 0.10 + grain * 0.055 - seam_groove * 0.04;
-                        (t * 1.04, t, t * 0.96)
+                        let t = 0.112 + pebble * 0.026 - seam_groove * 0.018;
+                        (t * 1.025, t, t * 0.975)
                     };
-                    let ao_val = clamp01(0.76 + grain * 0.2 - seam_groove * 0.42);
-                    let rough_val = clamp01(0.56 + (1.0 - grain) * 0.2 + seam_groove * 0.15);
-                    let cc_h = 0.5 + (grain - 0.5) * 0.22;
-                    (cr, cg, cb, h_val, cc_h, ao_val, rough_val, 0.06)
+                    let ao_val = clamp01(0.92 + (pebble - 0.5) * 0.06 - seam_groove * 0.26);
+                    let rough_val = clamp01(0.835 + (1.0 - pebble) * 0.068 + seam_groove * 0.045);
+                    let cc_h = 0.5 + (pebble - 0.5) * 0.03;
+                    (cr, cg, cb, h_val, cc_h, ao_val, rough_val, 0.03)
                 }
                 PbrMaterialKind::DiamondKnurl => {
-                    let freq = 16.0f32;
+                    // Tactile precision machined diamond grip knurl (clean chamfers, no noisy grit)
+                    let freq = 14.0f32;
                     let d1 = tri_wave((u + v) * freq);
                     let d2 = tri_wave((u - v) * freq);
                     let pyramid = d1.min(d2).min(0.86) / 0.86;
-                    let micro = periodic_noise(u, v, 96, 96, seed) * 0.06;
-                    let h_val = clamp01(pyramid * 0.92 + micro);
-                    let tone = 0.11 + pyramid * 0.14 + micro;
-                    let ao_val = clamp01(0.32 + pyramid * 0.68);
-                    let rough_val = clamp01(0.78 - pyramid * 0.24);
-                    let cc_h = 0.5 + (pyramid - 0.5) * 0.18;
-                    (tone, tone, tone * 1.03, h_val, cc_h, ao_val, rough_val, 0.18)
+                    let micro = periodic_fbm(u, v, 24, 24, 2, seed) * 0.02;
+                    let h_val = clamp01(0.18 + pyramid * 0.62 + micro);
+                    let tone = 0.11 + pyramid * 0.10 + micro * 0.5;
+                    let ao_val = clamp01(0.46 + pyramid * 0.54);
+                    let rough_val = clamp01(0.78 - pyramid * 0.18);
+                    let cc_h = 0.5 + (pyramid - 0.5) * 0.08;
+                    (tone, tone, tone * 1.02, h_val, cc_h, ao_val, rough_val, 0.14)
                 }
                 PbrMaterialKind::EpoxyFloor => {
-                    let trowel = periodic_fbm(u, v, 8, 8, 4, seed);
-                    let fleck = periodic_noise(u, v, 64, 64, seed ^ 0x33c9);
-                    let h_val = clamp01(0.42 + trowel * 0.36 + fleck * 0.14);
-                    let base = 0.14 + trowel * 0.045 + if fleck > 0.92 { 0.04 } else { 0.0 };
-                    let ao_val = clamp01(0.88 + trowel * 0.12);
-                    let rough_val = clamp01(0.18 + (1.0 - trowel) * 0.14 + fleck * 0.04);
-                    let cc_h = clamp01(0.4 + trowel * 0.3);
-                    (base * 0.95, base * 0.99, base * 1.08, h_val, cc_h, ao_val, rough_val, 0.08)
+                    // Architectural matte-satin studio floor slate (ultra-calm, zero harsh fleck noise)
+                    let trowel = periodic_fbm(u, v, 6, 6, 3, seed);
+                    let h_val = clamp01(0.48 + (trowel - 0.5) * 0.04);
+                    let base = 0.15 + (trowel - 0.5) * 0.022;
+                    let ao_val = clamp01(0.94 + trowel * 0.06);
+                    let rough_val = clamp01(0.44 + (1.0 - trowel) * 0.06);
+                    let cc_h = clamp01(0.49 + trowel * 0.02);
+                    (base * 0.96, base * 0.99, base * 1.05, h_val, cc_h, ao_val, rough_val, 0.04)
                 }
             };
 
-            // Calibrate base roughness smoothly against physical surface finish Ra (um)
-            let rough_cal = clamp01(rough_local * 0.72 + ra_anchor * 0.28);
+            // Gently anchor local roughness to physical Ra finish without distorting matte leather/rubber targets
+            let rough_cal = clamp01(rough_local * 0.88 + ra_anchor * 0.12);
 
             height[idx] = h;
             cc_height[idx] = cch;
@@ -310,16 +316,17 @@ pub fn bake_pbr_texture_set(kind: PbrMaterialKind, size_px: u32, seed: u32) -> P
         }
     }
 
-    // Pass 2: Multi-directional horizon-occlusion cavity AO, bent-normal tilt & Laplacian edge-wear mask
+    // Pass 2: Restrained horizon-occlusion cavity AO, subtle bent-normal tilt & calm Laplacian micro-contrast
     let (n_strength, cc_strength, horizon_scale, wear_gain) = match kind {
-        PbrMaterialKind::DiamondKnurl => (4.0f32, 0.9f32, 3.8f32, 0.09f32),
-        PbrMaterialKind::CarbonTwill => (2.5, 0.7, 3.0, 0.07),
-        PbrMaterialKind::LeatherStitch => (2.6, 0.8, 3.2, 0.05),
-        PbrMaterialKind::TireRubber => (2.3, 0.5, 2.8, 0.03),
-        PbrMaterialKind::CncBillet | PbrMaterialKind::BrushedAlloy => (1.6, 0.55, 2.2, 0.08),
-        PbrMaterialKind::CarbonUd => (1.5, 0.5, 2.0, 0.05),
-        PbrMaterialKind::PowderCoat => (1.1, 0.85, 1.5, 0.03),
-        PbrMaterialKind::EpoxyFloor => (0.9, 0.45, 1.2, 0.025),
+        PbrMaterialKind::DiamondKnurl => (2.1f32, 0.42f32, 2.0f32, 0.032f32),
+        PbrMaterialKind::CarbonTwill => (1.15, 0.26, 1.45, 0.022),
+        PbrMaterialKind::LeatherStitch => (0.90, 0.22, 1.30, 0.012),
+        PbrMaterialKind::TireRubber => (1.20, 0.20, 1.50, 0.014),
+        PbrMaterialKind::CncBillet => (0.62, 0.20, 1.05, 0.020),
+        PbrMaterialKind::BrushedAlloy => (0.72, 0.20, 1.15, 0.020),
+        PbrMaterialKind::CarbonUd => (0.58, 0.18, 0.95, 0.016),
+        PbrMaterialKind::PowderCoat => (0.32, 0.20, 0.65, 0.008),
+        PbrMaterialKind::EpoxyFloor => (0.36, 0.16, 0.70, 0.008),
     };
 
     const DIRS: [(i32, i32, f32, f32, f32); 8] = [
@@ -370,26 +377,26 @@ pub fn bake_pbr_texture_set(kind: PbrMaterialKind, size_px: u32, seed: u32) -> P
 
             let horizon_ao = clamp01(1.0 - (occ_sum / 8.0));
             let avg_neighbors = neighbor_sum / 8.0;
-            // Local Laplacian curvature: >0 on convex micro-ridges, <0 in concave crevices/seams
+            // Restrained local Laplacian curvature: prevents speckled edges & artificial white sparkle
             let curv = hc - avg_neighbors;
-            let convex_wear = clamp01(curv * 5.0);
-            let concave_crevice = clamp01(-curv * 5.0);
+            let convex_wear = clamp01(curv * 2.1);
+            let concave_crevice = clamp01(-curv * 2.1);
 
-            // Modulate albedo (subtle edge-wear catchlights on ridges, deeper crevice darkening)
+            // Modulate albedo gently (clean catchlights on ridges, subtle crevice depth)
             let [br, bg, bb] = base_rgb[idx];
-            let crevice_atten = 1.0 - concave_crevice * 0.24;
+            let crevice_atten = 1.0 - concave_crevice * 0.11;
             let wear_boost = convex_wear * wear_gain;
             let fr = clamp01(br * crevice_atten + wear_boost);
             let fg = clamp01(bg * crevice_atten + wear_boost);
             let fb = clamp01(bb * crevice_atten + wear_boost);
 
-            // Fold horizon cavity AO & crevice darkening into ORM Red (AO)
+            // Fold restrained horizon cavity AO & crevice depth into ORM Red (AO)
             let final_ao = clamp01(
-                base_ao[idx] * (0.48 + 0.52 * horizon_ao) * (1.0 - concave_crevice * 0.34),
+                base_ao[idx] * (0.72 + 0.28 * horizon_ao) * (1.0 - concave_crevice * 0.18),
             );
-            // Smooth convex ridges slightly lower roughness (crisp specular catchlight); crevices raise roughness
+            // Subtle micro-roughness modulation without plastic/speckled shine
             let final_rough = clamp01(
-                base_rough[idx] - convex_wear * 0.09 + concave_crevice * 0.11,
+                base_rough[idx] - convex_wear * 0.035 + concave_crevice * 0.05,
             );
             let final_metal = base_metal[idx];
 
@@ -403,7 +410,7 @@ pub fn bake_pbr_texture_set(kind: PbrMaterialKind, size_px: u32, seed: u32) -> P
             orm[p4 + 2] = to_u8(final_metal);
             orm[p4 + 3] = 255;
 
-            // Sobel tangent-space gradient + subtle bent-normal horizon tilt
+            // Sobel tangent-space gradient + restrained bent-normal horizon tilt
             let tl = sample_h(x - 1, y - 1);
             let t = sample_h(x, y - 1);
             let tr = sample_h(x + 1, y - 1);
@@ -416,8 +423,8 @@ pub fn bake_pbr_texture_set(kind: PbrMaterialKind, size_px: u32, seed: u32) -> P
             let gx = (tr + 2.0 * r + br_h) - (tl + 2.0 * l + bl);
             let gy = (bl + 2.0 * b + br_h) - (tl + 2.0 * t + tr);
 
-            let mut nx = -gx * n_strength + bent_x * 0.14;
-            let mut ny = -gy * n_strength + bent_y * 0.14;
+            let mut nx = -gx * n_strength + bent_x * 0.055;
+            let mut ny = -gy * n_strength + bent_y * 0.055;
             let mut nz = 1.0f32;
             let len = (nx * nx + ny * ny + nz * nz).sqrt().max(1e-6);
             nx /= len;
@@ -587,5 +594,76 @@ mod tests {
                 "{kind:?} horizontal wrap seam discontinuity: seam={seam_mean:.2}, interior={int_mean:.2}"
             );
         }
+    }
+
+    #[test]
+    fn v6_calm_automotive_surface_roughness_and_smooth_normals() {
+        // LeatherStitch: silky matte microsuede/automotive leather (roughness ~0.78-0.86 off-seam, smooth hide normals)
+        let leather = bake_pbr_texture_set(PbrMaterialKind::LeatherStitch, 128, 42);
+        let mut leather_rough_sum = 0.0f32;
+        let mut leather_hide_count = 0u32;
+        let mut leather_nz_sum = 0.0f32;
+        for y in 0..128usize {
+            for x in 0..128usize {
+                let u = (x as f32 + 0.5) / 128.0;
+                // Sample off-seam leather body
+                if (u - 0.18).abs() > 0.04 && (u - 0.82).abs() > 0.04 {
+                    let p4 = (y * 128 + x) * 4;
+                    leather_rough_sum += leather.orm[p4 + 1] as f32 / 255.0;
+                    leather_nz_sum += leather.normal[p4 + 2] as f32 / 255.0 * 2.0 - 1.0;
+                    leather_hide_count += 1;
+                }
+            }
+        }
+        let mean_leather_rough = leather_rough_sum / leather_hide_count as f32;
+        let mean_leather_nz = leather_nz_sum / leather_hide_count as f32;
+        assert!(
+            (0.78..=0.86).contains(&mean_leather_rough),
+            "LeatherStitch mean hide roughness should be matte 0.78..=0.86, got {mean_leather_rough:.3}"
+        );
+        assert!(
+            mean_leather_nz > 0.985,
+            "LeatherStitch hide normals should be silky smooth (nz > 0.985), got {mean_leather_nz:.4}"
+        );
+
+        // CncBillet: clean satin radial turning (roughness 0.26-0.34, calm normals)
+        let cnc = bake_pbr_texture_set(PbrMaterialKind::CncBillet, 128, 42);
+        let mut cnc_rough_sum = 0.0f32;
+        let mut cnc_nz_min = 1.0f32;
+        for i in 0..(128 * 128) {
+            let p4 = i * 4;
+            cnc_rough_sum += cnc.orm[p4 + 1] as f32 / 255.0;
+            cnc_nz_min = cnc_nz_min.min(cnc.normal[p4 + 2] as f32 / 255.0 * 2.0 - 1.0);
+        }
+        let mean_cnc_rough = cnc_rough_sum / (128 * 128) as f32;
+        assert!(
+            (0.26..=0.34).contains(&mean_cnc_rough),
+            "CncBillet mean roughness should be satin 0.26..=0.34, got {mean_cnc_rough:.3}"
+        );
+        assert!(
+            cnc_nz_min > 0.90,
+            "CncBillet should have calm satin turning normals without harsh moire, got min nz={cnc_nz_min:.3}"
+        );
+
+        // PowderCoat: silky uniform automotive satin (roughness 0.38-0.44, ultra-smooth normals)
+        let powder = bake_pbr_texture_set(PbrMaterialKind::PowderCoat, 128, 42);
+        let mut pc_min = 1.0f32;
+        let mut pc_max = 0.0f32;
+        let mut pc_nz_min = 1.0f32;
+        for i in 0..(128 * 128) {
+            let p4 = i * 4;
+            let r = powder.orm[p4 + 1] as f32 / 255.0;
+            pc_min = pc_min.min(r);
+            pc_max = pc_max.max(r);
+            pc_nz_min = pc_nz_min.min(powder.normal[p4 + 2] as f32 / 255.0 * 2.0 - 1.0);
+        }
+        assert!(
+            pc_min >= 0.37 && pc_max <= 0.45,
+            "PowderCoat roughness should be silky uniform in 0.38..=0.44, got [{pc_min:.3}, {pc_max:.3}]"
+        );
+        assert!(
+            pc_nz_min > 0.985,
+            "PowderCoat normals should be silky smooth (min nz > 0.985), got {pc_nz_min:.4}"
+        );
     }
 }

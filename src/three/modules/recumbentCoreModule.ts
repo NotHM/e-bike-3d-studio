@@ -14,6 +14,12 @@ import {
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+import {
+  createFrictionBrakePadPair,
+  createGreaseFilmCollar,
+  createPrecisionBallBearing,
+  createSweptRotorBurnishOverlay,
+} from './bearingAndTribology';
 import type { MechanicalFitRule } from '../../types/studio';
 
 export const RECUMBENT_SHARED_DATUMS = {
@@ -320,13 +326,13 @@ function createRecumbentMultiIdlerChainLoop(
   }
   const coreCurve = new THREE.CatmullRomCurve3(corePts, true, 'chordal', 0.05);
   const coreTube = new THREE.Mesh(
-    new THREE.TubeGeometry(coreCurve, isTwoSeater ? 76 : 60, 0.0022, 4, true),
+    new THREE.TubeGeometry(coreCurve, isTwoSeater ? 56 : 42, 0.0022, 4, true),
     plateMat
   );
   coreTube.castShadow = true;
   g.add(coreTube);
 
-  const maxLinks = isTwoSeater ? 336 : 264;
+  const maxLinks = isTwoSeater ? 304 : 228;
   const linkCount = Math.max(48, Math.min(maxLinks, 2 * Math.round(totalLen / (2 * isoPitch))));
   const linkPlateMat = rollerMat.clone();
   linkPlateMat.side = THREE.DoubleSide;
@@ -434,8 +440,8 @@ function buildRecumbentMeshBucketSeatUnit(
         ],
         0.01,
         m.frameBlack,
-        16,
-        8
+        12,
+        6
       )
     );
     // Lower spine mount cross-arm (bridges directly into spine tube)
@@ -474,7 +480,7 @@ function buildRecumbentMeshBucketSeatUnit(
     bevelThickness: 0.006,
     bevelSize: 0.006,
     bevelSegments: 1,
-    curveSegments: 8,
+    curveSegments: 5,
   });
   panGeo.translate(0, 0, -0.118);
   const panMesh = new THREE.Mesh(panGeo, m.seatLeather);
@@ -483,7 +489,7 @@ function buildRecumbentMeshBucketSeatUnit(
   panMesh.castShadow = true;
   seatG.add(panMesh);
 
-  const lumbarBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.238, 12), m.seatLeather);
+  const lumbarBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.238, 9), m.seatLeather);
   lumbarBridge.rotation.x = Math.PI / 2;
   lumbarBridge.position.set(lumbarPos[0], lumbarPos[1], 0);
   lumbarBridge.castShadow = true;
@@ -506,7 +512,7 @@ function buildRecumbentMeshBucketSeatUnit(
     bevelThickness: 0.005,
     bevelSize: 0.004,
     bevelSegments: 1,
-    curveSegments: 10,
+    curveSegments: 6,
   });
   backGeo.translate(0, 0, -0.118);
   const backMesh = new THREE.Mesh(backGeo, m.recumbentMeshSeat);
@@ -516,7 +522,7 @@ function buildRecumbentMeshBucketSeatUnit(
   seatG.add(backMesh);
 
   // Curved headrest top cushion & CNC clamp bracket
-  const headrest = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.205, 12), m.seatLeather);
+  const headrest = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.205, 9), m.seatLeather);
   headrest.rotation.x = Math.PI / 2;
   headrest.position.set(headPos[0], headPos[1], 0);
   seatG.add(headrest);
@@ -540,8 +546,53 @@ function buildRecumbentMeshBucketSeatUnit(
           [-0.41 + dx, 0.64 + dy, z * 0.96],
           [headPos[0], headPos[1], z * 0.9],
         ];
-    seatG.add(createCurvedTube(bPts, 0.013, m.seatLeather, 12, 7));
+    seatG.add(createCurvedTube(bPts, 0.013, m.seatLeather, 10, 6));
   });
+
+  // Model Y Luxury Cabin Comfort Enhancement: sculpted matte satin charcoal lumbar pad
+  // & ventilated ergonomic headrest bolster cushion (roughness 0.84, zero shiny plastic glare)
+  if (aeroRecline) {
+    const comfortCharcoalMat = new THREE.MeshStandardMaterial({
+      color: 0x22262e,
+      roughness: 0.84,
+      metalness: 0.04,
+    });
+    const ventTrimMat = new THREE.MeshStandardMaterial({
+      color: 0x353c48,
+      roughness: 0.78,
+      metalness: 0.08,
+    });
+
+    const lumbarCushion = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.115, 0.195), comfortCharcoalMat);
+    lumbarCushion.position.set(-0.27 + dx, 0.405 + dy, 0);
+    lumbarCushion.rotation.z = backRotZ;
+    lumbarCushion.userData.budgetTier = 'hero';
+    seatG.add(lumbarCushion);
+
+    // Subtle lumbar center breathability rib
+    const lumbarRib = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.088, 0.042), ventTrimMat);
+    lumbarRib.position.set(-0.256 + dx, 0.418 + dy, 0);
+    lumbarRib.rotation.z = backRotZ;
+    lumbarRib.userData.budgetTier = 'standard';
+    seatG.add(lumbarRib);
+
+    // Sculpted ventilated headrest bolster wrapping the upper headrest cylinder
+    const headBolster = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.072, 0.165), comfortCharcoalMat);
+    headBolster.position.set(headPos[0] + 0.022, headPos[1] + 0.014, 0);
+    headBolster.rotation.z = 0.62;
+    headBolster.userData.budgetTier = 'hero';
+    seatG.add(headBolster);
+
+    // Twin ventilated headrest ear wings
+    ([-1, 1] as const).forEach((hz) => {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.056, 0.022), ventTrimMat);
+      ear.position.set(headPos[0] + 0.034, headPos[1] + 0.02, hz * 0.072);
+      ear.rotation.z = 0.62;
+      ear.rotation.y = hz * -0.22;
+      ear.userData.budgetTier = 'standard';
+      seatG.add(ear);
+    });
+  }
 
   return [headPos[0], headPos[1], 0];
 }
@@ -598,15 +649,15 @@ export function buildRecumbentCore(
       ],
       0.03,
       chassisMat,
-      20,
-      12
+      14,
+      10
     )
   );
 
   // Mid-frame CNC folding / tandem stretch coupler collar at x = -0.22
   const addCouplerCollar = (cx: number) => {
     const collar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0365, 0.0365, 0.044, 16),
+      new THREE.CylinderGeometry(0.0365, 0.0365, 0.044, 12),
       m.cncBillet
     );
     collar.rotation.z = Math.PI / 2;
@@ -616,7 +667,7 @@ export function buildRecumbentCore(
 
     // Subtle anodized accent ring(s) showing modular Recumbent coupler lineage
     [-0.016, 0.016].forEach((ox) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0365, 0.0036, 7, 18), couplerAccentMat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0365, 0.0036, 5, 14), couplerAccentMat);
       ring.rotation.y = Math.PI / 2;
       ring.position.set(cx + ox, couplerY, 0);
       frameG.add(ring);
@@ -626,6 +677,17 @@ export function buildRecumbentCore(
     const pinchBoss = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.018, 0.022), m.anodizedGunmetal);
     pinchBoss.position.set(cx, couplerY + 0.035, 0);
     frameG.add(pinchBoss);
+
+    // Anti-seize synthetic PTFE grease collar along spine receiver seam beside coupler
+    const couplerGrease = createGreaseFilmCollar({
+      radius: 0.0306,
+      width: 0.011,
+      color: 0x2b74b8,
+      name: `${pfx}_coupler_grease_${cx < -0.5 ? '2p' : '1p'}`,
+    });
+    couplerGrease.rotation.y = Math.PI / 2;
+    couplerGrease.position.set(cx + 0.029, couplerY, 0);
+    frameG.add(couplerGrease);
   };
   addCouplerCollar(couplerX);
 
@@ -678,8 +740,8 @@ export function buildRecumbentCore(
       ],
       0.021,
       chassisMat,
-      18,
-      11
+      14,
+      9
     )
   );
 
@@ -712,10 +774,39 @@ export function buildRecumbentCore(
     knuckleSteerG.add(
       createTubeBetween([frontX, 0.22, zKing], [frontX - 0.015, 0.32, zKing], 0.013, m.matteBlack, 10)
     );
-    // Stub axle out to front wheel hub
+    // Upper exposed sealed angular-contact kingpin bearing (2RS blue nitrile seal + PTFE grease) + lower dust cap
+    const kpAxis = new THREE.Vector3(-0.015, 0.1, 0).normalize();
+    const kpQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), kpAxis);
+    const kpBearingTop = createPrecisionBallBearing({
+      outerR: 0.0168,
+      innerR: 0.009,
+      width: 0.006,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `${pfx}_kingpin_bearing_${side > 0 ? 'l' : 'r'}_top`,
+    });
+    kpBearingTop.position.set(frontX - 0.0158, 0.3245, zKing);
+    kpBearingTop.quaternion.copy(kpQuat);
+    knuckleSteerG.add(kpBearingTop);
+
+    const kpLowerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.0145, 0.005, 10), m.anodizedGunmetal);
+    kpLowerCap.position.set(frontX + 0.0007, 0.2155, zKing);
+    kpLowerCap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), kpAxis);
+    knuckleSteerG.add(kpLowerCap);
+
+    // Stub axle out to front wheel hub + marine PTFE anti-seize collar at inner shoulder
     knuckleSteerG.add(
       createTubeBetween([frontX, frontY, zKing], [frontX, frontY, side * trackHalf], 0.012, m.matteBlack, 9, false)
     );
+    const stubGrease = createGreaseFilmCollar({
+      radius: 0.0124,
+      width: 0.01,
+      color: 0x2b74b8,
+      name: `${pfx}_stub_axle_grease_${side > 0 ? 'l' : 'r'}`,
+    });
+    stubGrease.position.set(frontX, frontY, side * (kingpinHalf + 0.02));
+    knuckleSteerG.add(stubGrease);
     // Rearward-inward Ackermann steering arm connecting kingpin to tie-rod heim joint
     knuckleSteerG.add(
       createTubeBetween(
@@ -738,11 +829,22 @@ export function buildRecumbentCore(
         false
       )
     );
-    // Slotted twin-piston hydraulic caliper straddling inward 180 mm rotor at z = ±(trackHalf - 0.072)
+    // Slotted twin-piston hydraulic caliper + sintered copper-bronze pads straddling 180 mm rotor
     const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
     fCal.position.set(frontX - 0.058, frontY + 0.0595, side * (trackHalf - 0.072));
     fCal.rotation.z = Math.atan2(0.0595, -0.058) - Math.PI / 2;
     knuckleSteerG.add(fCal);
+
+    const fPads = createFrictionBrakePadPair({
+      radius: 0.09,
+      thickness: 0.004,
+      padWidth: 0.025,
+      angleRad: Math.atan2(0.0595, -0.058),
+      sideZ: side * (trackHalf - 0.072),
+      name: `${pfx}_front_brake_pads_${side > 0 ? 'l' : 'r'}`,
+    });
+    fPads.position.set(frontX, frontY, 0);
+    knuckleSteerG.add(fPads);
   });
 
   // Widened rear triangle stays (±0.108 m dropouts) + chainstay yoke & folding hinge bridge
@@ -820,6 +922,19 @@ export function buildRecumbentCore(
   hingeLatch.rotation.z = -0.25;
   frameG.add(hingeLatch);
 
+  // Precision sealed folding-hinge pivot bearing (2RS orange nitrile seal + amber PTFE grease, 1.5 mm clear of +0.033 gusset plate)
+  const hingeBrg = createPrecisionBallBearing({
+    outerR: 0.0155,
+    innerR: 0.0078,
+    width: 0.0065,
+    sealColor: 0xd95f18,
+    showGrease: true,
+    greaseColor: 0xc88b2e,
+    name: `${pfx}_folding_hinge_bearing`,
+  });
+  hingeBrg.position.set(-0.37 + sx, 0.42, 0.038);
+  frameG.add(hingeBrg);
+
   // 6 Shared Fairing Bolt-On Hardpoint Bosses (plus full CNC bolt-on outrigger pylons when includeFairingPylons is true)
   const hardpointBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [
     { pos: [-0.37 + sx, 0.42, 0.034], dir: [0, 0, 1] },
@@ -896,6 +1011,18 @@ export function buildRecumbentCore(
   rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.071, -0.072);
   rCal.rotation.z = Math.atan2(0.071, 0.052) - Math.PI / 2;
   frameG.add(rCal);
+
+  // Sintered copper-bronze rear brake pads straddling 190 mm rear rotor cleanly inside rCal
+  const rPads = createFrictionBrakePadPair({
+    radius: 0.095,
+    thickness: 0.004,
+    padWidth: 0.028,
+    angleRad: Math.atan2(0.071, 0.052),
+    sideZ: -0.072,
+    name: `${pfx}_rear_brake_pads`,
+  });
+  rPads.position.set(rearAxle[0], rearAxle[1], 0);
+  frameG.add(rPads);
 
   registerLabelAnchor(ctx, {
     id: `${pfx}_frame_spine`,
@@ -984,6 +1111,29 @@ export function buildRecumbentCore(
 
     const carrier = new THREE.Group();
     carrier.add(fwSpin);
+
+    // Concentric swept brake-pad burnish wear track on both faces of the 180 mm front rotor
+    const fBurnish = createSweptRotorBurnishOverlay({
+      outerR: 0.0885,
+      innerR: 0.0685,
+      zOffset: 0.00225,
+      name: `${partId}_rotor_burnish`,
+    });
+    fBurnish.position.z = (isLeft ? -1 : 1) * 0.072;
+    fwSpin.add(fBurnish);
+
+    // Exposed outboard sealed 6902-2RS precision cartridge hub bearing (+side*0.066 — >= 2.5 mm clear of hub/nut)
+    const fHubBrg = createPrecisionBallBearing({
+      outerR: 0.0235,
+      innerR: 0.0114,
+      width: 0.0068,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `${partId}_hub_bearing_out`,
+    });
+    fHubBrg.position.z = side * 0.066;
+    carrier.add(fHubBrg);
 
     // Steerable satin-carbon aero wheel-pant mudguards for Model Y (steer cleanly with kingpins!)
     if (opts.aeroWheelPants) {
@@ -1075,6 +1225,38 @@ export function buildRecumbentCore(
   );
   rwG.add(rwSpin);
   ctx.setRearWheelSpin(rwSpin);
+
+  // Concentric swept brake-pad burnish wear track on 190 mm rear disc rotor (spins with wheel!)
+  const rBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.0935,
+    innerR: 0.072,
+    zOffset: 0.00225,
+    name: `${pfx}_rear_rotor_burnish`,
+  });
+  rBurnish.position.z = -0.072;
+  rwSpin.add(rBurnish);
+
+  // Precision rear hub cartridge bearing (6805-2RS on electric hub / 6902-2RS on classic hub) + drive-side PTFE grease collar
+  const rHubBrgNds = createPrecisionBallBearing({
+    outerR: useElectricRear ? 0.0275 : 0.0235,
+    innerR: 0.0114,
+    width: 0.0068,
+    sealColor: 0xd95f18,
+    showGrease: true,
+    greaseColor: 0xc88b2e,
+    name: `${pfx}_rear_hub_bearing_nds`,
+  });
+  rHubBrgNds.position.z = -0.0815;
+  rwG.add(rHubBrgNds);
+
+  const rAxleGrease = createGreaseFilmCollar({
+    radius: 0.0115,
+    width: 0.008,
+    color: 0x2b74b8,
+    name: `${pfx}_rear_axle_grease_ds`,
+  });
+  rAxleGrease.position.z = useElectricRear ? 0.0985 : 0.066;
+  rwG.add(rAxleGrease);
   ctx.registerPart(
     `${pfx}_rear_wheel`,
     useElectricRear ? 'Rear 26" Structural Hub Motor & 10sp Cassette' : 'Rear 26" Classic Cassette Drive Wheel',
@@ -1228,19 +1410,19 @@ export function buildRecumbentCore(
         ],
         0.0115,
         m.frameBlack,
-        14,
-        9
+        10,
+        7
       )
     );
     const foamGrip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0155, 0.0155, 0.125, 11),
+      new THREE.CylinderGeometry(0.0155, 0.0155, 0.125, 8),
       m.knurledGrip
     );
     foamGrip.rotation.z = -0.18;
     foamGrip.position.set(stickGripX, stickGripY, s * narrowCockpitZ);
     joySteerG.add(foamGrip);
 
-    const gripCap = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 7), m.cncBillet);
+    const gripCap = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 5), m.cncBillet);
     gripCap.scale.set(1, 0.55, 1);
     gripCap.position.set(stickGripX + 0.011, stickGripY + 0.062, s * narrowCockpitZ);
     joySteerG.add(gripCap);
@@ -1399,10 +1581,45 @@ export function buildRecumbentCore(
   dtG.add(boomG);
 
   boomG.add(createTubeBetween([0.44, 0.335, 0], [0.56, 0.38, 0], 0.024, m.matteBlack, 12, false));
-  const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.095, 14), m.matteBlack);
+
+  // Synthetic anti-seize PTFE grease collar on telescoping crank-boom slip sleeve
+  const boomDir = new THREE.Vector3(0.12, 0.045, 0).normalize();
+  const boomGrease = createGreaseFilmCollar({
+    radius: 0.0246,
+    width: 0.015,
+    color: 0x2b74b8,
+    name: `${pfx}_boom_sleeve_grease`,
+  });
+  boomGrease.position.set(0.494, 0.355, 0);
+  boomGrease.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), boomDir);
+  boomG.add(boomGrease);
+
+  const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.095, 10), m.matteBlack);
   bb.rotation.x = Math.PI / 2;
   bb.position.set(0.56, 0.38, 0);
   boomG.add(bb);
+
+  // Sealed BSA68/T47 bottom-bracket cartridge bearing (exposed non-drive side) + anti-seize PTFE grease collar (drive side)
+  const bbBrgNds = createPrecisionBallBearing({
+    outerR: 0.0272,
+    innerR: 0.0114,
+    width: 0.007,
+    sealColor: 0x1d4ed8,
+    showGrease: true,
+    greaseColor: 0xc88b2e,
+    name: `${pfx}_bb_bearing_nds`,
+  });
+  bbBrgNds.position.set(0.56, 0.38, -0.0525);
+  boomG.add(bbBrgNds);
+
+  const bbGreaseDs = createGreaseFilmCollar({
+    radius: 0.0272,
+    width: 0.0075,
+    color: 0x2b74b8,
+    name: `${pfx}_bb_sleeve_grease_ds`,
+  });
+  bbGreaseDs.position.set(0.56, 0.38, 0.0525);
+  boomG.add(bbGreaseDs);
 
   const armZ = 0.098;
   const pedalZ = 0.145;
@@ -1456,7 +1673,7 @@ export function buildRecumbentCore(
   }
   crankSpin.add(createHardwareFasteners(ringBolts, 0.0042, 0.0038, m.cncBillet));
 
-  const ringBash = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.0048, 7, 22), m.cncBillet);
+  const ringBash = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.0048, 5, 16), m.cncBillet);
   ringBash.position.z = chainZ + 0.005;
   crankSpin.add(ringBash);
 

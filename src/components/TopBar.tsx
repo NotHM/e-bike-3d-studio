@@ -1,4 +1,4 @@
-import { Bike, ChevronDown, Flame, Leaf, Sparkles, Zap } from 'lucide-react';
+import { Bike, ChevronDown, Disc3, Flame, Leaf, Zap } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   COLLECTION_VIEW_ORDER,
@@ -286,7 +286,7 @@ export function TopBar({
                 : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <Disc3 className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">One Last Thing</span>
             <ChevronDown className="w-3 h-3 shrink-0" />
           </button>

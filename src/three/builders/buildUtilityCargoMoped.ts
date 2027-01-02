@@ -19,6 +19,13 @@ import {
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+import {
+  createFrictionBrakePadPair,
+  createGreaseFilmCollar,
+  createHeadsetRaceStack,
+  createPrecisionBallBearing,
+  createSweptRotorBurnishOverlay,
+} from '../modules/bearingAndTribology';
 
 /**
  * Generates a smooth rounded-rectangle closed cross-section in the YZ plane centered at (cy, cz).
@@ -195,24 +202,23 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   // =========================================================================
   const frameG = new THREE.Group();
 
-  // Tapered ZS44/56 steering headtube with CNC machined headset bearing cups
+  // Tapered ZS44/56 steering headtube with precision angular-contact headset race stack
   frameG.add(createTubeBetween(headTop, headBot, 0.031, m.frameBlack, 14, false));
   const htDir = new THREE.Vector3(
     headTop[0] - headBot[0],
     headTop[1] - headBot[1],
     0
   ).normalize();
-  const htQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), htDir);
-  [
-    { p: headTop, r: 0.033, h: 0.018 },
-    { p: headBot, r: 0.036, h: 0.02 },
-  ].forEach(({ p, r, h }) => {
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14), m.anodizedGunmetal);
-    cup.position.set(p[0], p[1], p[2]);
-    cup.quaternion.copy(htQuat);
-    cup.castShadow = true;
-    frameG.add(cup);
-  });
+  frameG.add(
+    createHeadsetRaceStack({
+      headtubeR: 0.031,
+      steererR: 0.0155,
+      height: Math.hypot(headTop[0] - headBot[0], headTop[1] - headBot[1]) + 0.005,
+      topPos: new THREE.Vector3(headTop[0], headTop[1], headTop[2]),
+      axis: htDir,
+      name: 'm05_headset',
+    })
+  );
 
   // Forged CNC front-face headtube rack mounting block (sits cleanly between steered stanchions!)
   const headRackBoss = createBeveledBlock(0.044, 0.104, 0.046, 0.008, m.anodizedGunmetal, 0.003);
@@ -968,6 +974,10 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   // =========================================================================
   // 5. SCULPTED THICK DARK BENCH SADDLE + UNDER-SEAT VAULT (+ 2P PILLION)
   // =========================================================================
+  // Matte dark charcoal stitched rider saddle (cloned locally, roughness 0.84 — zero plastic glare)
+  const seatLeatherMat = m.stitchLeather.clone();
+  seatLeatherMat.roughness = 0.84;
+  seatLeatherMat.metalness = 0.02;
   const seatG = new THREE.Group();
 
   [-0.052, 0.052].forEach((hz) => {
@@ -996,7 +1006,7 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
       { x: 0.005, points: roundedLoopYZ(0.034, 0, 0.025, 0.078, 0.017, 3) },
     ],
     true,
-    m.stitchLeather
+    seatLeatherMat
   );
   seatPivot.add(riderCushion);
 
@@ -1029,7 +1039,7 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
         { x: -0.52, points: roundedLoopYZ(0.774, 0, 0.034, 0.112, 0.022, 2) },
       ],
       true,
-      m.stitchLeather
+      seatLeatherMat
     );
     seatG.add(pillionCushion);
 
@@ -1050,7 +1060,7 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
         7
       )
     );
-    const lumbarPad = createBeveledBlock(0.044, 0.125, 0.185, 0.016, m.stitchLeather, 0.005);
+    const lumbarPad = createBeveledBlock(0.044, 0.125, 0.185, 0.016, seatLeatherMat, 0.005);
     lumbarPad.position.set(-0.855, 0.945, 0);
     lumbarPad.rotation.z = 0.2;
     seatG.add(lumbarPad);
@@ -1100,6 +1110,28 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   pivotBarrel.position.set(-0.25, 0.31, 0);
   swingG.add(pivotBarrel);
 
+  [-1, 1].forEach((side) => {
+    const pivBearing = createPrecisionBallBearing({
+      outerR: 0.026,
+      innerR: 0.014,
+      width: 0.008,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `m05_swing_pivot_bearing_${side > 0 ? 'r' : 'l'}`,
+    });
+    pivBearing.position.set(-0.25, 0.31, side * 0.117);
+    swingG.add(pivBearing);
+    const pivGrease = createGreaseFilmCollar({
+      radius: 0.025,
+      width: 0.01,
+      color: 0x2b74b8,
+      name: `m05_swing_pivot_grease_${side > 0 ? 'r' : 'l'}`,
+    });
+    pivGrease.position.set(-0.25, 0.31, side * 0.107);
+    swingG.add(pivGrease);
+  });
+
   const yokeBridge = createBeveledBlock(0.044, 0.042, 0.206, 0.008, m.frameBlack, 0.003);
   yokeBridge.position.set(-0.335, 0.308, 0);
   swingG.add(yokeBridge);
@@ -1135,6 +1167,19 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   const rCal = createHydraulicCaliper(m.anodizedGunmetal, m.cncBillet);
   rCal.position.set(rCalPos[0], rCalPos[1], rCalPos[2]);
   swingG.add(rCal);
+
+  // Twin sintered copper-bronze rear brake pads straddling the 180 mm rotor at z = rotorZ
+  const rPads = createFrictionBrakePadPair({
+    radius: discR,
+    thickness: 0.004,
+    padWidth: 0.024,
+    angleRad: Math.atan2(rCalPos[1] - rearAxle[1], rCalPos[0] - rearAxle[0]),
+    sideZ: rotorZ,
+    name: 'm05_rear_brake_pads',
+  });
+  rPads.position.x = rearAxle[0];
+  rPads.position.y = rearAxle[1];
+  swingG.add(rPads);
 
   const rCalPlate = createBeveledBlock(0.062, 0.056, 0.014, 0.006, m.cncBillet, 0.002);
   rCalPlate.position.set(rCalPos[0], rearAxle[1] + 0.036, -0.094);
@@ -1320,6 +1365,19 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   fCal.rotation.z = fCalRotZ;
   forkG.add(fCal);
 
+  // Twin sintered copper-bronze front brake pads straddling the 180 mm rotor at z = rotorZ
+  const fPads = createFrictionBrakePadPair({
+    radius: discR,
+    thickness: 0.004,
+    padWidth: 0.024,
+    angleRad: fCalAngle,
+    sideZ: rotorZ,
+    name: 'm05_front_brake_pads',
+  });
+  fPads.position.x = frontAxle[0];
+  fPads.position.y = frontAxle[1];
+  forkG.add(fPads);
+
   const fCalPlate = createBeveledBlock(0.052, 0.048, 0.014, 0.006, m.cncBillet, 0.002);
   fCalPlate.position.set(fCalPos[0] - 0.006, fCalPos[1] - 0.006, -0.09);
   forkG.add(fCalPlate);
@@ -1409,6 +1467,35 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     m
   );
   fwG.add(fwSpin);
+  const fBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.086,
+    innerR: 0.062,
+    zOffset: 0.00215,
+    name: 'm05_front_rotor_burnish',
+  });
+  fBurnish.position.z = rotorZ;
+  fwSpin.add(fBurnish);
+  [-1, 1].forEach((side) => {
+    const fHubBrg = createPrecisionBallBearing({
+      outerR: 0.023,
+      innerR: 0.011,
+      width: 0.006,
+      sealColor: 0x1a1f26,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m05_front_hub_bearing_${side > 0 ? 'r' : 'l'}`,
+    });
+    fHubBrg.position.z = side * 0.063;
+    fwG.add(fHubBrg);
+    const fGrease = createGreaseFilmCollar({
+      radius: 0.011,
+      width: 0.012,
+      color: 0x2b74b8,
+      name: `m05_front_axle_grease_${side > 0 ? 'r' : 'l'}`,
+    });
+    fGrease.position.z = side * 0.082;
+    fwG.add(fGrease);
+  });
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis, 1, 'wheel');
 
@@ -1442,6 +1529,35 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     m
   );
   rwG.add(rwSpin);
+  const rBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.086,
+    innerR: 0.062,
+    zOffset: 0.00215,
+    name: 'm05_rear_rotor_burnish',
+  });
+  rBurnish.position.z = rotorZ;
+  rwSpin.add(rBurnish);
+  [-1, 1].forEach((side) => {
+    const rHubBrg = createPrecisionBallBearing({
+      outerR: 0.023,
+      innerR: 0.011,
+      width: 0.006,
+      sealColor: 0x1a1f26,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m05_rear_hub_bearing_${side > 0 ? 'r' : 'l'}`,
+    });
+    rHubBrg.position.z = side * 0.063;
+    rwG.add(rHubBrg);
+    const rGrease = createGreaseFilmCollar({
+      radius: 0.011,
+      width: 0.012,
+      color: 0x2b74b8,
+      name: `m05_rear_axle_grease_${side > 0 ? 'r' : 'l'}`,
+    });
+    rGrease.position.z = side * 0.082;
+    rwG.add(rGrease);
+  });
   ctx.setRearWheelSpin(rwSpin);
 
   ctx.registerPart(

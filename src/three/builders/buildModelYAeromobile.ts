@@ -107,6 +107,92 @@ function aeroCanopyArchSectionYZ(
 }
 
 /**
+ * Crisp recessed OLED cockpit instrument display texture (speed, Wh, range, SOC).
+ * Browser builds a sharp 512x256 CanvasTexture; headless Node/Bun safely falls back
+ * to a compact DataTexture so `geometryAudit.ts` runs cleanly without a DOM.
+ */
+function createModelYOledDisplayTexture(): THREE.Texture {
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    const c = canvas.getContext('2d');
+    if (c) {
+      // Deep calm OLED slate backdrop
+      c.fillStyle = '#090d14';
+      c.fillRect(0, 0, 512, 256);
+
+      // Subtle brushed top divider & minimal automotive frame
+      c.strokeStyle = '#1e293b';
+      c.lineWidth = 3;
+      c.strokeRect(10, 10, 492, 236);
+
+      // Mode & header telemetry row (100% white-label)
+      c.fillStyle = '#a3e635';
+      c.font = 'bold 20px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c.fillText('AERO MODE 3', 28, 44);
+      c.fillStyle = '#94a3b8';
+      c.font = '600 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c.fillText('HVAC 70°F · REGEN', 292, 44);
+
+      c.strokeStyle = '#1e293b';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(24, 58);
+      c.lineTo(488, 58);
+      c.stroke();
+
+      // Primary speed readout
+      c.fillStyle = '#f8fafc';
+      c.font = 'bold 92px system-ui, -apple-system, sans-serif';
+      c.fillText('32', 28, 156);
+      c.fillStyle = '#94a3b8';
+      c.font = 'bold 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c.fillText('MPH', 142, 154);
+
+      // Right-hand EV battery, Wh & range readouts
+      c.fillStyle = '#e2e8f0';
+      c.font = 'bold 26px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c.fillText('95% SOC', 274, 106);
+      c.fillStyle = '#a3e635';
+      c.font = '600 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c.fillText('960 Wh · 68 MI', 274, 142);
+
+      // Crisp segmented SOC bar
+      c.fillStyle = '#1e293b';
+      c.fillRect(28, 186, 456, 22);
+      c.fillStyle = '#a3e635';
+      c.fillRect(32, 190, 424, 14);
+
+      // Bottom efficiency telemetry strip
+      c.fillStyle = '#64748b';
+      c.font = '600 16px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c.fillText('14.1 Wh/MI   ·   CdA 0.142 m²   ·   CANOPY LOCKED', 28, 232);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    }
+  }
+
+  // Headless Node/Bun deterministic fallback
+  const data = new Uint8Array(64 * 32 * 4);
+  for (let i = 0; i < 64 * 32; i++) {
+    const idx = i * 4;
+    data[idx] = 18;
+    data[idx + 1] = 28;
+    data[idx + 2] = 42;
+    data[idx + 3] = 255;
+  }
+  const fallback = new THREE.DataTexture(data, 64, 32, THREE.RGBAFormat, THREE.UnsignedByteType);
+  fallback.colorSpace = THREE.SRGBColorSpace;
+  fallback.needsUpdate = true;
+  return fallback;
+}
+
+/**
  * Model Y (`model_y_14`) — Bolt-On Electric Aeromobile (1P Solo & 2P Inline Tandem).
  *
  * Built verbatim on the shared Classic Recumbent (`rtrike_08`) chassis core
@@ -159,18 +245,46 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
   const cockpitRearX = -0.68 + sx;
   const tailTipX = -1.08 + sx;
 
-  const shellWhiteMat = m.pearlShellWhite;
+  // Calm silk-pearl automotive exterior finish (no blown-out shiny white blob glare)
+  const shellWhiteMat = new THREE.MeshPhysicalMaterial({
+    color: 0xeef1f5,
+    metalness: 0.08,
+    roughness: 0.3,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.22,
+  });
   const shellCarbonMat = m.carbonTwill;
+  // Clear low-glare optical polycarbonate canopy so luxury cabin details shine clearly
   const canopyTintMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0f172a,
-    metalness: 0.14,
-    roughness: 0.07,
-    transmission: 0.52,
+    color: 0x1e293b,
+    metalness: 0.08,
+    roughness: 0.14,
     transparent: true,
-    opacity: 0.62,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
+    opacity: 0.34,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.18,
+    depthWrite: false,
     side: THREE.DoubleSide,
+  });
+  const epdmGasketMat = new THREE.MeshStandardMaterial({
+    color: 0x16191f,
+    roughness: 0.88,
+    metalness: 0.02,
+  });
+  const interiorCharcoalMat = new THREE.MeshStandardMaterial({
+    color: 0x22262e,
+    roughness: 0.84,
+    metalness: 0.04,
+  });
+  const interiorTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x333b48,
+    roughness: 0.68,
+    metalness: 0.18,
+  });
+  const footwellRubberMat = new THREE.MeshStandardMaterial({
+    color: 0x181c22,
+    roughness: 0.9,
+    metalness: 0.02,
   });
 
   // =========================================================================
@@ -193,7 +307,7 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
     createLoftedHull(
       noseStations.map(([x, yBot, yTop, halfZ]) => ({
         x,
-        points: aeroFuselageSectionYZ(yBot, yTop, halfZ, 36),
+        points: aeroFuselageSectionYZ(yBot, yTop, halfZ, 28),
       })),
       true,
       shellWhiteMat
@@ -207,15 +321,72 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
     shellG.add(wellBoot);
   });
 
-  // Forward carbon aero chin splitter & flush-recessed NACA nose cooling duct
-  const chinSplitter = createChamferedEnclosure(0.14, 0.013, 0.22, 0.012, shellCarbonMat, { bevel: 0.003 });
-  chinSplitter.position.set(0.77, 0.218, 0);
+  // Motorsport-Inspired Front Carbon Nose Splitter, Subtle Under-Chin Lip & Endplate Winglets
+  const chinSplitter = createChamferedEnclosure(0.165, 0.011, 0.275, 0.016, shellCarbonMat, { bevel: 0.003 });
+  chinSplitter.position.set(0.768, 0.206, 0);
+  chinSplitter.userData.budgetTier = 'hero';
   shellG.add(chinSplitter);
 
-  const nacaDuct = createChamferedEnclosure(0.135, 0.012, 0.095, 0.01, shellCarbonMat, { bevel: 0.003 });
-  nacaDuct.position.set(0.65, 0.578, 0);
-  nacaDuct.rotation.z = -0.58;
-  shellG.add(nacaDuct);
+  // Subtle under-chin lower air dam lip tucked below splitter plane
+  const underChinLip = createChamferedEnclosure(0.11, 0.009, 0.22, 0.01, epdmGasketMat, { bevel: 0.002 });
+  underChinLip.position.set(0.745, 0.194, 0);
+  underChinLip.userData.budgetTier = 'hero';
+  shellG.add(underChinLip);
+
+  ([-1, 1] as const).forEach((side) => {
+    // Swept carbon splitter side endplates
+    const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.032, 0.006), shellCarbonMat);
+    endplate.position.set(0.742, 0.219, side * 0.14);
+    endplate.rotation.y = side * 0.12;
+    endplate.userData.budgetTier = 'hero';
+    shellG.add(endplate);
+
+    // Billet splitter support tie-rods anchoring into lower nose cone
+    shellG.add(
+      createTubeBetween(
+        [0.822, 0.211, side * 0.088],
+        [0.812, 0.256, side * 0.072],
+        0.0026,
+        m.cncBillet,
+        6,
+        false
+      )
+    );
+  });
+
+  // Recessed Triangular NACA Nose Intake Duct feeding fresh air to cockpit HVAC & keel ESC
+  const nacaG = new THREE.Group();
+  nacaG.position.set(0.655, 0.575, 0);
+  nacaG.rotation.z = -0.56;
+  const nacaBezelShape = new THREE.Shape();
+  nacaBezelShape.moveTo(0.072, 0);
+  nacaBezelShape.lineTo(-0.072, -0.056);
+  nacaBezelShape.lineTo(-0.072, 0.056);
+  nacaBezelShape.closePath();
+  const nacaBezelGeo = new THREE.ExtrudeGeometry(nacaBezelShape, {
+    depth: 0.008,
+    bevelEnabled: true,
+    bevelThickness: 0.0025,
+    bevelSize: 0.0025,
+    bevelSegments: 1,
+  });
+  nacaBezelGeo.rotateX(Math.PI / 2);
+  const nacaBezel = new THREE.Mesh(nacaBezelGeo, shellCarbonMat);
+  nacaBezel.position.y = 0.004;
+  nacaBezel.userData.budgetTier = 'hero';
+  nacaG.add(nacaBezel);
+
+  // Recessed dark intake throat floor + internal divider vane (2.5 mm below bezel lip -> 0 Z-fighting)
+  const nacaThroat = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.005, 0.068), epdmGasketMat);
+  nacaThroat.position.set(-0.014, 0.0065, 0);
+  nacaThroat.userData.budgetTier = 'standard';
+  nacaG.add(nacaThroat);
+
+  const nacaVane = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.008, 0.004), m.anodizedGunmetal);
+  nacaVane.position.set(-0.022, 0.008, 0);
+  nacaVane.userData.budgetTier = 'standard';
+  nacaG.add(nacaVane);
+  shellG.add(nacaG);
 
   // B) Seamless 36-pt open-top U-channel cockpit waist tub (belly y = 0.145, waist halfZ = 0.295)
   // Arches cleanly upward from x = -0.42 + sx -> -0.68 + sx to clear the 26" rear wheel by >= 28 mm!
@@ -242,14 +413,14 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
     createLoftedHull(
       tubStations.map(([x, yBot, ySill, halfZ]) => ({
         x,
-        points: aeroCockpitTubSectionYZ(yBot, ySill, halfZ, 0.016, 18),
+        points: aeroCockpitTubSectionYZ(yBot, ySill, halfZ, 0.016, 14),
       })),
       true,
       shellWhiteMat
     )
   );
 
-  // C) Compound-lofted 36-seg Kammback aero tail arching cleanly over the 26" rear hub-motor wheel
+  // C) Compound-lofted 28-seg Kammback aero tail arching cleanly over the 26" rear hub-motor wheel
   const tailStations: Array<[number, number, number, number]> = [
     [cockpitRearX + 0.02, 0.688, 0.908, 0.236],
     [cockpitRearX - 0.08, 0.692, 0.896, 0.214],
@@ -261,7 +432,7 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
     createLoftedHull(
       tailStations.map(([x, yBot, yTop, halfZ]) => ({
         x,
-        points: aeroFuselageSectionYZ(yBot, yTop, halfZ, 36),
+        points: aeroFuselageSectionYZ(yBot, yTop, halfZ, 28),
       })),
       true,
       shellWhiteMat
@@ -282,12 +453,222 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
     )
   );
 
-  // 4 Vertical Satin-Carbon Rear Under-Tail Diffuser Strakes cleanly above the 26" tire (y = 0.660)
-  [-0.082, -0.028, 0.028, 0.082].forEach((dz) => {
-    const strake = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.024, 0.006), shellCarbonMat);
-    strake.position.set(tailTipX + 0.1, 0.688, dz);
-    shellG.add(strake);
+  // Motorsport-Inspired 3-Fin Rear Underbody Venturi Diffuser cleanly clearing the 26" tire (y = 0.660)
+  const diffuserRamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.008, 0.196), shellCarbonMat);
+  diffuserRamp.position.set(tailTipX + 0.115, 0.696, 0);
+  diffuserRamp.rotation.z = -0.095;
+  diffuserRamp.userData.budgetTier = 'hero';
+  shellG.add(diffuserRamp);
+
+  ([-0.072, 0, 0.072] as const).forEach((dz) => {
+    const finShape = new THREE.Shape();
+    finShape.moveTo(-0.105, -0.014);
+    finShape.lineTo(0.095, -0.004);
+    finShape.lineTo(0.095, 0.016);
+    finShape.lineTo(-0.105, 0.018);
+    finShape.closePath();
+    const finGeo = new THREE.ExtrudeGeometry(finShape, {
+      depth: 0.005,
+      bevelEnabled: false,
+    });
+    finGeo.translate(0, 0, -0.0025);
+    const fin = new THREE.Mesh(finGeo, shellCarbonMat);
+    fin.position.set(tailTipX + 0.11, 0.684, dz);
+    fin.userData.budgetTier = 'hero';
+    shellG.add(fin);
   });
+
+  // Subtle Rear Boat-Tail Carbon Gurney Spoiler Lip seated cleanly along Kammback upper crest
+  const gurneyLip = createChamferedEnclosure(0.036, 0.009, 0.218, 0.006, shellCarbonMat, { bevel: 0.002 });
+  gurneyLip.position.set(tailTipX + 0.012, 0.824, 0);
+  gurneyLip.rotation.z = -0.22;
+  gurneyLip.userData.budgetTier = 'hero';
+  shellG.add(gurneyLip);
+
+  const gurneyAccent = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.004, 0.196), m.limeAnodized);
+  gurneyAccent.position.set(tailTipX - 0.005, 0.828, 0);
+  gurneyAccent.userData.budgetTier = 'standard';
+  shellG.add(gurneyAccent);
+
+  // Flush Matte EPDM Canopy Perimeter Weatherseal Gasket tracing the cockpit sill coaming (3 mm clear of canopy rail)
+  ([-1, 1] as const).forEach((side) => {
+    const epdmRail = createCurvedTube(
+      [
+        [0.336, 0.632, side * 0.231],
+        [0.12, 0.59, side * 0.285],
+        [-0.12, 0.582, side * 0.298],
+        ...(isTwoSeater
+          ? ([[-0.72, 0.608, side * 0.296]] as Vec3Tuple[])
+          : []),
+        [-0.44 + sx, 0.625, side * 0.28],
+        [cockpitRearX + 0.004, 0.719, side * 0.239],
+      ],
+      0.0044,
+      epdmGasketMat,
+      16,
+      5
+    );
+    epdmRail.userData.budgetTier = 'standard';
+    shellG.add(epdmRail);
+  });
+
+  // =========================================================================
+  // 7B. ERGONOMIC LUXURY INTERIOR CABIN (DASH, OLED, HVAC, CONSOLE, ARMRESTS, MAT)
+  // =========================================================================
+  const interiorG = new THREE.Group();
+  interiorG.name = 'my14_luxury_interior';
+  shellG.add(interiorG);
+
+  // 1) Sculpted matte charcoal automotive dashboard cowl tucked neatly inside front nose bulkhead
+  const dashCowl = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.052, 0.37), interiorCharcoalMat);
+  dashCowl.position.set(0.282, 0.562, 0);
+  dashCowl.rotation.z = 0.22;
+  dashCowl.userData.budgetTier = 'hero';
+  interiorG.add(dashCowl);
+
+  // 2) Dual Louvered Automotive HVAC Dash Vents (left & right of center OLED cluster)
+  ([-0.124, 0.124] as const).forEach((vz) => {
+    const ventBezel = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.032, 0.068), interiorTrimMat);
+    ventBezel.position.set(0.232, 0.558, vz);
+    ventBezel.rotation.z = 0.24;
+    ventBezel.userData.budgetTier = 'standard';
+    interiorG.add(ventBezel);
+
+    // 3 horizontal matte HVAC louver blades + center airflow adjuster tab
+    ([-0.008, 0, 0.008] as const).forEach((ly) => {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.0025, 0.056), epdmGasketMat);
+      slat.position.set(0.221, 0.558 + ly, vz);
+      slat.rotation.z = 0.24;
+      slat.userData.budgetTier = 'standard';
+      interiorG.add(slat);
+    });
+    const sliderTab = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.007, 0.008), m.limeAnodized);
+    sliderTab.position.set(0.219, 0.558, vz);
+    sliderTab.userData.budgetTier = 'standard';
+    interiorG.add(sliderTab);
+  });
+
+  // 3) Crisp Recessed OLED Instrument Display (CanvasTexture speed / Wh / range / SOC)
+  const oledBezel = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.066, 0.136), m.anodizedGunmetal);
+  oledBezel.position.set(0.238, 0.575, 0);
+  oledBezel.rotation.z = 0.34;
+  oledBezel.userData.budgetTier = 'hero';
+  interiorG.add(oledBezel);
+
+  const oledTex = createModelYOledDisplayTexture();
+  const oledScreenMat = new THREE.MeshStandardMaterial({
+    map: oledTex,
+    emissive: 0xffffff,
+    emissiveMap: oledTex,
+    emissiveIntensity: 0.72,
+    roughness: 0.22,
+    metalness: 0.05,
+  });
+  const oledScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.122, 0.054), oledScreenMat);
+  // Orient screen normal toward -X/+Y (pilot sightline), 10.5 mm proud of bezel center (0 Z-fighting!)
+  oledScreen.position.set(0.228, 0.578, 0);
+  oledScreen.rotation.y = -Math.PI / 2;
+  oledScreen.rotation.order = 'YXZ';
+  oledScreen.rotation.x = -0.34;
+  oledScreen.userData.budgetTier = 'hero';
+  oledScreen.userData.isDecal = true;
+  interiorG.add(oledScreen);
+
+  // 4) Center Armrest Console (cup/bottle holder recess + slanted wireless phone charging pad)
+  const buildCenterConsole = (cx: number, cy: number) => {
+    const consoleBase = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.042, 0.094), interiorCharcoalMat);
+    consoleBase.position.set(cx, cy, -0.01);
+    consoleBase.userData.budgetTier = 'hero';
+    interiorG.add(consoleBase);
+
+    // Recessed insulated bottle/cup holder bezel + dark elastomer gripper ring
+    const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0042, 5, 12), interiorTrimMat);
+    cupRim.rotation.x = Math.PI / 2;
+    cupRim.position.set(cx + 0.044, cy + 0.023, -0.01);
+    cupRim.userData.budgetTier = 'standard';
+    interiorG.add(cupRim);
+
+    const cupWell = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.026, 0.006, 10), epdmGasketMat);
+    cupWell.position.set(cx + 0.044, cy + 0.0205, -0.01);
+    cupWell.userData.budgetTier = 'standard';
+    interiorG.add(cupWell);
+
+    // Slanted wireless phone charging pad with subtle lime induction ring
+    const phonePad = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.006, 0.056), footwellRubberMat);
+    phonePad.position.set(cx - 0.036, cy + 0.024, -0.01);
+    phonePad.rotation.z = 0.08;
+    phonePad.userData.budgetTier = 'standard';
+    interiorG.add(phonePad);
+
+    const chargeRing = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0018, 4, 10), m.limeAnodized);
+    chargeRing.rotation.x = Math.PI / 2;
+    chargeRing.position.set(cx - 0.036, cy + 0.028, -0.01);
+    chargeRing.userData.budgetTier = 'standard';
+    interiorG.add(chargeRing);
+  };
+  buildCenterConsole(0.165, 0.336);
+  if (isTwoSeater) {
+    // 2P Stoker rear console + integrated rear-facing louvered HVAC riser anchored flush onto console deck
+    buildCenterConsole(-0.46, 0.348);
+    const rearVentRiser = new THREE.Mesh(
+      new THREE.BoxGeometry(0.024, 0.036, 0.088),
+      interiorCharcoalMat
+    );
+    rearVentRiser.position.set(-0.535, 0.382, -0.01);
+    rearVentRiser.userData.budgetTier = 'standard';
+    interiorG.add(rearVentRiser);
+
+    ([-0.031, 0.011] as const).forEach((vz) => {
+      const rearVent = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.022, 0.034), interiorTrimMat);
+      rearVent.position.set(-0.549, 0.384, vz);
+      rearVent.userData.budgetTier = 'standard';
+      interiorG.add(rearVent);
+
+      const rearSlat = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.003, 0.028), epdmGasketMat);
+      rearSlat.position.set(-0.554, 0.384, vz);
+      rearSlat.userData.budgetTier = 'standard';
+      interiorG.add(rearSlat);
+    });
+  }
+
+  // 5) Side Padded Leather-Stitch Armrests hugging inner waist sills (clear of ±0.215 USS sticks!)
+  const addSideArmrestPair = (ax: number, ay: number, len: number) => {
+    ([-1, 1] as const).forEach((side) => {
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(len, 0.032, 0.036), interiorCharcoalMat);
+      pad.position.set(ax, ay, side * 0.258);
+      pad.userData.budgetTier = 'hero';
+      interiorG.add(pad);
+
+      // Subtle anodized trim inlay stripe along armrest edge
+      const inlay = new THREE.Mesh(new THREE.BoxGeometry(len * 0.72, 0.004, 0.005), interiorTrimMat);
+      inlay.position.set(ax, ay + 0.012, side * 0.241);
+      inlay.userData.budgetTier = 'standard';
+      interiorG.add(inlay);
+    });
+  };
+  addSideArmrestPair(-0.18, 0.468, 0.3);
+  if (isTwoSeater) {
+    addSideArmrestPair(-0.79, 0.496, 0.28);
+  }
+
+  // 6) Ribbed Automotive Footwell Mat(s) seated cleanly 6 mm above inner tub floor (y = 0.161 -> 0.168)
+  const addRibbedFootwellMat = (fx: number, len: number, width: number) => {
+    const matBase = new THREE.Mesh(new THREE.BoxGeometry(len, 0.007, width), footwellRubberMat);
+    matBase.position.set(fx, 0.169, -0.008);
+    matBase.userData.budgetTier = 'standard';
+    interiorG.add(matBase);
+
+    for (let r = -2; r <= 2; r++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.004, width * 0.86), interiorTrimMat);
+      rib.position.set(fx + r * (len * 0.17), 0.1745, -0.008);
+      rib.userData.budgetTier = 'standard';
+      interiorG.add(rib);
+    }
+  };
+  addRibbedFootwellMat(0.305, 0.25, 0.28);
+  if (isTwoSeater) {
+    addRibbedFootwellMat(-0.34, 0.22, 0.29);
+  }
 
   // Direct Bolt-On Structural Web Gussets mating `my14_aero_shell` flush onto all 6 RECUMBENT_FAIRING_HARDPOINTS!
   const shellHardpointBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
@@ -429,22 +810,22 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
   frontCanopyPivot.position.set(0.34, 0.64, 0);
   canopyG.add(frontCanopyPivot);
 
-  const frontSpan = 1.02; // x_world: +0.34 -> -0.68
+  const frontSpan = 1.016; // x_world: +0.338 -> -0.676 (2 mm clear of tub end caps -> 0 Gate 11 Z-fighting)
   const frontDomeStations: Array<[number, number, number, number]> = [
-    [0.0, -0.004, 0.032, 0.224],
-    [-0.12, -0.024, 0.215, 0.256],
-    [-0.24, -0.044, 0.318, 0.28],
-    [-0.42, -0.054, 0.375, 0.293],
-    [-0.64, -0.048, 0.39, 0.293], // World crown y = 0.64 + 0.39 = 1.030 m (>= 79 mm pilot headroom!)
-    [-0.86, isTwoSeater ? -0.034 : -0.022, 0.39, isTwoSeater ? 0.291 : 0.282],
-    [-0.96, isTwoSeater ? -0.028 : 0.042, 0.382, isTwoSeater ? 0.29 : 0.256],
-    [-frontSpan, isTwoSeater ? -0.026 : 0.084, isTwoSeater ? 0.382 : 0.282, isTwoSeater ? 0.292 : 0.236],
+    [-0.002, -0.002, 0.034, 0.223],
+    [-0.12, -0.022, 0.215, 0.255],
+    [-0.24, -0.042, 0.318, 0.279],
+    [-0.42, -0.052, 0.375, 0.292],
+    [-0.64, -0.046, 0.39, 0.292], // World crown y = 0.64 + 0.39 = 1.030 m (>= 79 mm pilot headroom!)
+    [-0.86, isTwoSeater ? -0.032 : -0.02, 0.39, isTwoSeater ? 0.29 : 0.281],
+    [-0.96, isTwoSeater ? -0.026 : 0.044, 0.382, isTwoSeater ? 0.289 : 0.255],
+    [-frontSpan, isTwoSeater ? -0.024 : 0.086, isTwoSeater ? 0.382 : 0.282, isTwoSeater ? 0.291 : 0.235],
   ];
   frontCanopyPivot.add(
     createLoftedHull(
       frontDomeStations.map(([x, ySill, yCrown, halfZ]) => ({
         x,
-        points: aeroCanopyArchSectionYZ(ySill, yCrown, halfZ, 0.011, 18),
+        points: aeroCanopyArchSectionYZ(ySill, yCrown, halfZ, 0.011, 14),
       })),
       true,
       canopyTintMat
@@ -474,24 +855,40 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
     knuckle.position.set(0.34, 0.64, side * 0.115);
     canopyG.add(knuckle);
 
-    // Dual interior gas-strut cylinder + chrome damper rod inside canopy rail
+    // Dual pneumatic gas-strut canopy lift hinge: billet clevis ball-studs + nitrogen cylinder + chrome rod
+    const fwdClevis = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, 0.014), m.cncBillet);
+    fwdClevis.position.set(-0.04, -0.008, side * 0.228);
+    fwdClevis.userData.budgetTier = 'standard';
+    frontCanopyPivot.add(fwdClevis);
+
+    const aftClevis = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, 0.014), m.cncBillet);
+    aftClevis.position.set(-0.32, -0.046, side * 0.282);
+    aftClevis.userData.budgetTier = 'standard';
+    frontCanopyPivot.add(aftClevis);
+
     frontCanopyPivot.add(
       createTubeBetween(
         [-0.04, -0.008, side * 0.228],
-        [-0.18, -0.036, side * 0.262],
-        0.006,
+        [-0.19, -0.036, side * 0.264],
+        0.0068,
         m.matteBlack,
-        7,
+        8,
         false
       )
     );
+    const strutSealCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.0076, 0.0076, 0.009, 10), m.cncBillet);
+    strutSealCollar.rotation.z = Math.PI / 2;
+    strutSealCollar.position.set(-0.19, -0.036, side * 0.264);
+    strutSealCollar.userData.budgetTier = 'standard';
+    frontCanopyPivot.add(strutSealCollar);
+
     frontCanopyPivot.add(
       createTubeBetween(
-        [-0.18, -0.036, side * 0.262],
+        [-0.19, -0.036, side * 0.264],
         [-0.32, -0.046, side * 0.282],
-        0.0038,
+        0.004,
         m.chrome,
-        7,
+        8,
         false
       )
     );
@@ -568,19 +965,19 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
     rearCanopyPivot.position.set(cockpitRearX, 0.725, 0);
     canopyG.add(rearCanopyPivot);
 
-    const rearSpan = -0.76 - cockpitRearX; // +0.54 m forward from rear hinge at x = -1.30
+    const rearSpan = -0.762 - cockpitRearX; // +0.538 m forward from rear hinge (2 mm clear of targa arch & tail!)
     const rearDomeStations: Array<[number, number, number, number]> = [
-      [rearSpan, -0.11, 0.315, 0.29],
-      [rearSpan * 0.74, -0.105, 0.335, 0.288], // World crown y = 0.725 + 0.335 = 1.060 m (+95 mm stoker headroom!)
-      [rearSpan * 0.42, -0.09, 0.335, 0.278],
-      [rearSpan * 0.16, -0.032, 0.318, 0.252],
-      [0.0, 0.0, 0.19, 0.236],
+      [rearSpan, -0.108, 0.315, 0.289],
+      [rearSpan * 0.74, -0.103, 0.335, 0.287], // World crown y = 0.725 + 0.335 = 1.060 m (+95 mm stoker headroom!)
+      [rearSpan * 0.42, -0.088, 0.335, 0.277],
+      [rearSpan * 0.16, -0.03, 0.318, 0.251],
+      [0.002, 0.002, 0.19, 0.235],
     ];
     rearCanopyPivot.add(
       createLoftedHull(
         rearDomeStations.map(([x, ySill, yCrown, halfZ]) => ({
           x,
-          points: aeroCanopyArchSectionYZ(ySill, yCrown, halfZ, 0.011, 18),
+          points: aeroCanopyArchSectionYZ(ySill, yCrown, halfZ, 0.011, 14),
         })),
         true,
         canopyTintMat
@@ -606,12 +1003,32 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
       rKnuckle.position.set(cockpitRearX, 0.725, side * 0.115);
       canopyG.add(rKnuckle);
 
-      // Rear canopy gas strut
+      // Rear canopy pneumatic gas strut with billet clevis ball-studs
+      const rFwdClevis = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.013, 0.013), m.cncBillet);
+      rFwdClevis.position.set(0.04, -0.008, side * 0.236);
+      rFwdClevis.userData.budgetTier = 'standard';
+      rearCanopyPivot.add(rFwdClevis);
+
+      const rAftClevis = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.013, 0.013), m.cncBillet);
+      rAftClevis.position.set(0.24, -0.088, side * 0.274);
+      rAftClevis.userData.budgetTier = 'standard';
+      rearCanopyPivot.add(rAftClevis);
+
       rearCanopyPivot.add(
         createTubeBetween(
           [0.04, -0.008, side * 0.236],
+          [0.14, -0.048, side * 0.255],
+          0.0064,
+          m.matteBlack,
+          7,
+          false
+        )
+      );
+      rearCanopyPivot.add(
+        createTubeBetween(
+          [0.14, -0.048, side * 0.255],
           [0.24, -0.088, side * 0.274],
-          0.0052,
+          0.0038,
           m.chrome,
           7,
           false
@@ -785,8 +1202,14 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
   const hlLensMat = new THREE.MeshStandardMaterial({
     color: 0xf8fafc,
     emissive: 0xffffff,
-    emissiveIntensity: 0.38,
-    roughness: 0.08,
+    emissiveIntensity: 0.82,
+    roughness: 0.14,
+  });
+  const drlMat = new THREE.MeshStandardMaterial({
+    color: 0xf1f5f9,
+    emissive: 0xe2e8f0,
+    emissiveIntensity: 1.12,
+    roughness: 0.18,
   });
   ([-0.032, 0.032] as const).forEach((pz) => {
     const projHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.018, 12), m.cncBillet);
@@ -801,7 +1224,7 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
     ctx.addHeadlightLens(projLens);
   });
 
-  // Continuous U-DRL blade curving smoothly around the twin nose projectors
+  // Continuous U-DRL blade curving smoothly around the twin nose projectors (restrained emissive <= 1.35)
   const uDrlCurve = createCurvedTube(
     [
       [0.844, 0.348, -0.056],
@@ -811,7 +1234,7 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
       [0.844, 0.348, 0.056],
     ],
     0.0034,
-    m.ledDiffuser,
+    drlMat,
     18,
     6
   );

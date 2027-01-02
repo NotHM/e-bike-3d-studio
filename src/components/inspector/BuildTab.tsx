@@ -12,7 +12,8 @@ import {
   Ruler,
   Scale,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
+  Wrench,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getGeneratedQaReport } from '../../data/generatedQaReports';
@@ -200,7 +201,7 @@ export function BuildTab({
           [
             { id: 'paint', label: 'Paint', icon: Palette },
             { id: 'molds', label: 'Molds', icon: Box },
-            { id: 'studio', label: 'Studio', icon: Sparkles },
+            { id: 'studio', label: 'Studio', icon: SlidersHorizontal },
             { id: 'cutlist', label: 'Export', icon: Ruler },
           ] as const
         ).map(({ id, label, icon: Icon }) => (
@@ -432,7 +433,7 @@ export function BuildTab({
             <div className="p-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Wrench className="w-3.5 h-3.5" />
                   <span>
                     {activeShowcase === 'hubless_wheel'
                       ? 'Hubless Moto Wheel Mold Suite'

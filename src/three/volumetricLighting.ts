@@ -38,7 +38,7 @@ const VOLUMETRIC_CONE_FRAGMENT = /* glsl */ `
   varying vec3 vWorldNormal;
   varying float vLocalY;
 
-  // Lightweight deterministic 3D value noise for organic Tyndall dust-mote shimmer
+  // Lightweight deterministic 3D value noise for subtle studio-air Tyndall dust drift
   float hash31(vec3 p) {
     p = fract(p * 0.1031);
     p += dot(p, p.yzx + 33.33);
@@ -70,40 +70,41 @@ const VOLUMETRIC_CONE_FRAGMENT = /* glsl */ `
     // Normalized axial distance from apex (0.0 at lamp lens -> 1.0 at far cone lip)
     float t = clamp(-vLocalY / max(0.001, uLength), 0.0, 1.0);
 
-    // Smooth Fresnel edge falloff eliminating hard geometric cone silhouettes
+    // Steep Fresnel edge feathering completely erases geometric cone silhouette edges
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float fresnel = pow(abs(dot(normalize(vWorldNormal), viewDir)), 2.15);
+    float fresnel = pow(abs(dot(normalize(vWorldNormal), viewDir)), 3.25);
 
-    // Axial inverse-square falloff + soft entrance ramp near projector lens
-    float nearRamp = smoothstep(0.0, 0.065, t);
-    float invSq = pow(1.0 - t, 2.05) / (1.0 + 3.0 * t * t);
+    // Gentle lens entry ramp + smooth exponential axial scatter decay (airy haze, never a solid wedge!)
+    float nearRamp = smoothstep(0.0, 0.11, t);
+    float axialDecay = exp(-3.4 * t) * (1.0 - smoothstep(0.62, 1.0, t));
 
     // Soft y = 0 studio floor fade preventing harsh ground clipping seams
-    float groundFade = smoothstep(-0.02, 0.16, vWorldPos.y);
+    float groundFade = smoothstep(-0.01, 0.22, vWorldPos.y);
 
-    // Subtle animated Tyndall dust-mote haze drifting through the beam
-    vec3 sampleP = vWorldPos * 3.4 + vec3(uTime * 0.18, -uTime * 0.09, uTime * 0.11);
-    float dust = mix(0.84, 1.18, noise3(sampleP));
+    // Delicate studio dust shimmer
+    vec3 sampleP = vWorldPos * 3.6 + vec3(uTime * 0.14, -uTime * 0.07, uTime * 0.09);
+    float dust = mix(0.86, 1.14, noise3(sampleP));
 
-    float alpha = clamp(fresnel * nearRamp * invSq * groundFade * dust * uIntensity * 0.42, 0.0, 0.85);
-    if (alpha <= 0.002) discard;
+    // Restrained ~0.04–0.07 peak near lens so beam feels like subtle studio air
+    float alpha = clamp(fresnel * nearRamp * axialDecay * groundFade * dust * uIntensity * 0.072, 0.0, 0.075);
+    if (alpha <= 0.0015) discard;
 
     gl_FragColor = vec4(uColor * alpha, alpha);
   }
 `;
 
 /**
- * Builds a physically styled GLSL volumetric headlight cone (apex at local [0, 0, 0],
- * projecting along local -Y to match `attachHeadlightBeam` orientation) with smooth
- * Fresnel edge falloff, axial inverse-square attenuation, subtle 3D dust-mote Tyndall
- * haze, and soft y = 0 ground smoothstep feathering.
+ * Builds a subtle, physically feathered GLSL volumetric headlight scatter cone (apex at local
+ * [0, 0, 0], projecting along local -Y to match `attachHeadlightBeam` orientation) with tightened
+ * projector spread, steep Fresnel edge feathering, exponential axial decay, and soft y = 0 fade.
  */
 export function createVolumetricHeadlightCone(
   opts: VolumetricHeadlightOptions = {}
 ): VolumetricHeadlightResult {
-  const radius = opts.radius ?? 0.48;
-  const length = opts.length ?? 1.95;
-  const colorHex = opts.colorHex ?? 0xfff3d1;
+  // Tightened beam spread (~0.72x radius) for focused automotive LED optics instead of a wide wedge
+  const radius = (opts.radius ?? 0.48) * 0.72;
+  const length = (opts.length ?? 1.95) * 0.88;
+  const colorHex = opts.colorHex ?? 0xfff5dc;
   const intensity = opts.intensity ?? 0.85;
 
   const geo = new THREE.ConeGeometry(radius, length, 32, 16, true);
@@ -128,6 +129,7 @@ export function createVolumetricHeadlightCone(
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'volumetric_headlight_cone';
   mesh.userData.isNonSolidHelper = true;
+  mesh.userData.isVolumetricLight = true;
   mesh.renderOrder = 4;
 
   return {
@@ -195,16 +197,16 @@ const STUDIO_SHAFT_FRAGMENT = /* glsl */ `
 
   void main() {
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float fresnel = pow(abs(dot(normalize(vWorldNormal), viewDir)), 2.4);
+    float fresnel = pow(abs(dot(normalize(vWorldNormal), viewDir)), 3.2);
 
     // Top-down vertical fade + smooth ground feather at y = 0
-    float topFade = smoothstep(1.0, 0.72, vUv.y);
-    float bottomFade = smoothstep(0.0, 0.24, vUv.y) * smoothstep(0.0, 0.35, vWorldPos.y);
+    float topFade = 1.0 - smoothstep(0.68, 1.0, vUv.y);
+    float bottomFade = smoothstep(0.0, 0.28, vUv.y) * smoothstep(0.0, 0.45, vWorldPos.y);
 
-    // Gentle showroom Tyndall haze motion
-    float haze = mix(0.82, 1.18, noise3(vWorldPos * 1.45 + vec3(uTime * 0.06, -uTime * 0.04, uTime * 0.05)));
+    // Whisper-soft showroom air motion
+    float haze = mix(0.86, 1.14, noise3(vWorldPos * 1.4 + vec3(uTime * 0.05, -uTime * 0.03, uTime * 0.04)));
 
-    float alpha = clamp(fresnel * topFade * bottomFade * haze * uIntensity, 0.0, 0.45);
+    float alpha = clamp(fresnel * topFade * bottomFade * haze * uIntensity, 0.0, 0.06);
     if (alpha <= 0.001) discard;
 
     gl_FragColor = vec4(uColor * alpha, alpha);
@@ -212,8 +214,8 @@ const STUDIO_SHAFT_FRAGMENT = /* glsl */ `
 `;
 
 /**
- * Overhead automotive showroom volumetric spotlight shafts framing the hero vehicle
- * with Fresnel-soft edges, animated Tyndall dust haze, and dark/bright mode calibration.
+ * Whisper-subtle overhead automotive showroom atmospheric shafts framing the hero vehicle
+ * with steep Fresnel feathering and restrained opacity (zero hazy washout).
  */
 export class VolumetricStudioShaft {
   public readonly group = new THREE.Group();
@@ -227,7 +229,7 @@ export class VolumetricStudioShaft {
   constructor() {
     this.group.name = 'volumetric_studio_shaft';
 
-    // Primary overhead softbox volumetric key shaft streaming down onto vehicle center
+    // Subtle overhead diffused key shaft
     this.keyGeo = new THREE.CylinderGeometry(1.15, 2.55, 5.4, 36, 12, true);
     this.keyMat = new THREE.ShaderMaterial({
       transparent: true,
@@ -236,7 +238,7 @@ export class VolumetricStudioShaft {
       side: THREE.DoubleSide,
       uniforms: {
         uColor: { value: new THREE.Color(0xeef6ff) },
-        uIntensity: { value: 0.14 },
+        uIntensity: { value: 0.036 },
         uTime: { value: 0 },
       },
       vertexShader: STUDIO_SHAFT_VERTEX,
@@ -249,7 +251,7 @@ export class VolumetricStudioShaft {
     keyMesh.renderOrder = 3;
     this.group.add(keyMesh);
 
-    // Subtle cool-cyan rim haze shaft accenting the rear-left silhouette
+    // Subtle cool-slate rim haze accent
     this.rimGeo = new THREE.CylinderGeometry(0.68, 1.85, 4.6, 28, 10, true);
     this.rimMat = new THREE.ShaderMaterial({
       transparent: true,
@@ -257,8 +259,8 @@ export class VolumetricStudioShaft {
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
       uniforms: {
-        uColor: { value: new THREE.Color(0x38bdf8) },
-        uIntensity: { value: 0.085 },
+        uColor: { value: new THREE.Color(0x94b8d8) },
+        uIntensity: { value: 0.022 },
         uTime: { value: 0 },
       },
       vertexShader: STUDIO_SHAFT_VERTEX,
@@ -273,6 +275,7 @@ export class VolumetricStudioShaft {
 
     this.group.traverse((obj) => {
       obj.userData.isNonSolidHelper = true;
+      obj.userData.isVolumetricLight = true;
     });
   }
 
@@ -282,9 +285,8 @@ export class VolumetricStudioShaft {
 
   public setBrightMode(bright: boolean): void {
     this.brightMode = bright;
-    // Keep bright studio crisp and airy without muddy additive white washout
-    this.keyMat.uniforms.uIntensity.value = bright ? 0.032 : 0.14;
-    this.rimMat.uniforms.uIntensity.value = bright ? 0.02 : 0.085;
+    this.keyMat.uniforms.uIntensity.value = bright ? 0.012 : 0.036;
+    this.rimMat.uniforms.uIntensity.value = bright ? 0.008 : 0.022;
   }
 
   public update(elapsedSec: number): void {

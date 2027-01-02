@@ -20,6 +20,12 @@ import {
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+import {
+  createFrictionBrakePadPair,
+  createGreaseFilmCollar,
+  createPrecisionBallBearing,
+  createSweptRotorBurnishOverlay,
+} from '../modules/bearingAndTribology';
 
 export function buildStealthTrike(ctx: BuildContext): void {
   const { mat: m } = ctx;
@@ -98,6 +104,51 @@ export function buildStealthTrike(ctx: BuildContext): void {
   bb.rotation.x = Math.PI / 2;
   bb.position.set(-0.18, 0.33, 0);
   frameG.add(bb);
+  // Sealed 2RS BB cartridge bearings & anti-seize grease film collars on both faces
+  [-0.072, 0.072].forEach((bz) => {
+    const bbBrg = createPrecisionBallBearing({
+      outerR: 0.029,
+      innerR: 0.017,
+      width: 0.008,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `m07_bb_bearing_${bz > 0 ? 'r' : 'l'}`,
+    });
+    bbBrg.position.set(-0.18, 0.33, bz);
+    frameG.add(bbBrg);
+  });
+  const bbGrease = createGreaseFilmCollar({
+    radius: 0.018,
+    width: 0.014,
+    color: 0x2b74b8,
+    name: 'm07_bb_grease_collar',
+  });
+  bbGrease.position.set(-0.18, 0.33, 0.08);
+  frameG.add(bbGrease);
+
+  // Upper & lower steerer tower bearings seated cleanly on vertical headstock ends
+  const headSteerQuat = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 0, 1),
+    new THREE.Vector3(headAxisNorm[0], headAxisNorm[1], headAxisNorm[2])
+  );
+  [
+    { pos: [0.42, 0.94, 0] as Vec3Tuple, tag: 'upper', seal: 0x1d4ed8, grease: 0x2b74b8 },
+    { pos: [0.48, 0.24, 0] as Vec3Tuple, tag: 'lower', seal: 0xd95f18, grease: 0xc88b2e },
+  ].forEach(({ pos, tag, seal, grease }) => {
+    const hBrg = createPrecisionBallBearing({
+      outerR: 0.029,
+      innerR: 0.019,
+      width: 0.008,
+      sealColor: seal,
+      showGrease: true,
+      greaseColor: grease,
+      name: `m07_headset_bearing_${tag}`,
+    });
+    hBrg.position.set(pos[0], pos[1], pos[2]);
+    hBrg.quaternion.copy(headSteerQuat);
+    frameG.add(hBrg);
+  });
 
   // Fixed headstock cable guide & splash guard (mounted on frameG so it never clips backbone rails when steered)
   const guideShape = new THREE.Shape();
@@ -198,6 +249,17 @@ export function buildStealthTrike(ctx: BuildContext): void {
   pitmanPivot.add(createTubeBetween([0, 0, -0.044], [0, 0, 0.044], 0.01, m.redAnodized, 8, false));
   const pitmanCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.022, 10), m.anodizedGunmetal);
   pitmanPivot.add(pitmanCollar);
+  [-0.04, 0.04].forEach((tz) => {
+    const pitmanGrease = createGreaseFilmCollar({
+      radius: 0.0085,
+      width: 0.012,
+      color: 0x2b74b8,
+      name: `m07_pitman_tie_grease_${tz > 0 ? 'l' : 'r'}`,
+    });
+    pitmanGrease.rotation.x = Math.PI / 2;
+    pitmanGrease.position.set(0.014, 0, tz);
+    pitmanPivot.add(pitmanGrease);
+  });
   suspG.add(pitmanPivot);
 
   const m07TieRods: Array<{
@@ -429,6 +491,46 @@ export function buildStealthTrike(ctx: BuildContext): void {
     fCal.position.set(frontX + frontCalDX, frontY + frontCalDY, calZ);
     fCal.rotation.z = frontCalRotZ;
     knuckleSteerG.add(fCal);
+
+    // Twin sintered copper-bronze brake pads straddling front disc rotor (0.55 mm clearance)
+    const fPads = createFrictionBrakePadPair({
+      radius: 0.1,
+      thickness: 0.004,
+      padWidth: 0.026,
+      angleRad: Math.atan2(frontCalDY, frontCalDX),
+      sideZ: calZ,
+      name: `m07_front_pads_${s > 0 ? 'l' : 'r'}`,
+    });
+    fPads.position.x = frontX;
+    fPads.position.y = frontY;
+    knuckleSteerG.add(fPads);
+
+    // Precision upper/lower kingpin 2RS ball bearings with amber PTFE grease bead
+    [0.388, 0.252].forEach((ky, idx) => {
+      const kpBrg = createPrecisionBallBearing({
+        outerR: 0.017,
+        innerR: 0.009,
+        width: 0.0085,
+        sealColor: 0xdc2626,
+        showGrease: true,
+        greaseColor: 0xc88b2e,
+        name: `m07_kingpin_bearing_${s > 0 ? 'l' : 'r'}_${idx}`,
+      });
+      kpBrg.rotation.x = Math.PI / 2;
+      kpBrg.position.set(frontX, ky, zOut);
+      knuckleSteerG.add(kpBrg);
+    });
+
+    // PTFE grease film collar on outer steering-arm tie-rod ball joint
+    const rodGrease = createGreaseFilmCollar({
+      radius: 0.008,
+      width: 0.011,
+      color: 0x2b74b8,
+      name: `m07_tierod_outer_grease_${s > 0 ? 'l' : 'r'}`,
+    });
+    rodGrease.rotation.x = Math.PI / 2;
+    rodGrease.position.set(frontX - 0.05, 0.29, zOut);
+    knuckleSteerG.add(rodGrease);
   });
 
   // Live Pitman arm & dual tie-rod kinematic update
@@ -528,6 +630,40 @@ export function buildStealthTrike(ctx: BuildContext): void {
       m
     );
     fwG.add(fwSpin);
+    // Swept radial brake-pad burnish overlay on both faces of spinning front rotor (z = discSide * 0.072)
+    const fDiscSide = isLeft ? -1 : 1;
+    const fBurnish = createSweptRotorBurnishOverlay({
+      outerR: 0.098,
+      innerR: 0.068,
+      zOffset: 0.0022,
+      name: `m07_front_rotor_burnish_${isLeft ? 'l' : 'r'}`,
+    });
+    fBurnish.position.z = fDiscSide * 0.072;
+    fwSpin.add(fBurnish);
+
+    // Front wheel hub 2RS cartridge bearings + PTFE grease collar on stub axle
+    [-0.044, 0.044].forEach((hz) => {
+      const wBrg = createPrecisionBallBearing({
+        outerR: 0.02,
+        innerR: 0.01,
+        width: 0.008,
+        sealColor: 0x1d4ed8,
+        showGrease: true,
+        greaseColor: 0xc88b2e,
+        name: `m07_front_hub_bearing_${isLeft ? 'l' : 'r'}_${hz > 0 ? 'p' : 'n'}`,
+      });
+      wBrg.position.z = hz;
+      fwG.add(wBrg);
+    });
+    const fAxleGrease = createGreaseFilmCollar({
+      radius: 0.0125,
+      width: 0.016,
+      color: 0x2b74b8,
+      name: `m07_front_axle_grease_${isLeft ? 'l' : 'r'}`,
+    });
+    fAxleGrease.position.z = fDiscSide * 0.058;
+    fwG.add(fAxleGrease);
+
     ctx.setFrontWheelSpin(fwSpin);
     {
       const carrier = new THREE.Group();
@@ -557,6 +693,27 @@ export function buildStealthTrike(ctx: BuildContext): void {
   piv.rotation.x = Math.PI / 2;
   piv.position.set(-0.24, 0.33, 0);
   swingG.add(piv);
+  [-0.109, 0.109].forEach((pz) => {
+    const pivBrg = createPrecisionBallBearing({
+      outerR: 0.025,
+      innerR: 0.014,
+      width: 0.009,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m07_swingarm_pivot_bearing_${pz > 0 ? 'r' : 'l'}`,
+    });
+    pivBrg.position.set(-0.24, 0.33, pz);
+    swingG.add(pivBrg);
+  });
+  const pivGrease = createGreaseFilmCollar({
+    radius: 0.0145,
+    width: 0.018,
+    color: 0x2b74b8,
+    name: 'm07_swingarm_pivot_grease',
+  });
+  pivGrease.position.set(-0.24, 0.33, 0.116);
+  swingG.add(pivGrease);
 
   [-0.114, 0.114].forEach((z) => {
     swingG.add(
@@ -588,6 +745,19 @@ export function buildStealthTrike(ctx: BuildContext): void {
   rCal.position.set(rearAxle[0] + rearCalDX, rearAxle[1] + rearCalDY, -0.072);
   rCal.rotation.z = Math.atan2(rearCalDY, rearCalDX) - Math.PI / 2;
   swingG.add(rCal);
+
+  // Twin sintered copper-bronze brake pads straddling rear disc rotor cleanly
+  const rPads = createFrictionBrakePadPair({
+    radius: 0.1,
+    thickness: 0.004,
+    padWidth: 0.026,
+    angleRad: Math.atan2(rearCalDY, rearCalDX),
+    sideZ: -0.072,
+    name: 'm07_rear_brake_pads',
+  });
+  rPads.position.x = rearAxle[0];
+  rPads.position.y = rearAxle[1];
+  swingG.add(rPads);
 
   // Continuous clamped rear hydraulic brake line along left swingarm -> rear caliper banjo
   swingG.add(
@@ -649,6 +819,39 @@ export function buildStealthTrike(ctx: BuildContext): void {
     m
   );
   rwG.add(rwSpin);
+  // Swept radial brake-pad burnish overlay on spinning rear disc rotor (z = -0.072)
+  const rBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.098,
+    innerR: 0.068,
+    zOffset: 0.0022,
+    name: 'm07_rear_rotor_burnish',
+  });
+  rBurnish.position.z = -0.072;
+  rwSpin.add(rBurnish);
+
+  // Rear wheel hub 2RS cartridge bearings + PTFE axle grease collars
+  [-0.056, 0.056].forEach((rz) => {
+    const rwBrg = createPrecisionBallBearing({
+      outerR: 0.022,
+      innerR: 0.012,
+      width: 0.009,
+      sealColor: 0x0284c7,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m07_rear_hub_bearing_${rz > 0 ? 'r' : 'l'}`,
+    });
+    rwBrg.position.z = rz;
+    rwG.add(rwBrg);
+  });
+  const rAxleGrease = createGreaseFilmCollar({
+    radius: 0.0125,
+    width: 0.02,
+    color: 0x2b74b8,
+    name: 'm07_rear_axle_grease',
+  });
+  rAxleGrease.position.z = -0.062;
+  rwG.add(rAxleGrease);
+
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
     'm07_rear_wheel',

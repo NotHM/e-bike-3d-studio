@@ -9,7 +9,6 @@ import {
   LayoutGrid,
   Loader2,
   Search,
-  Sparkles,
   Wrench,
   X,
   XCircle,
@@ -432,7 +431,7 @@ export function PartLibraryTab({
                 onClick={() => onChangeFrameShellPreset(recommendedShell)}
                 className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500 text-slate-950 flex items-center gap-1"
               >
-                <Sparkles className="w-3 h-3" />
+                <CheckCircle2 className="w-3 h-3" />
                 <span>Match Bike</span>
               </button>
               {frameShellPreset !== 'off' && (

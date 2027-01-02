@@ -17,6 +17,10 @@ import {
   createClassicMaterials,
   createClassicRoadWheel,
 } from '../modules/classicRoadModules';
+import {
+  createGreaseFilmCollar,
+  createPrecisionBallBearing,
+} from '../modules/bearingAndTribology';
 
 /**
  * Model 13 — Aero Beam Road Bike (New #1 Classic, Pure Non-Electric Pedal Superbike)
@@ -51,27 +55,27 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
 
   const steerAxis: Vec3Tuple = [headTop[0] - headBot[0], headTop[1] - headBot[1], 0];
 
-  // Strict white-label matte UD carbon & matte-orange pod materials
+  // Strict white-label satin UD carbon & matte-orange pod materials (zero shiny plastic glare)
   const carbonBeamMat = new THREE.MeshPhysicalMaterial({
-    color: 0x111317,
+    color: 0x13161b,
     metalness: 0.14,
-    roughness: 0.42,
-    clearcoat: 0.18,
-    clearcoatRoughness: 0.34,
+    roughness: 0.5,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.42,
   });
   const carbonDiscMat = new THREE.MeshPhysicalMaterial({
-    color: 0x111317,
-    metalness: 0.16,
-    roughness: 0.36,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.24,
+    color: 0x13161b,
+    metalness: 0.15,
+    roughness: 0.46,
+    clearcoat: 0.16,
+    clearcoatRoughness: 0.36,
   });
   const matteOrangeMat = new THREE.MeshPhysicalMaterial({
     color: 0xf97316,
-    metalness: 0.05,
-    roughness: 0.46,
-    clearcoat: 0.12,
-    clearcoatRoughness: 0.4,
+    metalness: 0.04,
+    roughness: 0.5,
+    clearcoat: 0.08,
+    clearcoatRoughness: 0.46,
   });
   const evaPadMat = new THREE.MeshStandardMaterial({
     color: 0x1e2128,
@@ -152,6 +156,60 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   htCollarTop.position.set(headTop[0], headTop[1], 0);
   frameG.add(htCollarTop);
 
+  // Precision upper & lower angular-contact headset bearings + PTFE grease film collar
+  const steerDirNorm = new THREE.Vector3(...steerAxis).normalize();
+  const zToSteer = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 0, 1),
+    steerDirNorm
+  );
+  const hsUpperBrg = createPrecisionBallBearing({
+    outerR: 0.022,
+    innerR: 0.0152,
+    width: 0.0055,
+    sealColor: 0x1d4ed8,
+    showGrease: true,
+    greaseColor: 0x2b74b8,
+    name: 'r13_headset_upper_bearing',
+  });
+  hsUpperBrg.position.set(
+    headTop[0] + steerDirNorm.x * 0.0095,
+    headTop[1] + steerDirNorm.y * 0.0095,
+    0
+  );
+  hsUpperBrg.quaternion.copy(zToSteer);
+  frameG.add(hsUpperBrg);
+
+  const hsLowerBrg = createPrecisionBallBearing({
+    outerR: 0.023,
+    innerR: 0.0152,
+    width: 0.0058,
+    sealColor: 0xd95f18,
+    showGrease: true,
+    greaseColor: 0xc88b2e,
+    name: 'r13_headset_lower_bearing',
+  });
+  hsLowerBrg.position.set(
+    headBot[0] - steerDirNorm.x * 0.0095,
+    headBot[1] - steerDirNorm.y * 0.0095,
+    0
+  );
+  hsLowerBrg.quaternion.copy(zToSteer);
+  frameG.add(hsLowerBrg);
+
+  const hsGrease = createGreaseFilmCollar({
+    radius: 0.0156,
+    width: 0.006,
+    color: 0x2b74b8,
+    name: 'r13_headset_grease_collar',
+  });
+  hsGrease.position.set(
+    headTop[0] + steerDirNorm.x * 0.004,
+    headTop[1] + steerDirNorm.y * 0.004,
+    0
+  );
+  hsGrease.quaternion.copy(zToSteer);
+  frameG.add(hsGrease);
+
   // Fat vertical aero seat-tower storage fairing + 18 mm rear-wheel hugger down to BB
   // Rear tire arc centered at [-0.505, 0.345], R_hug = 0.345 + 0.018 = 0.363m
   const towerShape = new THREE.Shape();
@@ -207,7 +265,31 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     cup.rotation.x = Math.PI / 2;
     cup.position.set(bb[0], bb[1], z);
     frameG.add(cup);
+
+    // Precision sealed BSA bottom-bracket cartridge bearing recessed cleanly inside cup
+    const side = z > 0 ? 1 : -1;
+    const bbBrg = createPrecisionBallBearing({
+      outerR: 0.0205,
+      innerR: 0.0122,
+      width: 0.004,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `r13_bb_bearing_${side > 0 ? 'drive' : 'nondrive'}`,
+    });
+    bbBrg.position.set(bb[0], bb[1], z + side * 0.0004);
+    frameG.add(bbBrg);
   });
+
+  // Anti-seize PTFE grease film collar at BB spindle thread entry (non-drive face)
+  const bbGrease = createGreaseFilmCollar({
+    radius: 0.0238,
+    width: 0.0042,
+    color: 0xc88b2e,
+    name: 'r13_bb_thread_grease',
+  });
+  bbGrease.position.set(bb[0], bb[1], -0.029);
+  frameG.add(bbGrease);
 
   // Dropped aero monostay / chainstay blades splitting cleanly past x=-0.21m to 130 mm rear dropouts
   const stayYoke = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.044, 0.062), carbonBeamMat);
@@ -459,6 +541,15 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   crownShape.closePath();
   forkG.add(makeExtrudedCenterZ(crownShape, 0.118, 0.004, carbonBeamMat, 14));
 
+  // Subtle motorsport aero fork-crown shroud lip diverting laminar wake over front tire crown
+  const crownLipShape = new THREE.Shape();
+  crownLipShape.moveTo(headBot[0] + 0.034, headBot[1] - 0.004);
+  crownLipShape.lineTo(headBot[0] + 0.072, headBot[1] + 0.004);
+  crownLipShape.quadraticCurveTo(headBot[0] + 0.082, headBot[1] + 0.009, headBot[0] + 0.068, headBot[1] + 0.015);
+  crownLipShape.lineTo(headBot[0] + 0.036, headBot[1] + 0.012);
+  crownLipShape.closePath();
+  forkG.add(makeExtrudedCenterZ(crownLipShape, 0.098, 0.0022, carbonBeamMat, 12));
+
   // Hidden recessed direct-mount front aero brake caliper tucked behind fork crown
   const frontCaliper = new THREE.Mesh(
     new THREE.BoxGeometry(0.028, 0.036, 0.036),
@@ -545,6 +636,19 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     m
   );
   fwG.add(fwSpin);
+  [-0.044, 0.044].forEach((bz) => {
+    const fHubBrg = createPrecisionBallBearing({
+      outerR: 0.0155,
+      innerR: 0.0082,
+      width: 0.005,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `r13_front_hub_bearing_${bz > 0 ? 'r' : 'l'}`,
+    });
+    fHubBrg.position.z = bz;
+    fwG.add(fHubBrg);
+  });
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headBot, steerAxis, 1, 'wheel');
 
@@ -581,6 +685,22 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     m
   );
   rwG.add(rwSpin);
+  [
+    { bz: -0.056, name: 'nondrive' },
+    { bz: 0.0605, name: 'drive' },
+  ].forEach(({ bz, name }) => {
+    const rHubBrg = createPrecisionBallBearing({
+      outerR: 0.0155,
+      innerR: 0.0082,
+      width: 0.0046,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `r13_rear_hub_bearing_${name}`,
+    });
+    rHubBrg.position.z = bz;
+    rwG.add(rHubBrg);
+  });
   ctx.setRearWheelSpin(rwSpin);
 
   ctx.registerPart(
@@ -613,13 +733,26 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   seatpost.castShadow = true;
   seatG.add(seatpost);
 
-  // Flush seat-tower aero wedge clamp collar
+  // Flush seat-tower aero wedge clamp collar + anti-slip carbon paste / grease collar
   const postCollar = new THREE.Mesh(
     new THREE.BoxGeometry(0.058, 0.016, 0.032),
     cm.darkHub
   );
   postCollar.position.set(seatTowerTop[0], seatTowerTop[1] + 0.018, 0);
   seatG.add(postCollar);
+
+  const postGrease = createGreaseFilmCollar({
+    radius: 0.0162,
+    width: 0.008,
+    color: 0xc88b2e,
+    name: 'r13_seatpost_clamp_grease',
+  });
+  postGrease.position.set(seatTowerTop[0], seatTowerTop[1] + 0.029, 0);
+  postGrease.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 0, 1),
+    postEnd.clone().sub(postStart).normalize()
+  );
+  seatG.add(postGrease);
 
   // Machined rail cradle + twin titanium rails
   const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.018, 0.038), cm.darkHub);

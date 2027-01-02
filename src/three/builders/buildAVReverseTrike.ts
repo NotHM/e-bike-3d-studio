@@ -20,6 +20,12 @@ import {
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+import {
+  createFrictionBrakePadPair,
+  createGreaseFilmCollar,
+  createPrecisionBallBearing,
+  createSweptRotorBurnishOverlay,
+} from '../modules/bearingAndTribology';
 
 export function buildAVReverseTrike(ctx: BuildContext): void {
   const { mat: m } = ctx;
@@ -36,6 +42,37 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   const frameG = new THREE.Group();
   // Headtube / steering column tower
   frameG.add(createTubeBetween([0.3, 0.77, 0], [0.33, 0.6, 0], 0.025, m.frameBlack, 14));
+  const headAxisLen = Math.hypot(headAxis[0], headAxis[1], headAxis[2]);
+  const headQuat = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 0, 1),
+    new THREE.Vector3(headAxis[0] / headAxisLen, headAxis[1] / headAxisLen, 0)
+  );
+  [
+    { pos: [0.3, 0.77, 0] as Vec3Tuple, tag: 'upper', seal: 0x1d4ed8, grease: 0x2b74b8 },
+    { pos: [0.33, 0.6, 0] as Vec3Tuple, tag: 'lower', seal: 0xd95f18, grease: 0xc88b2e },
+  ].forEach(({ pos, tag, seal, grease }) => {
+    const hBrg = createPrecisionBallBearing({
+      outerR: 0.028,
+      innerR: 0.018,
+      width: 0.008,
+      sealColor: seal,
+      showGrease: true,
+      greaseColor: grease,
+      name: `m06_headset_bearing_${tag}`,
+    });
+    hBrg.position.set(pos[0], pos[1], pos[2]);
+    hBrg.quaternion.copy(headQuat);
+    frameG.add(hBrg);
+  });
+  const headGrease = createGreaseFilmCollar({
+    radius: 0.019,
+    width: 0.014,
+    color: 0x2b74b8,
+    name: 'm06_headset_upper_grease',
+  });
+  headGrease.position.set(0.298, 0.78, 0);
+  headGrease.quaternion.copy(headQuat);
+  frameG.add(headGrease);
 
   // Forward twin boom tubes extending to CNC front suspension bulkhead
   [-0.032, 0.032].forEach((z) => {
@@ -154,6 +191,19 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   rCal.position.set(-0.73, 0.41, -0.074);
   rCal.rotation.z = -Math.PI / 4;
   frameG.add(rCal);
+
+  // Twin sintered copper-bronze brake pads straddling the 220 mm rear disc rotor cleanly
+  const rPads = createFrictionBrakePadPair({
+    radius: 0.11,
+    thickness: 0.004,
+    padWidth: 0.028,
+    angleRad: Math.atan2(0.41 - rearAxle[1], -0.73 - rearAxle[0]),
+    sideZ: -0.072,
+    name: 'm06_rear_brake_pads',
+  });
+  rPads.position.x = rearAxle[0];
+  rPads.position.y = rearAxle[1];
+  frameG.add(rPads);
 
   // Billet radial post-mount caliper stays bridging rear caliper cleanly to widened left frame stay
   frameG.add(createTubeBetween([-0.73, 0.41, -0.084], [-0.73, 0.395, -0.112], 0.0075, m.cncBillet, 6, false));
@@ -332,10 +382,21 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       [frontX - 0.048, 0.27, side * 0.332],
       [frontX - 0.01, 0.354, side * 0.195],
       [frontX - 0.01, 0.242, side * 0.278],
-    ].forEach(([hx, hy, hz]) => {
+    ].forEach(([hx, hy, hz], hIdx) => {
       const heim = new THREE.Mesh(heimGeo, m.cncBillet);
       heim.position.set(hx, hy, hz);
       suspG.add(heim);
+      if (hIdx < 2) {
+        const tieGrease = createGreaseFilmCollar({
+          radius: 0.0095,
+          width: 0.014,
+          color: 0x2b74b8,
+          name: `m06_tierod_grease_${side > 0 ? 'l' : 'r'}_${hIdx}`,
+        });
+        tieGrease.rotation.x = Math.PI / 2;
+        tieGrease.position.set(hx, hy, hz);
+        suspG.add(tieGrease);
+      }
     });
 
     // Twin routed front hydraulic brake hoses from bulkhead along upper A-arms to exact caliper banjos
@@ -446,6 +507,35 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     fCal.position.set(frontX - 0.056, frontY + 0.065, fCalZ);
     fCal.rotation.z = Math.atan2(0.065, -0.056) - Math.PI / 2;
     uprightSteerG.add(fCal);
+
+    // Twin sintered copper-bronze brake pads straddling front disc rotor (0.55 mm gap)
+    const fPads = createFrictionBrakePadPair({
+      radius: 0.095,
+      thickness: 0.004,
+      padWidth: 0.026,
+      angleRad: Math.atan2(0.065, -0.056),
+      sideZ: fCalZ,
+      name: `m06_front_brake_pads_${side > 0 ? 'l' : 'r'}`,
+    });
+    fPads.position.x = frontX;
+    fPads.position.y = frontY;
+    uprightSteerG.add(fPads);
+
+    // Upper & lower kingpin 2RS cartridge ball bearings with amber PTFE grease bead
+    [frontY + 0.064, frontY - 0.064].forEach((ky, kIdx) => {
+      const kpBrg = createPrecisionBallBearing({
+        outerR: 0.016,
+        innerR: 0.0085,
+        width: 0.008,
+        sealColor: 0x0284c7,
+        showGrease: true,
+        greaseColor: 0xc88b2e,
+        name: `m06_kingpin_bearing_${side > 0 ? 'l' : 'r'}_${kIdx}`,
+      });
+      kpBrg.rotation.x = Math.PI / 2;
+      kpBrg.position.set(frontX, ky, zOut);
+      uprightSteerG.add(kpBrg);
+    });
 
     // Billet radial caliper carrier bracket linking caliper body rigidly to CNC upright
     uprightSteerG.add(
@@ -562,6 +652,39 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     fwSpin.add(hubCapRing);
 
     fwG.add(fwSpin);
+    // Swept radial brake-pad burnish overlay on spinning front rotor
+    const fDiscSide = isLeft ? -1 : 1;
+    const fBurnish = createSweptRotorBurnishOverlay({
+      outerR: 0.093,
+      innerR: 0.064,
+      zOffset: 0.0022,
+      name: `m06_front_rotor_burnish_${isLeft ? 'l' : 'r'}`,
+    });
+    fBurnish.position.z = fDiscSide * 0.072;
+    fwSpin.add(fBurnish);
+
+    // Front wheel hub 2RS cartridge bearing (inboard seat) + PTFE stub-axle grease collar
+    const fHubBrg = createPrecisionBallBearing({
+      outerR: 0.022,
+      innerR: 0.012,
+      width: 0.0085,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m06_front_hub_bearing_${isLeft ? 'l' : 'r'}`,
+    });
+    fHubBrg.position.z = fDiscSide * 0.048;
+    fwG.add(fHubBrg);
+
+    const fAxleGrease = createGreaseFilmCollar({
+      radius: 0.0125,
+      width: 0.016,
+      color: 0x2b74b8,
+      name: `m06_front_axle_grease_${isLeft ? 'l' : 'r'}`,
+    });
+    fAxleGrease.position.z = fDiscSide * 0.06;
+    fwG.add(fAxleGrease);
+
     ctx.setFrontWheelSpin(fwSpin);
     wrapPartSteerPivot(
       ctx,
@@ -619,6 +742,15 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     });
   }
   rwG.add(rwSpin);
+  // Swept radial brake-pad burnish overlay on spinning 220 mm rear disc rotor
+  const rBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.107,
+    innerR: 0.074,
+    zOffset: 0.0022,
+    name: 'm06_rear_rotor_burnish',
+  });
+  rBurnish.position.z = -0.072;
+  rwSpin.add(rBurnish);
 
   // Extended chromoly axle shaft, billet dropout spacers & outer chrome locknuts seating flush in z = ±0.114 dropouts
   const extAxle = new THREE.Mesh(
@@ -629,6 +761,18 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   rwG.add(extAxle);
 
   [-1, 1].forEach((side) => {
+    const rwBrg = createPrecisionBallBearing({
+      outerR: 0.024,
+      innerR: 0.012,
+      width: 0.009,
+      sealColor: 0x0284c7,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m06_rear_hub_bearing_${side > 0 ? 'r' : 'l'}`,
+    });
+    rwBrg.position.z = side * 0.088;
+    rwG.add(rwBrg);
+
     const spacer = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.016, 8), m.cncBillet);
     spacer.rotation.x = Math.PI / 2;
     spacer.position.z = side * 0.102;
@@ -639,6 +783,14 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     outerNut.position.z = side * (rearDropoutZ + 0.01);
     rwG.add(outerNut);
   });
+  const rAxleGrease = createGreaseFilmCollar({
+    radius: 0.0115,
+    width: 0.022,
+    color: 0x2b74b8,
+    name: 'm06_rear_axle_grease',
+  });
+  rAxleGrease.position.z = -0.094;
+  rwG.add(rAxleGrease);
 
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(

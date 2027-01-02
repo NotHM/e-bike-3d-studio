@@ -7,15 +7,16 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import type { RenderQualityTier } from '../types/studio';
 
 /**
- * Selective HDR Post-Processing Pipeline for Sparky v4.
+ * Restrained Photorealistic Post-Processing Pipeline for Sparky v6.
  *
  * Uses a HalfFloatType MSAA (4x) EffectComposer stack:
- *   RenderPass -> optional GTAOPass ('ultra' only) -> Selective UnrealBloomPass -> OutputPass
+ *   RenderPass -> optional GTAOPass ('ultra' only) -> Ultra-Selective UnrealBloomPass -> OutputPass
  *
- * Strictly selective bloom threshold (1.08) ensures ONLY HDR emissives > 1.08 (active LED
- * lenses, RGB accents, critical stress sleeves) bloom while pearl-white fairings never wash out.
- * Preserves `renderer.localClippingEnabled` (for 90° structural wheel cutaways) and cleanly
- * bypasses directly to `renderer.render()` on software WebGL or performance mode without bloom.
+ * High bloom threshold (`1.85`), low strength (`0.08`), and tight radius (`0.18`) ensure ONLY
+ * tiny bare HDR LED filaments/chips gently halo while white fairings, canopies, fork stanchions,
+ * and machined rims NEVER develop glare blobs or streaks.
+ * Preserves `renderer.localClippingEnabled` (for 90° structural wheel cutaways) and bypasses
+ * directly to `renderer.render()` on software WebGL or performance mode without bloom.
  */
 export class StudioPostPipeline {
   private readonly renderer: THREE.WebGLRenderer;
@@ -74,13 +75,13 @@ export class StudioPostPipeline {
     try {
       this.gtaoPass = new GTAOPass(this.scene, this.camera, width, height);
       this.gtaoPass.output = GTAOPass.OUTPUT.Default;
-      this.gtaoPass.blendIntensity = 0.5;
+      this.gtaoPass.blendIntensity = 0.36;
       this.gtaoPass.updateGtaoMaterial({
-        radius: 0.24,
-        distanceExponent: 1.5,
-        thickness: 0.35,
-        distanceFallOff: 0.85,
-        scale: 1.15,
+        radius: 0.2,
+        distanceExponent: 1.6,
+        thickness: 0.32,
+        distanceFallOff: 0.88,
+        scale: 1.05,
         samples: 12,
         screenSpaceRadius: false,
       });
@@ -99,12 +100,12 @@ export class StudioPostPipeline {
       this.gtaoPass = null;
     }
 
-    // Selective HDR UnrealBloomPass (threshold = 1.28 prevents white fairings & specular highlights from washing out!)
+    // Ultra-subtle photorealistic HDR UnrealBloomPass (ONLY bare LED filaments halo; zero glare blobs!)
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(width, height),
-      0.24, // strength
-      0.32, // radius
-      1.28 // strict HDR threshold > 1.25
+      0.08, // restrained glow strength
+      0.18, // tight optical radius
+      1.85 // strict HDR threshold — bodywork, glass, chrome never bloom
     );
     this.composer.addPass(this.bloomPass);
 
@@ -115,7 +116,6 @@ export class StudioPostPipeline {
   private shouldBypassComposer(): boolean {
     if (this.isSoftwareGl || !this.composer) return true;
     if (this.quality === 'performance' && !this.bloomEnabled) return true;
-    // Also skip post blit if both GTAO and Bloom are disabled
     const wantGtao = this.quality === 'ultra' && Boolean(this.gtaoPass);
     return !this.bloomEnabled && !wantGtao;
   }
@@ -126,9 +126,9 @@ export class StudioPostPipeline {
     }
     if (this.bloomPass) {
       this.bloomPass.enabled = !this.isSoftwareGl && this.bloomEnabled;
-      this.bloomPass.threshold = 1.28;
-      this.bloomPass.strength = this.quality === 'ultra' ? 0.28 : 0.24;
-      this.bloomPass.radius = 0.32;
+      this.bloomPass.threshold = 1.85;
+      this.bloomPass.strength = this.quality === 'ultra' ? 0.085 : 0.075;
+      this.bloomPass.radius = 0.18;
     }
   }
 

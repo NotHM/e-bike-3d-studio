@@ -816,7 +816,8 @@ export function buildHublessSwingarmAndShock(
       swingBolts.push({ pos: [bx, midArmY + 0.002, z + outDir * 0.015], dir: [0, 0, outDir] });
     });
 
-    const zIn = z > 0 ? 0.062 : -0.062;
+    // Offset +Z clampPlate inward to z=0.047 (spans 0.040..0.054) clearing bearing race (0.055..0.081) by >=1.0mm
+    const zIn = z > 0 ? 0.047 : -0.062;
     swingG.add(createTubeBetween([clampX, rearCenter[1], z], [clampX, rearCenter[1], zIn], 0.016, darkAlumMat, 12));
     const clampPlate = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.056, 0.014), machinedAlumMat);
     clampPlate.position.set(clampX, rearCenter[1], zIn);

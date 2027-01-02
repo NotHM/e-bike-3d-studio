@@ -23,6 +23,13 @@ import {
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+import {
+  createFrictionBrakePadPair,
+  createGreaseFilmCollar,
+  createHeadsetRaceStack,
+  createPrecisionBallBearing,
+  createSweptRotorBurnishOverlay,
+} from '../modules/bearingAndTribology';
 
 /** Generates a rounded-rectangle cross-section loop in the YZ plane centered at (cy, cz). */
 function roundedSectionYZ(
@@ -152,6 +159,17 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   // 1. Main Tubular Double-Cradle Frame + Slotted Rear Truss Tail Subframe & Grab Loop
   const frameG = new THREE.Group();
   frameG.add(createTubeBetween([0.36, 0.96, 0], [0.43, 0.74, 0], 0.027, m.frameBlack, 16));
+  // Precision upper & lower angular-contact headset stack with 2RS nitrile seals & PTFE grease collars
+  frameG.add(
+    createHeadsetRaceStack({
+      headtubeR: 0.027,
+      steererR: 0.015,
+      height: Math.hypot(0.07, 0.22),
+      topPos: new THREE.Vector3(0.36, 0.96, 0),
+      axis: new THREE.Vector3(-0.07, 0.22, 0),
+      name: 'm01_headset_stack',
+    })
+  );
 
   // Laser-cut slotted rear truss gusset plates (harvested from pitbike_04 `m04_frame`)
   // Bottom edge stays >= 24mm clear of rear fender (r=0.356m around [-0.62, 0.33])
@@ -428,6 +446,50 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   pivotBar.rotation.x = Math.PI / 2;
   pivotBar.position.set(-0.26, 0.34, 0);
   swingG.add(pivotBar);
+  // Sealed 2RS cartridge pivot bearings + marine PTFE grease film collar on swingarm journal
+  [-0.1115, 0.1115].forEach((bz) => {
+    const pvBrg = createPrecisionBallBearing({
+      outerR: 0.028,
+      innerR: 0.017,
+      width: 0.011,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m01_swingarm_bearing_${bz > 0 ? 'r' : 'l'}`,
+    });
+    pvBrg.position.set(-0.26, 0.34, bz);
+    swingG.add(pvBrg);
+  });
+  const pvGrease = createGreaseFilmCollar({
+    radius: 0.022,
+    width: 0.022,
+    color: 0x2b74b8,
+    name: 'm01_swingarm_pivot_grease',
+  });
+  pvGrease.position.set(-0.26, 0.34, 0);
+  swingG.add(pvGrease);
+  // Rear axle journal PTFE grease collars inboard of swingarm dropouts
+  [-0.098, 0.098].forEach((az) => {
+    const rGrease = createGreaseFilmCollar({
+      radius: 0.014,
+      width: 0.016,
+      color: 0xc88b2e,
+      name: `m01_rear_axle_grease_${az > 0 ? 'r' : 'l'}`,
+    });
+    rGrease.position.set(rearAxle[0], rearAxle[1], az);
+    swingG.add(rGrease);
+  });
+  // Stationary sintered copper-bronze brake pad pair straddling rear disc rotor inside caliper
+  const rearPads = createFrictionBrakePadPair({
+    radius: 0.11,
+    thickness: 0.004,
+    padWidth: 0.028,
+    angleRad: rCalAngle,
+    sideZ: 0,
+    name: 'm01_rear_brake_pads',
+  });
+  rearPads.position.set(rearAxle[0], rearAxle[1], -0.072);
+  swingG.add(rearPads);
 
   [-0.114, 0.114].forEach((z) => {
     const side = z > 0 ? 1 : -1;
@@ -820,7 +882,12 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     [-0.1, 0.04, -0.4]
   );
 
-  // 5. Seat (Standard bench, MX ribbed saddle, Cafe shortened bench w/ cargo deck, or 2-Seater)
+  // 5. Seat (smooth satin leather, zero gritty noise)
+  const scramblerSaddleMat = m.stitchLeather.clone();
+  scramblerSaddleMat.roughness = 0.84;
+  scramblerSaddleMat.metalness = 0.04;
+  scramblerSaddleMat.bumpMap = null;
+  scramblerSaddleMat.normalMap = null;
   if (ctx.twoSeaterMode) {
     buildExtendedTwoSeater(ctx, {
       id: 'm01_seat',
@@ -867,7 +934,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
         { x: -0.16, points: roundedSectionYZ(0.87, 0, 0.03, 0.082, 0.014, 2) },
       ],
       true,
-      m.stitchLeather
+      scramblerSaddleMat
     );
     seatG.add(sMesh);
     const pan = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.014, 0.168), m.matteBlack);
@@ -909,7 +976,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
       bevelSegments: 2,
     });
     sGeo.translate(0, 0, -0.09);
-    const sMesh = new THREE.Mesh(sGeo, m.stitchLeather);
+    const sMesh = new THREE.Mesh(sGeo, scramblerSaddleMat);
     sMesh.position.set(sCenterX, 0.834, 0);
     sMesh.castShadow = true;
     seatG.add(sMesh);
@@ -1071,6 +1138,28 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   fCal.position.set(fCalX, fCalY, -0.072);
   fCal.rotation.z = fCalRotZ;
   forkG.add(fCal);
+  // Stationary sintered copper-bronze front brake pad pair straddling 220mm rotor plane z = -0.072
+  const frontPads = createFrictionBrakePadPair({
+    radius: 0.11,
+    thickness: 0.004,
+    padWidth: 0.028,
+    angleRad: fCalAngle,
+    sideZ: 0,
+    name: 'm01_front_brake_pads',
+  });
+  frontPads.position.set(frontAxle[0], frontAxle[1], -0.072);
+  forkG.add(frontPads);
+  // Front axle journal PTFE grease film collars inboard of billet lugs
+  [-0.088, 0.088].forEach((az) => {
+    const fGrease = createGreaseFilmCollar({
+      radius: 0.012,
+      width: 0.016,
+      color: 0x2b74b8,
+      name: `m01_front_axle_grease_${az > 0 ? 'r' : 'l'}`,
+    });
+    fGrease.position.set(frontAxle[0], frontAxle[1], az);
+    forkG.add(fGrease);
+  });
   // Twin CNC radial-mount caliper struts to left billet axle lug
   forkG.add(
     createTubeBetween(
@@ -1181,6 +1270,28 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     m
   );
   fwG.add(fwSpin);
+  // Sealed 2RS front hub cartridge bearings w/ PTFE grease bead + concentric swept rotor burnish track
+  [-0.056, 0.056].forEach((hz) => {
+    const fHubBrg = createPrecisionBallBearing({
+      outerR: 0.026,
+      innerR: 0.012,
+      width: 0.009,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `m01_front_hub_bearing_${hz > 0 ? 'r' : 'l'}`,
+    });
+    fHubBrg.position.z = hz;
+    fwG.add(fHubBrg);
+  });
+  const fwBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.108,
+    innerR: 0.074,
+    zOffset: 0.0022,
+    name: 'm01_front_rotor_burnish',
+  });
+  fwBurnish.position.z = -0.072;
+  fwSpin.add(fwBurnish);
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis, 1, 'wheel');
   ctx.registerPart(
@@ -1212,6 +1323,28 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     m
   );
   rwG.add(rwSpin);
+  // Sealed 2RS rear hub cartridge bearings w/ PTFE grease bead + concentric swept rotor burnish track
+  [-0.088, 0.088].forEach((hz) => {
+    const rHubBrg = createPrecisionBallBearing({
+      outerR: 0.028,
+      innerR: 0.014,
+      width: 0.009,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m01_rear_hub_bearing_${hz > 0 ? 'r' : 'l'}`,
+    });
+    rHubBrg.position.z = hz;
+    rwG.add(rHubBrg);
+  });
+  const rwBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.108,
+    innerR: 0.074,
+    zOffset: 0.0022,
+    name: 'm01_rear_rotor_burnish',
+  });
+  rwBurnish.position.z = -0.072;
+  rwSpin.add(rwBurnish);
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
     'm01_rear_wheel',
@@ -1405,6 +1538,9 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   registerSteerableSubgroup(ctx, hlSteerG, headPivot, headAxis, 1, 'fork');
   registerSubgroupExplode(ctx, hlExpG, [0.46, 0.24, 0], 'macro');
 
+  // Restrained headlamp diffuser (<= 1.35 emissive intensity, zero glare bloom)
+  const scramblerLensMat = m.ledDiffuser.clone();
+  scramblerLensMat.emissiveIntensity = Math.min(0.32, m.ledDiffuser.emissiveIntensity);
   if (isMx) {
     [-forkHalfW, forkHalfW].forEach((z) => {
       hlSteerG.add(createTubeBetween([0.424, 0.875, z], [0.535, 0.88, z * 0.6], 0.008, m.cncBillet, 8));
@@ -1416,7 +1552,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     hlHousing.rotation.z = -0.22;
     hlSteerG.add(hlHousing);
 
-    const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.042, 0.12), m.ledDiffuser);
+    const hlLens = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.042, 0.12), scramblerLensMat);
     hlLens.position.set(0.578, 0.872, 0);
     hlLens.rotation.z = -0.22;
     hlSteerG.add(hlLens);
@@ -1439,14 +1575,14 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     hlHousing.castShadow = true;
     hlSteerG.add(hlHousing);
 
-    const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.012, 22), m.ledDiffuser);
+    const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.012, 22), scramblerLensMat);
     hlLens.rotation.z = Math.PI / 2;
     hlLens.position.set(0.612, 0.85, 0);
     hlSteerG.add(hlLens);
     ctx.addHeadlightLens(hlLens);
 
     // Y-DRL halo bezel insert harvested from `m03_lights`
-    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.0042, 8, 22), m.ledDiffuser);
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.0042, 8, 22), scramblerLensMat);
     haloRing.rotation.y = Math.PI / 2;
     haloRing.position.set(0.619, 0.85, 0);
     hlSteerG.add(haloRing);

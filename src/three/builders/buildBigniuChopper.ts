@@ -22,6 +22,13 @@ import {
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+import {
+  createFrictionBrakePadPair,
+  createGreaseFilmCollar,
+  createHeadsetRaceStack,
+  createPrecisionBallBearing,
+  createSweptRotorBurnishOverlay,
+} from '../modules/bearingAndTribology';
 
 /**
  * Generates a rounded-rectangle cross-section loop in the YZ plane centered at (cy, cz).
@@ -99,6 +106,39 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   bb.position.set(-0.01, 0.26, 0);
   frameG.add(bb);
 
+  // Precision upper/lower angular-contact headset stack & sealed BB cartridge bearings
+  frameG.add(
+    createHeadsetRaceStack({
+      headtubeR: 0.03,
+      steererR: 0.016,
+      height: Math.hypot(0.09, 0.2),
+      topPos: new THREE.Vector3(0.34, 0.97, 0),
+      axis: new THREE.Vector3(-0.09, 0.2, 0),
+      name: 'm02_headset',
+    })
+  );
+  [-1, 1].forEach((side) => {
+    const bbBearing = createPrecisionBallBearing({
+      outerR: 0.03,
+      innerR: 0.017,
+      width: 0.007,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m02_bb_bearing_${side > 0 ? 'r' : 'l'}`,
+    });
+    bbBearing.position.set(-0.01, 0.26, side * 0.0725);
+    frameG.add(bbBearing);
+    const bbGrease = createGreaseFilmCollar({
+      radius: 0.0172,
+      width: 0.008,
+      color: 0xc88b2e,
+      name: `m02_bb_grease_${side > 0 ? 'r' : 'l'}`,
+    });
+    bbGrease.position.set(-0.01, 0.26, side * 0.067);
+    frameG.add(bbGrease);
+  });
+
   registerLabelAnchor(ctx, {
     id: 'm02_frame_headtube',
     partId: 'm02_frame',
@@ -165,6 +205,28 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   piv.position.set(-0.26, 0.25, 0);
   swingG.add(piv);
 
+  [-1, 1].forEach((side) => {
+    const pivBearing = createPrecisionBallBearing({
+      outerR: 0.025,
+      innerR: 0.013,
+      width: 0.008,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `m02_swing_pivot_bearing_${side > 0 ? 'r' : 'l'}`,
+    });
+    pivBearing.position.set(-0.26, 0.25, side * 0.111);
+    swingG.add(pivBearing);
+    const pivGrease = createGreaseFilmCollar({
+      radius: 0.0222,
+      width: 0.01,
+      color: 0x2b74b8,
+      name: `m02_swing_pivot_grease_${side > 0 ? 'r' : 'l'}`,
+    });
+    pivGrease.position.set(-0.26, 0.25, side * 0.098);
+    swingG.add(pivGrease);
+  });
+
   [-0.114, 0.114].forEach((z) => {
     swingG.add(
       createCurvedTube(
@@ -188,6 +250,19 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   rCal.rotation.z = Math.atan2(0.08, 0.058) - Math.PI / 2;
   rCal.scale.z = 0.84; // Keep bilateral clearance to both rotor (-0.070) and rear hub motor (-0.059)
   swingG.add(rCal);
+
+  // Twin sintered copper-bronze rear brake pads straddling the 220 mm rotor at z = -0.072
+  const rPads = createFrictionBrakePadPair({
+    radius: 0.11,
+    thickness: 0.004,
+    padWidth: 0.026,
+    angleRad: Math.atan2(0.08, 0.058),
+    sideZ: -0.072,
+    name: 'm02_rear_brake_pads',
+  });
+  rPads.position.x = rearAxle[0];
+  rPads.position.y = rearAxle[1];
+  swingG.add(rPads);
 
   // CNC billet IS rear caliper mounting bracket anchoring caliper cleanly to left swingarm
   swingG.add(
@@ -747,7 +822,10 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     [0.16, 0.42, 0]
   );
 
-  // 4 & 5. Extended Overhanging Chopper Saddle (Past Rear Wheel Above Fender) & Handlebar-Height MOLLE Sissy Bar
+  // 4 & 5. Extended Overhanging Chopper Saddle (matte leather, zero plastic glare) & Handlebar-Height MOLLE Sissy Bar
+  const seatLeatherMat = m.stitchLeather.clone();
+  seatLeatherMat.roughness = 0.84;
+  seatLeatherMat.metalness = 0.02;
   const seatG = new THREE.Group();
   const sMesh = createLoftedHull(
     [
@@ -760,7 +838,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       { x: -0.22, points: roundedLoopYZ(0.708, 0, 0.028, 0.082, 0.02, 2) },
     ],
     true,
-    m.stitchLeather
+    seatLeatherMat
   );
   seatG.add(sMesh);
 
@@ -935,7 +1013,7 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   sissyFoldPivot.add(sissyRackG);
 
   // 1. Tall Rider-Facing Diamond-Quilted Backrest Cushion (+X side, height 0.46m -> bottom rests flush on saddle!)
-  const padMesh = createChamferedEnclosure(0.04, 0.46, 0.172, 0.016, m.stitchLeather, {
+  const padMesh = createChamferedEnclosure(0.04, 0.46, 0.172, 0.016, seatLeatherMat, {
     bevel: 0.008,
   });
   padMesh.position.set(0.024, 0.0, 0);
@@ -1166,6 +1244,19 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   fCal.rotation.z = fCalRotZ;
   forkG.add(fCal);
 
+  // Twin sintered copper-bronze front brake pads straddling the 250 mm front rotor at z = -0.074
+  const fPads = createFrictionBrakePadPair({
+    radius: 0.125,
+    thickness: 0.004,
+    padWidth: 0.028,
+    angleRad: fCalAngle,
+    sideZ: -0.074,
+    name: 'm02_front_brake_pads',
+  });
+  fPads.position.x = frontAxle[0];
+  fPads.position.y = frontAxle[1];
+  forkG.add(fPads);
+
   // CNC billet post-mount front caliper bracket anchoring caliper cleanly to left fork slider
   forkG.add(
     createTubeBetween(
@@ -1295,6 +1386,35 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     m
   );
   fwG.add(fwSpin);
+  const fBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.121,
+    innerR: 0.088,
+    zOffset: 0.00215,
+    name: 'm02_front_rotor_burnish',
+  });
+  fBurnish.position.z = -0.074;
+  fwSpin.add(fBurnish);
+  [-1, 1].forEach((side) => {
+    const fHubBrg = createPrecisionBallBearing({
+      outerR: 0.024,
+      innerR: 0.011,
+      width: 0.006,
+      sealColor: 0x1a1f26,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m02_front_hub_bearing_${side > 0 ? 'r' : 'l'}`,
+    });
+    fHubBrg.position.z = side * 0.063;
+    fwG.add(fHubBrg);
+    const fGrease = createGreaseFilmCollar({
+      radius: 0.011,
+      width: 0.012,
+      color: 0x2b74b8,
+      name: `m02_front_axle_grease_${side > 0 ? 'r' : 'l'}`,
+    });
+    fGrease.position.z = side * 0.082;
+    fwG.add(fGrease);
+  });
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis, 1, 'wheel');
   ctx.registerPart(
@@ -1332,6 +1452,35 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     m
   );
   rwG.add(rwSpin);
+  const rBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.106,
+    innerR: 0.076,
+    zOffset: 0.00215,
+    name: 'm02_rear_rotor_burnish',
+  });
+  rBurnish.position.z = -0.072;
+  rwSpin.add(rBurnish);
+  [-1, 1].forEach((side) => {
+    const rHubBrg = createPrecisionBallBearing({
+      outerR: 0.024,
+      innerR: 0.011,
+      width: 0.007,
+      sealColor: 0x1a1f26,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `m02_rear_hub_bearing_${side > 0 ? 'r' : 'l'}`,
+    });
+    rHubBrg.position.z = side * 0.064;
+    rwG.add(rHubBrg);
+    const rGrease = createGreaseFilmCollar({
+      radius: 0.011,
+      width: 0.014,
+      color: 0x2b74b8,
+      name: `m02_rear_axle_grease_${side > 0 ? 'r' : 'l'}`,
+    });
+    rGrease.position.z = side * 0.081;
+    rwG.add(rGrease);
+  });
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
     'm02_rear_wheel',

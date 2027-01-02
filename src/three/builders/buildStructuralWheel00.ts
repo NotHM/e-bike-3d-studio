@@ -5,6 +5,10 @@ import {
   type BuildContext,
   type WheelViewState,
 } from '../geometryHelpers';
+import {
+  createGreaseFilmCollar,
+  createPrecisionBallBearing,
+} from '../modules/bearingAndTribology';
 
 /**
  * High-fidelity SI-meter Three.js implementation of the CF/Si Structural Battery Hub Motor (`01 Wheel`).
@@ -1043,7 +1047,7 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
   }
 
   // =========================================================================
-  // 12. DUAL SEALED HYBRID CERAMIC HUB BEARINGS (6004-2RS, SEALED INSIDE HUB)
+  // 12. DUAL SEALED HYBRID CERAMIC HUB BEARINGS (6004-2RS CUTAWAY INSPECTION)
   // =========================================================================
   {
     const partG = new THREE.Group();
@@ -1053,26 +1057,32 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     partG.add(visG);
     hubInternalGroups.push({ partId: 'w00_brake_disc', group: visG });
 
+    // Upgrade bearing seats to precision cutaway 52100 chrome-race 6004-2RS bearings
+    // exposing steel ball complements, bronze wave retainer cages, blue 2RS rear seals,
+    // and amber PTFE lithium-complex grease beads on both outboard faces!
     [-0.46 * S, 0.46 * S].forEach((zPos) => {
-      const outer = new THREE.Mesh(makeRingLathe(0.18 * S, 0.22 * S, 0.11 * S, 36), raceMat);
-      outer.position.z = zPos;
-      visG.add(outer);
-
-      const inner = new THREE.Mesh(makeRingLathe(0.125 * S, 0.15 * S, 0.11 * S, 36), raceMat);
-      inner.position.z = zPos;
-      visG.add(inner);
-
-      const seal = new THREE.Mesh(makeRingLathe(0.15 * S, 0.18 * S, 0.09 * S, 36), sealMat);
-      seal.position.z = zPos;
-      visG.add(seal);
+      const brg = createPrecisionBallBearing({
+        outerR: 0.22 * S,
+        innerR: 0.125 * S,
+        width: 0.11 * S,
+        sealColor: 0x0284c7,
+        showGrease: true,
+        greaseColor: 0xc88b2e,
+        showCutawayBalls: true,
+        name: `w00_6004_2rs_${zPos > 0 ? 'drive' : 'nondrive'}`,
+      });
+      brg.position.z = zPos;
+      if (zPos < 0) brg.rotation.y = Math.PI;
+      visG.add(brg);
     });
-    visG.add(new THREE.Mesh(makeRingLathe(0.125 * S, 0.142 * S, 0.92 * S, 24), raceMat));
+    // Shortened inner preload spacer sleeve (0.81*S) butts flush between bearings at ±0.405*S
+    visG.add(new THREE.Mesh(makeRingLathe(0.125 * S, 0.142 * S, 0.81 * S, 24), raceMat));
 
     ctx.registerPart(
       'w00_brake_disc',
       'Dual Sealed Ceramic Hub Bearings',
       'Drivetrain',
-      'Precision 6004-2RS hybrid Si3N4 ceramic deep-groove bearings with 440C steel races and sky-blue waterproof lip seals.',
+      'Precision 6004-2RS cutaway bearings with 52100 chrome races, chrome ball complement, bronze wave retainer cage, blue 2RS labyrinth seals, and amber PTFE grease bead.',
       partG,
       [0, 0, 4.7 * S]
     );
@@ -1081,7 +1091,7 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       partId: 'w00_brake_disc',
       tier: 'part',
       label: 'Ceramic 6004-2RS Bearings',
-      detail: 'Hybrid Si3N4 ceramic deep-groove bearings w/ blue seals',
+      detail: 'Cutaway chrome races, steel balls, bronze cage & PTFE grease bead',
       category: 'Drivetrain',
       targetObject: visG,
       localOffset: [0, -0.22 * S, 0.45 * S],
@@ -1096,6 +1106,17 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     const partG = new THREE.Group();
     partG.position.set(0, cy, 0);
     partG.add(new THREE.Mesh(makeRingLathe(0.065 * S, 0.12 * S, 2.05 * S, 36), axleMat));
+
+    [-0.46 * S, 0.46 * S].forEach((zBrg) => {
+      const axleGrease = createGreaseFilmCollar({
+        radius: 0.1205 * S,
+        width: 0.12 * S,
+        color: 0x2b74b8,
+        name: `w00_axle_grease_seat_${zBrg > 0 ? 'drive' : 'nondrive'}`,
+      });
+      axleGrease.position.z = zBrg;
+      partG.add(axleGrease);
+    });
 
     [-0.86 * S, 0.86 * S].forEach((zNut) => {
       const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * S, 0.18 * S, 0.14 * S, 6), nutMat);

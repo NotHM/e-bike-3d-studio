@@ -5,7 +5,7 @@ import {
   GitCompare,
   Link2,
   RotateCcw,
-  Sparkles,
+  Ruler,
   Unlink2,
   User,
   Users,
@@ -312,7 +312,7 @@ export function BikeFitTab({
           onClick={handleAutoFit}
           className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-violet-500 to-sky-500 text-white shadow-md hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5"
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <Ruler className="w-3.5 h-3.5" />
           <span>Auto-Fit to My Height</span>
         </button>
 

@@ -10,6 +10,10 @@ import {
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+import {
+  createGreaseFilmCollar,
+  createPrecisionBallBearing,
+} from '../modules/bearingAndTribology';
 import { buildRecumbentCore } from '../modules/recumbentCoreModule';
 
 /**
@@ -78,6 +82,15 @@ export function buildGekkoTrike(ctx: BuildContext): void {
 
       batG.add(createTubeBetween([x, yLow, zLow - 0.022], [x, yLow, -0.132], 0.01, m.silverAluminum, 8, false));
       batG.add(createTubeBetween([x, yLow, -0.132], [x, 0.395, -0.132], 0.01, m.silverAluminum, 8, false));
+      // PTFE anti-seize collar at rear-stay mount standoff pin
+      const stayGrease = createGreaseFilmCollar({
+        radius: 0.0105,
+        width: 0.012,
+        color: 0x2b74b8,
+        name: `m08_bat_standoff_grease_${Math.round(Math.abs(x) * 100)}`,
+      });
+      stayGrease.position.set(x, yLow, (zLow - 0.022 - 0.132) * 0.5);
+      batG.add(stayGrease);
     });
 
     batG.add(createTubeBetween([-0.555 + sx, 0.335, -0.112], [-0.635 + sx, 0.388, -0.132], 0.009, m.silverAluminum, 8, false));
@@ -210,6 +223,28 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     toolCase.position.set(-0.66 + sx, 0.395, -0.175);
     toolG.add(toolCase);
 
+    // PTFE anti-seize collars on toolbox standoff pins + precision lid hinge bearing
+    const tbGreaseA = createGreaseFilmCollar({
+      radius: 0.0095,
+      width: 0.012,
+      color: 0x2b74b8,
+      name: 'm08_toolbox_pin_grease_rear',
+    });
+    tbGreaseA.position.set(-0.74 + sx, 0.362, -0.128);
+    toolG.add(tbGreaseA);
+    const tbHingeBrg = createPrecisionBallBearing({
+      outerR: 0.012,
+      innerR: 0.0055,
+      width: 0.006,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: 'm08_toolbox_hinge_bearing',
+    });
+    tbHingeBrg.rotation.y = Math.PI / 2;
+    tbHingeBrg.position.set(-0.556 + sx, 0.432, -0.145);
+    toolG.add(tbHingeBrg);
+
     const toolLidPivot = new THREE.Group();
     toolLidPivot.position.set(-0.66 + sx, 0.432, -0.145);
     toolG.add(toolLidPivot);
@@ -243,6 +278,15 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   lightG.add(hlExpG);
   registerSubgroupExplode(ctx, hlExpG, [0.38, 0.22, 0], 'macro');
   hlExpG.add(createTubeBetween([0.56, 0.39, 0], [0.63, 0.455, 0], 0.008, m.frameBlack, 8, false));
+  const hlPivotGrease = createGreaseFilmCollar({
+    radius: 0.0085,
+    width: 0.012,
+    color: 0x2b74b8,
+    name: 'm08_headlamp_mount_grease',
+  });
+  hlPivotGrease.rotation.y = Math.PI / 2;
+  hlPivotGrease.position.set(0.615, 0.442, 0);
+  hlExpG.add(hlPivotGrease);
 
   const hlBody = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.048, 14), m.frameBlack);
   hlBody.rotation.z = Math.PI / 2;

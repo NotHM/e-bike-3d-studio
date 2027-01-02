@@ -18,6 +18,12 @@ import {
   createClassicRoadWheel,
   createLugCollar,
 } from '../modules/classicRoadModules';
+import {
+  createFrictionBrakePadPair,
+  createGreaseFilmCollar,
+  createPrecisionBallBearing,
+  createSweptRotorBurnishOverlay,
+} from '../modules/bearingAndTribology';
 
 /**
  * Model 11 — Long-John Cargo (Pure Non-Electric Classic Front-Loader Pedal Bike)
@@ -67,15 +73,53 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   // =========================================================================
   const frameG = new THREE.Group();
 
-  // Rear steering column (270 mm) + anodized violet lock-lug cups
+  // Rear steering column (270 mm) + anodized violet lock-lug cups + upper/lower headset bearings
   frameG.add(createTubeBetween(rearHeadBot, rearHeadTop, 0.022, cm.brushedAlloy, 16, true));
   frameG.add(createLugCollar(rearHeadTop, rearSteerAxis, 0.0255, 0.022, cm.violetLug));
   frameG.add(createLugCollar(rearHeadBot, rearSteerAxis, 0.0255, 0.022, cm.violetLug));
+  const rHtDirNorm = new THREE.Vector3(...rearSteerAxis).normalize();
+  const zToRearHt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), rHtDirNorm);
+  [
+    { p: rearHeadTop, sign: 1, seal: 0x1d4ed8, gr: 0x2b74b8, tag: 'upper' },
+    { p: rearHeadBot, sign: -1, seal: 0xd95f18, gr: 0xc88b2e, tag: 'lower' },
+  ].forEach(({ p, sign, seal, gr, tag }) => {
+    const brg = createPrecisionBallBearing({
+      outerR: 0.0235,
+      innerR: 0.0155,
+      width: 0.0052,
+      sealColor: seal,
+      showGrease: true,
+      greaseColor: gr,
+      name: `c11_rear_headset_${tag}`,
+    });
+    brg.position.set(p[0] + rHtDirNorm.x * sign * 0.015, p[1] + rHtDirNorm.y * sign * 0.015, 0);
+    brg.quaternion.copy(zToRearHt);
+    frameG.add(brg);
+  });
 
-  // Front head tube (103 mm) + anodized violet lock-lug cups
+  // Front cargo headtube (103 mm) + anodized violet lock-lug cups + upper/lower pivot bearings
   frameG.add(createTubeBetween(frontHeadBot, frontHeadTop, 0.021, cm.brushedAlloy, 16, true));
   frameG.add(createLugCollar(frontHeadTop, frontSteerAxis, 0.0245, 0.018, cm.violetLug));
   frameG.add(createLugCollar(frontHeadBot, frontSteerAxis, 0.0245, 0.018, cm.violetLug));
+  const fHtDirNorm = new THREE.Vector3(...frontSteerAxis).normalize();
+  const zToFrontHt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), fHtDirNorm);
+  [
+    { p: frontHeadTop, sign: 1, seal: 0x1d4ed8, gr: 0x2b74b8, tag: 'upper' },
+    { p: frontHeadBot, sign: -1, seal: 0xd95f18, gr: 0xc88b2e, tag: 'lower' },
+  ].forEach(({ p, sign, seal, gr, tag }) => {
+    const brg = createPrecisionBallBearing({
+      outerR: 0.0225,
+      innerR: 0.015,
+      width: 0.005,
+      sealColor: seal,
+      showGrease: true,
+      greaseColor: gr,
+      name: `c11_front_headset_${tag}`,
+    });
+    brg.position.set(p[0] + fHtDirNorm.x * sign * 0.013, p[1] + fHtDirNorm.y * sign * 0.013, 0);
+    brg.quaternion.copy(zToFrontHt);
+    frameG.add(brg);
+  });
 
   // Main rear diamond: horizontal top tube (560 mm), downtube (576 mm), seat tube + mast (605 mm)
   frameG.add(createTubeBetween(seatJunc, rearHeadUpper, 0.017, cm.brushedAlloy, 14, true));
@@ -102,6 +146,18 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     cup.rotation.x = Math.PI / 2;
     cup.position.set(bb[0], bb[1], z);
     frameG.add(cup);
+
+    const bbBrg = createPrecisionBallBearing({
+      outerR: 0.0205,
+      innerR: 0.012,
+      width: 0.0044,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: `c11_bb_bearing_${z > 0 ? 'drive' : 'nondrive'}`,
+    });
+    bbBrg.position.set(bb[0], bb[1], z + (z > 0 ? 0.0028 : -0.0028));
+    frameG.add(bbBrg);
   });
 
   // Paired Chainstays (424 mm), Paired Seatstays (475 mm) & Violet Rear Dropouts
@@ -166,6 +222,16 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   rearCaliper.position.set(rearAxle[0] + rearCalDX, rearAxle[1] + rearCalDY, rearRotorZ);
   rearCaliper.rotation.z = Math.atan2(rearCalDY, rearCalDX) - Math.PI / 2;
   frameG.add(rearCaliper);
+
+  const rearPads = createFrictionBrakePadPair({
+    radius: 0.078,
+    thickness: 0.004,
+    angleRad: Math.atan2(rearCalDY, rearCalDX),
+    sideZ: rearRotorZ,
+    name: 'c11_rear_brake_pads',
+  });
+  rearPads.position.set(rearAxle[0], rearAxle[1], rearRotorZ);
+  frameG.add(rearPads);
 
   // Rear hydraulic brake hose routed from cockpit downtube under cargo rail to rear caliper
   frameG.add(
@@ -367,6 +433,18 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   const rearBallJoint = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), cm.violetLug);
   rearBallJoint.position.set(rearArmTipLocal[0], rearArmTipLocal[1], rearArmTipLocal[2]);
   rearPitmanG.add(rearBallJoint);
+  const rearRodBrg = createPrecisionBallBearing({
+    outerR: 0.0125,
+    innerR: 0.006,
+    width: 0.005,
+    sealColor: 0x1a1f26,
+    showGrease: true,
+    greaseColor: 0x2b74b8,
+    name: 'c11_rear_steering_rod_bearing',
+  });
+  rearRodBrg.rotation.x = Math.PI / 2;
+  rearRodBrg.position.set(rearArmTipLocal[0], rearArmTipLocal[1] + 0.004, rearArmTipLocal[2]);
+  rearPitmanG.add(rearRodBrg);
   frameG.add(rearPitmanG);
 
   const frontPitmanG = new THREE.Group();
@@ -376,6 +454,18 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   const frontBallJoint = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), cm.violetLug);
   frontBallJoint.position.set(frontArmTipLocal[0], frontArmTipLocal[1], frontArmTipLocal[2]);
   frontPitmanG.add(frontBallJoint);
+  const frontRodBrg = createPrecisionBallBearing({
+    outerR: 0.0125,
+    innerR: 0.006,
+    width: 0.005,
+    sealColor: 0x1a1f26,
+    showGrease: true,
+    greaseColor: 0x2b74b8,
+    name: 'c11_front_steering_rod_bearing',
+  });
+  frontRodBrg.rotation.x = Math.PI / 2;
+  frontRodBrg.position.set(frontArmTipLocal[0], frontArmTipLocal[1] + 0.004, frontArmTipLocal[2]);
+  frontPitmanG.add(frontRodBrg);
   frameG.add(frontPitmanG);
 
   const tieRodGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 1, 8);
@@ -520,6 +610,16 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   frontCaliper.position.set(frontAxle[0] + fCalDX, frontAxle[1] + fCalDY, frontRotorZ);
   frontCaliper.rotation.z = Math.atan2(fCalDY, fCalDX) - Math.PI / 2;
   forkG.add(frontCaliper);
+
+  const frontPads = createFrictionBrakePadPair({
+    radius: 0.075,
+    thickness: 0.004,
+    angleRad: Math.atan2(fCalDY, fCalDX),
+    sideZ: frontRotorZ,
+    name: 'c11_front_brake_pads',
+  });
+  frontPads.position.set(frontAxle[0], frontAxle[1], frontRotorZ);
+  forkG.add(frontPads);
   // Fork-side brake hose routing up left blade
   forkG.add(
     createCableHarness(
@@ -606,7 +706,26 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     },
     m
   );
+  const fwBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.074,
+    innerR: 0.049,
+    zOffset: 0.0022,
+    name: 'c11_front_rotor_burnish',
+  });
+  fwBurnish.position.z = -0.1 * 0.42;
+  fwSpin.add(fwBurnish);
   fwG.add(fwSpin);
+  const fHubBrg = createPrecisionBallBearing({
+    outerR: 0.0155,
+    innerR: 0.0082,
+    width: 0.005,
+    sealColor: 0x1d4ed8,
+    showGrease: true,
+    greaseColor: 0x2b74b8,
+    name: 'c11_front_hub_bearing',
+  });
+  fHubBrg.position.z = 0.046;
+  fwG.add(fHubBrg);
   ctx.setFrontWheelSpin(fwSpin);
   {
     const carrier = new THREE.Group();
@@ -658,7 +777,26 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     },
     m
   );
+  const rwBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.077,
+    innerR: 0.051,
+    zOffset: 0.0022,
+    name: 'c11_rear_rotor_burnish',
+  });
+  rwBurnish.position.z = -0.116 * 0.42;
+  rwSpin.add(rwBurnish);
   rwG.add(rwSpin);
+  const rHubBrg = createPrecisionBallBearing({
+    outerR: 0.016,
+    innerR: 0.0084,
+    width: 0.005,
+    sealColor: 0x1d4ed8,
+    showGrease: true,
+    greaseColor: 0x2b74b8,
+    name: 'c11_rear_hub_bearing',
+  });
+  rHubBrg.position.z = -0.054;
+  rwG.add(rHubBrg);
   ctx.setRearWheelSpin(rwSpin);
 
   ctx.registerPart(
@@ -681,6 +819,19 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   const saddle = createClassicRoadSaddle(m, cm.violetLug);
   saddle.position.set(seatMastTop[0], seatMastTop[1], 0);
   seatG.add(saddle);
+
+  const postGrease = createGreaseFilmCollar({
+    radius: 0.0175,
+    width: 0.008,
+    color: 0xc88b2e,
+    name: 'c11_seatpost_clamp_grease',
+  });
+  postGrease.position.set(seatMastTop[0], seatMastTop[1] - 0.018, 0);
+  postGrease.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 0, 1),
+    new THREE.Vector3(...seatAxis).normalize()
+  );
+  seatG.add(postGrease);
 
   // Compact minimalist rear reflector / LED safety blinkie under saddle tail
   const tailLed = new THREE.Mesh(

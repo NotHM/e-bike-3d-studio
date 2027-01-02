@@ -19,6 +19,12 @@ import {
   createClassicRoadWheel,
   createLugCollar,
 } from '../modules/classicRoadModules';
+import {
+  createFrictionBrakePadPair,
+  createGreaseFilmCollar,
+  createPrecisionBallBearing,
+  createSweptRotorBurnishOverlay,
+} from '../modules/bearingAndTribology';
 
 /**
  * Model 12 — Classic Tandem (Pure Non-Electric Twin-Rider Pedal Bicycle)
@@ -60,10 +66,38 @@ export function buildClassicTandem(ctx: BuildContext): void {
   // =========================================================================
   const frameG = new THREE.Group();
 
-  // Head tube (130 mm, 73°) + machined CNC lock-lug cups
+  // Head tube (130 mm, 73°) + machined CNC lock-lug cups + upper/lower headset bearings
   frameG.add(createTubeBetween(headBot, headTop, 0.022, cm.brushedAlloy, 16, true));
   frameG.add(createLugCollar(headTop, steerAxis, 0.025, 0.018, cm.satinSilver));
   frameG.add(createLugCollar(headBot, steerAxis, 0.025, 0.018, cm.satinSilver));
+  const tHtDirNorm = new THREE.Vector3(...steerAxis).normalize();
+  const zToTHt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tHtDirNorm);
+  [
+    { p: headTop, sign: 1, seal: 0x1d4ed8, gr: 0x2b74b8, tag: 'upper' },
+    { p: headBot, sign: -1, seal: 0xd95f18, gr: 0xc88b2e, tag: 'lower' },
+  ].forEach(({ p, sign, seal, gr, tag }) => {
+    const brg = createPrecisionBallBearing({
+      outerR: 0.0235,
+      innerR: 0.0155,
+      width: 0.0052,
+      sealColor: seal,
+      showGrease: true,
+      greaseColor: gr,
+      name: `t12_headset_${tag}`,
+    });
+    brg.position.set(p[0] + tHtDirNorm.x * sign * 0.013, p[1] + tHtDirNorm.y * sign * 0.013, 0);
+    brg.quaternion.copy(zToTHt);
+    frameG.add(brg);
+  });
+  const hsGrease = createGreaseFilmCollar({
+    radius: 0.016,
+    width: 0.006,
+    color: 0x2b74b8,
+    name: 't12_headset_grease_collar',
+  });
+  hsGrease.position.set(headTop[0] + tHtDirNorm.x * 0.005, headTop[1] + tHtDirNorm.y * 0.005, 0);
+  hsGrease.quaternion.copy(zToTHt);
+  frameG.add(hsGrease);
 
   // Continuous horizontal top tube (head tube -> captain seat tube -> stoker seat tube)
   frameG.add(createTubeBetween(headUpper, captainSeatJunc, 0.017, cm.brushedAlloy, 14, true));
@@ -103,7 +137,27 @@ export function buildClassicTandem(ctx: BuildContext): void {
       cup.rotation.x = Math.PI / 2;
       cup.position.set(bx, by, z);
       frameG.add(cup);
+
+      const bbBrg = createPrecisionBallBearing({
+        outerR: 0.021,
+        innerR: 0.012,
+        width: 0.0045,
+        sealColor: 0xd95f18,
+        showGrease: true,
+        greaseColor: 0xc88b2e,
+        name: `t12_bb_${bx > 0 ? 'captain' : 'stoker'}_${z > 0 ? 'drive' : 'nondrive'}`,
+      });
+      bbBrg.position.set(bx, by, z + (z > 0 ? 0.0028 : -0.0028));
+      frameG.add(bbBrg);
     });
+    const bbGrease = createGreaseFilmCollar({
+      radius: 0.0248,
+      width: 0.005,
+      color: 0xc88b2e,
+      name: `t12_bb_grease_${bx > 0 ? 'captain' : 'stoker'}`,
+    });
+    bbGrease.position.set(bx, by, -0.031);
+    frameG.add(bbGrease);
   }
 
   // Paired Rear Chainstays & Paired Seatstays to 700c Rear Dropouts
@@ -143,6 +197,16 @@ export function buildClassicTandem(ctx: BuildContext): void {
   rearCaliper.position.set(rearAxle[0] + 0.066, rearAxle[1] + 0.056, -0.052);
   rearCaliper.rotation.z = -0.78;
   frameG.add(rearCaliper);
+
+  const rearPads = createFrictionBrakePadPair({
+    radius: 0.078,
+    thickness: 0.004,
+    angleRad: Math.atan2(0.056, 0.066),
+    sideZ: -0.116 * 0.42,
+    name: 't12_rear_brake_pads',
+  });
+  rearPads.position.set(rearAxle[0], rearAxle[1], -0.116 * 0.42);
+  frameG.add(rearPads);
 
   // Continuous clamped rear hydraulic brake hose: headtube -> top tube underside -> seatstay -> rear caliper banjo
   frameG.add(
@@ -273,6 +337,16 @@ export function buildClassicTandem(ctx: BuildContext): void {
   frontCaliper.rotation.z = 0.72;
   forkG.add(frontCaliper);
 
+  const frontPads = createFrictionBrakePadPair({
+    radius: 0.078,
+    thickness: 0.004,
+    angleRad: Math.atan2(0.052, -0.058),
+    sideZ: -0.104 * 0.42,
+    name: 't12_front_brake_pads',
+  });
+  frontPads.position.set(frontAxle[0], frontAxle[1], -0.104 * 0.42);
+  forkG.add(frontPads);
+
   // Continuous clamped front hydraulic brake hose: headtube -> left aero carbon blade -> front caliper banjo
   forkG.add(
     createCableHarness(
@@ -342,7 +416,28 @@ export function buildClassicTandem(ctx: BuildContext): void {
     },
     m
   );
+  const fwBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.077,
+    innerR: 0.051,
+    zOffset: 0.0022,
+    name: 't12_front_rotor_burnish',
+  });
+  fwBurnish.position.z = -0.104 * 0.42;
+  fwSpin.add(fwBurnish);
   fwG.add(fwSpin);
+  [-0.047, 0.047].forEach((bz) => {
+    const fHubBrg = createPrecisionBallBearing({
+      outerR: 0.0155,
+      innerR: 0.0082,
+      width: 0.0048,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `t12_front_hub_bearing_${bz > 0 ? 'r' : 'l'}`,
+    });
+    fHubBrg.position.z = bz;
+    fwG.add(fHubBrg);
+  });
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headBot, steerAxis, 1);
 
@@ -375,7 +470,28 @@ export function buildClassicTandem(ctx: BuildContext): void {
     },
     m
   );
+  const rwBurnish = createSweptRotorBurnishOverlay({
+    outerR: 0.077,
+    innerR: 0.051,
+    zOffset: 0.0022,
+    name: 't12_rear_rotor_burnish',
+  });
+  rwBurnish.position.z = -0.116 * 0.42;
+  rwSpin.add(rwBurnish);
   rwG.add(rwSpin);
+  [-0.054, 0.054].forEach((bz) => {
+    const rHubBrg = createPrecisionBallBearing({
+      outerR: 0.016,
+      innerR: 0.0084,
+      width: 0.0048,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: `t12_rear_hub_bearing_${bz > 0 ? 'r' : 'l'}`,
+    });
+    rHubBrg.position.z = bz;
+    rwG.add(rHubBrg);
+  });
   ctx.setRearWheelSpin(rwSpin);
 
   ctx.registerPart(
@@ -403,6 +519,25 @@ export function buildClassicTandem(ctx: BuildContext): void {
   const stokerSaddle = createClassicRoadSaddle(m, cm.satinSilver);
   stokerSaddle.position.set(stokerMastTop[0], stokerMastTop[1], 0);
   seatsG.add(stokerSaddle);
+
+  const seatDirQ = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 0, 1),
+    new THREE.Vector3(...seatAxis).normalize()
+  );
+  [
+    { p: captainMastTop, tag: 'captain' },
+    { p: stokerMastTop, tag: 'stoker' },
+  ].forEach(({ p, tag }) => {
+    const gCollar = createGreaseFilmCollar({
+      radius: 0.0176,
+      width: 0.0075,
+      color: 0xc88b2e,
+      name: `t12_seatpost_grease_${tag}`,
+    });
+    gCollar.position.set(p[0], p[1] - 0.018, 0);
+    gCollar.quaternion.copy(seatDirQ);
+    seatsG.add(gCollar);
+  });
 
   // Stoker CNC stem clamped cleanly onto the captain's seat mast (signature detail from Image 2!)
   const stokerClampPos: Vec3Tuple = [0.111, 0.824, 0];
