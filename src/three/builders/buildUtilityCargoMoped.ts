@@ -26,6 +26,12 @@ import {
   createPrecisionBallBearing,
   createSweptRotorBurnishOverlay,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from '../modules/tubeRoutingAndHardware';
 
 /**
  * Generates a smooth rounded-rectangle closed cross-section in the YZ plane centered at (cy, cz).
@@ -220,6 +226,97 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     })
   );
 
+  // CNC-machined headtube internal bearing sleeve collars + Viton headset cup seal O-rings
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [headTop[0] - htDir.x * 0.011, headTop[1] - htDir.y * 0.011, 0],
+      axis: [htDir.x, htDir.y, 0],
+      outerR: 0.0312,
+      innerR: 0.022,
+      length: 0.022,
+      withOring: true,
+      name: 'm05_headtube_sleeve_top',
+    }),
+    createTubeInternalSleeveCollar({
+      pos: [headBot[0] + htDir.x * 0.011, headBot[1] + htDir.y * 0.011, 0],
+      axis: [-htDir.x, -htDir.y, 0],
+      outerR: 0.0312,
+      innerR: 0.022,
+      length: 0.022,
+      withOring: true,
+      name: 'm05_headtube_sleeve_bot',
+    }),
+    createOringSealRing({
+      radius: 0.032,
+      tubeR: 0.0014,
+      pos: [headTop[0] + htDir.x * 0.005, headTop[1] + htDir.y * 0.005, 0],
+      axis: [htDir.x, htDir.y, 0],
+      name: 'm05_headset_cup_oring_top',
+    }),
+    createOringSealRing({
+      radius: 0.032,
+      tubeR: 0.0014,
+      pos: [headBot[0] - htDir.x * 0.005, headBot[1] - htDir.y * 0.005, 0],
+      axis: [htDir.x, htDir.y, 0],
+      name: 'm05_headset_cup_oring_bot',
+    })
+  );
+
+  // Dual-bore sleeved internal routing grommets on hydroformed step-through keel tube entries/exits
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [0.31, 0.486, 0],
+      normal: [-0.87, 0.49, 0],
+      tangent: [0.49, 0.87, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm05_keel_entry_spine_grommet',
+    }),
+    createInternalRoutingGrommet({
+      pos: [0.422, 0.695, 0.076],
+      normal: [0.22, 0.1, 0.97],
+      tangent: [-0.36, -0.93, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm05_keel_entry_hv_r_grommet',
+    }),
+    createInternalRoutingGrommet({
+      pos: [0.422, 0.695, -0.076],
+      normal: [0.22, 0.1, -0.97],
+      tangent: [-0.36, -0.93, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm05_keel_entry_brake_l_grommet',
+    }),
+    createInternalRoutingGrommet({
+      pos: [-0.21, 0.295, 0.107],
+      normal: [-0.22, 0.04, 0.97],
+      tangent: [0.98, 0, 0.2],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm05_keel_exit_hv_r_grommet',
+    }),
+    createInternalRoutingGrommet({
+      pos: [-0.235, 0.318, -0.107],
+      normal: [-0.22, 0.04, -0.97],
+      tangent: [-0.98, 0, 0.2],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm05_keel_exit_brake_l_grommet',
+    })
+  );
+
+  // Weatherproof EPDM keel battery-bay slide perimeter seal on the right service opening
+  const keelBaySeal = createOringSealRing({
+    radius: 0.09,
+    tubeR: 0.0012,
+    pos: [0.018, 0.312, 0.095],
+    axis: [0, 0, 1],
+    name: 'm05_keel_battery_slide_seal',
+  });
+  keelBaySeal.scale.set(2.26, 0.84, 1);
+  frameG.add(keelBaySeal);
+
   // Forged CNC front-face headtube rack mounting block (sits cleanly between steered stanchions!)
   const headRackBoss = createBeveledBlock(0.044, 0.104, 0.046, 0.008, m.anodizedGunmetal, 0.003);
   headRackBoss.position.set(0.492, 0.796, 0);
@@ -295,7 +392,6 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   frameG.add(stepDeckMat);
 
   // 4 functional hi-vis orange tie-down D-ring cleats flanking step-through cargo deck
-  const frameBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.145, 0.19].forEach((cx) => {
     [-1, 1].forEach((side) => {
       const cleat = new THREE.Mesh(
@@ -435,13 +531,6 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     paxCap.rotation.x = Math.PI / 2;
     paxCap.position.set(-0.44, 0.315, side * 0.204);
     frameG.add(paxCap);
-
-    frameBolts.push(
-      { pos: [-0.25, 0.31, side * 0.106], dir: [0, 0, side] },
-      { pos: [-0.47, 0.655, side * 0.112], dir: [0, 0, side] },
-      { pos: [0.512, 0.822, side * 0.015], dir: [1, 0, 0] },
-      { pos: [0.512, 0.768, side * 0.015], dir: [1, 0, 0] }
-    );
   });
 
   // Transverse structural cross-bridges tying left/right tail spars rigidly together
@@ -534,8 +623,6 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     createTubeBetween([-0.215, 0.205, -0.072], [-0.268, 0.11, -0.115], 0.004, m.steel, 6, false)
   );
 
-  frameG.add(createHardwareFasteners(frameBolts, 0.0042, 0.0035, m.cncBillet));
-
   registerLabelAnchor(ctx, {
     id: 'm05_frame_keel',
     partId: 'm05_frame',
@@ -606,6 +693,17 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     const endCap = createBeveledBlock(0.028, 0.132, 0.072, 0.008, m.matteBlack, 0.003);
     endCap.position.set(-0.178, 0.312, cz);
     batG.add(endCap);
+
+    // Blind-mate rear battery cartridge connector Viton seal O-ring
+    batG.add(
+      createOringSealRing({
+        radius: 0.028,
+        tubeR: 0.0015,
+        pos: [-0.193, 0.312, cz],
+        axis: [-1, 0, 0],
+        name: `m05_battery_cartridge_oring_${idx === 0 ? 'l' : 'r'}`,
+      })
+    );
   });
 
   // High-visibility functional orange recessed lateral pull-out handle bar on right service face
@@ -632,6 +730,15 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   chargeCap.rotation.x = Math.PI / 2;
   chargeCap.position.set(0.168, 0.345, 0.087);
   batG.add(chargeCap);
+  batG.add(
+    createOringSealRing({
+      radius: 0.0125,
+      tubeR: 0.0011,
+      pos: [0.168, 0.345, 0.0905],
+      axis: [0, 0, 1],
+      name: 'm05_battery_charge_port_oring',
+    })
+  );
 
   const socBezel = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.02, 0.008), m.frameBlack);
   socBezel.position.set(0.018, 0.362, 0.086);
@@ -824,7 +931,6 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   // 4. RECESSED DUAL 28L HARD-SHELL SIDE PANNIER LOCKERS & CLAM-DOORS
   // =========================================================================
   const doorsG = new THREE.Group();
-  const doorBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
 
   const tubShape = new THREE.Shape();
   tubShape.moveTo(-0.505, 0.378);
@@ -872,7 +978,17 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
       );
       knuckle.position.set(-0.174, hy, side * 0.134);
       doorsG.add(knuckle);
-      doorBolts.push({ pos: [-0.19, hy, side * 0.148], dir: [0, 0, side] });
+      doorsG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [-0.174, hy, side * 0.143],
+          axis: [0, 0, side],
+          lengthMm: 20,
+          withWasher: true,
+          withNylocNut: true,
+          name: `m05_pannier_hinge_m6_${side > 0 ? 'r' : 'l'}_${hy < 0.5 ? 'bot' : 'top'}`,
+        })
+      );
     });
 
     const doorPivot = new THREE.Group();
@@ -959,8 +1075,6 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
       });
     }
   });
-
-  doorsG.add(createHardwareFasteners(doorBolts, 0.0038, 0.003, m.cncBillet));
 
   ctx.registerPart(
     'm05_cargo_doors',
@@ -1130,7 +1244,54 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     });
     pivGrease.position.set(-0.25, 0.31, side * 0.107);
     swingG.add(pivGrease);
+    swingG.add(
+      createTubeInternalSleeveCollar({
+        pos: [-0.25, 0.31, side * 0.104],
+        axis: [0, 0, side],
+        outerR: 0.0252,
+        innerR: 0.0142,
+        length: 0.016,
+        withOring: true,
+        name: `m05_swing_pivot_sleeve_${side > 0 ? 'r' : 'l'}`,
+      }),
+      createOringSealRing({
+        radius: 0.0255,
+        tubeR: 0.0013,
+        pos: [-0.25, 0.31, side * 0.1215],
+        axis: [0, 0, side],
+        name: `m05_swing_pivot_oring_${side > 0 ? 'r' : 'l'}`,
+      }),
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [-0.25, 0.31, side * 0.122],
+        axis: [0, 0, side],
+        lengthMm: 45,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m05_swing_pivot_m8_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
+
+  // Dual-bore sleeved routing ports for swingarm HV hub motor cable (entry + exit)
+  swingG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.355, 0.308, 0.116],
+      normal: [0, 0, 1],
+      tangent: [-1, 0, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm05_swingarm_motor_port_entry',
+    }),
+    createInternalRoutingGrommet({
+      pos: [-0.625, 0.305, 0.117],
+      normal: [0, 0, 1],
+      tangent: [-1, 0, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm05_swingarm_motor_port_exit',
+    })
+  );
 
   const yokeBridge = createBeveledBlock(0.044, 0.042, 0.206, 0.008, m.frameBlack, 0.003);
   yokeBridge.position.set(-0.335, 0.308, 0);
@@ -1184,6 +1345,26 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   const rCalPlate = createBeveledBlock(0.062, 0.056, 0.014, 0.006, m.cncBillet, 0.002);
   rCalPlate.position.set(rCalPos[0], rearAxle[1] + 0.036, -0.094);
   swingG.add(rCalPlate);
+  swingG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [rCalPos[0] - 0.018, rearAxle[1] + 0.054, -0.101],
+      axis: [0, 0, -1],
+      lengthMm: 22,
+      withWasher: true,
+      withNylocNut: true,
+      name: 'm05_rear_caliper_m5_rear',
+    }),
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [rCalPos[0] + 0.018, rearAxle[1] + 0.054, -0.101],
+      axis: [0, 0, -1],
+      lengthMm: 22,
+      withWasher: true,
+      withNylocNut: true,
+      name: 'm05_rear_caliper_m5_fwd',
+    })
+  );
   swingG.add(
     createTubeBetween(
       [rCalPos[0], rCalPos[1] - 0.006, -0.094],
@@ -1246,6 +1427,27 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     const lowerClevis = createBeveledBlock(0.036, 0.03, 0.032, 0.004, m.cncBillet, 0.002);
     lowerClevis.position.set(pBot[0], pBot[1] - 0.012, side * 0.105);
     shockG.add(lowerClevis);
+
+    shockG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [pTop[0], pTop[1], side * 0.12],
+        axis: [0, 0, side],
+        lengthMm: 38,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m05_shock_upper_m8_${side > 0 ? 'r' : 'l'}`,
+      }),
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [pBot[0], pBot[1] - 0.012, side * 0.121],
+        axis: [0, 0, side],
+        lengthMm: 38,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m05_shock_lower_m8_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
 
   ctx.registerPart(
@@ -1281,6 +1483,26 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     clamp.rotation.z = forkAngle;
     forkG.add(clamp);
   });
+
+  // Dual-bore sleeved internal routing grommets on upper & lower fork triple-clamp crowns
+  forkG.add(
+    createInternalRoutingGrommet({
+      pos: [0.431, 0.918, 0.055],
+      normal: [-0.351, 0.936, 0],
+      tangent: [0.936, 0.351, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm05_fork_upper_crown_grommet',
+    }),
+    createInternalRoutingGrommet({
+      pos: [0.515, 0.7, -0.055],
+      normal: [-0.351, 0.936, 0],
+      tangent: [0.936, 0.351, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm05_fork_lower_crown_grommet',
+    })
+  );
 
   const forkBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   const lerpPt = (a: Vec3Tuple, b: Vec3Tuple, t: number): Vec3Tuple => [
@@ -1381,6 +1603,26 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
   const fCalPlate = createBeveledBlock(0.052, 0.048, 0.014, 0.006, m.cncBillet, 0.002);
   fCalPlate.position.set(fCalPos[0] - 0.006, fCalPos[1] - 0.006, -0.09);
   forkG.add(fCalPlate);
+  forkG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [fCalPos[0] - 0.016, fCalPos[1] - 0.012, -0.097],
+      axis: [0, 0, -1],
+      lengthMm: 22,
+      withWasher: true,
+      withNylocNut: true,
+      name: 'm05_front_caliper_m5_rear',
+    }),
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [fCalPos[0] + 0.006, fCalPos[1] - 0.016, -0.097],
+      axis: [0, 0, -1],
+      lengthMm: 22,
+      withWasher: true,
+      withNylocNut: true,
+      name: 'm05_front_caliper_m5_fwd',
+    })
+  );
   forkG.add(
     createTubeBetween(
       [frontAxle[0] - 0.022, frontAxle[1] + 0.058, -forkHalfW],
@@ -1495,6 +1737,15 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     });
     fGrease.position.z = side * 0.082;
     fwG.add(fGrease);
+    fwG.add(
+      createOringSealRing({
+        radius: 0.0225,
+        tubeR: 0.0012,
+        pos: [0, 0, side * 0.068],
+        axis: [0, 0, side],
+        name: `m05_front_hub_endcap_oring_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis, 1, 'wheel');
@@ -1557,6 +1808,15 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     });
     rGrease.position.z = side * 0.082;
     rwG.add(rGrease);
+    rwG.add(
+      createOringSealRing({
+        radius: 0.0225,
+        tubeR: 0.0012,
+        pos: [0, 0, side * 0.068],
+        axis: [0, 0, side],
+        name: `m05_rear_hub_endcap_oring_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
   ctx.setRearWheelSpin(rwSpin);
 
@@ -1723,19 +1983,32 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     )
   );
 
-  barG.add(
-    createHardwareFasteners(
-      [
-        { pos: [0.395, 0.988, -0.036], dir: [0, 1, 0] },
-        { pos: [0.395, 0.988, 0.036], dir: [0, 1, 0] },
-        { pos: [0.458, 0.978, -0.044], dir: [1, 0, 0] },
-        { pos: [0.458, 0.978, 0.044], dir: [1, 0, 0] },
-      ],
-      0.004,
-      0.0035,
-      m.steel
-    )
-  );
+  [-0.036, 0.036].forEach((sz) => {
+    [-0.012, 0.012].forEach((sx) => {
+      barG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [0.395 + sx, 0.986, sz],
+          axis: [0, 1, 0],
+          lengthMm: 22,
+          withWasher: true,
+          name: `m05_stem_clamp_m6_${sx < 0 ? 'r' : 'f'}_${sz < 0 ? 'l' : 'r'}`,
+        })
+      );
+    });
+  });
+  [-0.044, 0.044].forEach((bz) => {
+    barG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [0.458, 0.978, bz],
+        axis: [1, 0, 0],
+        lengthMm: 14,
+        withWasher: true,
+        name: `m05_meter_brow_m5_${bz < 0 ? 'l' : 'r'}`,
+      })
+    );
+  });
 
   const barSteer = wrapPartSteerPivot(ctx, barG, [0, 0, 0], headPivot, headAxis, 1, 'bars');
   registerLabelAnchor(ctx, {
@@ -1804,6 +2077,17 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     const sig = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.012), m.amberReflector);
     sig.position.set(0.906, 0.728, dz > 0 ? 0.101 : -0.101);
     hlExpG.add(sig);
+
+    hlExpG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [0.896, 0.728, dz > 0 ? 0.097 : -0.097],
+        axis: [0, 0, dz > 0 ? 1 : -1],
+        lengthMm: 14,
+        withWasher: true,
+        name: `m05_headlamp_m5_${dz > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
 
   // Beam cone origin placed cleanly OUTSIDE front lens (x = 0.942 > 0.936)!
@@ -1836,7 +2120,16 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
 
   [-0.042, 0.042].forEach((pz) => {
     tlExpG.add(
-      createTubeBetween([-0.938, 0.712, pz], [-0.945, 0.648, pz], 0.006, m.frameBlack, 6, false)
+      createTubeBetween([-0.938, 0.712, pz], [-0.945, 0.648, pz], 0.006, m.frameBlack, 6, false),
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [-0.958, 0.64, pz],
+        axis: [-0.97, 0.24, 0],
+        lengthMm: 14,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m05_taillight_m5_${pz < 0 ? 'l' : 'r'}`,
+      })
     );
   });
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.095, 0.136), m.neutralPlateDark);
@@ -1960,6 +2253,28 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     hook.rotation.x = Math.PI / 2;
     hook.position.set(0.795, fRackY - 0.004, side * (fRackHalfZ + 0.008));
     frontRackExpG.add(hook);
+
+    // M6 thru-bolts securing front cargo rack twin-beam yoke onto headtube boss
+    frontRackExpG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0.514, 0.824, side * 0.018],
+        axis: [0.94, 0.34, 0],
+        lengthMm: 28,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m05_front_rack_yoke_m6_top_${side > 0 ? 'r' : 'l'}`,
+      }),
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0.52, 0.768, side * 0.018],
+        axis: [0.94, 0.34, 0],
+        lengthMm: 28,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m05_front_rack_yoke_m6_bot_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
 
   // Leading & trailing cross-rails + protective tubular headlamp bumper hoop
@@ -2009,7 +2324,16 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
     );
     [-0.55, -0.84].forEach((mx) => {
       rearRackExpG.add(
-        createTubeBetween([mx, 0.706, side * 0.094], [mx, rRackY, z], 0.009, m.frameBlack, 6, false)
+        createTubeBetween([mx, 0.706, side * 0.094], [mx, rRackY, z], 0.009, m.frameBlack, 6, false),
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [mx, rRackY + 0.009, z],
+          axis: [0, 1, 0],
+          lengthMm: 24,
+          withWasher: true,
+          withNylocNut: true,
+          name: `m05_rear_rack_m6_${mx < -0.7 ? 'rear' : 'fwd'}_${side > 0 ? 'r' : 'l'}`,
+        })
       );
     });
     rearRackExpG.add(
@@ -2086,7 +2410,19 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
       m.anodizedGunmetal,
       6,
       false
-    )
+    ),
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [
+        frontAxle[0] + (fenderR + 0.004) * Math.cos(fCrownAng),
+        frontAxle[1] + (fenderR + 0.004) * Math.sin(fCrownAng),
+        0,
+      ],
+      axis: [Math.cos(fCrownAng), Math.sin(fCrownAng), 0],
+      lengthMm: 14,
+      withWasher: true,
+      name: 'm05_front_fender_crown_m5',
+    })
   );
   [-1, 1].forEach((side) => {
     const fTailAng = (146 * Math.PI) / 180;
@@ -2105,7 +2441,15 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
         m.anodizedGunmetal,
         8,
         5
-      )
+      ),
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [frontAxle[0] - 0.016, frontAxle[1] + 0.032, side * (forkHalfW + 0.013)],
+        axis: [0, 0, side],
+        lengthMm: 16,
+        withWasher: true,
+        name: `m05_front_fender_stay_m5_${side > 0 ? 'r' : 'l'}`,
+      })
     );
   });
 
@@ -2138,7 +2482,15 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
         m.anodizedGunmetal,
         8,
         5
-      )
+      ),
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [rearAxle[0], rearAxle[1], side * 0.118],
+        axis: [0, 0, side],
+        lengthMm: 16,
+        withWasher: true,
+        name: `m05_rear_fender_stay_m5_${side > 0 ? 'r' : 'l'}`,
+      })
     );
     const rTopAng = (96 * Math.PI) / 180;
     rearRackExpG.add(
@@ -2153,7 +2505,19 @@ export function buildUtilityCargoMoped(ctx: BuildContext): void {
         m.anodizedGunmetal,
         6,
         false
-      )
+      ),
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [
+          rearAxle[0] + (fenderR + 0.004) * Math.cos(rTopAng),
+          rearAxle[1] + (fenderR + 0.004) * Math.sin(rTopAng),
+          side * 0.062,
+        ],
+        axis: [Math.cos(rTopAng), Math.sin(rTopAng), 0],
+        lengthMm: 14,
+        withWasher: true,
+        name: `m05_rear_fender_arch_m5_${side > 0 ? 'r' : 'l'}`,
+      })
     );
   });
 

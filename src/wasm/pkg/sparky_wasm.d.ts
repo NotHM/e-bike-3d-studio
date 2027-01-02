@@ -33,6 +33,8 @@ export function audit_bike_manufacturing_json(spec_json: string): string;
 
 export function bake_pbr_texture_set(kind: string, size_px: number, seed: number): PbrTextureSetWasm;
 
+export function compute_laser_lane_json(mount_height_m: number, is_trike: boolean, half_track_m: number): string;
+
 export function compute_vehicle_mass_json(spec_json: string): string;
 
 export function generate_instance_matrices(kind: string, params_json: string): InstanceBatchWasm;
@@ -40,6 +42,8 @@ export function generate_instance_matrices(kind: string, params_json: string): I
 export function material_ra_um(kind: string): number;
 
 export function solve_frame_structure_json(spec_json: string, load_case: string, rider_mass_kg: number): string;
+
+export function step_lighting_controller_json(input_json: string): string;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
@@ -50,6 +54,7 @@ export interface InitOutput {
     readonly __wbg_wasmcollisionworld_free: (a: number, b: number) => void;
     readonly audit_bike_manufacturing_json: (a: number, b: number) => [number, number];
     readonly bake_pbr_texture_set: (a: number, b: number, c: number, d: number) => number;
+    readonly compute_laser_lane_json: (a: number, b: number, c: number) => [number, number];
     readonly compute_vehicle_mass_json: (a: number, b: number) => [number, number];
     readonly generate_instance_matrices: (a: number, b: number, c: number, d: number) => number;
     readonly instancebatchwasm_colors: (a: number) => any;
@@ -62,6 +67,7 @@ export interface InitOutput {
     readonly pbrtexturesetwasm_orm: (a: number) => any;
     readonly pbrtexturesetwasm_size: (a: number) => number;
     readonly solve_frame_structure_json: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+    readonly step_lighting_controller_json: (a: number, b: number) => [number, number];
     readonly wasmcollisionworld_new: () => number;
     readonly wasmcollisionworld_resolve_movement_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
     readonly wasmcollisionworld_upsert_box_part: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;

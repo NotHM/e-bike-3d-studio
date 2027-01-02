@@ -10,6 +10,11 @@ import {
 } from '../geometryHelpers';
 import { buildAeroModularBodyKit } from '../modules/aeroModularKit';
 import { buildRecumbentCore } from '../modules/recumbentCoreModule';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+} from '../modules/tubeRoutingAndHardware';
 
 interface ModelYStylePalette {
   primaryColorHex: number;
@@ -155,11 +160,26 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
 
   // Fixed CNC spine clamp hangers gripping the lower half of the shared T-spine (y = 0.240..0.276 -> 6 mm clear below interior console saddle y=0.282!)
   const clampXs = [-0.28, -0.07, 0.14];
-  clampXs.forEach((cx) => {
+  clampXs.forEach((cx, ci) => {
     const saddleClamp = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.036, 0.066), m.cncBillet);
     saddleClamp.position.set(cx, 0.258, 0);
     saddleClamp.userData.budgetTier = 'standard';
     batG.add(saddleClamp);
+
+    // Twin standardized ISO 4762 M6 clamp bolts with DIN 125 washers & DIN 985 Nyloc nuts
+    ([-0.0085, 0.0085] as const).forEach((bx, bi) => {
+      batG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [cx + bx, 0.246, 0.033],
+          axis: [0, 0, 1],
+          lengthMm: 70,
+          withWasher: true,
+          withNylocNut: true,
+          name: `my14_keel_clamp_m6_${ci}_${bi}`,
+        })
+      );
+    });
 
     // Lateral keel rail cross-bridge extending strictly to -Z side (z = -0.116..+0.016)
     const crossBar = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.01, 0.132), m.anodizedGunmetal);
@@ -167,6 +187,18 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
     crossBar.userData.budgetTier = 'standard';
     batG.add(crossBar);
   });
+
+  // Dual-bore sleeved internal routing grommet for the spine HV battery disconnect conduit
+  batG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.28, 0.262, -0.033],
+      normal: [0, 0, -1],
+      tangent: [1, 0, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'my14_hv_disconnect_grommet',
+    })
+  );
 
   // Longitudinal keel battery guide rails (fixed to spine cradle)
   [-0.11, 0.01].forEach((rz) => {
@@ -189,6 +221,30 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
   keelPack.userData.budgetTier = 'hero';
   batSlideG.add(keelPack);
 
+  // Weatherproof EPDM stadium gasket collar wrapping the slide-out 48V 960Wh drawer bezel
+  // (built directly via createOringSealRing then elongated horizontally with uniform cord radius)
+  const drawerGasket = createOringSealRing({
+    radius: 0.0335,
+    tubeR: 0.0021,
+    pos: [-0.07, 0.203, -0.114],
+    axis: [0, 0, -1],
+    colorHex: 0x16191f,
+    name: 'my14_battery_epdm_gasket',
+  });
+  const gasketMesh = drawerGasket.children[0] as THREE.Mesh | undefined;
+  if (gasketMesh?.geometry) {
+    const posAttr = gasketMesh.geometry.getAttribute('position');
+    const halfStraight = 0.2465;
+    for (let i = 0; i < posAttr.count; i++) {
+      const gx = posAttr.getX(i);
+      posAttr.setX(i, gx >= 0 ? gx + halfStraight : gx - halfStraight);
+    }
+    posAttr.needsUpdate = true;
+    gasketMesh.geometry.computeVertexNormals();
+    gasketMesh.geometry.computeBoundingSphere();
+  }
+  batSlideG.add(drawerGasket);
+
   // Clean BMS status stripe, recessed billet pull handle & keylock on outer -Z service face (z <= -0.123 -> clear of -0.126 carpet mat!)
   const batBadge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.014, 0.004), batAccentMat);
   batBadge.position.set(-0.07, 0.205, -0.118);
@@ -206,9 +262,10 @@ export function buildModelYAeromobile(ctx: BuildContext): void {
   lockCyl.userData.budgetTier = 'standard';
   batSlideG.add(lockCyl);
 
-  // High-voltage power feed loom routed cleanly along the lower-left (-Z) spine flank (y = 0.256 -> 26 mm clear below 2P console saddle y = 0.282!)
+  // High-voltage power feed loom routed cleanly from drawer top through the -0.28 HV disconnect grommet & lower-left (-Z) spine flank (y = 0.256 -> 26 mm clear below 2P console saddle y = 0.282!)
   const hvPts: Vec3Tuple[] = [
-    [-0.34, 0.226, -0.042],
+    [-0.28, 0.236, -0.042],
+    [-0.28, 0.262, -0.042],
     [-0.38, 0.256, -0.044],
     ...(isTwoSeater ? ([[-0.78, 0.256, -0.044]] as Vec3Tuple[]) : []),
     [-0.42 + sx, 0.34, -0.075],

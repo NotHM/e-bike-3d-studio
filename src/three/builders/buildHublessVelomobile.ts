@@ -1,9 +1,18 @@
-import type { BuildContext } from '../geometryHelpers';
+import * as THREE from 'three';
+import { createTubeBetween, type BuildContext, type Vec3Tuple } from '../geometryHelpers';
 import {
   buildAeroModularBodyKit,
   type AeroBodyStyle,
 } from '../modules/aeroModularKit';
-import { buildRecumbentCore } from '../modules/recumbentCoreModule';
+import {
+  buildRecumbentCore,
+  RECUMBENT_SHARED_DATUMS,
+} from '../modules/recumbentCoreModule';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+} from '../modules/tubeRoutingAndHardware';
 
 interface VelomobileStylePalette {
   primaryColorHex: number;
@@ -56,6 +65,140 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
   const style: AeroBodyStyle = ctx.aeroBodyStyle ?? 'panoramic';
   const palette = VELOMOBILE_STYLE_PALETTES[style];
   const isTwoSeater = Boolean(ctx.twoSeaterMode);
+  const stretch = isTwoSeater ? RECUMBENT_SHARED_DATUMS.tandemStretchM : 0;
+
+  // Sleek Round 2 rear swingarm-to-fuselage filler shrouds + stainless fasteners + grommet interface ties
+  const buildRearSwingarmFillerShroud = (accentColorHex: number): THREE.Group => {
+    const sx = -stretch;
+    const pivotX = -0.34 + sx;
+    const rearEdgeX = style === 'streamliner' ? -0.418 + sx : -0.465 + sx;
+    const shroudFrontX = pivotX + 0.032; // -0.308 + sx
+    const shroudG = new THREE.Group();
+    shroudG.name = 'v10_rear_swingarm_filler_shroud';
+
+    const epdmTrimMat = new THREE.MeshStandardMaterial({
+      color: 0x14171c,
+      metalness: 0.03,
+      roughness: 0.9,
+    });
+    const archTrimMat = new THREE.MeshStandardMaterial({
+      color: accentColorHex,
+      metalness: 0.78,
+      roughness: 0.26,
+    });
+
+    // Teardrop bulkhead-to-swingarm profile cleared ahead of 200 mm tire (-0.480 + sx)
+    const shroudShape = new THREE.Shape();
+    shroudShape.moveTo(shroudFrontX, 0.22);
+    shroudShape.lineTo(rearEdgeX, 0.27);
+    shroudShape.quadraticCurveTo(rearEdgeX - 0.008, 0.34, rearEdgeX, 0.41);
+    shroudShape.lineTo(shroudFrontX, 0.452);
+    shroudShape.quadraticCurveTo(shroudFrontX + 0.012, 0.336, shroudFrontX, 0.22);
+    shroudShape.closePath();
+
+    // Recessed pivot inspection window clearing pivBrg outer radius (0.030) by 6 mm
+    const pivotCut = new THREE.Path();
+    pivotCut.absarc(pivotX, 0.34, 0.036, 0, Math.PI * 2, true);
+    shroudShape.holes.push(pivotCut);
+
+    const shroudGeo = new THREE.ExtrudeGeometry(shroudShape, {
+      depth: 0.01,
+      bevelEnabled: true,
+      bevelThickness: 0.002,
+      bevelSize: 0.002,
+      bevelSegments: 1,
+      curveSegments: 6,
+    });
+    shroudGeo.translate(0, 0, -0.005);
+
+    ([-1, 1] as const).forEach((side) => {
+      const sideTag = side > 0 ? 'hv' : 'brake';
+      const panelZ = side * 0.186; // spans ±0.179..±0.193 -> >=7 mm clear of pivBrg ±0.172 and beam ±0.1615
+
+      const panel = new THREE.Mesh(shroudGeo, m.carbonTwill);
+      panel.name = `v10_filler_shroud_${sideTag}`;
+      panel.position.z = panelZ;
+      panel.castShadow = true;
+      panel.receiveShadow = true;
+      panel.userData.budgetTier = 'standard';
+      shroudG.add(panel);
+
+      // Machined copper/titanium accent collar framing the swingarm pivot window
+      const pivotArch = new THREE.Mesh(
+        new THREE.TorusGeometry(0.041, 0.0034, 5, 14, Math.PI * 1.45),
+        archTrimMat
+      );
+      pivotArch.position.set(pivotX, 0.34, side * 0.1945);
+      pivotArch.rotation.z = -Math.PI * 0.725;
+      pivotArch.userData.budgetTier = 'standard';
+      shroudG.add(pivotArch);
+
+      // EPDM trailing-edge weather seal beading lip (clears tire & outer body wall)
+      const trimCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(shroudFrontX, 0.453, panelZ),
+        new THREE.Vector3(rearEdgeX, 0.411, panelZ),
+        new THREE.Vector3(rearEdgeX - 0.007, 0.34, panelZ),
+        new THREE.Vector3(rearEdgeX, 0.269, panelZ),
+      ]);
+      const trimLip = new THREE.Mesh(new THREE.TubeGeometry(trimCurve, 10, 0.0028, 5, false), epdmTrimMat);
+      trimLip.name = `v10_filler_shroud_epdm_lip_${sideTag}`;
+      trimLip.userData.budgetTier = 'background';
+      trimLip.userData.isNonSolidHelper = true;
+      shroudG.add(trimLip);
+
+      // Twin CNC billet tie struts anchoring shroud cleanly to rear bulkhead spars (clear above/below swingarm)
+      const upperAnchor: Vec3Tuple = [pivotX + 0.025, 0.435, side * 0.095];
+      const upperPad: Vec3Tuple = [pivotX + 0.014, 0.422, side * 0.179];
+      shroudG.add(createTubeBetween(upperAnchor, upperPad, 0.006, m.cncBillet, 6, false));
+      const lowerAnchor: Vec3Tuple = [pivotX + 0.018, 0.26, side * 0.072];
+      const lowerPad: Vec3Tuple = [pivotX + 0.014, 0.258, side * 0.179];
+      shroudG.add(createTubeBetween(lowerAnchor, lowerPad, 0.006, m.cncBillet, 6, false));
+
+      // Three M5 ISO 4762 fasteners with stainless DIN 125 washers pinning filler shroud to bulkhead
+      const boltCoords: Array<[number, number]> = [
+        [shroudFrontX - 0.016, 0.426],
+        [rearEdgeX + 0.018, 0.39],
+        [shroudFrontX - 0.016, 0.246],
+      ];
+      boltCoords.forEach(([bx, by], bIdx) => {
+        shroudG.add(
+          createStandardFastenerBolt({
+            size: 'M5',
+            pos: [bx, by, side * 0.193],
+            axis: [0, 0, side],
+            lengthMm: 14,
+            withWasher: true,
+            name: `v10_filler_shroud_m5_${sideTag}_${bIdx}`,
+          })
+        );
+      });
+
+      // Dual-bore PTFE-sleeved grommet interface tie & Viton O-ring seal where HV loom (+Z) / brake line (-Z) pass bulkhead
+      const gX = pivotX - 0.018;
+      const gY = 0.404;
+      shroudG.add(
+        createOringSealRing({
+          radius: 0.012,
+          tubeR: 0.0011,
+          pos: [gX, gY, side * 0.1942],
+          axis: [0, 0, side],
+          name: `v10_bulkhead_grommet_oring_${sideTag}`,
+        })
+      );
+      shroudG.add(
+        createInternalRoutingGrommet({
+          pos: [gX, gY, side * 0.193],
+          normal: [0, 0, side],
+          tangent: [1, 0, 0],
+          boreCount: 2,
+          withSleeve: true,
+          label: `v10_bulkhead_interface_grommet_${sideTag}`,
+        })
+      );
+    });
+
+    return shroudG;
+  };
 
   // 1. SINGLE UNIFIED MODULAR SKATEBOARD / T-SPINE CHASSIS + 400V HUBLESS REAR MODULE
   // Rename the chainless 400V telescoping dead-pedal boom `v10_drivetrain` -> `v10_footrest_boom`
@@ -63,6 +206,9 @@ export function buildHublessVelomobile(ctx: BuildContext): void {
   const coreCtx: BuildContext = {
     ...ctx,
     registerPart: (id, name, category, desc, group, explodeVec, mechanicalFits, details) => {
+      if (id === 'v10_frame') {
+        group.add(buildRearSwingarmFillerShroud(palette.accentColorHex));
+      }
       const mappedId = id === 'v10_drivetrain' ? 'v10_footrest_boom' : id;
       let mappedFits = mechanicalFits;
       if (mechanicalFits && 'v10_drivetrain' in mechanicalFits) {

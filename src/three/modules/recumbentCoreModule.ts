@@ -21,6 +21,12 @@ import {
   createSweptRotorBurnishOverlay,
 } from './bearingAndTribology';
 import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from './tubeRoutingAndHardware';
+import {
   buildHublessDonutWheelAssembly,
   buildHublessFloorBatteryMesh,
   buildHublessSwingarmAndShock,
@@ -499,6 +505,32 @@ function buildRecumbentMeshBucketSeatUnit(
   const spineBracket = new THREE.Mesh(new THREE.BoxGeometry(0.044, Math.max(0.024, Math.abs(railMid[1] - spineY) + 0.018), 0.056), m.cncBillet);
   spineBracket.position.set(railMid[0], (railMid[1] + spineY) * 0.5, 0);
   seatG.add(spineBracket);
+  ([-0.012, 0.012] as const).forEach((bx, bi) => {
+    seatG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [railMid[0] + bx, (railMid[1] + spineY) * 0.5, 0.028],
+        axis: [0, 0, 1],
+        lengthMm: 58,
+        withWasher: true,
+        withNylocNut: true,
+        name: `seat_spine_clamp_m6_${bi}`,
+      })
+    );
+  });
+  ([-1, 1] as const).forEach((side) => {
+    seatG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [railHip[0], railHip[1], side * 0.142],
+        axis: [0, 0, side],
+        lengthMm: 22,
+        withWasher: true,
+        withNylocNut: true,
+        name: `seat_rail_hip_m6_${side > 0 ? 'l' : 'r'}`,
+      })
+    );
+  });
 
   // Contoured beveled recumbent seat pan + continuous lumbar bridge
   const panShape = new THREE.Shape();
@@ -756,6 +788,18 @@ function buildStandardSeatMountRails(
     clevis.position.set(railHip[0], railHip[1] + 0.006, z);
     clevis.userData.budgetTier = 'standard';
     targetG.add(clevis);
+    const side = z >= 0 ? 1 : -1;
+    targetG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [railHip[0], railHip[1] + 0.006, z + side * 0.009],
+        axis: [0, 0, side],
+        lengthMm: 20,
+        withWasher: true,
+        withNylocNut: true,
+        name: `seat_rail_clevis_m6_${side > 0 ? 'l' : 'r'}`,
+      })
+    );
   });
 
   const spineBracket = new THREE.Mesh(
@@ -765,6 +809,19 @@ function buildStandardSeatMountRails(
   spineBracket.position.set(railMid[0], (railMid[1] + spineY) * 0.5, 0);
   spineBracket.userData.budgetTier = 'standard';
   targetG.add(spineBracket);
+  ([-0.012, 0.012] as const).forEach((bx, bi) => {
+    targetG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [railMid[0] + bx, (railMid[1] + spineY) * 0.5, 0.028],
+        axis: [0, 0, 1],
+        lengthMm: 58,
+        withWasher: true,
+        withNylocNut: true,
+        name: `seat_rail_saddle_m6_${bi}`,
+      })
+    );
+  });
 
   return [headPos[0], headPos[1], 0];
 }
@@ -864,12 +921,55 @@ export function buildRecumbentCore(
     pinchBoss.position.set(cx, couplerY + 0.035, 0);
     frameG.add(pinchBoss);
 
+    // Machined CNC internal sleeve collar + Viton O-ring sealing the folding/tandem coupler bore
+    const couplerTag = cx < -0.5 ? '2p' : '1p';
+    frameG.add(
+      createTubeInternalSleeveCollar({
+        pos: [cx - 0.025, couplerY, 0],
+        axis: [1, 0, 0],
+        outerR: 0.0335,
+        innerR: 0.0302,
+        length: 0.015,
+        withOring: couplerTag === '1p',
+        name: `${pfx}_coupler_sleeve_${couplerTag}`,
+      })
+    );
+
+    // Standardized ISO 4762 M8 pinch-bolt pair with DIN 125 washers & DIN 985 Nyloc nuts
+    ([-0.0085, 0.0085] as const).forEach((bx, bi) => {
+      frameG.add(
+        createStandardFastenerBolt({
+          size: 'M8',
+          pos: [cx + bx, couplerY + 0.035, 0.011],
+          axis: [0, 0, 1],
+          lengthMm: 24,
+          withWasher: true,
+          withNylocNut: true,
+          name: `${pfx}_coupler_m8_${couplerTag}_${bi}`,
+        })
+      );
+    });
+
+    // Dual-bore sleeved internal routing grommets through the mid-coupler flanks
+    ([-1, 1] as const).forEach((gSide) => {
+      frameG.add(
+        createInternalRoutingGrommet({
+          pos: [cx, couplerY, gSide * 0.0365],
+          normal: [0, 0, gSide],
+          tangent: [1, 0, 0],
+          boreCount: 2,
+          withSleeve: true,
+          label: `${pfx}_coupler_grommet_${couplerTag}_${gSide > 0 ? 'r' : 'l'}`,
+        })
+      );
+    });
+
     // Anti-seize synthetic PTFE grease collar along spine receiver seam beside coupler
     const couplerGrease = createGreaseFilmCollar({
       radius: 0.0306,
       width: 0.011,
       color: 0x2b74b8,
-      name: `${pfx}_coupler_grease_${cx < -0.5 ? '2p' : '1p'}`,
+      name: `${pfx}_coupler_grease_${couplerTag}`,
     });
     couplerGrease.rotation.y = Math.PI / 2;
     couplerGrease.position.set(cx + 0.029, couplerY, 0);
@@ -976,6 +1076,17 @@ export function buildRecumbentCore(
     kpBearingTop.quaternion.copy(kpQuat);
     knuckleSteerG.add(kpBearingTop);
 
+    // Matte Viton O-ring lip seal protecting the exposed upper kingpin bearing race
+    knuckleSteerG.add(
+      createOringSealRing({
+        radius: 0.0142,
+        tubeR: 0.0011,
+        pos: [frontX - 0.0163, 0.3282, zKing],
+        axis: [kpAxis.x, kpAxis.y, kpAxis.z],
+        name: `${pfx}_kingpin_oring_${side > 0 ? 'l' : 'r'}`,
+      })
+    );
+
     const kpLowerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.0145, 0.005, 10), m.anodizedGunmetal);
     kpLowerCap.position.set(frontX + 0.0007, 0.2155, zKing);
     kpLowerCap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), kpAxis);
@@ -1019,6 +1130,18 @@ export function buildRecumbentCore(
     const fCal = createHydraulicCaliper(m.matteBlack, m.steel);
     fCal.position.set(frontX - 0.058, frontY + 0.0595, side * (trackHalf - 0.072));
     fCal.rotation.z = Math.atan2(0.0595, -0.058) - Math.PI / 2;
+    ([-0.017, 0.017] as const).forEach((bx, bi) => {
+      fCal.add(
+        createStandardFastenerBolt({
+          size: 'M5',
+          pos: [bx, 0.008, side * 0.013],
+          axis: [0, 0, side],
+          lengthMm: 26,
+          withWasher: true,
+          name: `${pfx}_front_caliper_m5_${side > 0 ? 'l' : 'r'}_${bi}`,
+        })
+      );
+    });
     knuckleSteerG.add(fCal);
 
     const fPads = createFrictionBrakePadPair({
@@ -1029,7 +1152,7 @@ export function buildRecumbentCore(
       sideZ: side * (trackHalf - 0.072),
       name: `${pfx}_front_brake_pads_${side > 0 ? 'l' : 'r'}`,
     });
-    fPads.position.set(frontX, frontY, 0);
+    fPads.position.set(frontX, frontY, side * (trackHalf - 0.072));
     knuckleSteerG.add(fPads);
   });
 
@@ -1076,6 +1199,17 @@ export function buildRecumbentCore(
       if (side < 0) pivBrg.rotation.y = Math.PI;
       frameG.add(pivBrg);
 
+      // Matte Viton O-ring seal guarding the outboard swingarm pivot bearing
+      frameG.add(
+        createOringSealRing({
+          radius: 0.0265,
+          tubeR: 0.0012,
+          pos: [hublessPivotX, 0.34, side * 0.1725],
+          axis: [0, 0, side],
+          name: `${pfx}_hubless_pivot_oring_${side > 0 ? 'l' : 'r'}`,
+        })
+      );
+
       const pivGrease = createGreaseFilmCollar({
         radius: 0.0244,
         width: 0.014,
@@ -1085,6 +1219,46 @@ export function buildRecumbentCore(
       pivGrease.position.set(hublessPivotX, 0.34, side * 0.102);
       frameG.add(pivGrease);
     });
+    // Standardized M8 thru-bolts (with washers & Nyloc nuts) fastening rear hubless bulkhead flange
+    ([
+      [0.255, 0.105],
+      [0.255, -0.105],
+      [0.465, 0.105],
+      [0.465, -0.105],
+    ] as Array<[number, number]>).forEach(([by, bz], bi) => {
+      frameG.add(
+        createStandardFastenerBolt({
+          size: 'M8',
+          pos: [hublessPivotX + 0.0725, by, bz],
+          axis: [1, 0, 0],
+          lengthMm: 98,
+          withWasher: true,
+          withNylocNut: true,
+          name: `${pfx}_hubless_bulkhead_m8_${bi}`,
+        })
+      );
+    });
+    // Dual-bore sleeved rear bulkhead cable/hose exit ports (brake -Z, 400V motor loom +Z)
+    frameG.add(
+      createInternalRoutingGrommet({
+        pos: [hublessPivotX - 0.0225, 0.396, -0.116],
+        normal: [-1, 0, 0],
+        tangent: [0, 1, 0],
+        boreCount: 2,
+        withSleeve: true,
+        label: `${pfx}_bulkhead_exit_grommet_l`,
+      })
+    );
+    frameG.add(
+      createInternalRoutingGrommet({
+        pos: [hublessPivotX - 0.0225, 0.28, 0.09],
+        normal: [-1, 0, 0],
+        tangent: [0, 1, 0],
+        boreCount: 2,
+        withSleeve: true,
+        label: `${pfx}_bulkhead_exit_grommet_r`,
+      })
+    );
     frameG.add(createTubeBetween([-0.42 + sx, 0.56, -0.055], [-0.42 + sx, 0.56, 0.055], 0.013, chassisMat, 8, false));
   } else {
     // Widened rear triangle stays (±0.108 m dropouts) + chainstay yoke & folding hinge bridge
@@ -1101,6 +1275,17 @@ export function buildRecumbentCore(
       // Offset +2 mm outboard so inner dropout face clears rear hub cap cleanly (zero Z-fighting)
       drop.position.set(rearAxle[0], rearAxle[1], side * (rearDropHalf + 0.002));
       frameG.add(drop);
+      // Dual-bore sleeved rear stay exit port (brake + HV motor cable on -Z; shift + light lead on +Z)
+      frameG.add(
+        createInternalRoutingGrommet({
+          pos: [-0.36 + sx, 0.339, side * 0.0906],
+          normal: [0, 0, side],
+          tangent: [-1, 0, 0],
+          boreCount: 2,
+          withSleeve: true,
+          label: `${pfx}_rear_stay_grommet_${side > 0 ? 'r' : 'l'}`,
+        })
+      );
     });
     frameG.add(createTubeBetween([-0.42 + sx, 0.56, -0.055], [-0.42 + sx, 0.56, 0.055], 0.014, chassisMat, 9, false));
     frameG.add(createTubeBetween([-0.34 + sx, 0.34, 0], [-0.42 + sx, 0.56, -0.055], 0.014, chassisMat, 9, false));
@@ -1134,6 +1319,63 @@ export function buildRecumbentCore(
   );
   frontGusset.position.set(0.31, 0.295, 0);
   frameG.add(frontGusset);
+
+  // Twin dual-bore sleeved internal routing grommets at central T-spine / front crossbeam junction
+  ([-1, 1] as const).forEach((gSide) => {
+    frameG.add(
+      createInternalRoutingGrommet({
+        pos: [0.31, 0.282, gSide * 0.045],
+        normal: [0, 0, gSide],
+        tangent: [1, 0, 0],
+        boreCount: 2,
+        withSleeve: true,
+        label: `${pfx}_front_tjunction_grommet_${gSide > 0 ? 'l' : 'r'}`,
+      })
+    );
+  });
+
+  // Dual-bore sleeved internal routing grommet at the telescoping boom receiver entry
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [0.452, 0.337, 0.03],
+      normal: [0, 0, 1],
+      tangent: [0.936, 0.351, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: `${pfx}_boom_entry_grommet`,
+    })
+  );
+
+  // CNC internal bore sleeve collar + Viton O-ring sealing the telescoping boom clamp receiver
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [0.478, 0.349, 0],
+      axis: [0.936, 0.351, 0],
+      outerR: 0.0295,
+      innerR: 0.0244,
+      length: 0.018,
+      withOring: true,
+      name: `${pfx}_boom_clamp_sleeve`,
+    })
+  );
+  // Boom clamp pinch-tab ears & twin standardized M6 bolts/washers/Nyloc nuts
+  const boomClampTab = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.014, 0.022), m.anodizedGunmetal);
+  boomClampTab.position.set(0.478, 0.376, 0);
+  boomClampTab.rotation.z = Math.atan2(0.045, 0.12);
+  frameG.add(boomClampTab);
+  ([-0.0085, 0.0085] as const).forEach((bx, bi) => {
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0.478 + bx, 0.376, 0.011],
+        axis: [0, 0, 1],
+        lengthMm: 24,
+        withWasher: true,
+        withNylocNut: true,
+        name: `${pfx}_boom_clamp_m6_${bi}`,
+      })
+    );
+  });
 
   // Twin slim 10 mm laser-cut folding-hinge side plates + billet latch lever (spoked folding rear)
   if (!isHublessRear) {
@@ -1176,6 +1418,17 @@ export function buildRecumbentCore(
     });
     hingeBrg.position.set(-0.37 + sx, 0.42, 0.038);
     frameG.add(hingeBrg);
+
+    // Matte Viton O-ring seal guarding the folding-hinge pivot bearing
+    frameG.add(
+      createOringSealRing({
+        radius: 0.0135,
+        tubeR: 0.0011,
+        pos: [-0.37 + sx, 0.42, 0.0418],
+        axis: [0, 0, 1],
+        name: `${pfx}_folding_hinge_oring`,
+      })
+    );
   }
 
   // Standardized Rear Luggage Rack Bolt-Boss Pair (y = 0.48 m, z = ±0.105 m) for Touring modular subframe
@@ -1202,17 +1455,9 @@ export function buildRecumbentCore(
         ] as Array<{ pos: Vec3Tuple; dir: Vec3Tuple }>)),
     { pos: [0.31, 0.295, 0.047], dir: [0, 0, 1] },
     { pos: [0.31, 0.295, -0.047], dir: [0, 0, -1] },
-    { pos: [couplerX, couplerY + 0.038, 0.012], dir: [0, 0, 1] },
-    { pos: [couplerX, couplerY + 0.038, -0.012], dir: [0, 0, -1] },
     { pos: [rearRackBosses[0][0], rearRackBosses[0][1], rearRackBosses[0][2] + 0.007], dir: [0, 0, 1] },
     { pos: [rearRackBosses[1][0], rearRackBosses[1][1], rearRackBosses[1][2] - 0.007], dir: [0, 0, -1] },
   ];
-  if (isTwoSeater) {
-    hardpointBolts.push(
-      { pos: [couplerX + sx, couplerY + 0.038, 0.012], dir: [0, 0, 1] },
-      { pos: [couplerX + sx, couplerY + 0.038, -0.012], dir: [0, 0, -1] }
-    );
-  }
 
   for (const hp of hardpoints) {
     // Low-profile CNC threaded weld boss on the shared frame (present on BOTH rtrike_08 & model_y_14!)
@@ -1227,10 +1472,28 @@ export function buildRecumbentCore(
       const pad = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.012), m.anodizedGunmetal);
       pad.position.set(hp.pos[0], hp.pos[1], hp.pos[2]);
       frameG.add(pad);
-      hardpointBolts.push({
-        pos: [hp.pos[0], hp.pos[1], hp.pos[2] + hp.side * 0.007],
-        dir: hp.normal,
-      });
+      // Standardized ISO 4762 M5 fairing pad bolt with DIN 125 stainless washer
+      frameG.add(
+        createStandardFastenerBolt({
+          size: 'M5',
+          pos: [hp.pos[0], hp.pos[1], hp.pos[2] + hp.side * 0.006],
+          axis: hp.normal,
+          lengthMm: 16,
+          withWasher: true,
+          name: `${pfx}_fairing_pad_m5_${hp.id}`,
+        })
+      );
+    } else {
+      frameG.add(
+        createStandardFastenerBolt({
+          size: 'M5',
+          pos: [hp.frameAnchor[0], hp.frameAnchor[1], hp.frameAnchor[2] + hp.side * 0.007],
+          axis: hp.normal,
+          lengthMm: 14,
+          withWasher: true,
+          name: `${pfx}_fairing_boss_m5_${hp.id}`,
+        })
+      );
     }
   }
   // Extra rear-coupler fairing floor outriggers in 2P Model Y mode for full-length tub rigidity
@@ -1242,7 +1505,16 @@ export function buildRecumbentCore(
       const pad = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.012), m.anodizedGunmetal);
       pad.position.set(a1[0], a1[1], a1[2]);
       frameG.add(pad);
-      hardpointBolts.push({ pos: [a1[0], a1[1], a1[2] + side * 0.007], dir: [0, 0, side] });
+      frameG.add(
+        createStandardFastenerBolt({
+          size: 'M5',
+          pos: [a1[0], a1[1], a1[2] + side * 0.006],
+          axis: [0, 0, side],
+          lengthMm: 16,
+          withWasher: true,
+          name: `${pfx}_fairing_pad_2p_m5_${side > 0 ? 'l' : 'r'}`,
+        })
+      );
     });
   }
 
@@ -1274,6 +1546,18 @@ export function buildRecumbentCore(
     const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
     rCal.position.set(rearAxle[0] + 0.052, rearAxle[1] + 0.071, -0.072);
     rCal.rotation.z = Math.atan2(0.071, 0.052) - Math.PI / 2;
+    ([-0.017, 0.017] as const).forEach((bx, bi) => {
+      rCal.add(
+        createStandardFastenerBolt({
+          size: 'M5',
+          pos: [bx, 0.008, -0.013],
+          axis: [0, 0, -1],
+          lengthMm: 26,
+          withWasher: true,
+          name: `${pfx}_rear_caliper_m5_${bi}`,
+        })
+      );
+    });
     frameG.add(rCal);
 
     // Sintered copper-bronze rear brake pads straddling 190 mm rear rotor cleanly inside rCal
@@ -1285,7 +1569,7 @@ export function buildRecumbentCore(
       sideZ: -0.072,
       name: `${pfx}_rear_brake_pads`,
     });
-    rPads.position.set(rearAxle[0], rearAxle[1], 0);
+    rPads.position.set(rearAxle[0], rearAxle[1], -0.072);
     frameG.add(rPads);
   }
 
@@ -1433,6 +1717,17 @@ export function buildRecumbentCore(
     });
     fHubBrg.position.z = side * 0.066;
     carrier.add(fHubBrg);
+
+    // Matte Viton O-ring endcap seal protecting outboard front hub bearing
+    carrier.add(
+      createOringSealRing({
+        radius: 0.0195,
+        tubeR: 0.0011,
+        pos: [0, 0, side * 0.07],
+        axis: [0, 0, side],
+        name: `${partId}_hub_endcap_oring`,
+      })
+    );
 
     // Optional domed carbon-weave snap-on aerodynamic wheel disc cover (+2.5 mm outboard -> 0 Z-fighting)
     if (opts.aeroWheelCovers) {
@@ -1642,6 +1937,17 @@ export function buildRecumbentCore(
     });
     rHubBrgNds.position.z = -0.0815;
     rwG.add(rHubBrgNds);
+
+    // Matte Viton O-ring endcap seal protecting rear hub cartridge bearing
+    rwG.add(
+      createOringSealRing({
+        radius: useElectricRear ? 0.024 : 0.02,
+        tubeR: 0.0012,
+        pos: [0, 0, -0.0855],
+        axis: [0, 0, -1],
+        name: `${pfx}_rear_hub_endcap_oring`,
+      })
+    );
 
     const rAxleGrease = createGreaseFilmCollar({
       radius: 0.0115,
@@ -1891,32 +2197,32 @@ export function buildRecumbentCore(
     [stickGripX + 0.015, stickGripY - 0.022, -narrowCockpitZ],
     [stickBaseX - 0.008, 0.315, -(bridgeHalfZ - 0.022)],
     [-0.1, 0.278, -0.036],
-    [couplerX, couplerY, -0.038],
+    [couplerX, couplerY, -0.045],
   ];
   const rearBrakeClamps: Vec3Tuple[] = [
     [-0.1, 0.278, -0.036],
-    [couplerX, couplerY, -0.038],
+    [couplerX, couplerY, -0.045],
   ];
   if (isTwoSeater) {
-    rearBrakePts.push([-0.53, couplerY, -0.036], [couplerX + sx, couplerY, -0.038]);
-    rearBrakeClamps.push([-0.53, couplerY, -0.036], [couplerX + sx, couplerY, -0.038]);
+    rearBrakePts.push([-0.53, couplerY, -0.036], [couplerX + sx, couplerY, -0.045]);
+    rearBrakeClamps.push([-0.53, couplerY, -0.036], [couplerX + sx, couplerY, -0.045]);
   }
   if (isHublessRear) {
     // Route cleanly >= 14 mm above hubless swingarm top (y=0.379) & clear of bulkhead/pivot bearings -> inner stator caliper banjo
     rearBrakePts.push(
-      [hublessPivotX, 0.396, -0.128],
+      [hublessPivotX - 0.031, 0.396, -0.116],
       [(hublessPivotX + rearAxle[0]) * 0.5, 0.396, -0.12],
       [rearAxle[0] - 0.209, rearAxle[1] + 0.055, -0.082]
     );
-    rearBrakeClamps.push([hublessPivotX, 0.396, -0.128], [(hublessPivotX + rearAxle[0]) * 0.5, 0.396, -0.12]);
+    rearBrakeClamps.push([(hublessPivotX + rearAxle[0]) * 0.5, 0.396, -0.12]);
   } else {
     rearBrakePts.push(
-      [-0.36 + sx, 0.345, -0.08],
+      [-0.36 + sx, 0.339, -0.099],
       [-0.58 + sx, 0.344, -0.098],
       [rearAxle[0] + 0.092, 0.368, -0.098],
       [rearAxle[0] + 0.077, 0.413, -0.072]
     );
-    rearBrakeClamps.push([-0.36 + sx, 0.345, -0.08], [-0.58 + sx, 0.344, -0.098]);
+    rearBrakeClamps.push([-0.58 + sx, 0.344, -0.098]);
   }
   barG.add(createCableHarness(rearBrakePts, 0.0028, m.matteBlack, rearBrakeClamps, m.cncBillet));
 
@@ -2061,6 +2367,17 @@ export function buildRecumbentCore(
   });
   bbBrgNds.position.set(0.56, 0.38, -0.0525);
   boomG.add(bbBrgNds);
+
+  // Matte Viton O-ring seal guarding the BB shell bearing interface
+  boomG.add(
+    createOringSealRing({
+      radius: 0.025,
+      tubeR: 0.0012,
+      pos: [0.56, 0.38, -0.0565],
+      axis: [0, 0, -1],
+      name: `${pfx}_bb_shell_oring`,
+    })
+  );
 
   const bbGreaseDs = createGreaseFilmCollar({
     radius: 0.0272,
@@ -2303,24 +2620,23 @@ export function buildRecumbentCore(
     )
   );
 
-  // Routed shift housing loom along boom -> spine -> rear derailleur
+  // Routed shift housing loom through boom entry, front T-junction, coupler & rear stay grommets
   const shiftPts: Vec3Tuple[] = [
     [0.54, 0.355, 0.024],
-    [0.44, 0.315, 0.028],
-    [0.32, 0.282, 0.032],
-    [-0.14, 0.258, 0.032],
+    [0.452, 0.337, 0.038],
+    [0.31, 0.282, 0.053],
+    [couplerX, couplerY - 0.002, 0.045],
   ];
   const shiftClamps: Vec3Tuple[] = [
-    [0.44, 0.315, 0.028],
-    [0.32, 0.282, 0.032],
-    [-0.14, 0.258, 0.032],
+    [0.31, 0.282, 0.053],
+    [couplerX, couplerY - 0.002, 0.045],
   ];
   if (isTwoSeater) {
-    shiftPts.push([-0.55, 0.262, 0.032]);
-    shiftClamps.push([-0.55, 0.262, 0.032]);
+    shiftPts.push([-0.55, 0.262, 0.032], [couplerX + sx, couplerY - 0.002, 0.045]);
+    shiftClamps.push([-0.55, 0.262, 0.032], [couplerX + sx, couplerY - 0.002, 0.045]);
   }
   shiftPts.push(
-    [-0.36 + sx, 0.312, 0.046],
+    [-0.36 + sx, 0.339, 0.099],
     [rearAxle[0] + 0.014, rearAxle[1] - 0.03, chainZ + 0.008]
   );
   dtG.add(createCableHarness(shiftPts, 0.0032, m.matteBlack, shiftClamps, m.cncBillet));

@@ -201,6 +201,7 @@ export interface EngineCallbacks {
   onCollisionChanged?: (feedback: CollisionFeedback) => void;
   onAnyPartMovedChanged?: (hasMoved: boolean) => void;
   onContextLost?: (lost: boolean) => void;
+  onLightsChanged?: (lightsOn: boolean) => void;
   onWasmReadyChanged?: (ready: boolean) => void;
   onEngineeringReportsChanged?: (
     mass: VehicleMassReport | null,
@@ -312,6 +313,8 @@ export class EBikeSceneEngine {
   private steerCurrentRad = 0;
   private compartmentGlobalGoal = 0;
   private lightsOn = false;
+  private lightsUserTouched = false;
+  private turnSignalMode: 'off' | 'left' | 'right' | 'hazard' = 'off';
   private driveActive = false;
   private autoRotate = false;
   private wireframeMode = false;
@@ -1206,7 +1209,18 @@ export class EBikeSceneEngine {
     this.enrichedLoadedForModel = null;
 
     this.bikeRoot = new THREE.Group();
+    this.bikeRoot.userData.turnSignalMode = this.turnSignalMode;
     this.scene.add(this.bikeRoot);
+
+    // Road Bike (road_aero_13) carries an independent USB-C 21700 LED & 3-ft laser pack:
+    // default lights ON on initial road_aero_13 entry (even in Classics 0W mode) until user toggles.
+    if (!this.lightsUserTouched) {
+      const nextDefaultLights = modelId === 'road_aero_13';
+      if (this.lightsOn !== nextDefaultLights) {
+        this.lightsOn = nextDefaultLights;
+        this.callbacks.onLightsChanged?.(this.lightsOn);
+      }
+    }
 
     this.partRegistry = [];
     this.selectedPartId = null;
@@ -2300,9 +2314,29 @@ export class EBikeSceneEngine {
     this.requestRender();
   }
 
+  public getLights(): boolean {
+    return this.lightsOn;
+  }
+
   public setLights(on: boolean): void {
+    this.lightsUserTouched = true;
     this.lightsOn = on;
     this.applyLightState();
+    this.emitViewState();
+    this.callbacks.onLightsChanged?.(this.lightsOn);
+    this.requestRender();
+  }
+
+  public getTurnSignalMode(): 'off' | 'left' | 'right' | 'hazard' {
+    return this.turnSignalMode;
+  }
+
+  public setTurnSignalMode(mode: 'off' | 'left' | 'right' | 'hazard'): void {
+    if (this.turnSignalMode === mode) return;
+    this.turnSignalMode = mode;
+    if (this.bikeRoot) {
+      this.bikeRoot.userData.turnSignalMode = mode;
+    }
     this.emitViewState();
     this.requestRender();
   }
@@ -3422,8 +3456,12 @@ export class EBikeSceneEngine {
       this.updateRiderPoseLive();
     }
 
-    // Keep live ambient LED breathing & energy-flow pulses active smoothly on hardware GPU for 01 Wheel
-    if (this.modelId === 'wheel_00' && !this.isSoftwareGl) {
+    // Keep live ambient LED breathing, energy-flow pulses & Road Bike sequential turn/laser demo active on hardware GPU
+    if (
+      !this.isSoftwareGl &&
+      (this.modelId === 'wheel_00' ||
+        (this.modelId === 'road_aero_13' && (this.lightsOn || this.turnSignalMode !== 'off')))
+    ) {
       needsMoreFrames = true;
     }
 

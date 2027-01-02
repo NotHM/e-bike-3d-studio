@@ -26,6 +26,12 @@ import {
   createPrecisionBallBearing,
   createSweptRotorBurnishOverlay,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from '../modules/tubeRoutingAndHardware';
 
 export function buildStealthTrike(ctx: BuildContext): void {
   const { mat: m } = ctx;
@@ -126,8 +132,17 @@ export function buildStealthTrike(ctx: BuildContext): void {
   });
   bbGrease.position.set(-0.18, 0.33, 0.08);
   frameG.add(bbGrease);
+  frameG.add(
+    createOringSealRing({
+      pos: [-0.18, 0.33, 0.077],
+      axis: [0, 0, 1],
+      radius: 0.024,
+      tubeR: 0.0013,
+      name: 'm07_bb_endcap_oring_r',
+    })
+  );
 
-  // Upper & lower steerer tower bearings seated cleanly on vertical headstock ends
+  // Upper & lower steerer tower bearings + CNC internal sleeve collars (with Viton O-rings)
   const headSteerQuat = new THREE.Quaternion().setFromUnitVectors(
     new THREE.Vector3(0, 0, 1),
     new THREE.Vector3(headAxisNorm[0], headAxisNorm[1], headAxisNorm[2])
@@ -149,6 +164,30 @@ export function buildStealthTrike(ctx: BuildContext): void {
     hBrg.quaternion.copy(headSteerQuat);
     frameG.add(hBrg);
   });
+  [
+    { pos: [0.422, 0.922, 0] as Vec3Tuple, tag: 'upper' },
+    { pos: [0.478, 0.258, 0] as Vec3Tuple, tag: 'lower' },
+  ].forEach(({ pos, tag }) => {
+    frameG.add(
+      createTubeInternalSleeveCollar({
+        pos,
+        axis: headAxisNorm,
+        outerR: 0.026,
+        innerR: 0.019,
+        length: 0.02,
+        withOring: true,
+        name: `m07_headtube_sleeve_${tag}`,
+      })
+    );
+  });
+
+  // Internal frame brake hose & motor cable routing grommets (anodized oval port + EPDM boot + PTFE sleeve)
+  [
+    { pos: [0.455, 0.74, 0] as Vec3Tuple, normal: [0.9, 0.4, 0] as Vec3Tuple, boreCount: 2 as const, label: 'm07_grommet_headstock_twin' },
+    { pos: [0.505, 0.42, 0.056] as Vec3Tuple, normal: [0.3, 0.3, 0.9] as Vec3Tuple, boreCount: 1 as const, label: 'm07_grommet_carrier_brake_l' },
+    { pos: [0.505, 0.42, -0.056] as Vec3Tuple, normal: [0.3, 0.3, -0.9] as Vec3Tuple, boreCount: 1 as const, label: 'm07_grommet_carrier_brake_r' },
+    { pos: [0.16, 0.41, -0.055] as Vec3Tuple, normal: [0, 0.3, -0.95] as Vec3Tuple, boreCount: 1 as const, label: 'm07_grommet_backbone_rear_brake' },
+  ].forEach((g) => frameG.add(createInternalRoutingGrommet({ ...g, withSleeve: true })));
 
   // Fixed headstock cable guide & splash guard (mounted on frameG so it never clips backbone rails when steered)
   const guideShape = new THREE.Shape();
@@ -276,11 +315,24 @@ export function buildStealthTrike(ctx: BuildContext): void {
     const zOut = s * knuckleZ;
     const calZ = s * (trackHalf - 0.072);
 
-    // Lower & upper fabricated A-arms
+    // Lower & upper fabricated A-arms + M8 suspension pivot thru-bolts with washer & Nyloc nut
     suspG.add(createTubeBetween([0.58, 0.25, zIn], [frontX, 0.24, zOut], 0.012, m.matteBlack));
     suspG.add(createTubeBetween([0.5, 0.25, zIn], [frontX, 0.24, zOut], 0.012, m.matteBlack));
     suspG.add(createTubeBetween([0.58, 0.38, zIn], [frontX, 0.38, zOut], 0.012, m.matteBlack));
     suspG.add(createTubeBetween([0.5, 0.38, zIn], [frontX, 0.38, zOut], 0.012, m.matteBlack));
+    [0.25, 0.38].forEach((py, aIdx) => {
+      suspG.add(
+        createStandardFastenerBolt({
+          size: 'M8',
+          pos: [0.585, py, zIn],
+          axis: [1, 0, 0],
+          lengthMm: 92,
+          withWasher: true,
+          withNylocNut: true,
+          name: `m07_aarm_m8_${s > 0 ? 'l' : 'r'}_${aIdx}`,
+        })
+      );
+    });
     // Welded transverse cross-bridge tying lower A-arm legs beneath shockTab (eliminates floating tab!)
     suspG.add(createTubeBetween([0.589, 0.244, s * 0.27], [0.618, 0.244, s * 0.27], 0.011, m.matteBlack, 8, false));
 
@@ -439,11 +491,10 @@ export function buildStealthTrike(ctx: BuildContext): void {
       )
     );
 
-    // SHCS kingpin & pinch bolts on red anodized upright
+    // SHCS kingpin & pinch bolts on red anodized upright + M8 kingpin bolt & Viton O-ring seal
     knuckleSteerG.add(
       createHardwareFasteners(
         [
-          { pos: [frontX, frontY + 0.072, zOut], dir: [0, 1, 0] },
           { pos: [frontX, frontY - 0.072, zOut], dir: [0, -1, 0] },
           { pos: [frontX + 0.025, frontY + 0.044, zOut], dir: [1, 0, 0] },
           { pos: [frontX + 0.025, frontY - 0.044, zOut], dir: [1, 0, 0] },
@@ -452,6 +503,25 @@ export function buildStealthTrike(ctx: BuildContext): void {
         0.005,
         m.cncBillet
       )
+    );
+    knuckleSteerG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [frontX, frontY + 0.072, zOut],
+        axis: [0, 1, 0],
+        lengthMm: 22,
+        withWasher: true,
+        name: `m07_kingpin_m8_${s > 0 ? 'l' : 'r'}`,
+      })
+    );
+    knuckleSteerG.add(
+      createOringSealRing({
+        pos: [frontX, 0.393, zOut],
+        axis: [0, 1, 0],
+        radius: 0.015,
+        tubeR: 0.0012,
+        name: `m07_kingpin_oring_${s > 0 ? 'l' : 'r'}`,
+      })
     );
 
     // Stub axle spindle engaging wheel axle/locknut cleanly inboard of disc rotor
@@ -491,6 +561,18 @@ export function buildStealthTrike(ctx: BuildContext): void {
     fCal.position.set(frontX + frontCalDX, frontY + frontCalDY, calZ);
     fCal.rotation.z = frontCalRotZ;
     knuckleSteerG.add(fCal);
+    [0.01, -0.01].forEach((dy, bIdx) => {
+      knuckleSteerG.add(
+        createStandardFastenerBolt({
+          size: 'M5',
+          pos: [frontX + frontCalDX, frontY + frontCalDY + dy, calZ - s * 0.013],
+          axis: [0, 0, -s],
+          lengthMm: 16,
+          withWasher: true,
+          name: `m07_front_caliper_m5_${s > 0 ? 'l' : 'r'}_${bIdx}`,
+        })
+      );
+    });
 
     // Twin sintered copper-bronze brake pads straddling front disc rotor (0.55 mm clearance)
     const fPads = createFrictionBrakePadPair({
@@ -521,7 +603,7 @@ export function buildStealthTrike(ctx: BuildContext): void {
       knuckleSteerG.add(kpBrg);
     });
 
-    // PTFE grease film collar on outer steering-arm tie-rod ball joint
+    // PTFE grease film collar & Viton O-ring seal on outer steering-arm tie-rod ball joint
     const rodGrease = createGreaseFilmCollar({
       radius: 0.008,
       width: 0.011,
@@ -531,6 +613,15 @@ export function buildStealthTrike(ctx: BuildContext): void {
     rodGrease.rotation.x = Math.PI / 2;
     rodGrease.position.set(frontX - 0.05, 0.29, zOut);
     knuckleSteerG.add(rodGrease);
+    knuckleSteerG.add(
+      createOringSealRing({
+        pos: [frontX - 0.05, 0.29, zOut + s * 0.0065],
+        axis: [0, 1, 0],
+        radius: 0.0085,
+        tubeR: 0.001,
+        name: `m07_tierod_oring_${s > 0 ? 'l' : 'r'}`,
+      })
+    );
   });
 
   // Live Pitman arm & dual tie-rod kinematic update
@@ -745,6 +836,29 @@ export function buildStealthTrike(ctx: BuildContext): void {
   rCal.position.set(rearAxle[0] + rearCalDX, rearAxle[1] + rearCalDY, -0.072);
   rCal.rotation.z = Math.atan2(rearCalDY, rearCalDX) - Math.PI / 2;
   swingG.add(rCal);
+  [0.01, -0.01].forEach((dy, bIdx) => {
+    swingG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [rearAxle[0] + rearCalDX, rearAxle[1] + rearCalDY + dy, -0.085],
+        axis: [0, 0, -1],
+        lengthMm: 16,
+        withWasher: true,
+        name: `m07_rear_caliper_m5_${bIdx}`,
+      })
+    );
+  });
+  // Left swingarm rear brake hose routing grommet
+  swingG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.56, 0.335, -0.116],
+      normal: [0, 0.25, -0.97],
+      tangent: [1, 0, 0],
+      boreCount: 1,
+      withSleeve: true,
+      label: 'm07_grommet_swingarm_brake_out',
+    })
+  );
 
   // Twin sintered copper-bronze brake pads straddling rear disc rotor cleanly
   const rPads = createFrictionBrakePadPair({
@@ -789,6 +903,17 @@ export function buildStealthTrike(ctx: BuildContext): void {
 
   const shockG = new THREE.Group();
   shockG.add(createCoilShock([-0.24, 0.62, 0], [-0.34, 0.34, 0], m.redAnodized, m, false));
+  shockG.add(
+    createStandardFastenerBolt({
+      size: 'M8',
+      pos: [-0.24, 0.62, 0.016],
+      axis: [0, 0, 1],
+      lengthMm: 32,
+      withWasher: true,
+      withNylocNut: true,
+      name: 'm07_rear_monoshock_m8_upper',
+    })
+  );
   ctx.registerPart(
     'm07_shocks',
     'Central Rear Coil Monoshock',
@@ -851,6 +976,15 @@ export function buildStealthTrike(ctx: BuildContext): void {
   });
   rAxleGrease.position.z = -0.062;
   rwG.add(rAxleGrease);
+  rwG.add(
+    createOringSealRing({
+      pos: [0, 0, -0.062],
+      axis: [0, 0, 1],
+      radius: 0.021,
+      tubeR: 0.0012,
+      name: 'm07_rear_hub_endcap_oring',
+    })
+  );
 
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
@@ -1137,6 +1271,18 @@ export function buildStealthTrike(ctx: BuildContext): void {
     const railClamp = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.018, 0.058), m.cncBillet);
     railClamp.position.set(-0.28, 0.758, 0);
     seatG.add(railClamp);
+    [-1, 1].forEach((s) => {
+      seatG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [-0.28, 0.758, s * 0.0295],
+          axis: [0, 0, s],
+          lengthMm: 20,
+          withWasher: true,
+          name: `m07_seat_clamp_m6_${s > 0 ? 'l' : 'r'}`,
+        })
+      );
+    });
 
     [-0.026, 0.026].forEach((z) => {
       seatG.add(createTubeBetween([-0.37, 0.764, z], [-0.21, 0.762, z], 0.004, m.steel, 8));
@@ -1167,6 +1313,18 @@ export function buildStealthTrike(ctx: BuildContext): void {
   const stem = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.036, 0.095), m.matteBlack);
   stem.position.set(0.42, 0.95, 0);
   barG.add(stem);
+  [-0.032, 0.032].forEach((dz) => {
+    barG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0.42, 0.9685, dz],
+        axis: [0, 1, 0],
+        lengthMm: 18,
+        withWasher: true,
+        name: `m07_stem_m6_${dz > 0 ? 'l' : 'r'}`,
+      })
+    );
+  });
 
   [-1, 1].forEach((side) => {
     barG.add(

@@ -26,6 +26,12 @@ import {
   createPrecisionBallBearing,
   createSweptRotorBurnishOverlay,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from '../modules/tubeRoutingAndHardware';
 
 export function buildAVReverseTrike(ctx: BuildContext): void {
   const { mat: m } = ctx;
@@ -73,6 +79,51 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   headGrease.position.set(0.298, 0.78, 0);
   headGrease.quaternion.copy(headQuat);
   frameG.add(headGrease);
+
+  // CNC steering tower internal sleeve collars (with Viton O-rings) & headset dust-lip O-rings
+  const headAxisNorm: Vec3Tuple = [headAxis[0] / headAxisLen, headAxis[1] / headAxisLen, 0];
+  [
+    { pos: [0.303, 0.752, 0] as Vec3Tuple, tag: 'upper' },
+    { pos: [0.327, 0.618, 0] as Vec3Tuple, tag: 'lower' },
+  ].forEach(({ pos, tag }) => {
+    frameG.add(
+      createTubeInternalSleeveCollar({
+        pos,
+        axis: headAxisNorm,
+        outerR: 0.0255,
+        innerR: 0.0185,
+        length: 0.02,
+        withOring: true,
+        name: `m06_headtube_sleeve_${tag}`,
+      })
+    );
+  });
+  [
+    { pos: [0.296, 0.778, 0] as Vec3Tuple, tag: 'upper' },
+    { pos: [0.334, 0.592, 0] as Vec3Tuple, tag: 'lower' },
+  ].forEach(({ pos, tag }) => {
+    frameG.add(
+      createOringSealRing({
+        pos,
+        axis: headAxisNorm,
+        radius: 0.0265,
+        tubeR: 0.0014,
+        name: `m06_headset_oring_${tag}`,
+      })
+    );
+  });
+
+  // Internal frame cable/hose routing grommets (anodized oval port + EPDM boot + inner PTFE sleeve)
+  [
+    { pos: [0.34, 0.695, 0.048] as Vec3Tuple, normal: [0.2, 0.45, 0.87] as Vec3Tuple, tangent: [1, -0.5, 0] as Vec3Tuple, boreCount: 1 as const, label: 'm06_grommet_boom_entry_l' },
+    { pos: [0.34, 0.695, -0.048] as Vec3Tuple, normal: [0.2, 0.45, -0.87] as Vec3Tuple, tangent: [1, -0.5, 0] as Vec3Tuple, boreCount: 1 as const, label: 'm06_grommet_boom_entry_r' },
+    { pos: [0.79, 0.345, 0.067] as Vec3Tuple, normal: [0, 0.45, 0.89] as Vec3Tuple, tangent: [1, -0.35, 0] as Vec3Tuple, boreCount: 1 as const, label: 'm06_grommet_boom_exit_l' },
+    { pos: [0.79, 0.345, -0.067] as Vec3Tuple, normal: [0, 0.45, -0.89] as Vec3Tuple, tangent: [1, -0.35, 0] as Vec3Tuple, boreCount: 1 as const, label: 'm06_grommet_boom_exit_r' },
+    { pos: [0.08, 0.33, -0.068] as Vec3Tuple, normal: [0, 0.35, -0.94] as Vec3Tuple, tangent: [1, 0, 0] as Vec3Tuple, boreCount: 1 as const, label: 'm06_grommet_spine_rear_brake_in' },
+    { pos: [-0.64, 0.38, -0.108] as Vec3Tuple, normal: [0, 0.3, -0.95] as Vec3Tuple, tangent: [1, 0, 0] as Vec3Tuple, boreCount: 1 as const, label: 'm06_grommet_stay_rear_brake_out' },
+    { pos: [0.14, 0.45, 0.07] as Vec3Tuple, normal: [0, 0.3, 0.95] as Vec3Tuple, tangent: [1, 0, 0] as Vec3Tuple, boreCount: 1 as const, label: 'm06_grommet_cradle_hv_in' },
+    { pos: [-0.56, 0.36, 0.106] as Vec3Tuple, normal: [0, 0.2, 0.98] as Vec3Tuple, tangent: [1, 0, 0] as Vec3Tuple, boreCount: 1 as const, label: 'm06_grommet_stay_motor_out' },
+  ].forEach((g) => frameG.add(createInternalRoutingGrommet({ ...g, withSleeve: true })));
 
   // Forward twin boom tubes extending to CNC front suspension bulkhead
   [-0.032, 0.032].forEach((z) => {
@@ -180,12 +231,63 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
 
   // Center frame coil-over shock visible behind crank bay
   frameG.add(createCoilShock([-0.12, 0.44, 0], [-0.24, 0.31, 0], m.silverAluminum, m, false));
+  // Standardized M8 suspension thru-bolts with stainless washers & DIN 985 Nyloc nuts
+  [
+    { pos: [-0.12, 0.44, 0.016] as Vec3Tuple, name: 'm06_center_shock_bolt_upper' },
+    { pos: [-0.24, 0.31, 0.016] as Vec3Tuple, name: 'm06_center_shock_bolt_lower' },
+  ].forEach(({ pos, name }) => {
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos,
+        axis: [0, 0, 1],
+        lengthMm: 32,
+        withWasher: true,
+        withNylocNut: true,
+        name,
+      })
+    );
+  });
 
-  // Bottom bracket shell at [0.08, 0.23, 0]
+  // Bottom bracket shell at [0.08, 0.23, 0] + internal sleeve collar & Viton endcap O-rings
   const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.132, 18), m.frameBlack);
   bb.rotation.x = Math.PI / 2;
   bb.position.set(0.08, 0.23, 0);
   frameG.add(bb);
+  [-1, 1].forEach((s) => {
+    frameG.add(
+      createTubeInternalSleeveCollar({
+        pos: [0.08, 0.23, s * 0.06],
+        axis: [0, 0, s],
+        outerR: 0.0305,
+        innerR: 0.016,
+        length: 0.014,
+        withOring: true,
+        name: `m06_bb_sleeve_${s > 0 ? 'l' : 'r'}`,
+      })
+    );
+    frameG.add(
+      createOringSealRing({
+        pos: [0.08, 0.23, s * 0.072],
+        axis: [0, 0, 1],
+        radius: 0.0235,
+        tubeR: 0.0013,
+        name: `m06_bb_endcap_oring_${s > 0 ? 'l' : 'r'}`,
+      })
+    );
+  });
+  // Seatpost mast internal holding sleeve collar (with Viton O-ring)
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [-0.4, 0.652, 0],
+      axis: [0, 1, 0],
+      outerR: 0.0185,
+      innerR: 0.0135,
+      length: 0.018,
+      withOring: true,
+      name: 'm06_seatpost_bore_sleeve',
+    })
+  );
 
   const rCal = createHydraulicCaliper(m.matteBlack, m.steel);
   rCal.position.set(-0.73, 0.41, -0.074);
@@ -208,6 +310,21 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   // Billet radial post-mount caliper stays bridging rear caliper cleanly to widened left frame stay
   frameG.add(createTubeBetween([-0.73, 0.41, -0.084], [-0.73, 0.395, -0.112], 0.0075, m.cncBillet, 6, false));
   frameG.add(createTubeBetween([-0.745, 0.395, -0.084], [-0.775, 0.36, -0.114], 0.007, m.cncBillet, 6, false));
+  [
+    { pos: [-0.73, 0.41, -0.087] as Vec3Tuple, name: 'm06_rear_caliper_m5_a' },
+    { pos: [-0.745, 0.395, -0.087] as Vec3Tuple, name: 'm06_rear_caliper_m5_b' },
+  ].forEach(({ pos, name }) => {
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos,
+        axis: [0, 0, -1],
+        lengthMm: 18,
+        withWasher: true,
+        name,
+      })
+    );
+  });
 
   // Continuous clamped rear hydraulic brake line from main cockpit spine -> rear caliper banjo
   frameG.add(
@@ -396,6 +513,15 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
         tieGrease.rotation.x = Math.PI / 2;
         tieGrease.position.set(hx, hy, hz);
         suspG.add(tieGrease);
+        suspG.add(
+          createOringSealRing({
+            pos: [hx, hy, hz + (hIdx === 0 ? -side * 0.0075 : side * 0.0075)],
+            axis: [0, 0, 1],
+            radius: 0.0095,
+            tubeR: 0.001,
+            name: `m06_tierod_oring_${side > 0 ? 'l' : 'r'}_${hIdx}`,
+          })
+        );
       }
     });
 
@@ -440,12 +566,10 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       )
     );
 
-    // Billet steering knuckle kingpin & pinch bolts
+    // Billet steering knuckle kingpin & pinch bolts + standardized M8 kingpin pivot bolts
     uprightSteerG.add(
       createHardwareFasteners(
         [
-          { pos: [frontX, frontY + 0.062, zOut], dir: [0, 1, 0] },
-          { pos: [frontX, frontY - 0.062, zOut], dir: [0, -1, 0] },
           { pos: [frontX + 0.022, frontY + 0.035, zOut], dir: [1, 0, 0] },
           { pos: [frontX + 0.022, frontY - 0.035, zOut], dir: [1, 0, 0] },
         ],
@@ -454,6 +578,27 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
         m.anodizedGunmetal
       )
     );
+    [1, -1].forEach((kySign) => {
+      uprightSteerG.add(
+        createStandardFastenerBolt({
+          size: 'M8',
+          pos: [frontX, frontY + kySign * 0.068, zOut],
+          axis: [0, kySign, 0],
+          lengthMm: 22,
+          withWasher: true,
+          name: `m06_kingpin_m8_${side > 0 ? 'l' : 'r'}_${kySign > 0 ? 'top' : 'bot'}`,
+        })
+      );
+      uprightSteerG.add(
+        createOringSealRing({
+          pos: [frontX, frontY + kySign * 0.0685, zOut],
+          axis: [0, 1, 0],
+          radius: 0.0145,
+          tubeR: 0.0012,
+          name: `m06_kingpin_oring_${side > 0 ? 'l' : 'r'}_${kySign > 0 ? 'top' : 'bot'}`,
+        })
+      );
+    });
 
     uprightSteerG.add(
       createTubeBetween(
@@ -537,6 +682,29 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       uprightSteerG.add(kpBrg);
     });
 
+    // Standardized M8 suspension thru-bolts with DIN 125 washers & DIN 985 Nyloc nuts (A-arms, rocker, shock, pushrod)
+    [
+      { pos: [frontX + 0.03, 0.22, zIn] as Vec3Tuple, len: 24, tag: 'la_fwd' },
+      { pos: [frontX - 0.07, 0.22, zIn] as Vec3Tuple, len: 24, tag: 'la_aft' },
+      { pos: [frontX + 0.025, 0.325, zIn] as Vec3Tuple, len: 24, tag: 'ua_fwd' },
+      { pos: [frontX - 0.065, 0.325, zIn] as Vec3Tuple, len: 24, tag: 'ua_aft' },
+      { pos: [frontX, 0.368, side * 0.185] as Vec3Tuple, len: 24, tag: 'rocker' },
+      { pos: [frontX + 0.002, 0.382, side * 0.032] as Vec3Tuple, len: 26, tag: 'shock_in' },
+      { pos: [frontX, 0.232, side * 0.285] as Vec3Tuple, len: 24, tag: 'pushrod_lo' },
+    ].forEach(({ pos, len, tag }) => {
+      suspG.add(
+        createStandardFastenerBolt({
+          size: 'M8',
+          pos,
+          axis: [1, 0, 0],
+          lengthMm: len,
+          withWasher: true,
+          withNylocNut: true,
+          name: `m06_susp_m8_${side > 0 ? 'l' : 'r'}_${tag}`,
+        })
+      );
+    });
+
     // Billet radial caliper carrier bracket linking caliper body rigidly to CNC upright
     uprightSteerG.add(
       createTubeBetween(
@@ -548,6 +716,18 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
         false
       )
     );
+    [0.01, -0.01].forEach((dy, bIdx) => {
+      uprightSteerG.add(
+        createStandardFastenerBolt({
+          size: 'M5',
+          pos: [frontX - 0.056, frontY + 0.065 + dy, fCalZ - side * 0.013],
+          axis: [0, 0, -side],
+          lengthMm: 16,
+          withWasher: true,
+          name: `m06_front_caliper_m5_${side > 0 ? 'l' : 'r'}_${bIdx}`,
+        })
+      );
+    });
   });
   suspG.add(createHardwareFasteners(suspBoltTransforms, 0.005, 0.0045, m.anodizedGunmetal));
 
@@ -684,6 +864,15 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     });
     fAxleGrease.position.z = fDiscSide * 0.06;
     fwG.add(fAxleGrease);
+    fwG.add(
+      createOringSealRing({
+        pos: [0, 0, side * 0.067],
+        axis: [0, 0, 1],
+        radius: 0.032,
+        tubeR: 0.0014,
+        name: `m06_front_hub_endcap_oring_${isLeft ? 'l' : 'r'}`,
+      })
+    );
 
     ctx.setFrontWheelSpin(fwSpin);
     wrapPartSteerPivot(
@@ -791,6 +980,17 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   });
   rAxleGrease.position.z = -0.094;
   rwG.add(rAxleGrease);
+  [-1, 1].forEach((s) => {
+    rwG.add(
+      createOringSealRing({
+        pos: [0, 0, s * 0.096],
+        axis: [0, 0, 1],
+        radius: 0.0235,
+        tubeR: 0.0013,
+        name: `m06_rear_hub_endcap_oring_${s > 0 ? 'r' : 'l'}`,
+      })
+    );
+  });
 
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
@@ -816,6 +1016,18 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   });
   escBody.position.set(escX, escY, 0);
   dtG.add(escBody);
+  [-0.05, 0.05].forEach((ox, idx) => {
+    dtG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [escX + ox, escY + 0.0365, 0.048],
+        axis: [0, 1, 0],
+        lengthMm: 14,
+        withWasher: true,
+        name: `m06_esc_m5_${idx}`,
+      })
+    );
+  });
 
   [-0.059, 0.059].forEach((z) => {
     dtG.add(createTubeBetween([escX, escY, z], [escX, escY - 0.025, z], 0.01, m.frameBlack, 8));
@@ -974,6 +1186,16 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
       const ear = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.02, 0.01), m.frameBlack);
       ear.position.set(x, yTube - 0.013, z + sideSign * 0.016);
       batG.add(ear);
+      batG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [x, yTube - 0.013, z + sideSign * 0.021],
+          axis: [0, 0, sideSign],
+          lengthMm: 18,
+          withWasher: true,
+          name: `m06_bat_saddle_m6_${x > 0.1 ? 'fwd' : 'aft'}_${sideSign > 0 ? 'l' : 'r'}`,
+        })
+      );
     });
   });
 
@@ -1151,6 +1373,18 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
     const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.055), m.frameBlack);
     clamp.position.set(-0.4, 0.656, 0);
     seatG.add(clamp);
+    [-1, 1].forEach((s) => {
+      seatG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [-0.4, 0.656, s * 0.028],
+          axis: [0, 0, s],
+          lengthMm: 20,
+          withWasher: true,
+          name: `m06_seat_clamp_m6_${s > 0 ? 'l' : 'r'}`,
+        })
+      );
+    });
 
     registerLabelAnchor(ctx, {
       id: 'm06_seat_pan',
@@ -1178,6 +1412,20 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   const stem = createChamferedEnclosure(0.052, 0.034, 0.096, 0.008, m.cncBillet, { bevel: 0.003 });
   stem.position.set(0.275, 0.955, 0);
   barG.add(stem);
+  [-0.016, 0.016].forEach((dx) => {
+    [-0.032, 0.032].forEach((dz) => {
+      barG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [0.275 + dx, 0.972, dz],
+          axis: [0, 1, 0],
+          lengthMm: 18,
+          withWasher: true,
+          name: `m06_stem_m6_${dx > 0 ? 'f' : 'r'}_${dz > 0 ? 'l' : 'r'}`,
+        })
+      );
+    });
+  });
 
   [-1, 1].forEach((side) => {
     barG.add(
@@ -1237,6 +1485,16 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   hlBody.rotation.z = Math.PI / 2;
   hlBody.position.set(0.4, 0.69, 0);
   hlExpG.add(hlBody);
+  hlExpG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [0.4, 0.69, 0.036],
+      axis: [0, 0, 1],
+      lengthMm: 12,
+      withWasher: true,
+      name: 'm06_headlight_m5',
+    })
+  );
 
   const hlLensMat = new THREE.MeshStandardMaterial({
     color: 0xe0f2fe,
@@ -1272,6 +1530,16 @@ export function buildAVReverseTrike(ctx: BuildContext): void {
   tlHousing.position.set(tlPos[0], tlPos[1], 0);
   tlHousing.castShadow = true;
   tlExpG.add(tlHousing);
+  tlExpG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [tlPos[0], tlPos[1], 0.044],
+      axis: [0, 0, 1],
+      lengthMm: 12,
+      withWasher: true,
+      name: 'm06_taillight_m5',
+    })
+  );
 
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.014, 0.082), tlMat);
   tl.position.set(tlPos[0] - 0.01, tlPos[1], 0);

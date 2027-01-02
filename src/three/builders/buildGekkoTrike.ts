@@ -15,6 +15,7 @@ import {
   createPrecisionBallBearing,
 } from '../modules/bearingAndTribology';
 import { buildRecumbentCore } from '../modules/recumbentCoreModule';
+import { createStandardFastenerBolt } from '../modules/tubeRoutingAndHardware';
 
 /**
  * Classic Folding Recumbent Tadpole Trike (`rtrike_08`).
@@ -27,7 +28,8 @@ export function buildGekkoTrike(ctx: BuildContext): void {
 
   // 1-6. Shared 1P/2P Recumbent Core (Frame, 20" Front Wheels, 26" Rear Wheel,
   // True 1P/2P Mesh Bucket Seat(s), Side-Stick Steering + 3-Wheel Clamped Brakes,
-  // Telescoping 'm08_crank_boom' + Multi-Idler ISO 606 Chain Drive)
+  // Telescoping 'm08_crank_boom' + Multi-Idler ISO 606 Chain Drive — already carries shared
+  // Sparky v8 routing grommets, Viton O-rings, bore sleeves & ISO 4762 fasteners)
   const core = buildRecumbentCore(ctx, {
     prefix: 'm08',
     chassisMat: m.limeAnodized,
@@ -100,6 +102,18 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     railPlate.position.set(-0.682 + sx, 0.386, -0.131);
     railPlate.castShadow = true;
     batG.add(railPlate);
+    [-0.78 + sx, -0.584 + sx].forEach((bx, idx) => {
+      batG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [bx, 0.386, -0.1365],
+          axis: [0, 0, -1],
+          lengthMm: 16,
+          withWasher: true,
+          name: `m08_bat_rail_m6_${idx}`,
+        })
+      );
+    });
 
     const bottomShelf = new THREE.Mesh(new THREE.BoxGeometry(0.282, 0.012, 0.076), m.frameBlack);
     bottomShelf.position.set(-0.682 + sx, 0.338, -0.165);
@@ -222,6 +236,18 @@ export function buildGekkoTrike(ctx: BuildContext): void {
     const toolCase = createChamferedEnclosure(0.22, 0.075, 0.07, 0.012, m.matteBlack, { bevel: 0.004 });
     toolCase.position.set(-0.66 + sx, 0.395, -0.175);
     toolG.add(toolCase);
+    [-0.74 + sx, -0.58 + sx].forEach((bx, idx) => {
+      toolG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [bx, 0.395, -0.2105],
+          axis: [0, 0, -1],
+          lengthMm: 16,
+          withWasher: true,
+          name: `m08_toolbox_m6_${idx}`,
+        })
+      );
+    });
 
     // PTFE anti-seize collars on toolbox standoff pins + precision lid hinge bearing
     const tbGreaseA = createGreaseFilmCollar({
@@ -292,6 +318,16 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   hlBody.rotation.z = Math.PI / 2;
   hlBody.position.set(0.65, 0.465, 0);
   hlExpG.add(hlBody);
+  hlExpG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [0.65, 0.465, 0.027],
+      axis: [0, 0, 1],
+      lengthMm: 12,
+      withWasher: true,
+      name: 'm08_headlight_m5',
+    })
+  );
 
   const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.01, 14), m.ledDiffuser);
   hlLens.rotation.z = Math.PI / 2;
@@ -328,6 +364,16 @@ export function buildGekkoTrike(ctx: BuildContext): void {
   const tlBezel = createChamferedEnclosure(0.024, 0.028, 0.082, 0.008, m.matteBlack, { bevel: 0.003 });
   tlBezel.position.set(tlAnchor[0] + 0.006, tlAnchor[1], tlAnchor[2]);
   tlExpG.add(tlBezel);
+  tlExpG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [tlAnchor[0] + 0.006, tlAnchor[1], tlAnchor[2] + 0.0415],
+      axis: [0, 0, 1],
+      lengthMm: 12,
+      withWasher: true,
+      name: 'm08_taillight_m5',
+    })
+  );
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.018, 0.068), tlMat);
   tl.position.set(tlAnchor[0] - 0.004, tlAnchor[1], tlAnchor[2]);
   tlExpG.add(tl);

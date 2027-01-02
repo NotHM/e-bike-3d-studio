@@ -1,0 +1,166 @@
+* Road Bike (road_aero_13) Embedded USB-C 3.7V -> 5.0V LED & 3-ft Laser Driver
+* Verified with real ngspice batch transient solver (ngspice -b)
+*
+* Power architecture:
+*   - 1S 21700 seatpost Li-ion pack (3.7 V nominal, 45 mohm pack + fuse ESR)
+*   - Closed-loop 250 kHz boost regulator (L = 22 uH, Cout = 470 uF) -> 5.0 V aux bus
+*
+* Regulated load channels:
+*   1. Dual 650 nm Class 2/3R Red Line-Laser Diodes (D_LASER_L, D_LASER_R, Vf ~ 2.2 V @ 25 mA)
+*      - Precision BJT constant-current sinks (Q_LAS_L, Q_LAS_R, Re = 27 ohm)
+*      - RC soft-start (R_ss = 1k, C_ss = 1u) preventing diode turn-on spikes
+*      - IEC 60825-1 pitch-interlock MOSFET cutoff switch S_INTERLOCK (trips at t = 24 ms)
+*   2. SPK-LED-C1 White DRL (120 mA) + Red Tail/Brake Flare (80 mA steady -> 280 mA MEMS brake)
+*      - M_BRAKE low-side MOSFET engages brake flare window 8 ms -> 18 ms
+*   3. 3-Zone Sequential Amber Turn-Signal MOSFET Stages (D_TURN_1, D_TURN_2, D_TURN_3, Vf ~ 2.1 V)
+*      - Firmware cadence 1.5 Hz (666.7 ms period); transient verification staggers Zone 1/2/3
+*        turn-on steps at 6 ms / 10 ms / 14 ms within a 30 ms batch run.
+
+.title Road Bike USB-C 3.7V-to-5.0V LED and Dual 650nm Laser Lane Driver
+
+* --- Circuit Parameters ---
+.param VBAT_NOM  = 3.7
+.param FSW_BOOST = 250k
+.param TPER_B    = {1/FSW_BOOST}
+.param L_BOOST   = 22u
+.param DCR_BOOST = 0.05
+.param COUT_BUS  = 470u
+.param ESR_BUS   = 0.02
+
+* =============================================================================
+* 1. 1S 21700 USB-C Seatpost Pack & Closed-Loop 250 kHz Boost Converter (3.7V -> 5.0V)
+* =============================================================================
+V_bat       bat_raw 0      DC {VBAT_NOM}
+R_pack      bat_raw vin_b  0.045
+C_in        vin_b   cin_n  100u
+R_cin       cin_n   0      0.03
+
+* Closed-loop PWM controller: damped voltage-mode feedback against 250 kHz sawtooth
+V_ramp      ramp    0      PULSE(0 1 0 3.96u 0.02u 0.02u {TPER_B})
+B_err       d_ctrl  0      V = min(max(0.32 + 0.55 * (5.02 - v(v5_bus)), 0.02), 0.65)
+B_pwm_raw   g_raw   0      V = (v(d_ctrl) > v(ramp)) ? 5.0 : 0.0
+R_gboost    g_raw   g_bst  10
+C_gboost    g_bst   0      100p
+
+L_boost     vin_b   lb_n   {L_BOOST}
+R_lboost    lb_n    sw_b   {DCR_BOOST}
+S_boost     sw_b    0      g_bst 0 SW_NFET
+D_boost     sw_b    v5_bus SCHOTTKY_B
+C_bus       v5_bus  cbus_n {COUT_BUS}
+R_cbus      cbus_n  0      {ESR_BUS}
+
+* =============================================================================
+* 2. Dual 650 nm Class 2/3R Red Line-Laser Diodes (25 mA each) + Soft-Start + Pitch Interlock
+* =============================================================================
+* Pitch-interlock control signal: 5V active (0..24 ms), 0V tripped (pitch > 12 deg at t = 24 ms)
+V_pitch_ok  interlock_ctl 0 PULSE(5 0 24m 20u 20u 20m 50m)
+S_INTERLOCK v5_bus  vlas_rail interlock_ctl 0 SW_INTERLOCK
+R_las_bleed vlas_rail 0 100k
+
+* Precision 1.53 V base bias reference + RC soft-start (tau = 1.03 ms) gated by pitch interlock
+V_las_ref   las_ref_raw 0  PULSE(0 1.53 0.2m 50u 50u 23.8m 50m)
+R_ss        las_ref_raw las_base 470
+C_ss        las_base    0        2.2u
+
+* Left 650 nm laser diode constant-current sink (Vf ~ 2.2 V @ 25 mA, Re = 27 ohm)
+V_sens_l    vlas_rail las_la   DC 0
+D_LASER_L   las_la    las_lc   LASER650
+Q_LAS_L     las_lc    las_base las_le NPN_REG
+R_eL        las_le    0        27.0
+
+* Right 650 nm laser diode constant-current sink (Vf ~ 2.2 V @ 25 mA, Re = 27 ohm)
+V_sens_r    vlas_rail las_ra   DC 0
+D_LASER_R   las_ra    las_rc   LASER650
+Q_LAS_R     las_rc    las_base las_re NPN_REG
+R_eR        las_re    0        27.0
+
+* =============================================================================
+* 3. SPK-LED-C1 White DRL (120 mA) + Red Tail/Brake Flare (80 mA -> 280 mA MEMS)
+* =============================================================================
+* White DRL steady channel (~120 mA)
+V_sens_drl  v5_bus    drl_a    DC 0
+D_DRL_W     drl_a     drl_k    LED_WHITE
+R_drl       drl_k     0        15.0
+
+* Red Tail + MEMS Brake Flare channel (80 mA steady + 200 mA switched flare = 280 mA total)
+V_sens_tail v5_bus    tail_a   DC 0
+D_TAIL_R    tail_a    tail_k   LED_RED
+R_tail_run  tail_k    0        34.8
+
+* MEMS Brake-Flare MOSFET M_BRAKE active from 8 ms to 18 ms (decel >= 0.25 g)
+V_brake_pwm g_brake   0        PULSE(0 5 8m 20u 20u 10m 50m)
+R_brake_flr tail_k    brk_d    12.4
+M_BRAKE     brk_d     g_brake  0 0 NFET_DRV
+
+* =============================================================================
+* 4. 3-Zone Sequential Amber Turn-Signal MOSFET Stages (Vf ~ 2.1 V @ ~60 mA/zone)
+*    (1.5 Hz sequential firmware cadence; staggered 6 ms / 10 ms / 14 ms verification window)
+* =============================================================================
+V_turn1_g   g_t1      0        PULSE(0 5 6m  20u 20u 16m 50m)
+V_turn2_g   g_t2      0        PULSE(0 5 10m 20u 20u 12m 50m)
+V_turn3_g   g_t3      0        PULSE(0 5 14m 20u 20u 8m  50m)
+
+V_sens_t1   v5_bus    t1_a     DC 0
+D_TURN_1    t1_a      t1_k     LED_AMBER
+R_t1        t1_k      t1_d     48.0
+M_TURN_1    t1_d      g_t1     0 0 NFET_DRV
+
+V_sens_t2   v5_bus    t2_a     DC 0
+D_TURN_2    t2_a      t2_k     LED_AMBER
+R_t2        t2_k      t2_d     48.0
+M_TURN_2    t2_d      g_t2     0 0 NFET_DRV
+
+V_sens_t3   v5_bus    t3_a     DC 0
+D_TURN_3    t3_a      t3_k     LED_AMBER
+R_t3        t3_k      t3_d     48.0
+M_TURN_3    t3_d      g_t3     0 0 NFET_DRV
+
+* =============================================================================
+* Device Models
+* =============================================================================
+.model SW_NFET      SW(Ron=0.04 Roff=1e6 Vt=2.5 Vh=0.2)
+.model SW_INTERLOCK SW(Ron=0.08 Roff=1e7 Vt=2.5 Vh=0.2)
+.model SCHOTTKY_B   D(IS=3e-6 N=1.06 RS=0.03 BV=40 IBV=1e-4)
+.model LASER650     D(IS=1e-22 N=1.78 RS=2.0 BV=6)
+.model LED_WHITE    D(IS=1e-26 N=2.12 RS=0.8 BV=6)
+.model LED_RED      D(IS=1e-22 N=1.74 RS=0.7 BV=6)
+.model LED_AMBER    D(IS=1e-22 N=1.70 RS=0.7 BV=6)
+.model NPN_REG      NPN(IS=1e-14 BF=220 VAF=80 RB=10 RC=1.5 RE=0.3)
+.model NFET_DRV     NMOS(LEVEL=1 VTO=1.4 KP=8.0 RD=0.08 RS=0.04)
+
+* Initial conditions for fast steady boost convergence
+.ic v(vin_b)=3.68 v(v5_bus)=5.00 v(las_base)=0.0
+
+.tran 2u 30m 0 2u
+
+.control
+run
+
+* 5.0 V Boost Bus Regulation & Ripple
+meas tran v5_steady_avg  avg v(v5_bus) from=4m to=7.5m
+meas tran v5_ripple_pp   pp  v(v5_bus) from=5m to=6m
+meas tran v5_brake_min   min v(v5_bus) from=8m to=18m
+
+* Regulated Dual 650 nm Laser Currents (target 24..26 mA steady, even during brake flare!)
+let v_las_vf_vec = v(las_la) - v(las_lc)
+meas tran i_laser_l_reg  avg i(V_sens_l) from=5m to=22m
+meas tran i_laser_r_reg  avg i(V_sens_r) from=5m to=22m
+meas tran v_laser_l_vf   avg v_las_vf_vec from=5m to=22m
+
+* IEC 60825-1 Pitch-Interlock Blanking after t = 24 ms (must drop to ~0 mA!)
+meas tran i_laser_l_blk  avg i(V_sens_l) from=26m to=29.5m
+meas tran i_laser_r_blk  avg i(V_sens_r) from=26m to=29.5m
+
+* SPK-LED-C1 White DRL + Red Tail Running (80 mA) vs MEMS Brake Flare (280 mA)
+meas tran i_drl_white    avg i(V_sens_drl)  from=4m to=7.5m
+meas tran i_tail_run     avg i(V_sens_tail) from=4m to=7.5m
+meas tran i_tail_brake   avg i(V_sens_tail) from=10m to=17m
+
+* 3-Zone Sequential Amber Turn-Signal Currents
+meas tran i_turn1_on     avg i(V_sens_t1) from=15m to=21m
+meas tran i_turn2_on     avg i(V_sens_t2) from=15m to=21m
+meas tran i_turn3_on     avg i(V_sens_t3) from=15m to=21m
+
+quit
+.endc
+.end

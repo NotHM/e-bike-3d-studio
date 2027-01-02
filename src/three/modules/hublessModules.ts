@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {
   createCableHarness,
   createCoilShock,
-  createHardwareFasteners,
   createTrussPlateWithCutouts,
   createTubeBetween,
   registerLabelAnchor,
@@ -11,6 +10,11 @@ import {
 } from '../geometryHelpers';
 import type { StudioMaterialLibrary } from '../materials';
 import { attachHublessStructuralRimBattery } from '../structuralBatteryHub';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+} from './tubeRoutingAndHardware';
 
 export interface HublessMaterialSet {
   glossBodyMat: THREE.MeshPhysicalMaterial;
@@ -170,7 +174,7 @@ export function buildHublessDonutWheelAssembly(
     bevelEnabled: true,
     bevelThickness: 0.004,
     bevelSize: 0.004,
-    bevelSegments: 2,
+    bevelSegments: 1,
     curveSegments,
   });
   innerRingGeo.translate(0, 0, -0.0625);
@@ -223,6 +227,25 @@ export function buildHublessDonutWheelAssembly(
   const silverPlate = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.052, 0.096), machinedAlumMat);
   silverPlate.position.set(0.146, 0, 0);
   statorG.add(silverPlate);
+
+  // Standardized ISO 4762 M6 stator-retention bolts (r=0.173 clears cooling fins <=0.160 and bearing >=0.186)
+  // Skipping 0 deg where terminalBlock/clampPlate sit on the forward stator quadrant
+  const statorBoltAnglesDeg = [45, 135, 225, 315];
+  ([-1, 1] as const).forEach((side) => {
+    statorBoltAnglesDeg.forEach((deg) => {
+      const rad = (deg * Math.PI) / 180;
+      statorG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [Math.cos(rad) * 0.173, Math.sin(rad) * 0.173, side * 0.0665],
+          axis: [0, 0, side],
+          lengthMm: 18,
+          withWasher: true,
+          name: `${prefix}_stator_m6_bolt_${side > 0 ? 'p' : 'n'}_${deg}`,
+        })
+      );
+    });
+  });
 
   registerLabelAnchor(ctx, {
     id: `${prefix}_stator_fins`,
@@ -368,7 +391,7 @@ export function buildHublessDonutWheelAssembly(
 
   const rollersSpinGroup = new THREE.Group();
   const rollerCount = 44;
-  const rollerGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.014, 8);
+  const rollerGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.014, 6);
   for (let i = 0; i < rollerCount; i++) {
     const angle = (i / rollerCount) * Math.PI * 2;
     const roller = new THREE.Mesh(rollerGeo, i % 2 === 0 ? machinedAlumMat : hm.bearingGoldMat);
@@ -379,6 +402,46 @@ export function buildHublessDonutWheelAssembly(
   }
   bearingG.add(rollersSpinGroup);
   ctx.addRearWheelSpin?.(rollersSpinGroup, 0.5);
+
+  // Viton moisture barrier O-ring seals on slew-ring inner & outer race shoulders
+  // Inboard seals sit at world z=0.0535 (r=0.201 >= 5.9 mm clear of clampPlate max r=0.194; r=0.2175 clears rotor flange >=0.220)
+  // Outboard seals sit at world z=0.0825 (clearing bearing face 0.081, v10 slewCollar 0.188..0.231, and clampPlate 0.054 by >=27 mm)
+  bearingG.add(
+    createOringSealRing({
+      radius: 0.201,
+      tubeR: 0.0011,
+      pos: [0, 0, -0.0145],
+      axis: [0, 0, 1],
+      name: `${prefix}_slew_oring_inner_inboard`,
+    })
+  );
+  bearingG.add(
+    createOringSealRing({
+      radius: 0.2175,
+      tubeR: 0.001,
+      pos: [0, 0, -0.0145],
+      axis: [0, 0, 1],
+      name: `${prefix}_slew_oring_outer_inboard`,
+    })
+  );
+  bearingG.add(
+    createOringSealRing({
+      radius: 0.1862,
+      tubeR: 0.001,
+      pos: [0, 0, 0.0145],
+      axis: [0, 0, 1],
+      name: `${prefix}_slew_oring_inner_outboard`,
+    })
+  );
+  bearingG.add(
+    createOringSealRing({
+      radius: 0.2335,
+      tubeR: 0.0012,
+      pos: [0, 0, 0.0145],
+      axis: [0, 0, 1],
+      name: `${prefix}_slew_oring_outer_outboard`,
+    })
+  );
 
   registerLabelAnchor(ctx, {
     id: `${prefix}_bearing_rollers`,
@@ -502,7 +565,7 @@ export function buildHublessDonutWheelAssembly(
     bevelEnabled: true,
     bevelThickness: 0.004,
     bevelSize: 0.002,
-    bevelSegments: 2,
+    bevelSegments: 1,
     curveSegments,
   });
   rimGeo.translate(0, 0, -0.0925);
@@ -523,7 +586,7 @@ export function buildHublessDonutWheelAssembly(
   if (showRimHalos) {
     [-0.095, 0.095].forEach((z) => {
       const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.256, 0.0048, 10, curveSegments),
+        new THREE.TorusGeometry(0.256, 0.0048, 6, curveSegments),
         hm.rimHaloMat
       );
       halo.position.z = z;
@@ -611,7 +674,7 @@ export function buildHublessDonutWheelAssembly(
   brakeDiscG.add(brakeDiscSpinGroup);
 
   const waveShape = new THREE.Shape();
-  const waveSegs = 120;
+  const waveSegs = 96;
   const lobes = 24;
   for (let i = 0; i <= waveSegs; i++) {
     const a = (i / waveSegs) * Math.PI * 2;
@@ -639,7 +702,11 @@ export function buildHublessDonutWheelAssembly(
     waveShape.holes.push(hole);
   }
 
-  const discGeo = new THREE.ExtrudeGeometry(waveShape, { depth: 0.006, bevelEnabled: false });
+  const discGeo = new THREE.ExtrudeGeometry(waveShape, {
+    depth: 0.006,
+    bevelEnabled: false,
+    curveSegments: 6,
+  });
   discGeo.translate(0, 0, -0.003);
   brakeDiscSpinGroup.add(new THREE.Mesh(discGeo, m.steel));
 
@@ -748,7 +815,7 @@ export function buildHublessSwingarmAndShock(
   const swingG = new THREE.Group();
 
   const pivotShaft = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.024, 0.024, 0.312, 16),
+    new THREE.CylinderGeometry(0.024, 0.024, 0.312, 12),
     darkAlumMat
   );
   pivotShaft.rotation.x = Math.PI / 2;
@@ -768,7 +835,7 @@ export function buildHublessSwingarmAndShock(
     bevelEnabled: true,
     bevelThickness: 0.0035,
     bevelSize: 0.0035,
-    bevelSegments: 2,
+    bevelSegments: 1,
   });
 
   const midArmX = (pivotX + clampX) * 0.5;
@@ -776,7 +843,17 @@ export function buildHublessSwingarmAndShock(
   const armSpan = Math.max(0.18, Math.abs(pivotX - clampX));
   const halfInlay = Math.min(0.125, armSpan * 0.36);
 
-  const swingBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
+  // Exact top-face geometry for swingarm routing grommets (beam bevel = 0.0035)
+  const beamEndX = clampX - 0.018;
+  const beamTopStartY = pivotY + 0.035 + 0.0035;
+  const beamTopEndY = rearCenter[1] + 0.025 + 0.0035;
+  const beamDx = beamEndX - pivotX;
+  const beamDy = beamTopEndY - beamTopStartY;
+  const beamLen = Math.hypot(beamDx, beamDy);
+  // Outward +Y normal (beamDx < 0, so [beamDy, -beamDx] points strictly upward)
+  const beamTopNormal: Vec3Tuple = [beamDy / beamLen, -beamDx / beamLen, 0];
+  const beamTopTangent: Vec3Tuple = [-beamDx / beamLen, -beamDy / beamLen, 0];
+
   [-0.148, 0.148].forEach((z) => {
     const beam = new THREE.Mesh(armBeamGeo, darkAlumMat);
     beam.position.z = z - 0.01;
@@ -812,9 +889,49 @@ export function buildHublessSwingarmAndShock(
     swingG.add(inlay);
 
     const outDir = z > 0 ? 1 : -1;
-    [midArmX - halfInlay * 0.85, midArmX + halfInlay * 0.85].forEach((bx) => {
-      swingBolts.push({ pos: [bx, midArmY + 0.002, z + outDir * 0.015], dir: [0, 0, outDir] });
+    const sideTag = z > 0 ? 'hv' : 'brake';
+
+    // Dual-bore PTFE-sleeved internal routing grommets where 3-phase HV loom (+Z) & rear brake line (-Z) enter/exit
+    ([0.18, 0.8] as const).forEach((t, gIdx) => {
+      const gx = pivotX + beamDx * t;
+      const gy = beamTopStartY + beamDy * t;
+      swingG.add(
+        createInternalRoutingGrommet({
+          pos: [gx, gy, z],
+          normal: beamTopNormal,
+          tangent: beamTopTangent,
+          boreCount: 2,
+          withSleeve: true,
+          label: `${prefix}_swingarm_${sideTag}_grommet_${gIdx === 0 ? 'entry' : 'exit'}`,
+        })
+      );
     });
+
+    // Standardized M6 truss inlay retention bolts with DIN 125 stainless washers
+    [midArmX - halfInlay * 0.85, midArmX + halfInlay * 0.85].forEach((bx, bIdx) => {
+      swingG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [bx, midArmY + 0.002, z + outDir * 0.015],
+          axis: [0, 0, outDir],
+          lengthMm: 16,
+          withWasher: true,
+          name: `${prefix}_swingarm_inlay_m6_${sideTag}_${bIdx}`,
+        })
+      );
+    });
+
+    // Standardized M8 billet swingarm pivot endcap bolt (washerR=0.008 clears pivBrg bore r=0.016/0.022)
+    swingG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [pivotX, pivotY, z + outDir * 0.014],
+        axis: [0, 0, outDir],
+        lengthMm: 28,
+        withWasher: true,
+        name: `${prefix}_swingarm_pivot_m8_${sideTag}`,
+      })
+    );
 
     // Offset +Z clampPlate inward to z=0.047 (spans 0.040..0.054) clearing bearing race (0.055..0.081) by >=1.0mm
     const zIn = z > 0 ? 0.047 : -0.062;
@@ -822,10 +939,21 @@ export function buildHublessSwingarmAndShock(
     const clampPlate = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.056, 0.014), machinedAlumMat);
     clampPlate.position.set(clampX, rearCenter[1], zIn);
     swingG.add(clampPlate);
-    swingBolts.push({ pos: [clampX, rearCenter[1] + 0.018, zIn + outDir * 0.007], dir: [0, 0, outDir] });
-    swingBolts.push({ pos: [clampX, rearCenter[1] - 0.018, zIn + outDir * 0.007], dir: [0, 0, outDir] });
+
+    // Standardized M6 stator-clamp thru-bolts with stainless washers
+    ([0.018, -0.018] as const).forEach((dy, cIdx) => {
+      swingG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [clampX, rearCenter[1] + dy, zIn + outDir * 0.007],
+          axis: [0, 0, outDir],
+          lengthMm: 22,
+          withWasher: true,
+          name: `${prefix}_stator_clamp_m6_${sideTag}_${cIdx}`,
+        })
+      );
+    });
   });
-  swingG.add(createHardwareFasteners(swingBolts, 0.0046, 0.0042, machinedAlumMat));
 
   // Cross-bridge & clevis ears tying monoshock solidly into twin swingarm beams
   swingG.add(createTubeBetween([shockLowX, pivotY, -0.148], [shockLowX, pivotY, 0.148], 0.016, m.matteBlack, 10));
@@ -849,6 +977,51 @@ export function buildHublessSwingarmAndShock(
 
   const shockG = new THREE.Group();
   shockG.add(createCoilShock(shockTopWorld, [shockLowX, shockLowY, 0], hm.anodizedGold, m, true));
+
+  // Monoshock eyelet Viton moisture seals + standardized M8 thru-bolts with stainless washers & DIN 985 Nyloc nuts
+  const shockVecX = shockLowX - shockTopWorld[0];
+  const shockVecY = shockLowY - shockTopWorld[1];
+  const upperEye: Vec3Tuple = [
+    shockTopWorld[0] + shockVecX * 0.02,
+    shockTopWorld[1] + shockVecY * 0.02,
+    0,
+  ];
+  const lowerEye: Vec3Tuple = [
+    shockLowX - shockVecX * 0.02,
+    shockLowY - shockVecY * 0.02,
+    0,
+  ];
+  const upperClevisHalfZ = prefix === 'm09' ? 0.036 : 0.031;
+  const lowerClevisHalfZ = 0.0325;
+
+  const shockEyeConfigs: Array<{ tag: string; pos: Vec3Tuple; halfZ: number }> = [
+    { tag: 'upper', pos: upperEye, halfZ: upperClevisHalfZ },
+    { tag: 'lower', pos: lowerEye, halfZ: lowerClevisHalfZ },
+  ];
+  shockEyeConfigs.forEach(({ tag, pos, halfZ }) => {
+    shockG.add(
+      createOringSealRing({
+        radius: 0.0102,
+        tubeR: 0.0011,
+        pos: [pos[0], pos[1], 0.0134],
+        axis: [0, 0, 1],
+        name: `${prefix}_shock_eye_oring_${tag}`,
+      })
+    );
+    // Seat M8 bolt head + washer 0.6 mm proud of +halfZ and DIN 985 Nyloc nut flange 0.7 mm proud of -halfZ
+    const thruLengthMm = Math.round((2 * halfZ + 0.0089) * 1000);
+    shockG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [pos[0], pos[1], halfZ],
+        axis: [0, 0, 1],
+        lengthMm: thruLengthMm,
+        withWasher: true,
+        withNylocNut: true,
+        name: `${prefix}_shock_eye_m8_${tag}`,
+      })
+    );
+  });
 
   ctx.registerPart(
     shockId,
@@ -963,6 +1136,57 @@ export function buildHublessFloorBatteryMesh(
   );
   socLed.position.set(centerX - lengthX * 0.06, bottomY + heightY + 0.018, 0);
   g.add(socLed);
+
+  // Continuous matte Viton lid-perimeter moisture seal O-ring + circular BMS & HV port O-ring barriers
+  const lidY = bottomY + heightY + 0.0018;
+  const gxHalf = lengthX * 0.485;
+  const gzHalf = widthZ * 0.485;
+  const cr = 0.012;
+  const gasketPts: THREE.Vector3[] = [];
+  const corners: Array<[number, number, number]> = [
+    [centerX + gxHalf - cr, gzHalf - cr, 0],
+    [centerX - gxHalf + cr, gzHalf - cr, Math.PI * 0.5],
+    [centerX - gxHalf + cr, -gzHalf + cr, Math.PI],
+    [centerX + gxHalf - cr, -gzHalf + cr, Math.PI * 1.5],
+  ];
+  corners.forEach(([cx, cz, startA]) => {
+    for (let s = 0; s <= 3; s++) {
+      const a = startA + (s / 3) * (Math.PI * 0.5);
+      gasketPts.push(new THREE.Vector3(cx + Math.cos(a) * cr, lidY, cz + Math.sin(a) * cr));
+    }
+  });
+  const gasketCurve = new THREE.CatmullRomCurve3(gasketPts, true, 'catmullrom', 0.15);
+  const gasketGeo = new THREE.TubeGeometry(gasketCurve, 24, 0.0018, 5, true);
+  const gasketMat = new THREE.MeshStandardMaterial({
+    color: 0x14171c,
+    metalness: 0.03,
+    roughness: 0.9,
+  });
+  const lidPerimeterSeal = new THREE.Mesh(gasketGeo, gasketMat);
+  lidPerimeterSeal.name = 'hubless_battery_lid_perimeter_viton_oring';
+  lidPerimeterSeal.userData.budgetTier = 'background';
+  lidPerimeterSeal.userData.isNonSolidHelper = true;
+  g.add(lidPerimeterSeal);
+
+  // Circular Viton O-ring seals around BMS service breather port & top HV disconnect interface
+  g.add(
+    createOringSealRing({
+      radius: 0.019,
+      tubeR: 0.0014,
+      pos: [centerX - lengthX * 0.14, bottomY + heightY + 0.0172, 0],
+      axis: [0, 1, 0],
+      name: 'hubless_battery_bms_port_oring',
+    })
+  );
+  g.add(
+    createOringSealRing({
+      radius: 0.016,
+      tubeR: 0.0013,
+      pos: [centerX + lengthX * 0.28, bottomY + heightY + 0.019, 0],
+      axis: [0, 1, 0],
+      name: 'hubless_battery_hv_port_oring',
+    })
+  );
 
   return g;
 }

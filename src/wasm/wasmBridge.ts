@@ -33,6 +33,42 @@ export type InstanceGeneratorKind =
   | 'weld_beads'
   | 'radial_fins';
 
+export interface LaserLaneOptics {
+  mountHeightM: number;
+  isTrike: boolean;
+  halfTrackM: number;
+  diodeHalfPitchM: number;
+  targetClearanceM: number;
+  lateralOffsetM: number;
+  tiltAngleDeg: number;
+  slantRangeM: number;
+  cutoffElevationDeg: number;
+  detentLabel: '45cm' | '60cm' | '75cm' | '90cm' | 'T-Trike' | string;
+}
+
+export type TurnSignalMode = 'off' | 'left' | 'right' | 'hazard';
+
+export interface LightingControllerInput {
+  lightsEnabled?: boolean;
+  turnMode?: TurnSignalMode;
+  decelG?: number;
+  pitchDeg?: number;
+  elapsedSec?: number;
+  laserPulseMode?: boolean;
+  boardTempC?: number;
+  batteryV?: number;
+}
+
+export interface LightingControllerOutput {
+  headlightDrlPwm: number;
+  tailBrakePwm: number;
+  turnLeftZones: [number, number, number];
+  turnRightZones: [number, number, number];
+  laserLanePwm: number;
+  thermalDerateFactor: number;
+  laserSafetyInterlockTripped: boolean;
+}
+
 export interface InstanceBatchBuffers {
   matrices: Float32Array;
   colors: Float32Array;
@@ -85,6 +121,8 @@ interface SparkyWasmModule {
   generate_instance_matrices(kind: string, paramsJson: string): RawInstanceBatchWasm;
   compute_vehicle_mass_json(specJson: string): string;
   solve_frame_structure_json(specJson: string, loadCase: string, riderMassKg: number): string;
+  compute_laser_lane_json(mountHeightM: number, isTrike: boolean, halfTrackM: number): string;
+  step_lighting_controller_json(inputJson: string): string;
   WasmCollisionWorld: new () => RawWasmCollisionWorld;
 }
 
@@ -884,4 +922,185 @@ export function createWasmCollisionWorld(): WasmCollisionHandle {
     };
   }
   return createCollisionFallback();
+}
+
+// ---------------------------------------------------------------------------
+// Sparky v8: Embedded LED & 3-ft Laser Safety-Lane Controller (WASM + TS Fallback)
+// ---------------------------------------------------------------------------
+
+function round3Num(v: number): number {
+  return Math.round(v * 1000) / 1000;
+}
+
+function round4Num(v: number): number {
+  return Math.round(v * 10000) / 10000;
+}
+
+function computeLaserLaneFallback(
+  mountHeightM: number,
+  isTrike: boolean,
+  halfTrackM: number
+): LaserLaneOptics {
+  const h = Number.isFinite(mountHeightM) ? Math.max(0.25, Math.min(1.5, mountHeightM)) : 0.75;
+  const effHalfTrack =
+    isTrike && Number.isFinite(halfTrackM) ? Math.max(0, Math.min(0.85, halfTrackM)) : 0;
+  const targetClearanceM = 0.9144;
+  const diodeHalfPitchM = 0.025;
+  const lateralOffsetM = targetClearanceM + effHalfTrack;
+  const horizontalThrow = Math.max(0.05, lateralOffsetM - diodeHalfPitchM);
+  const tiltAngleDeg = (Math.atan(horizontalThrow / h) * 180) / Math.PI;
+  const slantRangeM = Math.hypot(horizontalThrow, h);
+  const detentLabel: LaserLaneOptics['detentLabel'] = isTrike
+    ? 'T-Trike'
+    : h <= 0.525
+      ? '45cm'
+      : h <= 0.675
+        ? '60cm'
+        : h <= 0.825
+          ? '75cm'
+          : '90cm';
+
+  return {
+    mountHeightM: round4Num(h),
+    isTrike,
+    halfTrackM: round4Num(effHalfTrack),
+    diodeHalfPitchM,
+    targetClearanceM,
+    lateralOffsetM: round4Num(lateralOffsetM),
+    tiltAngleDeg: round3Num(tiltAngleDeg),
+    slantRangeM: round4Num(slantRangeM),
+    cutoffElevationDeg: -15.0,
+    detentLabel,
+  };
+}
+
+export function computeLaserLaneWithWasm(
+  mountHeightM: number,
+  isTrike = false,
+  halfTrackM = 0
+): LaserLaneOptics {
+  if (wasmReady && wasmMod && typeof wasmMod.compute_laser_lane_json === 'function') {
+    try {
+      const raw = wasmMod.compute_laser_lane_json(mountHeightM, isTrike, halfTrackM);
+      const parsed = JSON.parse(raw) as LaserLaneOptics & { error?: string };
+      if (parsed && !parsed.error && Number.isFinite(parsed.tiltAngleDeg)) {
+        return parsed;
+      }
+    } catch {
+      // fall through to deterministic TS mirror
+    }
+  }
+  return computeLaserLaneFallback(mountHeightM, isTrike, halfTrackM);
+}
+
+function stepLightingControllerFallback(input: LightingControllerInput): LightingControllerOutput {
+  const lightsEnabled = input.lightsEnabled ?? true;
+  const turnMode = (input.turnMode ?? 'off').trim().toLowerCase();
+  const decelG = Number.isFinite(input.decelG) ? Math.max(0, input.decelG ?? 0) : 0;
+  const pitchDeg = input.pitchDeg ?? 0;
+  const elapsedSec = Number.isFinite(input.elapsedSec) ? Math.max(0, input.elapsedSec ?? 0) : 0;
+  const laserPulseMode = input.laserPulseMode ?? false;
+  const boardTempC = input.boardTempC ?? 40;
+  const batteryV = input.batteryV ?? 3.7;
+
+  const thermalDerateFactor = !Number.isFinite(boardTempC)
+    ? 0.25
+    : boardTempC <= 75
+      ? 1
+      : Math.max(0.25, Math.min(1, 1 - (boardTempC - 75) / 40));
+
+  const pitchOk = Number.isFinite(pitchDeg) && pitchDeg <= 12.0;
+  const battLaserOk = Number.isFinite(batteryV) && batteryV >= 3.15;
+  const battSysOk = Number.isFinite(batteryV) && batteryV >= 3.0;
+  const laserSafetyInterlockTripped = !pitchOk || !battLaserOk;
+
+  if (!battSysOk) {
+    return {
+      headlightDrlPwm: 0,
+      tailBrakePwm: 0,
+      turnLeftZones: [0, 0, 0],
+      turnRightZones: [0, 0, 0],
+      laserLanePwm: 0,
+      thermalDerateFactor: round3Num(thermalDerateFactor),
+      laserSafetyInterlockTripped: true,
+    };
+  }
+
+  const headlightDrlPwm = lightsEnabled ? 0.85 * thermalDerateFactor : 0;
+
+  let tailBase = 0;
+  if (decelG >= 0.55) {
+    const strobePhase = ((elapsedSec * 4) % 1 + 1) % 1;
+    tailBase = strobePhase < 0.5 ? 1.0 : 0.2;
+  } else if (decelG >= 0.25) {
+    tailBase = 0.95;
+  } else if (lightsEnabled) {
+    tailBase = 0.28;
+  }
+  const tailBrakePwm = tailBase * thermalDerateFactor;
+
+  const phase = ((elapsedSec * 1.5) % 1 + 1) % 1;
+  const zoneLevel = (start: number): number => {
+    if (phase >= 0.72 || phase < start) return 0;
+    if (phase < start + 0.06) return (phase - start) / 0.06;
+    if (phase <= 0.64) return 1;
+    return clamp01((0.72 - phase) / 0.08);
+  };
+  const sweep: [number, number, number] = [
+    round3Num(clamp01(zoneLevel(0.0) * thermalDerateFactor)),
+    round3Num(clamp01(zoneLevel(0.18) * thermalDerateFactor)),
+    round3Num(clamp01(zoneLevel(0.36) * thermalDerateFactor)),
+  ];
+  const zeroZones: [number, number, number] = [0, 0, 0];
+  const turnLeftZones: [number, number, number] =
+    turnMode === 'left' || turnMode === 'hazard' ? sweep : zeroZones;
+  const turnRightZones: [number, number, number] =
+    turnMode === 'right' || turnMode === 'hazard' ? sweep : zeroZones;
+
+  let laserLanePwm = 0;
+  if (lightsEnabled && !laserSafetyInterlockTripped) {
+    if (laserPulseMode) {
+      const pulsePhase = ((elapsedSec * 2) % 1 + 1) % 1;
+      laserLanePwm = (pulsePhase < 0.6 ? 1.0 : 0.25) * thermalDerateFactor;
+    } else {
+      laserLanePwm = thermalDerateFactor;
+    }
+  }
+
+  return {
+    headlightDrlPwm: round3Num(clamp01(headlightDrlPwm)),
+    tailBrakePwm: round3Num(clamp01(tailBrakePwm)),
+    turnLeftZones,
+    turnRightZones,
+    laserLanePwm: round3Num(clamp01(laserLanePwm)),
+    thermalDerateFactor: round3Num(clamp01(thermalDerateFactor)),
+    laserSafetyInterlockTripped,
+  };
+}
+
+export function stepLightingControllerWithWasm(
+  input: LightingControllerInput
+): LightingControllerOutput {
+  if (wasmReady && wasmMod && typeof wasmMod.step_lighting_controller_json === 'function') {
+    try {
+      const payload = JSON.stringify({
+        lightsEnabled: input.lightsEnabled ?? true,
+        turnMode: input.turnMode ?? 'off',
+        decelG: input.decelG ?? 0,
+        pitchDeg: input.pitchDeg ?? 0,
+        elapsedSec: input.elapsedSec ?? 0,
+        laserPulseMode: input.laserPulseMode ?? false,
+        boardTempC: input.boardTempC ?? 40,
+        batteryV: input.batteryV ?? 3.7,
+      });
+      const raw = wasmMod.step_lighting_controller_json(payload);
+      const parsed = JSON.parse(raw) as LightingControllerOutput & { error?: string };
+      if (parsed && !parsed.error && Array.isArray(parsed.turnLeftZones)) {
+        return parsed;
+      }
+    } catch {
+      // fall through to deterministic TS mirror
+    }
+  }
+  return stepLightingControllerFallback(input);
 }

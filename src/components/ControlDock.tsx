@@ -61,6 +61,9 @@ interface ControlDockProps {
   onToggleCompartment: (compartmentId: string) => void;
   lightsOn: boolean;
   onToggleLights: () => void;
+  isRoadLaserDemo?: boolean;
+  turnSignalMode?: 'off' | 'left' | 'right' | 'hazard';
+  onChangeTurnSignalMode?: (mode: 'off' | 'left' | 'right' | 'hazard') => void;
   driveActive: boolean;
   onToggleDrive: () => void;
   autoRotate: boolean;
@@ -137,6 +140,9 @@ export function ControlDock({
   onToggleCompartment,
   lightsOn,
   onToggleLights,
+  isRoadLaserDemo = false,
+  turnSignalMode = 'off',
+  onChangeTurnSignalMode,
   driveActive,
   onToggleDrive,
   autoRotate,
@@ -719,11 +725,16 @@ export function ControlDock({
           <span>Drive</span>
         </button>
 
-        {/* 3. Lights */}
+        {/* 3. Lights (+ compact Road Bike Laser Turn-Signal micro-toggle when active) */}
         <button
           type="button"
           onClick={onToggleLights}
           aria-pressed={lightsOn}
+          title={
+            isRoadLaserDemo
+              ? 'Toggle USB-C LED & 3-ft red laser safety lane'
+              : 'Toggle headlights & taillights'
+          }
           className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
             lightsOn
               ? 'bg-amber-500 text-slate-950'
@@ -733,6 +744,43 @@ export function ControlDock({
           <Lightbulb className="w-3.5 h-3.5" />
           <span>Lights</span>
         </button>
+
+        {isRoadLaserDemo && lightsOn && onChangeTurnSignalMode && (
+          <div
+            role="group"
+            aria-label="Road bike laser turn signals"
+            className="flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-white/10 border border-amber-500/35 shrink-0"
+          >
+            {(
+              [
+                { id: 'left', symbol: '◀', label: 'Left turn signal' },
+                { id: 'hazard', symbol: '⚠', label: 'Hazard signals' },
+                { id: 'right', symbol: '▶', label: 'Right turn signal' },
+              ] as const
+            ).map((sig) => {
+              const active = turnSignalMode === sig.id;
+              return (
+                <button
+                  key={sig.id}
+                  type="button"
+                  aria-label={sig.label}
+                  aria-pressed={active}
+                  title={sig.label}
+                  onClick={() => onChangeTurnSignalMode(active ? 'off' : sig.id)}
+                  className={`w-6 h-6 rounded-lg text-[10px] font-bold flex items-center justify-center transition-colors ${
+                    active
+                      ? sig.id === 'hazard'
+                        ? 'bg-red-500 text-white shadow-sm'
+                        : 'bg-amber-500 text-slate-950 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/15'
+                  }`}
+                >
+                  {sig.symbol}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* 4. Bays (auto-hidden when vehicle has 0 articulated bays!) */}
         {compartments.length > 0 && (

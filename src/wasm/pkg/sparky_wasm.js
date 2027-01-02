@@ -201,6 +201,25 @@ export function bake_pbr_texture_set(kind, size_px, seed) {
 }
 
 /**
+ * @param {number} mount_height_m
+ * @param {boolean} is_trike
+ * @param {number} half_track_m
+ * @returns {string}
+ */
+export function compute_laser_lane_json(mount_height_m, is_trike, half_track_m) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const ret = wasm.compute_laser_lane_json(mount_height_m, is_trike, half_track_m);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * @param {string} spec_json
  * @returns {string}
  */
@@ -279,6 +298,25 @@ export function solve_frame_structure_json(spec_json, load_case, rider_mass_kg) 
         return getStringFromWasm0(ret[0], ret[1]);
     } finally {
         wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * @param {string} input_json
+ * @returns {string}
+ */
+export function step_lighting_controller_json(input_json) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(input_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.step_lighting_controller_json(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
     }
 }
 function __wbg_get_imports() {

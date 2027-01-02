@@ -187,13 +187,106 @@ function createLeanRoundedBox(
     bevelThickness: b,
     bevelSize: b,
     bevelSegments: 1,
-    curveSegments: 3,
+    curveSegments: 2,
   });
   geo.translate(0, 0, -innerD * 0.5);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/**
+ * Catmull-Rom / cubic Hermite longitudinal station resampler for 4-tuple stations
+ * `[x, a, b, c]`. Eliminates longitudinal polygonal kinks along curved noses,
+ * knee blisters, cockpit coamings, and tails so Zebra Class-A curvature stripes
+ * flow smoothly across every loft transition.
+ */
+function smoothStations4(
+  pts: Array<[number, number, number, number]>,
+  subdivsPerSpan = 2
+): Array<[number, number, number, number]> {
+  if (pts.length < 3 || subdivsPerSpan <= 1) return pts;
+  const out: Array<[number, number, number, number]> = [];
+  const n = pts.length;
+  const hermite = (p0: number, p1: number, p2: number, p3: number, t: number): number => {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return (
+      0.5 *
+      (2 * p1 +
+        (-p0 + p2) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+    );
+  };
+  for (let i = 0; i < n - 1; i++) {
+    const s0 = pts[Math.max(0, i - 1)];
+    const s1 = pts[i];
+    const s2 = pts[i + 1];
+    const s3 = pts[Math.min(n - 1, i + 2)];
+    const steps = i === n - 2 ? subdivsPerSpan : subdivsPerSpan;
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps;
+      if (k === 0) {
+        out.push(s1);
+      } else {
+        // Keep X strictly monotonic linear between station endpoints while Hermite-blending Y/Z profiles
+        const x = s1[0] + (s2[0] - s1[0]) * t;
+        const a = hermite(s0[1], s1[1], s2[1], s3[1], t);
+        const b = hermite(s0[2], s1[2], s2[2], s3[2], t);
+        const c = hermite(s0[3], s1[3], s2[3], s3[3], t);
+        out.push([x, a, Math.max(a + 0.014, b), Math.max(0.014, c)]);
+      }
+    }
+  }
+  out.push(pts[n - 1]);
+  return out;
+}
+
+/**
+ * Cubic Hermite longitudinal resampler for 5-tuple enclosed wheel-bay tail stations
+ * `[x, ySkirt, yClear, yCrown, outerZ]`.
+ */
+function smoothStations5(
+  pts: Array<[number, number, number, number, number]>,
+  subdivsPerSpan = 2
+): Array<[number, number, number, number, number]> {
+  if (pts.length < 3 || subdivsPerSpan <= 1) return pts;
+  const out: Array<[number, number, number, number, number]> = [];
+  const n = pts.length;
+  const hermite = (p0: number, p1: number, p2: number, p3: number, t: number): number => {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return (
+      0.5 *
+      (2 * p1 +
+        (-p0 + p2) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+    );
+  };
+  for (let i = 0; i < n - 1; i++) {
+    const s0 = pts[Math.max(0, i - 1)];
+    const s1 = pts[i];
+    const s2 = pts[i + 1];
+    const s3 = pts[Math.min(n - 1, i + 2)];
+    for (let k = 0; k < subdivsPerSpan; k++) {
+      const t = k / subdivsPerSpan;
+      if (k === 0) {
+        out.push(s1);
+      } else {
+        const x = s1[0] + (s2[0] - s1[0]) * t;
+        const ySk = hermite(s0[1], s1[1], s2[1], s3[1], t);
+        const yClr = Math.max(ySk + 0.04, hermite(s0[2], s1[2], s2[2], s3[2], t));
+        const yCr = Math.max(yClr + 0.025, hermite(s0[3], s1[3], s2[3], s3[3], t));
+        const oZ = Math.max(0.08, hermite(s0[4], s1[4], s2[4], s3[4], t));
+        out.push([x, ySk, yClr, yCr, oZ]);
+      }
+    }
+  }
+  out.push(pts[n - 1]);
+  return out;
 }
 
 /**
@@ -486,14 +579,14 @@ function getAeroOledClusterTexture(
 // ===========================================================================
 
 /**
- * 36-segment Class-A automotive superellipse cross-section in YZ spanning
+ * 44-segment Class-A automotive superellipse cross-section in YZ spanning
  * belly `yBot` to upper crown `yTop` with half-width `halfZ`.
  */
 function classAFuselageSectionYZ(
   yBot: number,
   yTop: number,
   halfZ: number,
-  segs = 36,
+  segs = 44,
   opts?: { flatBottomPow?: number; crownPow?: number; shoulderCrease?: number }
 ): Array<[number, number]> {
   const cy = (yBot + yTop) * 0.5;
@@ -518,7 +611,7 @@ function classAFuselageSectionYZ(
 }
 
 /**
- * Seamless 36-vertex open-top U-tub cross-section with flat automotive undertray,
+ * Seamless 44-vertex open-top U-tub cross-section with flat automotive undertray,
  * sculpted flared fenders/flanks, and rolled cockpit coaming sills.
  */
 function classAOpenTubSectionYZ(
@@ -526,7 +619,7 @@ function classAOpenTubSectionYZ(
   ySill: number,
   halfZ: number,
   wall = 0.016,
-  arcSteps = 18
+  arcSteps = 22
 ): Array<[number, number]> {
   const ry = Math.max(0.028, ySill - yBot);
   const hz = Math.max(0.05, halfZ);
@@ -550,14 +643,15 @@ function classAOpenTubSectionYZ(
 }
 
 /**
- * Smooth compound-curved canopy / panoramic windshield / Targa arch section in YZ.
+ * Smooth compound-curved flush-seated clear-cast UV-epoxy / thermoformed polycarbonate
+ * canopy, windshield, or Targa arch section in YZ.
  */
 function classACanopyArchSectionYZ(
   ySill: number,
   yCrown: number,
   halfZ: number,
-  wall = 0.01,
-  arcSteps = 18,
+  wall = 0.008,
+  arcSteps = 22,
   archPow = 0.84
 ): Array<[number, number]> {
   const rise = Math.max(0.014, yCrown - ySill);
@@ -833,15 +927,17 @@ export function createQuiltedBucketSeat(opts: QuiltedBucketSeatOptions = {}): TH
   const panRotZ = -0.14;
   const backRotZ = 0.84;
 
-  const panShell = createLeanRoundedBox(0.32, 0.018, 0.295, 0.016, shellMat, 0.004);
-  panShell.position.set(-0.048 + dx, 0.308 + dy, 0);
+  const panShell = new THREE.Mesh(new THREE.BoxGeometry(0.312, 0.015, 0.236), shellMat);
+  panShell.position.set(-0.048 + dx, 0.31 + dy, 0);
   panShell.rotation.z = panRotZ;
+  panShell.castShadow = true;
   tagTier(panShell, 'hero');
   seatG.add(panShell);
 
-  const backShell = createLeanRoundedBox(0.02, 0.43, 0.278, 0.016, shellMat, 0.004);
-  backShell.position.set(-0.358 + dx, 0.462 + dy, 0);
+  const backShell = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.418, 0.228), shellMat);
+  backShell.position.set(-0.358 + dx, 0.464 + dy, 0);
   backShell.rotation.z = backRotZ;
+  backShell.castShadow = true;
   tagTier(backShell, 'hero');
   seatG.add(backShell);
 
@@ -1078,13 +1174,14 @@ export function createBrooklandsFlyscreens(
   const glassMat =
     opts.glassMat ??
     new THREE.MeshPhysicalMaterial({
-      color: 0x1b2b3d,
-      metalness: 0.08,
+      color: 0x162536,
+      metalness: 0.05,
       roughness: 0.1,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.3,
       clearcoat: 0.42,
-      clearcoatRoughness: 0.14,
+      clearcoatRoughness: 0.1,
+      ior: 1.52,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -1521,16 +1618,16 @@ export function createModularTouringLuggagePack(
     g.add(lowerBossTab);
 
     // Side pannier rectangular perimeter hoop frame + diagonal anti-sway brace
-    g.add(createTubeBetween([rackFrontX, rackDeckY, zs], [rackRearX, rackDeckY, zs], 0.009, rackMat, 7, false));
-    g.add(createTubeBetween([rackFrontX, 0.43, zs], [rackRearX + 0.03, 0.45, zs], 0.008, rackMat, 7, false));
-    g.add(createTubeBetween([rackFrontX, rackDeckY, zs], [rackFrontX, 0.43, zs], 0.008, rackMat, 7, false));
-    g.add(createTubeBetween([rackRearX, rackDeckY, zs], [rackRearX + 0.03, 0.45, zs], 0.008, rackMat, 7, false));
-    g.add(createTubeBetween([rackFrontX, 0.43, zs], [rackRearX, rackDeckY, zs], 0.007, rackMat, 6, false));
+    g.add(createTubeBetween([rackFrontX, rackDeckY, zs], [rackRearX, rackDeckY, zs], 0.009, rackMat, 6, false));
+    g.add(createTubeBetween([rackFrontX, 0.43, zs], [rackRearX + 0.03, 0.45, zs], 0.008, rackMat, 6, false));
+    g.add(createTubeBetween([rackFrontX, rackDeckY, zs], [rackFrontX, 0.43, zs], 0.008, rackMat, 6, false));
+    g.add(createTubeBetween([rackRearX, rackDeckY, zs], [rackRearX + 0.03, 0.45, zs], 0.008, rackMat, 6, false));
+    g.add(createTubeBetween([rackFrontX, 0.43, zs], [rackRearX, rackDeckY, zs], 0.007, rackMat, 5, false));
   });
 
   // Transverse deck carrier crossbars bridging left & right top rails cleanly over rear wheel
   [rackFrontX, rearAxleX, rackRearX].forEach((cx) => {
-    g.add(createTubeBetween([cx, rackDeckY, -rackZ], [cx, rackDeckY, rackZ], 0.0085, rackMat, 7, false));
+    g.add(createTubeBetween([cx, rackDeckY, -rackZ], [cx, rackDeckY, rackZ], 0.0085, rackMat, 6, false));
   });
 
   // B) Twin Contoured Hard-Shell Lockable Side Panniers (with articulated outward-opening lids!)
@@ -1555,7 +1652,7 @@ export function createModularTouringLuggagePack(
     g.add(innerBody);
 
     // Recessed EPDM perimeter seal ring separating tub from articulated outer lid (+2 mm clearance!)
-    const sealBand = createLeanRoundedBox(0.382, 0.272, 0.008, 0.024, gasketMat, 0.0015);
+    const sealBand = new THREE.Mesh(new THREE.BoxGeometry(0.366, 0.256, 0.007), gasketMat);
     sealBand.position.set(pannierX, pannierY, innerZ + side * 0.079);
     tagTier(sealBand, 'standard');
     g.add(sealBand);
@@ -1603,7 +1700,7 @@ export function createModularTouringLuggagePack(
   const trunkBaseY = rackDeckY + 0.01;
 
   // Quick-lock adapter baseplate bolting top trunk cleanly onto upper rack deck (0 mm gap!)
-  const mountPlate = createLeanRoundedBox(0.34, 0.014, 0.285, 0.014, rackMat, 0.0025);
+  const mountPlate = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.012, 0.275), rackMat);
   mountPlate.position.set(trunkX, trunkBaseY + 0.004, 0);
   tagTier(mountPlate, 'standard');
   g.add(mountPlate);
@@ -1615,13 +1712,13 @@ export function createModularTouringLuggagePack(
   g.add(trunkTub);
 
   // Soft contoured ergonomic backrest bolster pad on forward face of top case
-  const backPad = createLeanRoundedBox(0.024, 0.106, 0.21, 0.012, gasketMat, 0.005);
+  const backPad = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.102, 0.205), gasketMat);
   backPad.position.set(trunkX + 0.194, trunkBaseY + 0.104, 0);
   tagTier(backPad, 'standard');
   g.add(backPad);
 
   // Perimeter weatherseal gasket separating basin from top lid (+2 mm clean gap -> 0 Z-fighting!)
-  const trunkSeal = createLeanRoundedBox(0.378, 0.009, 0.343, 0.026, gasketMat, 0.0015);
+  const trunkSeal = new THREE.Mesh(new THREE.BoxGeometry(0.362, 0.008, 0.328), gasketMat);
   trunkSeal.position.set(trunkX, trunkBaseY + 0.126, 0);
   tagTier(trunkSeal, 'standard');
   g.add(trunkSeal);
@@ -1785,13 +1882,30 @@ export function createCockpitInteriorModule(opts: CockpitInteriorOptions): THREE
   tagTier(oledScreen, 'hero');
   g.add(oledScreen);
 
-  // D) Ergonomic Central Aero Steering Tiller / Yoke with Grips & Brake Levers
+  // D) Ergonomic Central Aero Steering Tiller / Yoke with Grips, Brake Levers & Accordion Dust Boot
   // Pedestal bolts solidly from spine (0.24, 0.295, 0) up to dash underside (0.24, dashY - 0.02, 0)
-  g.add(createTubeBetween([0.24, 0.292, 0], [0.242, dashY - 0.018, 0], 0.013, trimMat, 10, false));
+  g.add(createTubeBetween([0.24, 0.292, 0], [0.242, dashY - 0.018, 0], 0.013, trimMat, 8, false));
   const colBracket = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.032, 0.058), billetMat);
   colBracket.position.set(0.24, 0.292, 0);
   tagTier(colBracket, 'standard');
   g.add(colBracket);
+
+  // Sculpted 3-pleat matte rubber steering-column dust boot sealing dash exit cleanly
+  const bootProfile: THREE.Vector2[] = [
+    new THREE.Vector2(0.024, 0.0),
+    new THREE.Vector2(0.022, 0.008),
+    new THREE.Vector2(0.016, 0.013),
+    new THREE.Vector2(0.021, 0.019),
+    new THREE.Vector2(0.015, 0.025),
+    new THREE.Vector2(0.019, 0.031),
+    new THREE.Vector2(0.013, 0.038),
+  ];
+  const bootGeo = new THREE.LatheGeometry(bootProfile, 9);
+  bootGeo.rotateZ(Math.PI / 2 + 0.27);
+  const dustBoot = new THREE.Mesh(bootGeo, carpetMat);
+  dustBoot.position.set(0.24, dashY - 0.055, 0);
+  tagTier(dustBoot, 'standard');
+  g.add(dustBoot);
 
   const yokePivotPos: Vec3Tuple = [0.238, dashY - 0.056, 0];
   const yokeSteerG = new THREE.Group();
@@ -1809,7 +1923,7 @@ export function createCockpitInteriorModule(opts: CockpitInteriorOptions): THREE
 
   // Telescoping tiller shaft emerging cleanly from dash hub toward pilot
   const yokeHubPos: Vec3Tuple = [0.162, dashY - 0.078, 0];
-  yokeSteerG.add(createTubeBetween(yokePivotPos, yokeHubPos, 0.011, billetMat, 10, false));
+  yokeSteerG.add(createTubeBetween(yokePivotPos, yokeHubPos, 0.011, billetMat, 8, false));
 
   const yokeCenter = createLeanRoundedBox(0.022, 0.044, 0.064, 0.008, charcoalMat, 0.0025);
   yokeCenter.position.set(yokeHubPos[0], yokeHubPos[1], 0);
@@ -1829,14 +1943,14 @@ export function createCockpitInteriorModule(opts: CockpitInteriorOptions): THREE
       ],
       0.0085,
       trimMat,
-      12,
-      7
+      10,
+      6
     );
     tagTier(arm, 'hero');
     yokeSteerG.add(arm);
 
     const grip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0125, 0.012, 0.076, 10),
+      new THREE.CylinderGeometry(0.0125, 0.012, 0.076, 8),
       carpetMat
     );
     grip.position.set(yokeHubPos[0] - 0.01, yokeHubPos[1] + 0.006, gz);
@@ -1854,8 +1968,8 @@ export function createCockpitInteriorModule(opts: CockpitInteriorOptions): THREE
         ],
         0.0038,
         billetMat,
-        8,
-        6
+        6,
+        5
       )
     );
   });
@@ -1880,13 +1994,13 @@ export function createCockpitInteriorModule(opts: CockpitInteriorOptions): THREE
     g.add(topDeck);
 
     // Recessed insulated cup/bottle holder ring
-    const cupRing = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 6, 14), trimMat);
+    const cupRing = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 5, 10), trimMat);
     cupRing.rotation.x = Math.PI / 2;
     cupRing.position.set(cx + 0.046, cy + 0.02, -0.022);
     tagTier(cupRing, 'standard');
     g.add(cupRing);
 
-    const cupWell = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.025, 0.005, 12), carpetMat);
+    const cupWell = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.025, 0.005, 8), carpetMat);
     cupWell.position.set(cx + 0.046, cy + 0.0175, -0.022);
     tagTier(cupWell, 'standard');
     g.add(cupWell);
@@ -1898,7 +2012,7 @@ export function createCockpitInteriorModule(opts: CockpitInteriorOptions): THREE
     tagTier(phonePad, 'standard');
     g.add(phonePad);
 
-    const coilRing = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0018, 5, 12), accentMat);
+    const coilRing = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0018, 4, 9), accentMat);
     coilRing.rotation.x = Math.PI / 2;
     coilRing.position.set(cx - 0.038, cy + 0.025, -0.022);
     tagTier(coilRing, 'standard');
@@ -1915,9 +2029,15 @@ export function createCockpitInteriorModule(opts: CockpitInteriorOptions): THREE
     g.add(rearRiser);
   }
 
-  // F) Padded Side Armrests hugging inner cockpit waist sills (clear of ±0.215 USS sticks!)
+  // F) Padded Side Armrests + Contoured Inner Side-Sill Trim Liners + Entry Grab Handles
   const addSideArmrests = (ax: number, ay: number, len: number) => {
     ([-1, 1] as const).forEach((side) => {
+      // Contoured upholstered inner cockpit side-sill trim liner panel (fills inner tub wall!)
+      const linerPanel = new THREE.Mesh(new THREE.BoxGeometry(len + 0.14, 0.135, 0.01), trimMat);
+      linerPanel.position.set(ax, ay - 0.068, side * 0.27);
+      tagTier(linerPanel, 'standard');
+      g.add(linerPanel);
+
       const pad = createLeanRoundedBox(len, 0.032, 0.038, 0.01, charcoalMat, 0.004);
       pad.position.set(ax, ay, side * 0.258);
       tagTier(pad, 'hero');
@@ -1927,6 +2047,22 @@ export function createCockpitInteriorModule(opts: CockpitInteriorOptions): THREE
       trimStrip.position.set(ax, ay + 0.013, side * 0.239);
       tagTier(trimStrip, 'standard');
       g.add(trimStrip);
+
+      // Subtle low-profile anodized entry sill grab handle for ergonomic step-in/out egress
+      const grab = createCurvedTube(
+        [
+          [ax + len * 0.34, ay + 0.028, side * 0.268],
+          [ax + len * 0.26, ay + 0.044, side * 0.248],
+          [ax + len * 0.06, ay + 0.044, side * 0.248],
+          [ax - len * 0.02, ay + 0.028, side * 0.268],
+        ],
+        0.0058,
+        billetMat,
+        8,
+        5
+      );
+      tagTier(grab, 'standard');
+      g.add(grab);
     });
   };
   addSideArmrests(-0.17, isOpenCockpit ? 0.445 : 0.468, 0.29);
@@ -2238,8 +2374,8 @@ function attachHardpointMountGussets(
 }
 
 /**
- * Attaches twin pneumatic gas lift struts (nitrogen barrel + seal collar + chrome rod + billet clevises)
- * onto an articulated roof / canopy pivot group.
+ * Attaches twin pneumatic gas lift struts with machined dual-ear billet pivot clevises,
+ * stainless clevis pins, nitrogen barrel, wiper seal collar & chrome piston rod.
  */
 function attachPneumaticGasStruts(
   parentG: THREE.Group,
@@ -2259,24 +2395,259 @@ function attachPneumaticGasStruts(
     const mPt: Vec3Tuple = [mid[0], mid[1], side * Math.abs(mid[2])];
     const b: Vec3Tuple = [pEnd[0], pEnd[1], side * Math.abs(pEnd[2])];
 
-    const clevisA = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.013, 0.013), billetMat);
-    clevisA.position.set(a[0], a[1], a[2]);
-    tagTier(clevisA, 'standard');
-    parentG.add(clevisA);
+    // Machined billet dual-ear pivot clevis brackets + stainless ball-stud pins at both ends
+    ([a, b] as const).forEach((pt) => {
+      const clevisBase = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.014, 0.014), billetMat);
+      clevisBase.position.set(pt[0], pt[1], pt[2]);
+      tagTier(clevisBase, 'standard');
+      parentG.add(clevisBase);
 
-    const clevisB = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.013, 0.013), billetMat);
-    clevisB.position.set(b[0], b[1], b[2]);
-    tagTier(clevisB, 'standard');
-    parentG.add(clevisB);
+      const pivotPin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0042, 0.0042, 0.02, 7),
+        chromeMat
+      );
+      pivotPin.rotation.x = Math.PI / 2;
+      pivotPin.position.set(pt[0], pt[1], pt[2]);
+      tagTier(pivotPin, 'standard');
+      parentG.add(pivotPin);
+    });
 
-    parentG.add(createTubeBetween(a, mPt, 0.0064, barrelMat, 8, false));
-    parentG.add(createTubeBetween(mPt, b, 0.0038, chromeMat, 8, false));
+    parentG.add(createTubeBetween(a, mPt, 0.0064, barrelMat, 7, false));
+    parentG.add(createTubeBetween(mPt, b, 0.0038, chromeMat, 7, false));
 
-    const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.0074, 0.0074, 0.008, 10), billetMat);
+    const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.0076, 0.0076, 0.009, 8), billetMat);
     seal.rotation.z = Math.PI / 2;
     seal.position.set(mPt[0], mPt[1], mPt[2]);
     tagTier(seal, 'standard');
     parentG.add(seal);
+  });
+}
+
+/**
+ * Adds recessed dark matte-black inner wheel-arch splash liners + machined internal
+ * brake/harness bulkhead guide sleeves exiting cleanly toward the front kingpins
+ * (fills wheel-cutout voids cleanly with zero Z-fighting and >= 70 mm steered tire clearance).
+ */
+function attachFrontWheelLinersAndGrommets(
+  shellG: THREE.Group,
+  linerMat: THREE.Material,
+  trimMat: THREE.Material,
+  billetMat: THREE.Material,
+  isSkirtedStreamliner: boolean
+): void {
+  const linerBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
+
+  ([-1, 1] as const).forEach((side) => {
+    if (isSkirtedStreamliner) {
+      // Enclosed matte-black inner wheel-well splash shield backing the front skirted fender bay
+      const wellWall = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.014), linerMat);
+      wellWall.position.set(0.36, 0.34, side * 0.248);
+      tagTier(wellWall, 'standard');
+      shellG.add(wellWall);
+
+      const archCeiling = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.245, 0.245, 0.14, 14, 1, true, 0, Math.PI),
+        linerMat
+      );
+      archCeiling.rotation.x = Math.PI / 2;
+      archCeiling.position.set(0.36, 0.31, side * 0.365);
+      tagTier(archCeiling, 'standard');
+      shellG.add(archCeiling);
+
+      // Recessed M5 fender arch perimeter fasteners along outer wheel-well lip
+      [0.54, 0.36, 0.18].forEach((fx) => {
+        linerBolts.push({ pos: [fx, 0.264, side * 0.506], dir: [0, 0, side] });
+      });
+    } else {
+      // Contoured recessed matte-black wheel-arch splash liner closing the crossbeam cutout void
+      const splashWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.21, 0.016), linerMat);
+      splashWall.position.set(0.355, 0.295, side * 0.205);
+      tagTier(splashWall, 'standard');
+      shellG.add(splashWall);
+
+      // Sculpted upper wheel-well brow lip framing the crossbeam cutout cleanly
+      const browLip = createCurvedTube(
+        [
+          [0.485, 0.24, side * 0.214],
+          [0.43, 0.405, side * 0.218],
+          [0.355, 0.422, side * 0.218],
+          [0.275, 0.405, side * 0.218],
+          [0.225, 0.24, side * 0.214],
+        ],
+        0.0068,
+        trimMat,
+        12,
+        5
+      );
+      tagTier(browLip, 'standard');
+      shellG.add(browLip);
+
+      // Recessed M5 wheel-well liner retention fasteners
+      [0.45, 0.355, 0.26].forEach((fx) => {
+        linerBolts.push({ pos: [fx, 0.398, side * 0.221], dir: [0, 0, side] });
+      });
+    }
+
+    // Machined oval internal brake-hose / harness bulkhead guide sleeve exiting toward front kingpin
+    const gx = 0.285;
+    const gy = 0.295;
+    const gz = side * (isSkirtedStreamliner ? 0.258 : 0.218);
+    const grommetFlange = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.011, 0.012, 0.007, 10),
+      trimMat
+    );
+    grommetFlange.rotation.x = Math.PI / 2;
+    grommetFlange.position.set(gx, gy, gz);
+    tagTier(grommetFlange, 'standard');
+    shellG.add(grommetFlange);
+
+    const epdmBoot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0052, 0.0082, 0.016, 8),
+      linerMat
+    );
+    epdmBoot.rotation.x = side * (Math.PI / 2);
+    epdmBoot.position.set(gx, gy, gz + side * 0.009);
+    tagTier(epdmBoot, 'standard');
+    shellG.add(epdmBoot);
+
+    const ptfeSleeve = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0038, 0.0038, 0.018, 6),
+      billetMat
+    );
+    ptfeSleeve.rotation.x = Math.PI / 2;
+    ptfeSleeve.position.set(gx, gy, gz + side * 0.017);
+    tagTier(ptfeSleeve, 'background');
+    shellG.add(ptfeSleeve);
+  });
+
+  if (linerBolts.length > 0) {
+    const inst = createHardwareFasteners(linerBolts, 0.0034, 0.0028, billetMat);
+    tagTier(inst, 'background');
+    shellG.add(inst);
+  }
+}
+
+/**
+ * Adds crisp recessed automotive hood maintenance hatch & nose bumper panel shutline seams
+ * (polygonOffset + slight proud clearance -> zero Z-fighting, > 150 mm clear of front wheels).
+ */
+function attachAutomotiveShutlineSeams(
+  shellG: THREE.Group,
+  shutlineMat: THREE.Material,
+  billetMat: THREE.Material,
+  noseDeckPts: {
+    fwdX: number;
+    aftX: number;
+    yFwd: number;
+    yMid: number;
+    yAft: number;
+    halfZ: number;
+    bumperSeamX?: number;
+    bumperYBot?: number;
+    bumperYTop?: number;
+    bumperHalfZ?: number;
+  }
+): void {
+  const { fwdX, aftX, yFwd, yMid, yAft, halfZ } = noseDeckPts;
+  const midX = (fwdX + aftX) * 0.5;
+
+  // U-shaped forward hood service hatch shutline across upper nose deck
+  const hatchSeam = createCurvedTube(
+    [
+      [aftX, yAft, -halfZ],
+      [midX, yMid, -halfZ * 0.94],
+      [fwdX, yFwd, -halfZ * 0.68],
+      [fwdX + 0.018, yFwd - 0.004, 0],
+      [fwdX, yFwd, halfZ * 0.68],
+      [midX, yMid, halfZ * 0.94],
+      [aftX, yAft, halfZ],
+    ],
+    0.0024,
+    shutlineMat,
+    18,
+    4
+  );
+  hatchSeam.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.userData.isNonSolidHelper = true;
+      o.userData.isDecal = true;
+    }
+  });
+  tagTier(hatchSeam, 'standard');
+  shellG.add(hatchSeam);
+
+  // Twin recessed quarter-turn flush M5 service latches along aft hood hatch corners
+  const hatchBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [
+    { pos: [aftX + 0.016, yAft - 0.004, -halfZ * 0.78], dir: [0.35, 0.94, 0] },
+    { pos: [aftX + 0.016, yAft - 0.004, halfZ * 0.78], dir: [0.35, 0.94, 0] },
+  ];
+  const inst = createHardwareFasteners(hatchBolts, 0.0036, 0.0026, billetMat);
+  tagTier(inst, 'background');
+  shellG.add(inst);
+
+  // Optional nose bumper / fascia separation shutline ring
+  if (
+    noseDeckPts.bumperSeamX !== undefined &&
+    noseDeckPts.bumperYBot !== undefined &&
+    noseDeckPts.bumperYTop !== undefined &&
+    noseDeckPts.bumperHalfZ !== undefined
+  ) {
+    const bx = noseDeckPts.bumperSeamX;
+    const bBot = noseDeckPts.bumperYBot;
+    const bTop = noseDeckPts.bumperYTop;
+    const bMid = (bBot + bTop) * 0.5;
+    const bZ = noseDeckPts.bumperHalfZ;
+    const bumperSeam = createCurvedTube(
+      [
+        [bx, bBot + 0.02, -bZ * 0.82],
+        [bx, bMid, -bZ * 1.015],
+        [bx, bTop - 0.01, -bZ * 0.55],
+        [bx, bTop + 0.003, 0],
+        [bx, bTop - 0.01, bZ * 0.55],
+        [bx, bMid, bZ * 1.015],
+        [bx, bBot + 0.02, bZ * 0.82],
+      ],
+      0.0024,
+      shutlineMat,
+      16,
+      4
+    );
+    bumperSeam.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.userData.isNonSolidHelper = true;
+        o.userData.isDecal = true;
+      }
+    });
+    tagTier(bumperSeam, 'standard');
+    shellG.add(bumperSeam);
+  }
+}
+
+/**
+ * Adds dual anodized aluminum canopy / Targa release latch handles + CNC striker plates
+ * inside the canopy header / latch rail for crisp automotive interior detailing.
+ */
+function attachCanopyLatchHardware(
+  latchOwnerG: THREE.Group,
+  strikerOwnerG: THREE.Group,
+  latchPosLocal: Vec3Tuple,
+  strikerPosWorld: Vec3Tuple,
+  accentMat: THREE.Material,
+  billetMat: THREE.Material
+): void {
+  ([-1, 1] as const).forEach((side) => {
+    const lz = side * Math.abs(latchPosLocal[2]);
+    // Anodized rotary pull-latch handle on articulated canopy/Targa rail
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.01, 0.018), accentMat);
+    handle.position.set(latchPosLocal[0], latchPosLocal[1], lz);
+    tagTier(handle, 'standard');
+    latchOwnerG.add(handle);
+
+    // Fixed machined CNC striker catch plate on header/bulkhead (offset +2 mm clear -> 0 Z-fighting!)
+    const striker = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.008, 0.022), billetMat);
+    striker.position.set(strikerPosWorld[0], strikerPosWorld[1], side * Math.abs(strikerPosWorld[2]));
+    tagTier(striker, 'standard');
+    strikerOwnerG.add(striker);
   });
 }
 
@@ -2328,23 +2699,48 @@ export function buildAeroModularBodyKit(
   });
   const carbonMat = m.carbonTwill;
   const epdmMat = new THREE.MeshStandardMaterial({
-    color: 0x161920,
-    roughness: 0.88,
+    color: 0x14171d,
+    roughness: 0.9,
+    metalness: 0.02,
+  });
+  const linerMat = new THREE.MeshStandardMaterial({
+    color: 0x11141a,
+    roughness: 0.92,
     metalness: 0.03,
+  });
+  const epoxyFritMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0e131b,
+    metalness: 0.14,
+    roughness: 0.22,
+    clearcoat: 0.52,
+    clearcoatRoughness: 0.14,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const shutlineMat = new THREE.MeshStandardMaterial({
+    color: 0x090c10,
+    roughness: 0.85,
+    metalness: 0.06,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
   const trimMat = new THREE.MeshStandardMaterial({
     color: 0x262c36,
     roughness: 0.52,
     metalness: 0.34,
   });
+  // Flush-seated clear-cast UV-epoxy / thermoformed polycarbonate (zero expensive curved glass, calm optical clarity!)
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x172434,
-    metalness: 0.08,
-    roughness: 0.12,
+    color: 0x162536,
+    metalness: 0.05,
+    roughness: 0.1,
     transparent: true,
-    opacity: 0.32,
-    clearcoat: 0.38,
-    clearcoatRoughness: 0.14,
+    opacity: 0.3,
+    clearcoat: 0.42,
+    clearcoatRoughness: 0.1,
+    ior: 1.52,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -2505,21 +2901,24 @@ export function buildAeroModularBodyKit(
     includeWingMirrors = true;
     includeRearLightbar = style === 'panoramic'; // touring hosts primary tail bar on top trunk case!
 
-    // 1) Continuous 36-seg Class-A Swept Wedge Nose Cone (x = +1.08 -> +0.34)
+    // 1) Continuous 44-seg Hermite-smoothed Class-A Swept Wedge Nose Cone (x = +1.08 -> +0.34)
     // Encloses 48T crank boom cleanly while pinching around x = 0.36..0.44 to showcase 20" wheels & crossbeam!
-    const noseStations: Array<[number, number, number, number]> = [
-      [1.08, 0.288, 0.368, 0.056],
-      [1.01, 0.224, 0.412, 0.118],
-      [0.9, 0.178, 0.466, 0.176],
-      [0.76, 0.156, 0.525, 0.218],
-      [0.6, 0.148, 0.578, 0.234],
-      [0.45, 0.146, 0.606, 0.214],
-      [0.34, 0.146, 0.622, 0.228],
-    ];
+    const noseStations = smoothStations4(
+      [
+        [1.08, 0.288, 0.368, 0.056],
+        [1.01, 0.224, 0.412, 0.118],
+        [0.9, 0.178, 0.466, 0.176],
+        [0.76, 0.156, 0.525, 0.218],
+        [0.6, 0.148, 0.578, 0.234],
+        [0.45, 0.146, 0.606, 0.214],
+        [0.34, 0.146, 0.622, 0.228],
+      ],
+      2
+    );
     const noseHull = createLoftedHull(
       noseStations.map(([x, yBot, yTop, halfZ]) => ({
         x,
-        points: classAFuselageSectionYZ(yBot, yTop, halfZ, 36, { shoulderCrease: 0.05 }),
+        points: classAFuselageSectionYZ(yBot, yTop, halfZ, 44, { shoulderCrease: 0.05 }),
       })),
       true,
       primaryMat
@@ -2527,29 +2926,32 @@ export function buildAeroModularBodyKit(
     tagTier(noseHull, 'hero');
     shellG.add(noseHull);
 
-    // 2) Seamless 36-vertex Open-Top Cockpit Waist Tub + Sculpted Upward-Kicking Rear Headrest Cowling
+    // 2) Seamless 44-vertex Hermite-smoothed Open-Top Cockpit Waist Tub + Upward-Kicking Rear Headrest Cowling
     // Starts at x = +0.346 (6 mm offset from nose endcap -> 0 Gate 11 Z-fighting!)
     // Rear underside arches cleanly upward at x = -0.42 + sx -> -0.58 + sx (yBot >= 0.655 -> +33 mm clear of hubless tire!)
-    const tubStations: Array<[number, number, number, number]> = [
-      [0.346, 0.146, 0.622, 0.228],
-      [0.22, 0.146, 0.598, 0.26],
-      [0.06, 0.146, 0.586, 0.294],
-      [-0.18, 0.146, 0.594, 0.298],
-      ...(twoSeater
-        ? ([
-            [-0.46, 0.146, 0.608, 0.298],
-            [-0.78, 0.146, 0.624, 0.294],
-          ] as Array<[number, number, number, number]>)
-        : []),
-      [-0.415 + sx, 0.148, 0.64, 0.284],
-      [-0.475 + sx, 0.56, 0.695, 0.264],
-      [-0.535 + sx, 0.625, 0.768, 0.238],
-      [-0.58 + sx, 0.658, 0.835, 0.21],
-    ];
+    const tubStations = smoothStations4(
+      [
+        [0.346, 0.146, 0.622, 0.228],
+        [0.22, 0.146, 0.598, 0.26],
+        [0.06, 0.146, 0.586, 0.294],
+        [-0.18, 0.146, 0.594, 0.298],
+        ...(twoSeater
+          ? ([
+              [-0.46, 0.146, 0.608, 0.298],
+              [-0.78, 0.146, 0.624, 0.294],
+            ] as Array<[number, number, number, number]>)
+          : []),
+        [-0.415 + sx, 0.148, 0.64, 0.284],
+        [-0.475 + sx, 0.56, 0.695, 0.264],
+        [-0.535 + sx, 0.625, 0.768, 0.238],
+        [-0.58 + sx, 0.658, 0.835, 0.21],
+      ],
+      2
+    );
     const tubHull = createLoftedHull(
       tubStations.map(([x, yBot, ySill, halfZ]) => ({
         x,
-        points: classAOpenTubSectionYZ(yBot, ySill, halfZ, 0.016, 18),
+        points: classAOpenTubSectionYZ(yBot, ySill, halfZ, 0.016, 22),
       })),
       true,
       primaryMat
@@ -2558,15 +2960,18 @@ export function buildAeroModularBodyKit(
     shellG.add(tubHull);
 
     // Sculpted Upward-Kicking Rear Shoulder / Headrest Bulkhead Cap sealing the exposed-rear wedge cleanly
-    const rearCowlCapStations: Array<[number, number, number, number]> = [
-      [-0.51 + sx, 0.635, 0.822, 0.235],
-      [-0.55 + sx, 0.652, 0.848, 0.218],
-      [-0.586 + sx, 0.664, 0.842, 0.194],
-    ];
+    const rearCowlCapStations = smoothStations4(
+      [
+        [-0.51 + sx, 0.635, 0.822, 0.235],
+        [-0.55 + sx, 0.652, 0.848, 0.218],
+        [-0.586 + sx, 0.664, 0.842, 0.194],
+      ],
+      2
+    );
     const rearCowlHull = createLoftedHull(
       rearCowlCapStations.map(([x, yB, yT, hz]) => ({
         x,
-        points: classAFuselageSectionYZ(yB, yT, hz, 28, { flatBottomPow: 0.72, crownPow: 0.82 }),
+        points: classAFuselageSectionYZ(yB, yT, hz, 36, { flatBottomPow: 0.72, crownPow: 0.82 }),
       })),
       true,
       primaryMat
@@ -2574,11 +2979,37 @@ export function buildAeroModularBodyKit(
     tagTier(rearCowlHull, 'hero');
     shellG.add(rearCowlHull);
 
-    // 3) Contrasting Lower Satin-Graphite Rocker Skirt, Front Carbon Splitter & Rear Under-Tub Venturi Diffuser
+    // 3) Contrasting Lower Satin-Graphite Rocker Skirt, Front Carbon Splitter (+ M5 Fasteners) & Venturi Diffuser
     const splitter = createLeanRoundedBox(0.165, 0.01, 0.272, 0.014, carbonMat, 0.0025);
     splitter.position.set(0.97, 0.192, 0);
     tagTier(splitter, 'hero');
     shellG.add(splitter);
+
+    const splitterBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [
+      { pos: [1.032, 0.198, -0.092], dir: [0, 1, 0] },
+      { pos: [1.04, 0.198, 0], dir: [0, 1, 0] },
+      { pos: [1.032, 0.198, 0.092], dir: [0, 1, 0] },
+    ];
+    const splitterFasteners = createHardwareFasteners(splitterBolts, 0.0034, 0.0026, m.cncBillet);
+    tagTier(splitterFasteners, 'background');
+    shellG.add(splitterFasteners);
+
+    // Recessed inner wheel-arch splash liners + machined internal brake/harness bulkhead guide sleeves
+    attachFrontWheelLinersAndGrommets(shellG, linerMat, trimMat, m.cncBillet, false);
+
+    // Crisp automotive hood maintenance hatch & nose fascia shutlines
+    attachAutomotiveShutlineSeams(shellG, shutlineMat, m.cncBillet, {
+      fwdX: 0.92,
+      aftX: 0.64,
+      yFwd: 0.464,
+      yMid: 0.528,
+      yAft: 0.574,
+      halfZ: 0.105,
+      bumperSeamX: 0.955,
+      bumperYBot: 0.205,
+      bumperYTop: 0.438,
+      bumperHalfZ: 0.15,
+    });
 
     ([-1, 1] as const).forEach((side) => {
       // Splitter aero side endplates
@@ -2587,12 +3018,6 @@ export function buildAeroModularBodyKit(
       endplate.rotation.y = side * 0.12;
       tagTier(endplate, 'hero');
       shellG.add(endplate);
-
-      // Front wheel-well carbon boot framing the exposed Ackermann crossbeam
-      const wellBoot = createLeanRoundedBox(0.16, 0.15, 0.018, 0.012, carbonMat, 0.003);
-      wellBoot.position.set(0.35, 0.272, side * 0.214);
-      tagTier(wellBoot, 'standard');
-      shellG.add(wellBoot);
 
       // Two-tone contrasting lower rocker blade + dynamic accent beltline pinstripe
       const rocker = createCurvedTube(
@@ -2605,8 +3030,8 @@ export function buildAeroModularBodyKit(
         ],
         0.015,
         secondaryMat,
-        20,
-        8
+        18,
+        6
       );
       tagTier(rocker, 'hero');
       shellG.add(rocker);
@@ -2619,30 +3044,32 @@ export function buildAeroModularBodyKit(
           [-0.26 + sx * 0.5, 0.515, side * 0.301],
           [-0.56 + sx, 0.748, side * 0.224],
         ],
-        0.0046,
+        0.0044,
         accentMat,
-        24,
-        6
+        22,
+        5
       );
       tagTier(beltStripe, 'standard');
       shellG.add(beltStripe);
 
-      // Flush matte EPDM canopy perimeter weatherseal gasket tracing sill coaming (+3 mm clear!)
-      const epdm = createCurvedTube(
+      // Recessed 3.0 mm stepped EPDM flush-seat canopy rabbet lip (inboard of shell skin -> 100% flush seating!)
+      const epdmRabbet = createCurvedTube(
         [
-          [0.34, 0.618, side * 0.231],
-          [0.06, 0.582, side * 0.296],
-          ...(twoSeater ? ([[-0.62, 0.616, side * 0.298]] as Vec3Tuple[]) : []),
-          [-0.42 + sx, 0.638, side * 0.286],
-          [-0.56 + sx, 0.818, side * 0.218],
+          [0.858, 0.456, side * 0.144],
+          [0.54, 0.576, side * 0.223],
+          [0.34, 0.618, side * 0.226],
+          [0.06, 0.584, side * 0.291],
+          ...(twoSeater ? ([[-0.62, 0.618, side * 0.293]] as Vec3Tuple[]) : []),
+          [-0.42 + sx, 0.638, side * 0.281],
+          [-0.56 + sx, 0.818, side * 0.214],
         ],
-        0.0042,
+        0.0044,
         epdmMat,
-        16,
+        20,
         5
       );
-      tagTier(epdm, 'standard');
-      shellG.add(epdm);
+      tagTier(epdmRabbet, 'standard');
+      shellG.add(epdmRabbet);
     });
 
     // Rear Under-Tub 3-Strake Venturi Diffuser tucked cleanly beneath rear keel (ahead of rear tire!)
@@ -2663,20 +3090,24 @@ export function buildAeroModularBodyKit(
     // Direct 6-point Hardpoint Structural Bridges mating shell cleanly onto shared skateboard frame
     attachHardpointMountGussets(shellG, hardpoints, twoSeater, stretch, carbonMat, m.cncBillet);
 
-    // 4) Iconic Long Forward-Sweeping Panoramic Polycarbonate Nose-Windshield (x = +0.86 -> +0.06, brow y = 0.945)
+    // 4) Flush-Seated Clear-Cast UV-Epoxy / Thermoformed Polycarbonate Panoramic Windshield (x = +0.86 -> +0.06)
+    // Sits flush in the 3.0 mm stepped EPDM rabbet with a dark UV-screened perimeter ceramic/epoxy bond frit!
     // Single continuous transparent loft -> max transparent layers = 1!
-    const wsStations: Array<[number, number, number, number]> = [
-      [0.86, 0.456, 0.482, 0.146],
-      [0.72, 0.514, 0.594, 0.198],
-      [0.54, 0.576, 0.728, 0.226],
-      [0.36, 0.618, 0.842, 0.236],
-      [0.2, 0.598, 0.916, 0.268],
-      [0.062, 0.586, 0.946, 0.29],
-    ];
+    const wsStations = smoothStations4(
+      [
+        [0.86, 0.456, 0.482, 0.146],
+        [0.72, 0.514, 0.594, 0.198],
+        [0.54, 0.576, 0.728, 0.226],
+        [0.36, 0.618, 0.842, 0.236],
+        [0.2, 0.598, 0.916, 0.268],
+        [0.062, 0.586, 0.946, 0.29],
+      ],
+      2
+    );
     const panoramicWindshield = createLoftedHull(
       wsStations.map(([x, yS, yC, hz]) => ({
         x,
-        points: classACanopyArchSectionYZ(yS, yC, hz, 0.009, 16, 0.82),
+        points: classACanopyArchSectionYZ(yS, yC, hz, 0.007, 16, 0.82),
       })),
       true,
       glassMat
@@ -2684,63 +3115,66 @@ export function buildAeroModularBodyKit(
     tagTier(panoramicWindshield, 'hero');
     canopyG.add(panoramicWindshield);
 
-    // Slim Satin-Carbon A-Pillar Edge Moldings & Windshield Brow Header Arch
+    // Flush UV-Screened Dark Epoxy Bond Frit Border + Stepped Brow Rabbet Header (zero proud step!)
     ([-1, 1] as const).forEach((side) => {
-      const aPillar = createCurvedTube(
+      const fritEdge = createCurvedTube(
         [
-          [0.855, 0.464, side * 0.148],
-          [0.54, 0.58, side * 0.228],
-          [0.34, 0.62, side * 0.238],
-          [0.062, 0.588, side * 0.292],
+          [0.858, 0.458, side * 0.144],
+          [0.54, 0.577, side * 0.224],
+          [0.35, 0.618, side * 0.234],
+          [0.062, 0.586, side * 0.289],
         ],
-        0.0085,
-        carbonMat,
+        0.0052,
+        epoxyFritMat,
         16,
-        7
+        5
       );
-      tagTier(aPillar, 'hero');
-      canopyG.add(aPillar);
+      tagTier(fritEdge, 'hero');
+      canopyG.add(fritEdge);
     });
     const browArch = createCurvedTube(
       [
-        [0.062, 0.588, -0.292],
-        [0.062, 0.84, -0.215],
-        [0.062, 0.948, 0],
-        [0.062, 0.84, 0.215],
-        [0.062, 0.588, 0.292],
+        [0.062, 0.586, -0.289],
+        [0.062, 0.84, -0.214],
+        [0.062, 0.946, 0],
+        [0.062, 0.84, 0.214],
+        [0.062, 0.586, 0.289],
       ],
-      0.011,
-      carbonMat,
+      0.0082,
+      epoxyFritMat,
       18,
-      8
+      6
     );
     tagTier(browArch, 'hero');
     canopyG.add(browArch);
 
-    // 5) Removable Articulated Targa Hardtop Roof Hatch (`${pfx}_canopy_front`, hinged on twin pneumatic gas struts!)
+    // 5) Flush-Seated Articulated Targa Hardtop Roof Hatch (`${pfx}_canopy_front`, twin billet gas struts & latches!)
     const targaPivotX = -0.568 + sx;
     const targaPivotY = 0.845;
     const targaPivot = new THREE.Group();
     targaPivot.position.set(targaPivotX, targaPivotY, 0);
     canopyG.add(targaPivot);
 
-    // Span forward from hinge to x = +0.056 (6 mm clear of windshield trailing edge -> 0 Z-fighting!)
+    // Span forward from hinge to x = +0.056 (6 mm clear of windshield trailing rabbet -> 0 Z-fighting!)
     const fwdSpan = 0.056 - targaPivotX;
-    const targaStations: Array<[number, number, number, number]> = [
-      [fwdSpan, 0.77 - targaPivotY, 0.952 - targaPivotY, 0.245],
-      [fwdSpan * 0.72, 0.79 - targaPivotY, 0.978 - targaPivotY, 0.252],
-      ...(twoSeater
-        ? ([
-            [fwdSpan * 0.45, 0.805 - targaPivotY, 1.008 - targaPivotY, 0.254],
-            [fwdSpan * 0.22, 0.82 - targaPivotY, 1.002 - targaPivotY, 0.244],
-          ] as Array<[number, number, number, number]>)
-        : [[fwdSpan * 0.36, 0.81 - targaPivotY, 0.968 - targaPivotY, 0.242] as [number, number, number, number]]),
-      [0.008, 0.828 - targaPivotY, 0.892 - targaPivotY, 0.214],
-    ];
+    const targaStations = smoothStations4(
+      [
+        [fwdSpan, 0.77 - targaPivotY, 0.948 - targaPivotY, 0.244],
+        [fwdSpan * 0.72, 0.79 - targaPivotY, 0.976 - targaPivotY, 0.252],
+        ...(twoSeater
+          ? ([
+              [fwdSpan * 0.45, 0.805 - targaPivotY, 1.006 - targaPivotY, 0.254],
+              [fwdSpan * 0.22, 0.82 - targaPivotY, 1.0 - targaPivotY, 0.244],
+            ] as Array<[number, number, number, number]>)
+          : [[fwdSpan * 0.36, 0.81 - targaPivotY, 0.966 - targaPivotY, 0.242] as [number, number, number, number]]),
+        [0.008, 0.828 - targaPivotY, 0.892 - targaPivotY, 0.214],
+      ],
+      2
+    );
     const targaShell = createLoftedHull(
       targaStations.map(([lx, yS, yC, hz]) => ({
         x: lx,
-        points: classACanopyArchSectionYZ(yS, yC, hz, 0.014, 16, 0.76),
+        points: classACanopyArchSectionYZ(yS, yC, hz, 0.013, 16, 0.76),
       })),
       true,
       primaryMat
@@ -2748,37 +3182,37 @@ export function buildAeroModularBodyKit(
     tagTier(targaShell, 'hero');
     targaPivot.add(targaShell);
 
-    // Carbon Targa side cantrails, central aero spine rib, latch pull & optional touring roof rails
+    // Flush Targa EPDM/Frit perimeter edges, billet rear hinge knuckles & optional touring roof rails
     ([-1, 1] as const).forEach((side) => {
       const cantrail = createCurvedTube(
         [
-          [fwdSpan, 0.77 - targaPivotY, side * 0.246],
-          [fwdSpan * 0.5, 0.802 - targaPivotY, side * 0.254],
-          [0.008, 0.828 - targaPivotY, side * 0.214],
+          [fwdSpan, 0.77 - targaPivotY, side * 0.244],
+          [fwdSpan * 0.5, 0.802 - targaPivotY, side * 0.252],
+          [0.008, 0.828 - targaPivotY, side * 0.213],
         ],
-        0.009,
-        carbonMat,
+        0.0068,
+        epoxyFritMat,
         14,
-        7
+        5
       );
       tagTier(cantrail, 'hero');
       targaPivot.add(cantrail);
 
-      // Vertical B-pillar/cantrail drop latch posts meeting waist sill cleanly when closed
+      // Vertical cantrail drop latch posts meeting waist rabbet cleanly when closed
       targaPivot.add(
         createTubeBetween(
-          [fwdSpan - 0.015, 0.77 - targaPivotY, side * 0.246],
-          [fwdSpan - 0.015, 0.592 - targaPivotY, side * 0.288],
-          0.0085,
+          [fwdSpan - 0.015, 0.77 - targaPivotY, side * 0.244],
+          [fwdSpan - 0.015, 0.592 - targaPivotY, side * 0.286],
+          0.0078,
           carbonMat,
-          7,
+          6,
           false
         )
       );
 
       // CNC billet rear hinge knuckle on headrest cowl
       const knuckle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.008, 0.026, 10),
+        new THREE.CylinderGeometry(0.008, 0.008, 0.026, 8),
         m.cncBillet
       );
       knuckle.rotation.x = Math.PI / 2;
@@ -2797,14 +3231,14 @@ export function buildAeroModularBodyKit(
           0.006,
           m.cncBillet,
           12,
-          6
+          5
         );
         tagTier(rail, 'standard');
         targaPivot.add(rail);
       }
     });
 
-    // Twin pneumatic gas lift struts mounted inside Targa hatch
+    // Twin pneumatic gas lift struts + dual anodized interior Targa release latch handles & CNC striker plates
     attachPneumaticGasStruts(
       targaPivot,
       [0.05, 0.81 - targaPivotY, 0.205],
@@ -2813,9 +3247,17 @@ export function buildAeroModularBodyKit(
       m.chrome,
       m.cncBillet
     );
+    attachCanopyLatchHardware(
+      targaPivot,
+      canopyG,
+      [fwdSpan - 0.028, 0.865 - targaPivotY, 0.145],
+      [0.052, 0.868, 0.145],
+      accentMat,
+      m.cncBillet
+    );
 
     const targaLatch = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.008, 0.052), accentMat);
-    targaLatch.position.set(fwdSpan - 0.012, 0.956 - targaPivotY, 0);
+    targaLatch.position.set(fwdSpan - 0.012, 0.952 - targaPivotY, 0);
     tagTier(targaLatch, 'standard');
     targaPivot.add(targaLatch);
 
@@ -2875,20 +3317,23 @@ export function buildAeroModularBodyKit(
     includeWingMirrors = true;
     includeRearLightbar = true;
 
-    // 1) Lower Boat-Hull Contrasting Tub (secondaryMat, e.g. warm cream `0xe9e2d0`)
+    // 1) Lower Boat-Hull Contrasting Tub (secondaryMat, Hermite-smoothed 44-seg Class-A loft!)
     // Sweeps continuously from nose chin (x = +1.016, cleanly clear of intake duct!) back to rear wheel cutout
-    const lowerNoseStations: Array<[number, number, number, number]> = [
-      [1.016, 0.268, 0.342, 0.056],
-      [0.92, 0.2, 0.365, 0.132],
-      [0.78, 0.162, 0.388, 0.194],
-      [0.58, 0.148, 0.405, 0.228],
-      [0.42, 0.146, 0.408, 0.21],
-      [0.336, 0.146, 0.412, 0.226],
-    ];
+    const lowerNoseStations = smoothStations4(
+      [
+        [1.016, 0.268, 0.342, 0.056],
+        [0.92, 0.2, 0.365, 0.132],
+        [0.78, 0.162, 0.388, 0.194],
+        [0.58, 0.148, 0.405, 0.228],
+        [0.42, 0.146, 0.408, 0.21],
+        [0.336, 0.146, 0.412, 0.226],
+      ],
+      2
+    );
     const lowerNoseHull = createLoftedHull(
       lowerNoseStations.map(([x, yB, yT, hz]) => ({
         x,
-        points: classAFuselageSectionYZ(yB, yT, hz, 32, { flatBottomPow: 0.58, crownPow: 0.92 }),
+        points: classAFuselageSectionYZ(yB, yT, hz, 44, { flatBottomPow: 0.58, crownPow: 0.92 }),
       })),
       true,
       secondaryMat
@@ -2897,26 +3342,29 @@ export function buildAeroModularBodyKit(
     shellG.add(lowerNoseHull);
 
     // Lower contrasting scalloped open-cockpit boat-hull tub (yBot -> curved swooping beltline!)
-    const lowerTubStations: Array<[number, number, number, number]> = [
-      [0.344, 0.146, 0.412, 0.226],
-      [0.2, 0.146, 0.402, 0.266],
-      [0.0, 0.146, 0.376, 0.296],
-      [-0.2, 0.146, 0.368, 0.298],
-      ...(twoSeater
-        ? ([
-            [-0.5, 0.146, 0.382, 0.298],
-            [-0.82, 0.146, 0.408, 0.292],
-          ] as Array<[number, number, number, number]>)
-        : []),
-      [-0.415 + sx, 0.148, 0.452, 0.284],
-      [-0.48 + sx, 0.562, 0.618, 0.264],
-      [-0.55 + sx, 0.628, 0.684, 0.236],
-      [-0.602 + sx, 0.662, 0.715, 0.204],
-    ];
+    const lowerTubStations = smoothStations4(
+      [
+        [0.344, 0.146, 0.412, 0.226],
+        [0.2, 0.146, 0.402, 0.266],
+        [0.0, 0.146, 0.376, 0.296],
+        [-0.2, 0.146, 0.368, 0.298],
+        ...(twoSeater
+          ? ([
+              [-0.5, 0.146, 0.382, 0.298],
+              [-0.82, 0.146, 0.408, 0.292],
+            ] as Array<[number, number, number, number]>)
+          : []),
+        [-0.415 + sx, 0.148, 0.452, 0.284],
+        [-0.48 + sx, 0.562, 0.618, 0.264],
+        [-0.55 + sx, 0.628, 0.684, 0.236],
+        [-0.602 + sx, 0.662, 0.715, 0.204],
+      ],
+      2
+    );
     const lowerTubHull = createLoftedHull(
       lowerTubStations.map(([x, yB, yS, hz]) => ({
         x,
-        points: classAOpenTubSectionYZ(yB, yS, hz, 0.016, 16),
+        points: classAOpenTubSectionYZ(yB, yS, hz, 0.016, 20),
       })),
       true,
       secondaryMat
@@ -2926,18 +3374,21 @@ export function buildAeroModularBodyKit(
 
     // 2) Upper Gloss Primary Sculpted Bonnet & Scalloped Speedster Coaming Deck (`primaryMat`)
     // Offset cleanly +2 mm above lower split line -> ZERO Gate 11 Z-fighting!
-    const upperBonnetStations: Array<[number, number, number, number]> = [
-      [1.02, 0.345, 0.376, 0.048],
-      [0.92, 0.368, 0.448, 0.13],
-      [0.78, 0.391, 0.522, 0.194],
-      [0.58, 0.408, 0.586, 0.228],
-      [0.42, 0.411, 0.606, 0.214],
-      [0.275, 0.406, 0.598, 0.246],
-    ];
+    const upperBonnetStations = smoothStations4(
+      [
+        [1.02, 0.345, 0.376, 0.048],
+        [0.92, 0.368, 0.448, 0.13],
+        [0.78, 0.391, 0.522, 0.194],
+        [0.58, 0.408, 0.586, 0.228],
+        [0.42, 0.411, 0.606, 0.214],
+        [0.275, 0.406, 0.598, 0.246],
+      ],
+      2
+    );
     const upperBonnetHull = createLoftedHull(
       upperBonnetStations.map(([x, yB, yT, hz]) => ({
         x,
-        points: classAFuselageSectionYZ(yB, yT, hz, 32, { flatBottomPow: 0.9, crownPow: 0.76, shoulderCrease: 0.06 }),
+        points: classAFuselageSectionYZ(yB, yT, hz, 44, { flatBottomPow: 0.9, crownPow: 0.76, shoulderCrease: 0.06 }),
       })),
       true,
       primaryMat
@@ -2946,25 +3397,28 @@ export function buildAeroModularBodyKit(
     shellG.add(upperBonnetHull);
 
     // Scalloped open-cockpit side coaming rails dipping luxuriously down around the quilted bucket seat!
-    const upperCoamingStations: Array<[number, number, number, number]> = [
-      [0.282, 0.406, 0.596, 0.248],
-      [0.14, 0.392, 0.535, 0.28],
-      [-0.06, 0.374, 0.478, 0.298], // Deep scalloped entry cutaway showcasing quilted bucket seat!
-      [-0.24, 0.372, 0.496, 0.298],
-      ...(twoSeater
-        ? ([
-            [-0.52, 0.386, 0.512, 0.298],
-            [-0.78, 0.408, 0.495, 0.294],
-          ] as Array<[number, number, number, number]>)
-        : []),
-      [-0.415 + sx, 0.456, 0.632, 0.284],
-      [-0.51 + sx, 0.622, 0.736, 0.252],
-      [-0.604 + sx, 0.718, 0.774, 0.204],
-    ];
+    const upperCoamingStations = smoothStations4(
+      [
+        [0.282, 0.406, 0.596, 0.248],
+        [0.14, 0.392, 0.535, 0.28],
+        [-0.06, 0.374, 0.478, 0.298], // Deep scalloped entry cutaway showcasing quilted bucket seat!
+        [-0.24, 0.372, 0.496, 0.298],
+        ...(twoSeater
+          ? ([
+              [-0.52, 0.386, 0.512, 0.298],
+              [-0.78, 0.408, 0.495, 0.294],
+            ] as Array<[number, number, number, number]>)
+          : []),
+        [-0.415 + sx, 0.456, 0.632, 0.284],
+        [-0.51 + sx, 0.622, 0.736, 0.252],
+        [-0.604 + sx, 0.718, 0.774, 0.204],
+      ],
+      2
+    );
     const upperCoamingHull = createLoftedHull(
       upperCoamingStations.map(([x, yB, yS, hz]) => ({
         x,
-        points: classAOpenTubSectionYZ(yB, yS, hz, 0.018, 16),
+        points: classAOpenTubSectionYZ(yB, yS, hz, 0.018, 20),
       })),
       true,
       primaryMat
@@ -2973,21 +3427,35 @@ export function buildAeroModularBodyKit(
     shellG.add(upperCoamingHull);
 
     // Sculpted Rear Speedster Deck Cap + Hinged Rear Service / Trunk Hatch (`${pfx}_roadster_trunk`)
-    const speedsterDeckStations: Array<[number, number, number, number]> = [
-      [-0.49 + sx, 0.642, 0.752, 0.244],
-      [-0.55 + sx, 0.662, 0.772, 0.224],
-      [-0.61 + sx, 0.684, 0.765, 0.194],
-    ];
+    const speedsterDeckStations = smoothStations4(
+      [
+        [-0.49 + sx, 0.642, 0.752, 0.244],
+        [-0.55 + sx, 0.662, 0.772, 0.224],
+        [-0.61 + sx, 0.684, 0.765, 0.194],
+      ],
+      2
+    );
     const speedsterDeck = createLoftedHull(
       speedsterDeckStations.map(([x, yB, yT, hz]) => ({
         x,
-        points: classAFuselageSectionYZ(yB, yT, hz, 28),
+        points: classAFuselageSectionYZ(yB, yT, hz, 36),
       })),
       true,
       primaryMat
     );
     tagTier(speedsterDeck, 'hero');
     shellG.add(speedsterDeck);
+
+    // Recessed inner wheel-arch splash liners, internal brake bulkhead sleeves & roadster hood shutline
+    attachFrontWheelLinersAndGrommets(shellG, linerMat, trimMat, m.cncBillet, false);
+    attachAutomotiveShutlineSeams(shellG, shutlineMat, m.cncBillet, {
+      fwdX: 0.88,
+      aftX: 0.56,
+      yFwd: 0.474,
+      yMid: 0.548,
+      yAft: 0.59,
+      halfZ: 0.105,
+    });
 
     // Articulated Hinged Rear Deck Trunk Hatch so `Bays` opens seamlessly on roadster!
     const trunkPivot = new THREE.Group();
@@ -3084,16 +3552,19 @@ export function buildAeroModularBodyKit(
     includeWingMirrors = false; // Uses F1-style Roof HD Digital-Mirror Camera Mast!
     includeRearLightbar = true;
 
-    // 1) Matte-Carbon Nose Bumper Cap (`x = +1.12 -> +0.94`) housing circular ram-air intake
-    const bumperCapStations: Array<[number, number, number, number]> = [
-      [1.12, 0.285, 0.378, 0.058],
-      [1.05, 0.214, 0.432, 0.128],
-      [0.94, 0.172, 0.486, 0.186],
-    ];
+    // 1) Matte-Carbon Nose Bumper Cap (`x = +1.12 -> +0.94`, 44-seg Hermite Class-A loft) housing ram-air intake
+    const bumperCapStations = smoothStations4(
+      [
+        [1.12, 0.285, 0.378, 0.058],
+        [1.05, 0.214, 0.432, 0.128],
+        [0.94, 0.172, 0.486, 0.186],
+      ],
+      2
+    );
     const noseBumperCap = createLoftedHull(
       bumperCapStations.map(([x, yB, yT, hz]) => ({
         x,
-        points: classAFuselageSectionYZ(yB, yT, hz, 36, { flatBottomPow: 0.64 }),
+        points: classAFuselageSectionYZ(yB, yT, hz, 44, { flatBottomPow: 0.64 }),
       })),
       true,
       carbonMat
@@ -3101,18 +3572,21 @@ export function buildAeroModularBodyKit(
     tagTier(noseBumperCap, 'hero');
     shellG.add(noseBumperCap);
 
-    // 2) Continuous Compound-Curved Torpedo Forward Deck (`x = +0.946 -> +0.30`, 6 mm clear of cap!)
-    const fwdTorpedoStations: Array<[number, number, number, number]> = [
-      [0.946, 0.172, 0.486, 0.186],
-      [0.82, 0.156, 0.542, 0.228],
-      [0.64, 0.148, 0.594, 0.254],
-      [0.46, 0.146, 0.626, 0.264],
-      [0.3, 0.146, 0.642, 0.278],
-    ];
+    // 2) Continuous 44-seg Hermite-smoothed Compound-Curved Torpedo Forward Deck (`x = +0.946 -> +0.30`)
+    const fwdTorpedoStations = smoothStations4(
+      [
+        [0.946, 0.172, 0.486, 0.186],
+        [0.82, 0.156, 0.542, 0.228],
+        [0.64, 0.148, 0.594, 0.254],
+        [0.46, 0.146, 0.626, 0.264],
+        [0.3, 0.146, 0.642, 0.278],
+      ],
+      2
+    );
     const fwdTorpedo = createLoftedHull(
       fwdTorpedoStations.map(([x, yB, yT, hz]) => ({
         x,
-        points: classAFuselageSectionYZ(yB, yT, hz, 36, { shoulderCrease: 0.04 }),
+        points: classAFuselageSectionYZ(yB, yT, hz, 44, { shoulderCrease: 0.04 }),
       })),
       true,
       primaryMat
@@ -3120,20 +3594,23 @@ export function buildAeroModularBodyKit(
     tagTier(fwdTorpedo, 'hero');
     shellG.add(fwdTorpedo);
 
-    // Sculpted Twin Ergonomic Foot / Knee Blisters lofted organically on forward upper deck!
+    // Sculpted Twin Ergonomic Foot / Knee Blisters Hermite-lofted organically on forward upper deck!
     ([-1, 1] as const).forEach((side) => {
       const bz = side * 0.132;
-      const blisterStations: Array<[number, number, number, number]> = [
-        [0.84, 0.515, 0.542, 0.028],
-        [0.74, 0.545, 0.608, 0.056],
-        [0.62, 0.568, 0.642, 0.064],
-        [0.5, 0.59, 0.654, 0.056],
-        [0.39, 0.612, 0.644, 0.03],
-      ];
+      const blisterStations = smoothStations4(
+        [
+          [0.84, 0.515, 0.542, 0.028],
+          [0.74, 0.545, 0.608, 0.056],
+          [0.62, 0.568, 0.642, 0.064],
+          [0.5, 0.59, 0.654, 0.056],
+          [0.39, 0.612, 0.644, 0.03],
+        ],
+        2
+      );
       const blister = createLoftedHull(
         blisterStations.map(([x, yB, yT, hz]) => ({
           x,
-          points: classAFuselageSectionYZ(yB, yT, hz, 20).map(([py, pz]) => [py, pz + bz]),
+          points: classAFuselageSectionYZ(yB, yT, hz, 24).map(([py, pz]) => [py, pz + bz]),
         })),
         true,
         primaryMat
@@ -3142,7 +3619,7 @@ export function buildAeroModularBodyKit(
       shellG.add(blister);
     });
 
-    // 3) Sculpted Skirted Front 20" Wheel Arch Fairing Blisters (left + right, unobstructed open wheel bays!)
+    // 3) Sculpted Skirted Front 20" Wheel Arch Fairing Blisters (left + right, smooth 7-station Class-A curve!)
     ([-1, 1] as const).forEach((side) => {
       const skirtStations: Array<{
         x: number;
@@ -3152,10 +3629,12 @@ export function buildAeroModularBodyKit(
         yClear: number;
         yCrown: number;
       }> = [
-        { x: 0.69, zIn: 0.21, zOut: 0.36, ySkirt: 0.28, yClear: 0.48, yCrown: 0.535 },
-        { x: 0.58, zIn: 0.22, zOut: 0.492, ySkirt: 0.255, yClear: 0.535, yCrown: 0.578 },
+        { x: 0.69, zIn: 0.21, zOut: 0.35, ySkirt: 0.285, yClear: 0.48, yCrown: 0.534 },
+        { x: 0.62, zIn: 0.216, zOut: 0.452, ySkirt: 0.264, yClear: 0.518, yCrown: 0.564 },
+        { x: 0.52, zIn: 0.222, zOut: 0.502, ySkirt: 0.25, yClear: 0.542, yCrown: 0.586 },
         { x: 0.36, zIn: 0.23, zOut: 0.512, ySkirt: 0.245, yClear: 0.548, yCrown: 0.594 },
-        { x: 0.14, zIn: 0.245, zOut: 0.492, ySkirt: 0.255, yClear: 0.535, yCrown: 0.578 },
+        { x: 0.2, zIn: 0.24, zOut: 0.502, ySkirt: 0.25, yClear: 0.542, yCrown: 0.586 },
+        { x: 0.1, zIn: 0.25, zOut: 0.445, ySkirt: 0.266, yClear: 0.515, yCrown: 0.562 },
         { x: 0.02, zIn: 0.26, zOut: 0.34, ySkirt: 0.285, yClear: 0.485, yCrown: 0.542 },
       ];
       const skirtBlister = createLoftedHull(
@@ -3169,7 +3648,7 @@ export function buildAeroModularBodyKit(
             s.yClear,
             s.yCrown,
             0.014,
-            12
+            14
           ),
         })),
         true,
@@ -3190,29 +3669,47 @@ export function buildAeroModularBodyKit(
         0.0085,
         secondaryMat,
         14,
-        6
+        5
       );
       tagTier(archLip, 'standard');
       shellG.add(archLip);
     });
 
-    // 4) Central Open-Top Cockpit Waist Tub (`x = +0.306 -> -0.43 + sx`)
-    const midTubStations: Array<[number, number, number, number]> = [
-      [0.306, 0.146, 0.642, 0.278],
-      [0.14, 0.146, 0.625, 0.296],
-      [-0.12, 0.146, 0.628, 0.302],
-      ...(twoSeater
-        ? ([
-            [-0.46, 0.146, 0.635, 0.302],
-            [-0.78, 0.146, 0.642, 0.298],
-          ] as Array<[number, number, number, number]>)
-        : []),
-      [-0.428 + sx, 0.148, 0.648, 0.292],
-    ];
+    // Enclosed matte-black inner wheel-arch splash liners + internal brake bulkhead guide sleeves + hood/bumper shutlines
+    attachFrontWheelLinersAndGrommets(shellG, linerMat, trimMat, m.cncBillet, true);
+    attachAutomotiveShutlineSeams(shellG, shutlineMat, m.cncBillet, {
+      fwdX: 0.9,
+      aftX: 0.54,
+      yFwd: 0.506,
+      yMid: 0.568,
+      yAft: 0.614,
+      halfZ: 0.088,
+      bumperSeamX: 0.943,
+      bumperYBot: 0.19,
+      bumperYTop: 0.486,
+      bumperHalfZ: 0.186,
+    });
+
+    // 4) Central 44-vertex Hermite-smoothed Open-Top Cockpit Waist Tub (`x = +0.306 -> -0.43 + sx`)
+    const midTubStations = smoothStations4(
+      [
+        [0.306, 0.146, 0.642, 0.278],
+        [0.14, 0.146, 0.625, 0.296],
+        [-0.12, 0.146, 0.628, 0.302],
+        ...(twoSeater
+          ? ([
+              [-0.46, 0.146, 0.635, 0.302],
+              [-0.78, 0.146, 0.642, 0.298],
+            ] as Array<[number, number, number, number]>)
+          : []),
+        [-0.428 + sx, 0.148, 0.648, 0.292],
+      ],
+      2
+    );
     const midTubHull = createLoftedHull(
       midTubStations.map(([x, yB, yS, hz]) => ({
         x,
-        points: classAOpenTubSectionYZ(yB, yS, hz, 0.016, 18),
+        points: classAOpenTubSectionYZ(yB, yS, hz, 0.016, 22),
       })),
       true,
       primaryMat
@@ -3220,20 +3717,23 @@ export function buildAeroModularBodyKit(
     tagTier(midTubHull, 'hero');
     shellG.add(midTubHull);
 
-    // 5) Enclosed Open-Bottom Aero Rear Boat-Tail (`x = -0.422 + sx -> -1.14 + sx`)
+    // 5) Enclosed Hermite-smoothed Open-Bottom Aero Rear Boat-Tail (`x = -0.422 + sx -> -1.14 + sx`)
     // Wraps cleanly OVER and AROUND spoked 26" AND 200 mm hubless rear wheel (yClear = 0.70, innerHalfZ = 0.132)!
-    const rearTailStations: Array<[number, number, number, number, number]> = [
-      [-0.422 + sx, 0.175, 0.702, 0.942, 0.29],
-      [-0.58 + sx, 0.185, 0.704, 0.924, 0.268],
-      [-0.78 + sx, 0.205, 0.706, 0.878, 0.232],
-      [-0.96 + sx, 0.235, 0.702, 0.818, 0.184],
-      [-1.11 + sx, 0.285, 0.694, 0.758, 0.138],
-      [-1.135 + sx, 0.34, 0.688, 0.742, 0.124],
-    ];
+    const rearTailStations = smoothStations5(
+      [
+        [-0.422 + sx, 0.175, 0.702, 0.942, 0.29],
+        [-0.58 + sx, 0.185, 0.704, 0.924, 0.268],
+        [-0.78 + sx, 0.205, 0.706, 0.878, 0.232],
+        [-0.96 + sx, 0.235, 0.702, 0.818, 0.184],
+        [-1.11 + sx, 0.285, 0.694, 0.758, 0.138],
+        [-1.135 + sx, 0.34, 0.688, 0.742, 0.124],
+      ],
+      2
+    );
     const rearTailHull = createLoftedHull(
       rearTailStations.map(([x, ySk, yClr, yCr, oZ]) => ({
         x,
-        points: classARearWheelArchSectionYZ(ySk, yClr, yCr, oZ, Math.min(oZ - 0.025, 0.132), 16),
+        points: classARearWheelArchSectionYZ(ySk, yClr, yCr, oZ, Math.min(oZ - 0.025, 0.132), 20),
       })),
       true,
       primaryMat
@@ -3241,15 +3741,26 @@ export function buildAeroModularBodyKit(
     tagTier(rearTailHull, 'hero');
     shellG.add(rearTailHull);
 
+    // Matte-black inner rear wheel-bay splash liner sealing upper rear tire cavity cleanly
+    const rearWheelLiner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.355, 0.355, 0.24, 16, 1, true, 0, Math.PI),
+      linerMat
+    );
+    rearWheelLiner.rotation.x = Math.PI / 2;
+    rearWheelLiner.position.set(rearAxleX, rearAxleY, 0);
+    tagTier(rearWheelLiner, 'standard');
+    shellG.add(rearWheelLiner);
+
     // Closed Boat-Tail Trailing Edge Cone behind the rear tire (`x = -1.128 + sx -> -1.16 + sx`)
     const tailTipStations: Array<[number, number, number, number]> = [
       [-1.128 + sx, 0.36, 0.742, 0.122],
+      [-1.145 + sx, 0.398, 0.737, 0.111],
       [-1.16 + sx, 0.44, 0.728, 0.098],
     ];
     const tailTipCap = createLoftedHull(
       tailTipStations.map(([x, yB, yT, hz]) => ({
         x,
-        points: classAFuselageSectionYZ(yB, yT, hz, 24),
+        points: classAFuselageSectionYZ(yB, yT, hz, 32),
       })),
       true,
       secondaryMat
@@ -3257,7 +3768,7 @@ export function buildAeroModularBodyKit(
     tagTier(tailTipCap, 'hero');
     shellG.add(tailTipCap);
 
-    // 6) Two-Tone Sweeping Lower Livery Skirt Band + Dynamic Speed Pinstripe
+    // 6) Two-Tone Sweeping Lower Livery Skirt Band + Dynamic Speed Pinstripe + Flush Canopy EPDM Rabbet
     ([-1, 1] as const).forEach((side) => {
       const lowerLivery = createCurvedTube(
         [
@@ -3271,8 +3782,8 @@ export function buildAeroModularBodyKit(
         ],
         0.026,
         secondaryMat,
-        24,
-        8
+        22,
+        6
       );
       tagTier(lowerLivery, 'hero');
       shellG.add(lowerLivery);
@@ -3286,13 +3797,29 @@ export function buildAeroModularBodyKit(
           [-0.78 + sx, 0.585, side * 0.238],
           [-1.13 + sx, 0.655, side * 0.128],
         ],
-        0.0052,
+        0.005,
         accentMat,
-        26,
-        6
+        24,
+        5
       );
       tagTier(speedStripe, 'standard');
       shellG.add(speedStripe);
+
+      // Recessed 3.0 mm stepped EPDM flush-seat canopy rabbet along battle-hood cockpit coaming
+      const epdmRabbet = createCurvedTube(
+        [
+          [0.3, 0.64, side * 0.274],
+          [0.02, 0.624, side * 0.296],
+          ...(twoSeater ? ([[-0.62, 0.638, side * 0.296]] as Vec3Tuple[]) : []),
+          [-0.422 + sx, 0.648, side * 0.288],
+        ],
+        0.0044,
+        epdmMat,
+        16,
+        5
+      );
+      tagTier(epdmRabbet, 'standard');
+      shellG.add(epdmRabbet);
     });
 
     // 7) Flush Dark-Carbon Oval Rear Drivetrain/Motor Service Access Hatch on +Z Tail Flank!
@@ -3306,8 +3833,8 @@ export function buildAeroModularBodyKit(
       bevelEnabled: true,
       bevelThickness: 0.0025,
       bevelSize: 0.0025,
-      bevelSegments: 2,
-      curveSegments: 24,
+      bevelSegments: 1,
+      curveSegments: 20,
     });
     const serviceHatch = new THREE.Mesh(hatchGeo, carbonMat);
     serviceHatch.position.set(hatchX, hatchY, hatchZ);
@@ -3332,7 +3859,7 @@ export function buildAeroModularBodyKit(
 
     attachHardpointMountGussets(shellG, hardpoints, twoSeater, stretch, carbonMat, m.cncBillet);
 
-    // 8) Articulated Removable Race "Battle-Hood" Canopy (`${pfx}_canopy_front`) + Roof Camera/Light Mast!
+    // 8) Flush-Seated Articulated Race "Battle-Hood" Canopy (`${pfx}_canopy_front`) + Roof Camera/Light Mast!
     const hoodPivotX = 0.304;
     const hoodPivotY = 0.642;
     const hoodPivot = new THREE.Group();
@@ -3341,18 +3868,21 @@ export function buildAeroModularBodyKit(
 
     const hoodSpan = hoodPivotX - (-0.42 + sx); // Spans entire cockpit(s) seamlessly to rear tail crest!
 
-    // Recessed Wrap-Around Smoked Polycarbonate Racing Visor & Side Windows (1 transparent mesh -> 0 overdraw!)
-    const visorStations: Array<[number, number, number, number]> = [
-      [-0.008, -0.004, 0.058, 0.268],
-      [-0.12, -0.014, 0.205, 0.286],
-      [-0.28, -0.016, 0.288, 0.294],
-      [-hoodSpan * 0.62, -0.01, 0.294, 0.294],
-      [-hoodSpan + 0.03, 0.012, 0.284, 0.286],
-    ];
+    // Flush-Seated Clear-Cast UV-Epoxy / Polycarbonate Wrap-Around Racing Visor (1 transparent mesh -> 0 overdraw!)
+    const visorStations = smoothStations4(
+      [
+        [-0.008, -0.004, 0.058, 0.268],
+        [-0.12, -0.014, 0.205, 0.286],
+        [-0.28, -0.016, 0.288, 0.294],
+        [-hoodSpan * 0.62, -0.01, 0.294, 0.294],
+        [-hoodSpan + 0.03, 0.012, 0.284, 0.286],
+      ],
+      2
+    );
     const raceVisor = createLoftedHull(
       visorStations.map(([lx, yS, yC, hz]) => ({
         x: lx,
-        points: classACanopyArchSectionYZ(yS, yC, hz, 0.009, 16, 0.84),
+        points: classACanopyArchSectionYZ(yS, yC, hz, 0.007, 20, 0.84),
       })),
       true,
       glassMat
@@ -3360,19 +3890,22 @@ export function buildAeroModularBodyKit(
     tagTier(raceVisor, 'hero');
     hoodPivot.add(raceVisor);
 
-    // Sculpted Opaque Painted Battle-Hood Roof Cap crowning above the wrap-around visor!
-    const crownCapStations: Array<[number, number, number, number]> = [
-      [-0.18, 0.242, 0.304, 0.202],
-      [-0.36, 0.276, 0.348, 0.228],
-      ...(twoSeater
-        ? ([[-0.78, 0.284, 0.372, 0.228]] as Array<[number, number, number, number]>)
-        : []),
-      [-hoodSpan + 0.01, 0.276, 0.336, 0.214],
-    ];
+    // Sculpted Opaque Painted Battle-Hood Roof Cap Hermite-blended smoothly above the flush cast visor!
+    const crownCapStations = smoothStations4(
+      [
+        [-0.18, 0.242, 0.304, 0.202],
+        [-0.36, 0.276, 0.348, 0.228],
+        ...(twoSeater
+          ? ([[-0.78, 0.284, 0.372, 0.228]] as Array<[number, number, number, number]>)
+          : []),
+        [-hoodSpan + 0.01, 0.276, 0.336, 0.214],
+      ],
+      2
+    );
     const crownCap = createLoftedHull(
       crownCapStations.map(([lx, yS, yC, hz]) => ({
         x: lx,
-        points: classACanopyArchSectionYZ(yS, yC, hz, 0.014, 16, 0.72),
+        points: classACanopyArchSectionYZ(yS, yC, hz, 0.013, 20, 0.72),
       })),
       true,
       primaryMat
@@ -3380,24 +3913,24 @@ export function buildAeroModularBodyKit(
     tagTier(crownCap, 'hero');
     hoodPivot.add(crownCap);
 
-    // Battle-Hood Carbon Sill Frame Rails, Billet Hinge Knuckles & Pneumatic Lift Struts
+    // Flush UV-Screened Epoxy Frit Border Rails, Billet Hinge Knuckles, Pneumatic Lift Struts & Latches
     ([-1, 1] as const).forEach((side) => {
       const rail = createCurvedTube(
         [
-          [-0.004, -0.004, side * 0.272],
-          [-hoodSpan * 0.5, -0.014, side * 0.298],
-          [-hoodSpan + 0.006, 0.008, side * 0.288],
+          [-0.004, -0.004, side * 0.271],
+          [-hoodSpan * 0.5, -0.014, side * 0.295],
+          [-hoodSpan + 0.006, 0.008, side * 0.286],
         ],
-        0.01,
-        carbonMat,
-        16,
-        7
+        0.0068,
+        epoxyFritMat,
+        14,
+        5
       );
       tagTier(rail, 'hero');
       hoodPivot.add(rail);
 
       const knuckle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.008, 0.028, 10),
+        new THREE.CylinderGeometry(0.008, 0.008, 0.028, 8),
         m.cncBillet
       );
       knuckle.rotation.x = Math.PI / 2;
@@ -3412,6 +3945,14 @@ export function buildAeroModularBodyKit(
       [-0.32, -0.014, 0.282],
       m.matteBlack,
       m.chrome,
+      m.cncBillet
+    );
+    attachCanopyLatchHardware(
+      hoodPivot,
+      canopyG,
+      [-hoodSpan + 0.045, 0.024, 0.254],
+      [-0.382 + sx, 0.664, 0.254],
+      accentMat,
       m.cncBillet
     );
 
@@ -3447,13 +3988,13 @@ export function buildAeroModularBodyKit(
   };
   const shellDescs: Record<AeroBodyStyle, string> = {
     panoramic:
-      'Class-A 36-segment compound-curved wedge fuselage with sculpted rear shoulder cowling, carbon nose splitter, Venturi diffuser, and exposed rear wheel architecture bolted to the 6 shared hardpoints.',
+      'Class-A 44-segment Hermite-smoothed compound-curved wedge fuselage with recessed wheel-arch splash liners, panel shutlines, carbon nose splitter, Venturi diffuser, and exposed rear wheel architecture bolted to the 6 shared hardpoints.',
     roadster:
-      'Two-tone compound-curved speedster boat-hull nose and scalloped open-cockpit tub with hinged rear deck trunk hatch, brushed side vents, and exposed rear swingarm.',
+      'Two-tone 44-segment Hermite-smoothed speedster boat-hull nose and scalloped open-cockpit tub with recessed wheel-well liners, hinged rear deck trunk hatch, brushed side vents, and exposed rear swingarm.',
     streamliner:
-      'Ultra-low-Cd full-length torpedo pod with twin ergonomic foot/knee blisters, matte-carbon nose bumper cap, skirted front wheel arches, open-bottom enclosed rear tail, and flush carbon service hatch.',
+      'Ultra-low-Cd 44-segment Hermite-smoothed full-length torpedo pod with twin ergonomic foot/knee blisters, matte-carbon nose bumper cap, skirted front wheel arches with inner splash liners, open-bottom enclosed rear tail, and flush carbon service hatch.',
     touring:
-      'All-weather panoramic wedge fuselage configured for long-distance expedition touring with exposed rear wheel and modular luggage hardpoints.',
+      'All-weather 44-segment Hermite-smoothed panoramic wedge fuselage configured for long-distance expedition touring with recessed wheel-arch liners, exposed rear wheel, and modular luggage hardpoints.',
   };
 
   const shellFits: Record<string, MechanicalFitRule> = {
@@ -3484,20 +4025,20 @@ export function buildAeroModularBodyKit(
 
   // Register Canopy / Roadster Aero Hardware Part (`${pfx}_canopy`)
   const canopyTitles: Record<AeroBodyStyle, string> = {
-    panoramic: 'Panoramic Windshield & Gas-Strut Targa Roof',
-    roadster: 'Twin Curved Aero Flyscreens & Rollover Hoops',
-    streamliner: 'Battle-Hood Visor Canopy & Roof Camera Mast',
-    touring: 'All-Weather Panoramic Canopy & Expedition Roof Rails',
+    panoramic: 'Flush Cast-Epoxy Panoramic Canopy & Targa Roof',
+    roadster: 'Twin Cast-Polycarbonate Flyscreens & Rollover Hoops',
+    streamliner: 'Flush Cast-Visor Battle-Hood & Roof Camera Mast',
+    touring: 'Flush Cast-Epoxy Expedition Canopy & Roof Rails',
   };
   const canopyDescs: Record<AeroBodyStyle, string> = {
     panoramic:
-      'Long forward-sweeping tinted polycarbonate nose-windshield paired with an articulated gas-strut Targa hardtop roof hatch.',
+      'Flush-seated clear-cast UV-epoxy/polycarbonate panoramic nose-windshield bonded into a 3 mm stepped EPDM rabbet with ceramic frit border, paired with an articulated gas-strut Targa roof hatch and dual anodized release latches.',
     roadster:
-      'Twin frameless curved polycarbonate aero flyscreens on CNC anodized stanchions paired with braced structural twin rollover hoops.',
+      'Twin frameless curved cast-polycarbonate aero flyscreens on CNC anodized stanchions paired with braced structural twin rollover hoops.',
     streamliner:
-      'Removable articulated race battle-hood canopy with wrap-around smoked visor and top-mounted airfoil camera/LED mast pod.',
+      'Removable articulated race battle-hood canopy with flush-seated clear-cast UV-epoxy wrap-around visor, stepped EPDM rabbet, anodized release latches, and top-mounted airfoil camera/LED mast pod.',
     touring:
-      'Long swept panoramic polycarbonate windshield and hinged all-weather Targa roof hatch fitted with brushed expedition rails.',
+      'Flush-seated clear-cast UV-epoxy/polycarbonate panoramic windshield and hinged all-weather Targa roof hatch fitted with brushed expedition rails and twin billet gas struts.',
   };
 
   registerLabelAnchor(ctx, {

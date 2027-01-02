@@ -1,6 +1,9 @@
 use js_sys::{Float32Array, Uint8Array};
 use sparky_core::bike_manufacturing_qa::{audit_bike_manufacturing, BikeManufacturingSpec};
 use sparky_core::bvh_collision::CollisionWorld;
+use sparky_core::led_laser_ctrl::{
+    compute_laser_lane_optics, step_lighting_controller, LightingControllerInput,
+};
 use sparky_core::mass_properties::{compute_vehicle_mass_from_spec, VehicleMassSpecInput};
 use sparky_core::pbr_texture_gen::{
     bake_pbr_texture_set as core_bake_pbr, material_ra_um as core_material_ra_um, PbrMaterialKind,
@@ -116,6 +119,23 @@ pub fn solve_frame_structure_json(spec_json: &str, load_case: &str, rider_mass_k
             let lc = StructuralLoadCase::from_str_case(load_case);
             let report = solve_frame_structure(&spec, lc, rider_mass_kg);
             serde_json::to_string(&report).unwrap_or_else(|_| "{}".into())
+        }
+        Err(err) => serde_json::json!({ "error": err.to_string() }).to_string(),
+    }
+}
+
+#[wasm_bindgen]
+pub fn compute_laser_lane_json(mount_height_m: f64, is_trike: bool, half_track_m: f64) -> String {
+    let optics = compute_laser_lane_optics(mount_height_m, is_trike, half_track_m);
+    serde_json::to_string(&optics).unwrap_or_else(|_| "{}".into())
+}
+
+#[wasm_bindgen]
+pub fn step_lighting_controller_json(input_json: &str) -> String {
+    match serde_json::from_str::<LightingControllerInput>(input_json) {
+        Ok(input) => {
+            let output = step_lighting_controller(&input);
+            serde_json::to_string(&output).unwrap_or_else(|_| "{}".into())
         }
         Err(err) => serde_json::json!({ "error": err.to_string() }).to_string(),
     }

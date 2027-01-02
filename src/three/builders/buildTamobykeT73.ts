@@ -26,10 +26,15 @@ import {
 import {
   createFrictionBrakePadPair,
   createGreaseFilmCollar,
-  createHeadsetRaceStack,
   createPrecisionBallBearing,
   createSweptRotorBurnishOverlay,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from '../modules/tubeRoutingAndHardware';
 
 /** Generates a rounded-rectangle cross-section loop in the YZ plane centered at (cy, cz). */
 function roundedSectionYZ(
@@ -57,20 +62,18 @@ function roundedSectionYZ(
   return pts;
 }
 
-/** Generates an oblong slot hole polygon for `createTrussPlateWithCutouts`. */
+/** Generates a lean oblong slot hole polygon for `createTrussPlateWithCutouts`. */
 function makeSlot(cx: number, cy: number, halfLen: number, halfW: number): Array<[number, number]> {
   const r = halfW;
   const dx = Math.max(0.001, halfLen - r);
-  const pts: Array<[number, number]> = [];
-  for (let i = 0; i <= 2; i++) {
-    const a = -Math.PI * 0.5 + (i / 2) * Math.PI;
-    pts.push([cx + dx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-  }
-  for (let i = 0; i <= 2; i++) {
-    const a = Math.PI * 0.5 + (i / 2) * Math.PI;
-    pts.push([cx - dx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-  }
-  return pts;
+  return [
+    [cx + dx, cy - r],
+    [cx + halfLen, cy],
+    [cx + dx, cy + r],
+    [cx - dx, cy + r],
+    [cx - halfLen, cy],
+    [cx - dx, cy - r],
+  ];
 }
 
 /** Builds a chamfered C-profile lower USD fork roost guard protecting the chrome slider face. */
@@ -159,17 +162,124 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   // 1. Main Tubular Double-Cradle Frame + Slotted Rear Truss Tail Subframe & Grab Loop
   const frameG = new THREE.Group();
   frameG.add(createTubeBetween([0.36, 0.96, 0], [0.43, 0.74, 0], 0.027, m.frameBlack, 16));
-  // Precision upper & lower angular-contact headset stack with 2RS nitrile seals & PTFE grease collars
+  // CNC steering neck holding sleeve collar w/ Viton O-ring + twin 2RS headset bearings & lower cup O-ring
+  {
+    const neckAxis: Vec3Tuple = [-0.07, 0.22, 0];
+    const neckLen = Math.hypot(0.07, 0.22);
+    const neckDir = new THREE.Vector3(...neckAxis).normalize();
+    const neckQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), neckDir);
+
+    frameG.add(
+      createTubeInternalSleeveCollar({
+        pos: [0.36, 0.954, 0],
+        axis: neckAxis,
+        outerR: 0.0265,
+        innerR: 0.016,
+        length: 0.022,
+        withOring: true,
+        name: 'm01_neck_sleeve_collar',
+      })
+    );
+    frameG.add(
+      createOringSealRing({
+        radius: 0.028,
+        tubeR: 0.0014,
+        pos: [0.43, 0.742, 0],
+        axis: neckAxis,
+        name: 'm01_headset_lower_oring',
+      })
+    );
+    const uBrg = createPrecisionBallBearing({
+      outerR: 0.0275,
+      innerR: 0.0155,
+      width: 0.007,
+      sealColor: 0x1d4ed8,
+      showGrease: true,
+      greaseColor: 0x2b74b8,
+      name: 'm01_headset_upper_bearing',
+    });
+    uBrg.position.set(0.36, 0.96, 0).addScaledVector(neckDir, 0.004);
+    uBrg.quaternion.copy(neckQuat);
+    frameG.add(uBrg);
+
+    const lBrg = createPrecisionBallBearing({
+      outerR: 0.0285,
+      innerR: 0.0155,
+      width: 0.007,
+      sealColor: 0xd95f18,
+      showGrease: true,
+      greaseColor: 0xc88b2e,
+      name: 'm01_headset_lower_bearing',
+    });
+    lBrg.position.set(0.43, 0.74, 0).addScaledVector(neckDir, -0.004);
+    lBrg.quaternion.copy(neckQuat);
+    frameG.add(lBrg);
+    void neckLen;
+  }
+
+  // Standardized internal routing grommets (with PTFE sleeves) on neck, cradle, controller & battery conduit
   frameG.add(
-    createHeadsetRaceStack({
-      headtubeR: 0.027,
-      steererR: 0.015,
-      height: Math.hypot(0.07, 0.22),
-      topPos: new THREE.Vector3(0.36, 0.96, 0),
-      axis: new THREE.Vector3(-0.07, 0.22, 0),
-      name: 'm01_headset_stack',
+    createInternalRoutingGrommet({
+      pos: [0.388, 0.89, 0.024],
+      normal: [0.55, 0.12, 0.82],
+      boreCount: 2,
+      label: 'm01_grommet_neck',
+      withSleeve: true,
     })
   );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [0.24, 0.79, -0.106],
+      normal: [0, 0, -1],
+      boreCount: 1,
+      label: 'm01_grommet_cradle_l',
+      withSleeve: true,
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.1, 0.41, 0.073],
+      normal: [-0.2, 0, 0.98],
+      boreCount: 2,
+      label: 'm01_grommet_bat_hv',
+      withSleeve: true,
+    })
+  );
+
+  // Standardized ISO 4762 M8 shock upper thru-bolts (washer + Nyloc nut) & M6 tank/seat mounts
+  [-1, 1].forEach((side) => {
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [-0.55, 0.775, side * 0.114],
+        axis: [0, 0, side],
+        lengthMm: 28,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m01_shock_upper_m8_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0.11, 0.84, side * 0.098],
+        axis: [0, 0, side],
+        lengthMm: 20,
+        withWasher: true,
+        name: `m01_tank_mount_m6_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [-0.36, 0.822, side * 0.096],
+        axis: [0, 0, side],
+        lengthMm: 18,
+        withWasher: true,
+        name: `m01_seat_mount_m6_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+  });
 
   // Laser-cut slotted rear truss gusset plates (harvested from pitbike_04 `m04_frame`)
   // Bottom edge stays >= 24mm clear of rear fender (r=0.356m around [-0.62, 0.33])
@@ -468,6 +578,101 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   });
   pvGrease.position.set(-0.26, 0.34, 0);
   swingG.add(pvGrease);
+  // Machined swingarm pivot sleeve collar w/ Viton O-ring, outboard O-rings & M8 thru-bolts w/ Nyloc nuts
+  swingG.add(
+    createTubeInternalSleeveCollar({
+      pos: [-0.26, 0.34, 0],
+      axis: [0, 0, 1],
+      outerR: 0.0245,
+      innerR: 0.0165,
+      length: 0.024,
+      withOring: true,
+      name: 'm01_swingarm_sleeve_collar',
+    })
+  );
+  [-1, 1].forEach((side) => {
+    swingG.add(
+      createOringSealRing({
+        radius: 0.023,
+        tubeR: 0.0014,
+        pos: [-0.26, 0.34, side * 0.105],
+        axis: [0, 0, 1],
+        name: `m01_swingarm_oring_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+    swingG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [-0.26, 0.34, side * 0.118],
+        axis: [0, 0, side],
+        lengthMm: 30,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m01_swingarm_pivot_m8_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+    swingG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [-0.59, 0.4, side * 0.116],
+        axis: [0, 0, side],
+        lengthMm: 26,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m01_shock_lower_m8_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+    swingG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [rearAxle[0], rearAxle[1] + 0.016, side * 0.122],
+        axis: [0, 0, side],
+        lengthMm: 14,
+        withWasher: true,
+        name: `m01_fender_stay_m5_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+  });
+  // Swingarm internal routing grommets (left rear brake port + right hub-motor phase exit)
+  swingG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.44, 0.405, -0.118],
+      normal: [0, 0.18, -0.98],
+      boreCount: 1,
+      label: 'm01_grommet_swing_brake',
+      withSleeve: true,
+    })
+  );
+  swingG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.42, 0.34, 0.118],
+      normal: [0, 0, 1],
+      boreCount: 1,
+      label: 'm01_grommet_swing_motor',
+      withSleeve: true,
+    })
+  );
+  // Standardized M5 rear brake caliper mounting bolts
+  swingG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [rCalX, rCalY - 0.004, -0.086],
+      axis: [0, 0, -1],
+      lengthMm: 16,
+      withWasher: true,
+      name: 'm01_rear_caliper_m5_a',
+    })
+  );
+  swingG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [rCalX - 0.014, rCalY + 0.008, -0.086],
+      axis: [0, 0, -1],
+      lengthMm: 16,
+      withWasher: true,
+      name: 'm01_rear_caliper_m5_b',
+    })
+  );
   // Rear axle journal PTFE grease collars inboard of swingarm dropouts
   [-0.098, 0.098].forEach((az) => {
     const rGrease = createGreaseFilmCollar({
@@ -573,8 +778,8 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     bevelEnabled: true,
     bevelThickness: 0.026,
     bevelSize: 0.024,
-    bevelSegments: 4,
-    curveSegments: 22,
+    bevelSegments: 2,
+    curveSegments: 14,
   });
   tankGeo.translate(0, 0, -0.095);
   const tMesh = new THREE.Mesh(tankGeo, m.tankBlack);
@@ -810,10 +1015,10 @@ export function buildTamobykeT73(ctx: BuildContext): void {
   const sidePodG = new THREE.Group();
   const podHull = createLoftedHull(
     [
-      { x: -0.47, points: roundedSectionYZ(0.735, 0, 0.036, 0.068, 0.022, 2) },
-      { x: -0.42, points: roundedSectionYZ(0.732, 0, 0.056, 0.084, 0.026, 2) },
-      { x: -0.34, points: roundedSectionYZ(0.728, 0, 0.06, 0.086, 0.026, 2) },
-      { x: -0.285, points: roundedSectionYZ(0.728, 0, 0.044, 0.074, 0.022, 2) },
+      { x: -0.47, points: roundedSectionYZ(0.735, 0, 0.036, 0.068, 0.022, 1) },
+      { x: -0.42, points: roundedSectionYZ(0.732, 0, 0.056, 0.084, 0.026, 1) },
+      { x: -0.34, points: roundedSectionYZ(0.728, 0, 0.06, 0.086, 0.026, 1) },
+      { x: -0.285, points: roundedSectionYZ(0.728, 0, 0.044, 0.074, 0.022, 1) },
     ],
     true,
     m.stitchLeather
@@ -827,7 +1032,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     sidePodG.add(createTubeBetween([-0.38, 0.778, zTab], [-0.38, 0.81, side * 0.096], 0.008, m.cncBillet, 8));
 
     // Acoustic speaker grille trim ring on both flanks
-    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.0038, 8, 18), m.anodizedGunmetal);
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.0038, 6, 12), m.anodizedGunmetal);
     trim.position.set(-0.38, 0.73, side * 0.086);
     sidePodG.add(trim);
   });
@@ -1042,6 +1247,16 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     wiper.position.set(wp[0], wp[1], z);
     wiper.rotation.z = forkAngle;
     forkG.add(wiper);
+    // Viton wiper seal O-ring beneath USD outer tube edge
+    forkG.add(
+      createOringSealRing({
+        radius: 0.0235,
+        tubeR: 0.0014,
+        pos: forkPt(0.515, z),
+        axis: [-0.24, 0.67, 0],
+        name: `m01_fork_wiper_oring_${z > 0 ? 'r' : 'l'}`,
+      })
+    );
     // Hard-chrome lower inner stanchion (t = 0.51 -> 1.00)
     forkG.add(createTubeBetween(forkPt(0.51, z), [frontAxle[0], frontAxle[1], z], 0.017, m.chrome, 14));
     // Radial-mount CNC billet axle lug
@@ -1179,6 +1394,42 @@ export function buildTamobykeT73(ctx: BuildContext): void {
       8
     )
   );
+  // Standardized M5 radial caliper bolts & M6 triple-clamp pinch bolts
+  forkG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [fCalX + 0.004, fCalY + 0.006, -0.084],
+      axis: [0, 0, -1],
+      lengthMm: 16,
+      withWasher: true,
+      name: 'm01_front_caliper_m5_a',
+    })
+  );
+  forkG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [fCalX + 0.008, fCalY - 0.012, -0.084],
+      axis: [0, 0, -1],
+      lengthMm: 16,
+      withWasher: true,
+      name: 'm01_front_caliper_m5_b',
+    })
+  );
+  [0.045, 0.343].forEach((t, ci) => {
+    const cp = forkPt(t, 0);
+    [-1, 1].forEach((side) => {
+      forkG.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [cp[0] + 0.028, cp[1], side * 0.128],
+          axis: [0, 0, side],
+          lengthMm: 22,
+          withWasher: true,
+          name: `m01_triple_clamp_${ci}_m6_${side > 0 ? 'r' : 'l'}`,
+        })
+      );
+    });
+  });
 
   // Continuous clamped front hydraulic brake hose: left cockpit master cyl -> triple clamps -> fork guard clip -> exact front banjo
   forkG.add(
@@ -1283,6 +1534,15 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     });
     fHubBrg.position.z = hz;
     fwG.add(fHubBrg);
+    fwG.add(
+      createOringSealRing({
+        radius: 0.021,
+        tubeR: 0.0012,
+        pos: [0, 0, hz + (hz > 0 ? 0.0055 : -0.0055)],
+        axis: [0, 0, 1],
+        name: `m01_front_hub_oring_${hz > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
   const fwBurnish = createSweptRotorBurnishOverlay({
     outerR: 0.108,
@@ -1336,6 +1596,15 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     });
     rHubBrg.position.z = hz;
     rwG.add(rHubBrg);
+    rwG.add(
+      createOringSealRing({
+        radius: 0.023,
+        tubeR: 0.0012,
+        pos: [0, 0, hz + (hz > 0 ? 0.0055 : -0.0055)],
+        axis: [0, 0, 1],
+        name: `m01_rear_hub_oring_${hz > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
   const rwBurnish = createSweptRotorBurnishOverlay({
     outerR: 0.108,
@@ -1567,7 +1836,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     attachHeadlightBeam(ctx, hlSteerG, 0.605, 0.87, 0);
   } else {
     const hlHousing = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.082, 0.065, 0.1, 22),
+      new THREE.CylinderGeometry(0.082, 0.065, 0.1, 16),
       m.frameBlack
     );
     hlHousing.rotation.z = Math.PI / 2;
@@ -1575,14 +1844,14 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     hlHousing.castShadow = true;
     hlSteerG.add(hlHousing);
 
-    const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.012, 22), scramblerLensMat);
+    const hlLens = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.012, 16), scramblerLensMat);
     hlLens.rotation.z = Math.PI / 2;
     hlLens.position.set(0.612, 0.85, 0);
     hlSteerG.add(hlLens);
     ctx.addHeadlightLens(hlLens);
 
     // Y-DRL halo bezel insert harvested from `m03_lights`
-    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.0042, 8, 22), scramblerLensMat);
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.0042, 6, 16), scramblerLensMat);
     haloRing.rotation.y = Math.PI / 2;
     haloRing.position.set(0.619, 0.85, 0);
     hlSteerG.add(haloRing);
@@ -1595,7 +1864,7 @@ export function buildTamobykeT73(ctx: BuildContext): void {
     }
 
     const hlVisor = new THREE.Mesh(
-      new THREE.TorusGeometry(0.078, 0.006, 8, 22),
+      new THREE.TorusGeometry(0.078, 0.006, 6, 16),
       m.smokedPolycarbonate
     );
     hlVisor.rotation.y = Math.PI / 2;
@@ -1850,21 +2119,21 @@ export function buildTamobykeT73(ctx: BuildContext): void {
       const panel = createTrussPlateWithCutouts(sideOuter, sideHoles, 0.006, m.anodizedGunmetal);
       panel.position.set(bCenterX, bBaseY, z);
       basketG.add(panel);
-      // Perimeter tubes
-      basketG.add(createTubeBetween([bCenterX - bHalfLen, bBaseY, z], [bCenterX + bHalfLen, bBaseY, z], 0.007, m.frameBlack, 8));
-      basketG.add(createTubeBetween([bCenterX - bHalfLen - 0.015, bBaseY + bH, z], [bCenterX + bHalfLen + 0.015, bBaseY + bH, z], 0.007, m.frameBlack, 8));
-      basketG.add(createTubeBetween([bCenterX - bHalfLen, bBaseY, z], [bCenterX - bHalfLen - 0.015, bBaseY + bH, z], 0.007, m.frameBlack, 8));
-      basketG.add(createTubeBetween([bCenterX + bHalfLen, bBaseY, z], [bCenterX + bHalfLen + 0.015, bBaseY + bH, z], 0.007, m.frameBlack, 8));
+      // Perimeter tubes (lean 6-seg)
+      basketG.add(createTubeBetween([bCenterX - bHalfLen, bBaseY, z], [bCenterX + bHalfLen, bBaseY, z], 0.007, m.frameBlack, 6));
+      basketG.add(createTubeBetween([bCenterX - bHalfLen - 0.015, bBaseY + bH, z], [bCenterX + bHalfLen + 0.015, bBaseY + bH, z], 0.007, m.frameBlack, 6));
+      basketG.add(createTubeBetween([bCenterX - bHalfLen, bBaseY, z], [bCenterX - bHalfLen - 0.015, bBaseY + bH, z], 0.007, m.frameBlack, 6));
+      basketG.add(createTubeBetween([bCenterX + bHalfLen, bBaseY, z], [bCenterX + bHalfLen + 0.015, bBaseY + bH, z], 0.007, m.frameBlack, 6));
       // Vertical stanchions bolting basket solidly onto top frame rails / grab loop
       const railAnchorZ = z > 0 ? 0.096 : -0.096;
       const rearAnchorX = ctx.twoSeaterMode ? -0.78 : bCenterX - 0.055;
       const fwdAnchorX = ctx.twoSeaterMode ? -0.74 : bCenterX + 0.06;
-      basketG.add(createTubeBetween([rearAnchorX, 0.808, railAnchorZ], [bCenterX - 0.06, bBaseY, z], 0.0075, m.cncBillet, 8));
-      basketG.add(createTubeBetween([fwdAnchorX, 0.81, railAnchorZ], [bCenterX + 0.06, bBaseY, z], 0.0075, m.cncBillet, 8));
+      basketG.add(createTubeBetween([rearAnchorX, 0.808, railAnchorZ], [bCenterX - 0.06, bBaseY, z], 0.0075, m.cncBillet, 6));
+      basketG.add(createTubeBetween([fwdAnchorX, 0.81, railAnchorZ], [bCenterX + 0.06, bBaseY, z], 0.0075, m.cncBillet, 6));
     });
     // Cross bars & slotted floor pan
-    basketG.add(createTubeBetween([bCenterX - bHalfLen - 0.015, bBaseY + bH, -bHalfW], [bCenterX - bHalfLen - 0.015, bBaseY + bH, bHalfW], 0.007, m.frameBlack, 8));
-    basketG.add(createTubeBetween([bCenterX + bHalfLen + 0.015, bBaseY + bH, -bHalfW], [bCenterX + bHalfLen + 0.015, bBaseY + bH, bHalfW], 0.007, m.frameBlack, 8));
+    basketG.add(createTubeBetween([bCenterX - bHalfLen - 0.015, bBaseY + bH, -bHalfW], [bCenterX - bHalfLen - 0.015, bBaseY + bH, bHalfW], 0.007, m.frameBlack, 6));
+    basketG.add(createTubeBetween([bCenterX + bHalfLen + 0.015, bBaseY + bH, -bHalfW], [bCenterX + bHalfLen + 0.015, bBaseY + bH, bHalfW], 0.007, m.frameBlack, 6));
 
     const floorPlate = createTrussPlateWithCutouts(
       [

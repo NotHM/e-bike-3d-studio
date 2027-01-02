@@ -9,6 +9,11 @@ import {
   createGreaseFilmCollar,
   createPrecisionBallBearing,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+} from '../modules/tubeRoutingAndHardware';
 
 /**
  * High-fidelity SI-meter Three.js implementation of the CF/Si Structural Battery Hub Motor (`01 Wheel`).
@@ -93,6 +98,23 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       ...params,
     });
 
+  // Applies active quarter-section cutaway planes cleanly to shared hardware groups
+  const applyOuterCutaway = <T extends THREE.Object3D>(obj: T): T => {
+    if (outerClipPlanes.length === 0) return obj;
+    obj.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        const mat = mesh.material;
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          mat.clippingPlanes = outerClipPlanes;
+          mat.clipIntersection = useQuarterCut;
+          mat.clipShadows = true;
+        }
+      }
+    });
+    return obj;
+  };
+
   // Sleek aerospace 2×2 twill carbon-fiber materials (exterior casing sliced cleanly in 90° quarter-section)
   const cfMat = m.carbonTwill.clone();
   cfMat.color.setHex(0x8c96a6);
@@ -129,7 +151,6 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     side: THREE.DoubleSide,
   });
   const flangeMat = makeCutMat({ color: 0xdbeafe, roughness: 0.22, metalness: 0.88 });
-  const boltMat = makeCutMat({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.92 });
   const tireRubberMat = makeCutMat({ color: 0x16191f, roughness: 0.86, metalness: 0.05 });
   const treadBlockMat = makeCutMat({ color: 0x111419, roughness: 0.92, metalness: 0.04 });
   const stripeMat = makeCutMat({ color: 0xf59e0b, roughness: 0.38, metalness: 0.22 });
@@ -262,6 +283,18 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     rimMesh.castShadow = true;
     rimMesh.receiveShadow = true;
     spinG.add(rimMesh);
+
+    // Viton moisture-barrier O-rings seated along left/right solid-state cell-ring rim cover lips
+    [-0.448 * S, 0.448 * S].forEach((zLip) => {
+      const lipSeal = createOringSealRing({
+        radius: 2.565 * S,
+        tubeR: 0.012 * S,
+        pos: [0, 0, zLip],
+        axis: [0, 0, zLip > 0 ? 1 : -1],
+        name: `w00_cell_ring_cover_oring_${zLip > 0 ? 'r' : 'l'}`,
+      });
+      spinG.add(applyOuterCutaway(lipSeal));
+    });
 
     // Compact Hub Motor Barrel Housing (0.49..0.58, depth 1.06) + Molded Hub-Spider Collar Flange (0.56..0.67, depth 0.34)
     const barrel = new THREE.Mesh(makeRingLathe(0.49 * S, 0.58 * S, 1.06 * S, 56), cfDarkMat);
@@ -901,6 +934,18 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     barInst.computeBoundingSphere();
     visG.add(barInst);
 
+    // Dual-bore routing grommet sealing BMS sense & phase busbars into the hollow torque axle
+    visG.add(
+      createInternalRoutingGrommet({
+        pos: [0.22 * S, 0, 0],
+        normal: [-1, 0, 0],
+        tangent: [0, 0, 1],
+        boreCount: 2,
+        withSleeve: true,
+        label: 'w00_bms_busbar_axle_grommet',
+      })
+    );
+
     ctx.registerPart(
       'w00_bms_pcb',
       'Annular BMS PCB & Copper Busbars',
@@ -934,21 +979,35 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     bossL.position.z = -0.02 * S;
     spinG.add(bossL);
 
-    const boltGeo = new THREE.CylinderGeometry(0.028 * S, 0.028 * S, 0.04 * S, 10);
-    boltGeo.rotateX(Math.PI / 2);
-    const boltInst = new THREE.InstancedMesh(boltGeo, boltMat, 6);
-    boltInst.userData.isNonSolidHelper = true;
+    // Viton moisture-barrier O-ring sealing non-drive endcap against hub barrel lip
+    spinG.add(
+      applyOuterCutaway(
+        createOringSealRing({
+          radius: 0.588 * S,
+          tubeR: 0.01 * S,
+          pos: [0, 0, 0.033 * S],
+          axis: [0, 0, 1],
+          name: 'w00_left_endcap_oring',
+        })
+      )
+    );
+
+    // 6 standardized ISO 4762 M5 stainless cap screws + DIN 125 washers around non-drive endcap perimeter
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      dummy.position.set(Math.cos(a) * 0.52 * S, Math.sin(a) * 0.52 * S, -0.045 * S);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      boltInst.setMatrixAt(i, dummy.matrix);
+      spinG.add(
+        applyOuterCutaway(
+          createStandardFastenerBolt({
+            size: 'M5',
+            pos: [Math.cos(a) * 0.52 * S, Math.sin(a) * 0.52 * S, -0.035 * S],
+            axis: [0, 0, -1],
+            lengthMm: 7,
+            withWasher: true,
+            name: `w00_left_endcap_m5_${i}`,
+          })
+        )
+      );
     }
-    boltInst.instanceMatrix.needsUpdate = true;
-    boltInst.computeBoundingSphere();
-    spinG.add(boltInst);
 
     ctx.registerPart(
       'w00_hub_barrel',
@@ -989,13 +1048,22 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     flangeHub.position.z = 0.09 * S;
     capSlideGroup.add(flangeHub);
 
+    // Viton moisture-barrier O-ring sealing drive-side service endcap against hub barrel lip
+    capSlideGroup.add(
+      applyOuterCutaway(
+        createOringSealRing({
+          radius: 0.588 * S,
+          tubeR: 0.01 * S,
+          pos: [0, 0, -0.033 * S],
+          axis: [0, 0, 1],
+          name: 'w00_right_endcap_oring',
+        })
+      )
+    );
+
     const earGeo = makeRingLathe(0.024 * S, 0.056 * S, 0.14 * S, 16);
     const earInst = new THREE.InstancedMesh(earGeo, flangeMat, 6);
     earInst.userData.isNonSolidHelper = true;
-    const boltGeo = new THREE.CylinderGeometry(0.028 * S, 0.028 * S, 0.04 * S, 10);
-    boltGeo.rotateX(Math.PI / 2);
-    const boltInst = new THREE.InstancedMesh(boltGeo, boltMat, 6);
-    boltInst.userData.isNonSolidHelper = true;
 
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
@@ -1005,15 +1073,23 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
       dummy.updateMatrix();
       earInst.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(Math.cos(a) * 0.52 * S, Math.sin(a) * 0.52 * S, 0.045 * S);
-      dummy.updateMatrix();
-      boltInst.setMatrixAt(i, dummy.matrix);
+      // Standardized ISO 4762 M5 stainless cap screw + DIN 125 washer around drive-side cover perimeter
+      capSlideGroup.add(
+        applyOuterCutaway(
+          createStandardFastenerBolt({
+            size: 'M5',
+            pos: [Math.cos(a) * 0.52 * S, Math.sin(a) * 0.52 * S, 0.035 * S],
+            axis: [0, 0, 1],
+            lengthMm: 7,
+            withWasher: true,
+            name: `w00_right_endcap_m5_${i}`,
+          })
+        )
+      );
     }
     earInst.instanceMatrix.needsUpdate = true;
-    boltInst.instanceMatrix.needsUpdate = true;
     earInst.computeBoundingSphere();
-    boltInst.computeBoundingSphere();
-    capSlideGroup.add(earInst, boltInst);
+    capSlideGroup.add(earInst);
 
     registerCompartmentSubgroup(ctx, {
       id: 'w00_endcap_service',
@@ -1161,6 +1237,18 @@ export function buildStructuralWheel00(ctx: BuildContext): void {
     exitCollar.rotation.x = Math.PI / 2;
     exitCollar.position.set(0, 0, 0.98 * S);
     partG.add(exitCollar);
+
+    // Oval dual-bore routing grommet sealing BMS sense & 3-phase leads exiting the hollow torque axle
+    partG.add(
+      createInternalRoutingGrommet({
+        pos: [0, 0, 1.04 * S],
+        normal: [0, 0, 1],
+        tangent: [1, 0, 0],
+        boreCount: 2,
+        withSleeve: true,
+        label: 'w00_axle_exit_phase_bms_grommet',
+      })
+    );
 
     // Stepped molded rubber strain-relief boot transitioning coaxially out of the axle bore
     const boot = new THREE.Mesh(

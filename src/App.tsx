@@ -200,6 +200,7 @@ export default function App() {
   const [steerDeg, setSteerDeg] = useState<number>(0);
   const [compartmentsOpenPct, setCompartmentsOpenPct] = useState<number>(0);
   const [lightsOn, setLightsOn] = useState<boolean>(false);
+  const [turnSignalMode, setTurnSignalMode] = useState<'off' | 'left' | 'right' | 'hazard'>('off');
   const [driveActive, setDriveActive] = useState<boolean>(false);
   const [autoRotate, setAutoRotate] = useState<boolean>(false);
   const [wireframeMode, setWireframeMode] = useState<boolean>(false);
@@ -316,6 +317,7 @@ export default function App() {
         onCollisionChanged: (feedback) => setCollisionFeedback(feedback),
         onAnyPartMovedChanged: (moved) => setHasAnyMovedPart(moved),
         onContextLost: (lost) => setContextLost(lost),
+        onLightsChanged: (nextLightsOn) => setLightsOn(nextLightsOn),
         onWasmReadyChanged: (ready) => setWasmReady(ready),
         onEngineeringReportsChanged: (mass, structural) => {
           setMassReport(mass);
@@ -392,6 +394,8 @@ export default function App() {
 
       handleExitLibraryPreview();
       setActiveShowcase('none');
+      setTurnSignalMode('off');
+      engineRef.current?.setTurnSignalMode('off');
       engineRef.current?.setHublessWheelShowcase(false);
       engineRef.current?.setLedLightingShowcase(false);
       setCollectionView(nextView);
@@ -426,6 +430,8 @@ export default function App() {
 
       handleExitLibraryPreview();
       setActiveShowcase('none');
+      setTurnSignalMode('off');
+      engineRef.current?.setTurnSignalMode('off');
       engineRef.current?.setHublessWheelShowcase(false);
       engineRef.current?.setLedLightingShowcase(false);
       setCollectionView(view);
@@ -455,6 +461,8 @@ export default function App() {
     (showcase: ShowcaseMode) => {
       handleExitLibraryPreview();
       setActiveShowcase(showcase);
+      setTurnSignalMode('off');
+      engineRef.current?.setTurnSignalMode('off');
       setSelectedPartId(null);
       if (showcase === 'hubless_wheel') {
         setCollectionView('emotos_velomobiles');
@@ -870,6 +878,14 @@ export default function App() {
       return next;
     });
   }, []);
+
+  const handleChangeTurnSignalMode = useCallback(
+    (mode: 'off' | 'left' | 'right' | 'hazard') => {
+      setTurnSignalMode(mode);
+      engineRef.current?.setTurnSignalMode(mode);
+    },
+    []
+  );
 
   const handleToggleDrive = useCallback(() => {
     setDriveActive((prev) => {
@@ -1570,6 +1586,9 @@ export default function App() {
         onToggleCompartment={handleToggleCompartment}
         lightsOn={lightsOn}
         onToggleLights={handleToggleLights}
+        isRoadLaserDemo={activeModel === 'road_aero_13' && activeShowcase === 'none'}
+        turnSignalMode={turnSignalMode}
+        onChangeTurnSignalMode={handleChangeTurnSignalMode}
         driveActive={driveActive}
         onToggleDrive={handleToggleDrive}
         autoRotate={autoRotate}

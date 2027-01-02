@@ -25,6 +25,12 @@ import {
   createPrecisionBallBearing,
   createSweptRotorBurnishOverlay,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from '../modules/tubeRoutingAndHardware';
 
 /**
  * Model 12 — Classic Tandem (Pure Non-Electric Twin-Rider Pedal Bicycle)
@@ -98,6 +104,45 @@ export function buildClassicTandem(ctx: BuildContext): void {
   hsGrease.position.set(headTop[0] + tHtDirNorm.x * 0.005, headTop[1] + tHtDirNorm.y * 0.005, 0);
   hsGrease.quaternion.copy(zToTHt);
   frameG.add(hsGrease);
+  // Headtube internal bearing sleeve collar (with Viton O-ring) + lower cup Viton seal + dual-bore entry grommet
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [
+        headTop[0] - tHtDirNorm.x * 0.016,
+        headTop[1] - tHtDirNorm.y * 0.016,
+        0,
+      ],
+      axis: steerAxis,
+      outerR: 0.0224,
+      innerR: 0.0156,
+      length: 0.02,
+      withOring: true,
+      name: 't12_headtube_sleeve_collar',
+    })
+  );
+  frameG.add(
+    createOringSealRing({
+      radius: 0.0242,
+      tubeR: 0.0012,
+      pos: [
+        headBot[0] + tHtDirNorm.x * 0.01,
+        headBot[1] + tHtDirNorm.y * 0.01,
+        0,
+      ],
+      axis: steerAxis,
+      name: 't12_headset_lower_oring',
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [headUpper[0] - 0.006, headUpper[1] - 0.018, -0.022],
+      normal: [-0.2, 0, -0.98],
+      tangent: [tHtDirNorm.x, tHtDirNorm.y, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 't12_grommet_headtube_entry',
+    })
+  );
 
   // Continuous horizontal top tube (head tube -> captain seat tube -> stoker seat tube)
   frameG.add(createTubeBetween(headUpper, captainSeatJunc, 0.017, cm.brushedAlloy, 14, true));
@@ -110,6 +155,27 @@ export function buildClassicTandem(ctx: BuildContext): void {
   // Twin parallel 74° seat tubes + integrated seat masts (ISP)
   frameG.add(createTubeBetween(captainBB, captainMastTop, 0.017, cm.brushedAlloy, 14, true));
   frameG.add(createTubeBetween(stokerBB, stokerMastTop, 0.017, cm.brushedAlloy, 14, true));
+
+  // Internal brake & derailleur routing grommets across top, boom, and captain seat tubes
+  [
+    { pos: [0.54, 0.7698, -0.017] as Vec3Tuple, normal: [0, -0.45, -0.89] as Vec3Tuple, tangent: [-1, 0, 0] as Vec3Tuple, label: 't12_grommet_top_front' },
+    { pos: [0.04, 0.7689, -0.017] as Vec3Tuple, normal: [0, -0.45, -0.89] as Vec3Tuple, tangent: [-1, 0, 0] as Vec3Tuple, label: 't12_grommet_top_mid' },
+    { pos: [-0.54, 0.7681, -0.017] as Vec3Tuple, normal: [0, -0.45, -0.89] as Vec3Tuple, tangent: [-1, 0, 0] as Vec3Tuple, label: 't12_grommet_top_rear' },
+    { pos: [0.16, 0.29, -0.022] as Vec3Tuple, normal: [0, 0.25, -0.97] as Vec3Tuple, tangent: [-1, 0, 0] as Vec3Tuple, label: 't12_grommet_boom_front' },
+    { pos: [-0.38, 0.29, -0.022] as Vec3Tuple, normal: [0, 0.25, -0.97] as Vec3Tuple, tangent: [-1, 0, 0] as Vec3Tuple, label: 't12_grommet_boom_rear' },
+    { pos: [0.221, 0.442, -0.017] as Vec3Tuple, normal: [0, 0.15, -0.99] as Vec3Tuple, tangent: [-0.277, 0.961, 0] as Vec3Tuple, label: 't12_grommet_captain_seattube' },
+  ].forEach((g) => {
+    frameG.add(
+      createInternalRoutingGrommet({
+        pos: g.pos,
+        normal: g.normal,
+        tangent: g.tangent,
+        boreCount: 1,
+        withSleeve: true,
+        label: g.label,
+      })
+    );
+  });
 
   // Precision machined lock-lug junction collars
   frameG.add(createLugCollar(captainSeatJunc, seatAxis, 0.02, 0.026, cm.satinSilver));
@@ -158,6 +224,28 @@ export function buildClassicTandem(ctx: BuildContext): void {
     });
     bbGrease.position.set(bx, by, -0.031);
     frameG.add(bbGrease);
+    // Internal BB bearing sleeve collar (drive-side Viton O-ring) + non-drive cup Viton seal
+    const bbTag = bx > 0 ? 'captain' : 'stoker';
+    frameG.add(
+      createTubeInternalSleeveCollar({
+        pos: [bx, by, 0],
+        axis: [0, 0, 1],
+        outerR: 0.0247,
+        innerR: 0.0128,
+        length: 0.066,
+        withOring: true,
+        name: `t12_bb_sleeve_${bbTag}`,
+      })
+    );
+    frameG.add(
+      createOringSealRing({
+        radius: 0.0255,
+        tubeR: 0.0012,
+        pos: [bx, by, -0.0328],
+        axis: [0, 0, 1],
+        name: `t12_bb_nondrive_oring_${bbTag}`,
+      })
+    );
   }
 
   // Paired Rear Chainstays & Paired Seatstays to 700c Rear Dropouts
@@ -192,11 +280,37 @@ export function buildClassicTandem(ctx: BuildContext): void {
   // Rear stay bridges & left rear disc caliper
   frameG.add(createTubeBetween([-0.77, 0.56, -0.044], [-0.77, 0.56, 0.044], 0.007, cm.brushedAlloy, 8, true));
   frameG.add(createTubeBetween([-0.6, 0.305, -0.036], [-0.6, 0.305, 0.036], 0.008, cm.brushedAlloy, 8, true));
+  // Stoker left seatstay dual-bore rear brake & derailleur internal exit grommet
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.758, 0.56, -0.0485],
+      normal: [-0.3, 0.2, -0.93],
+      tangent: [-0.57, -0.82, -0.1],
+      boreCount: 2,
+      withSleeve: true,
+      label: 't12_grommet_stoker_rear_exit',
+    })
+  );
 
   const rearCaliper = createHydraulicCaliper(m.matteBlack, cm.satinSilver);
   rearCaliper.position.set(rearAxle[0] + 0.066, rearAxle[1] + 0.056, -0.052);
   rearCaliper.rotation.z = -0.78;
   frameG.add(rearCaliper);
+  [
+    [rearAxle[0] + 0.056, rearAxle[1] + 0.044, -0.061],
+    [rearAxle[0] + 0.076, rearAxle[1] + 0.064, -0.061],
+  ].forEach((bPos, idx) => {
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: bPos as Vec3Tuple,
+        axis: [0, 0, -1],
+        lengthMm: 14,
+        withWasher: true,
+        name: `t12_rear_caliper_bolt_${idx}`,
+      })
+    );
+  });
 
   const rearPads = createFrictionBrakePadPair({
     radius: 0.078,
@@ -336,6 +450,21 @@ export function buildClassicTandem(ctx: BuildContext): void {
   frontCaliper.position.set(frontAxle[0] - 0.058, frontAxle[1] + 0.052, -0.048);
   frontCaliper.rotation.z = 0.72;
   forkG.add(frontCaliper);
+  [
+    [frontAxle[0] - 0.048, frontAxle[1] + 0.042, -0.057],
+    [frontAxle[0] - 0.068, frontAxle[1] + 0.06, -0.057],
+  ].forEach((bPos, idx) => {
+    forkG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: bPos as Vec3Tuple,
+        axis: [0, 0, -1],
+        lengthMm: 14,
+        withWasher: true,
+        name: `t12_front_caliper_bolt_${idx}`,
+      })
+    );
+  });
 
   const frontPads = createFrictionBrakePadPair({
     radius: 0.078,
@@ -437,6 +566,15 @@ export function buildClassicTandem(ctx: BuildContext): void {
     });
     fHubBrg.position.z = bz;
     fwG.add(fHubBrg);
+    fwG.add(
+      createOringSealRing({
+        radius: 0.016,
+        tubeR: 0.0011,
+        pos: [0, 0, bz > 0 ? 0.0485 : -0.0485],
+        axis: [0, 0, 1],
+        name: `t12_front_hub_oring_${bz > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headBot, steerAxis, 1);
@@ -491,6 +629,15 @@ export function buildClassicTandem(ctx: BuildContext): void {
     });
     rHubBrg.position.z = bz;
     rwG.add(rHubBrg);
+    rwG.add(
+      createOringSealRing({
+        radius: 0.016,
+        tubeR: 0.0011,
+        pos: [0, 0, bz > 0 ? 0.0575 : -0.0575],
+        axis: [0, 0, 1],
+        name: `t12_rear_hub_oring_${bz > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
   ctx.setRearWheelSpin(rwSpin);
 
@@ -537,6 +684,31 @@ export function buildClassicTandem(ctx: BuildContext): void {
     gCollar.position.set(p[0], p[1] - 0.018, 0);
     gCollar.quaternion.copy(seatDirQ);
     seatsG.add(gCollar);
+    const seatDirNorm = new THREE.Vector3(...seatAxis).normalize();
+    seatsG.add(
+      createOringSealRing({
+        radius: 0.0184,
+        tubeR: 0.0011,
+        pos: [
+          p[0] - seatDirNorm.x * 0.021,
+          p[1] - seatDirNorm.y * 0.021,
+          0,
+        ],
+        axis: seatAxis,
+        name: `t12_seatmast_oring_${tag}`,
+      })
+    );
+    seatsG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [p[0] - 0.016, p[1] - 0.006, 0.015],
+        axis: [0, 0, 1],
+        lengthMm: 30,
+        withWasher: true,
+        withNylocNut: true,
+        name: `t12_seatmast_clamp_bolt_${tag}`,
+      })
+    );
   });
 
   // Stoker CNC stem clamped cleanly onto the captain's seat mast (signature detail from Image 2!)
@@ -544,6 +716,19 @@ export function buildClassicTandem(ctx: BuildContext): void {
   const stokerBarCenter: Vec3Tuple = [-0.075, 0.842, 0];
   seatsG.add(createLugCollar(stokerClampPos, seatAxis, 0.022, 0.032, cm.satinSilver));
   seatsG.add(createTubeBetween(stokerClampPos, stokerBarCenter, 0.0135, cm.satinSilver, 12, true));
+  [-0.009, 0.009].forEach((dy, idx) => {
+    seatsG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [stokerClampPos[0] - 0.021, stokerClampPos[1] + dy, 0.016],
+        axis: [0, 0, 1],
+        lengthMm: 32,
+        withWasher: true,
+        withNylocNut: true,
+        name: `t12_stoker_stem_clamp_bolt_${idx}`,
+      })
+    );
+  });
 
   const stokerFaceplate = new THREE.Mesh(
     new THREE.CylinderGeometry(0.017, 0.017, 0.04, 16),
@@ -552,6 +737,18 @@ export function buildClassicTandem(ctx: BuildContext): void {
   stokerFaceplate.rotation.x = Math.PI / 2;
   stokerFaceplate.position.set(stokerBarCenter[0], stokerBarCenter[1], 0);
   seatsG.add(stokerFaceplate);
+  [-0.013, 0.013].forEach((bz, idx) => {
+    seatsG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [stokerBarCenter[0] - 0.015, stokerBarCenter[1], bz],
+        axis: [-1, 0, 0],
+        lengthMm: 16,
+        withWasher: true,
+        name: `t12_stoker_faceplate_bolt_${idx}`,
+      })
+    );
+  });
 
   // Swept silver stoker handlebars + black rubber grips
   seatsG.add(
@@ -639,6 +836,33 @@ export function buildClassicTandem(ctx: BuildContext): void {
   stemClamp.rotation.x = Math.PI / 2;
   stemClamp.position.set(stemTop[0], stemTop[1], 0);
   barsG.add(stemClamp);
+  [-0.013, 0.013].forEach((bz, idx) => {
+    barsG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [stemTop[0] + 0.015, stemTop[1], bz],
+        axis: [1, 0, 0],
+        lengthMm: 16,
+        withWasher: true,
+        name: `t12_captain_faceplate_bolt_${idx}`,
+      })
+    );
+  });
+  [
+    [0.648, 0.828, -0.015],
+    [0.643, 0.848, -0.015],
+  ].forEach((bPos, idx) => {
+    barsG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: bPos as Vec3Tuple,
+        axis: [0, 0, -1],
+        lengthMm: 18,
+        withWasher: true,
+        name: `t12_captain_stem_pinch_bolt_${idx}`,
+      })
+    );
+  });
 
   // Swept sporty Captain handlebar (560 mm span)
   barsG.add(
@@ -774,6 +998,16 @@ export function buildClassicTandem(ctx: BuildContext): void {
       cap.rotation.x = Math.PI / 2;
       cap.position.set(0, 0, side * armZ);
       spin.add(cap);
+      spin.add(
+        createStandardFastenerBolt({
+          size: 'M6',
+          pos: [0, 0, side * (armZ + 0.008)],
+          axis: [0, 0, side],
+          lengthMm: 18,
+          withWasher: true,
+          name: `t12_crank_bolt_${bbPos[0] > 0 ? 'captain' : 'stoker'}_${side > 0 ? 'drive' : 'nondrive'}`,
+        })
+      );
 
       const pSpindle = new THREE.Mesh(
         new THREE.CylinderGeometry(0.005, 0.005, Math.abs(pedalZ - armZ) + 0.018, 10),

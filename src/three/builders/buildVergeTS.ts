@@ -30,6 +30,12 @@ import {
   createPrecisionBallBearing,
   createSweptRotorBurnishOverlay,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from '../modules/tubeRoutingAndHardware';
 
 /**
  * Model 09 — Standalone Hubless Moto & Direct-Drive Donut Architecture.
@@ -49,6 +55,35 @@ export function buildVergeTS(ctx: BuildContext): void {
   const hm = createHublessMaterials();
   const darkAlumMat = m.anodizedGunmetal;
   const machinedAlumMat = m.cncBillet;
+
+  // Seats an internal routing grommet mathematically flush on a cylindrical frame tube segment
+  const addTubeGrommet = (
+    parent: THREE.Object3D,
+    p0: Vec3Tuple,
+    p1: Vec3Tuple,
+    t: number,
+    tubeRadius: number,
+    outwardHint: Vec3Tuple,
+    label: string
+  ): void => {
+    const a = new THREE.Vector3(p0[0], p0[1], p0[2]);
+    const b = new THREE.Vector3(p1[0], p1[1], p1[2]);
+    const dir = new THREE.Vector3().subVectors(b, a).normalize();
+    const center = new THREE.Vector3().lerpVectors(a, b, t);
+    const hint = new THREE.Vector3(outwardHint[0], outwardHint[1], outwardHint[2]);
+    const normal = hint.addScaledVector(dir, -hint.dot(dir)).normalize();
+    const pos = center.addScaledVector(normal, tubeRadius);
+    parent.add(
+      createInternalRoutingGrommet({
+        pos: [pos.x, pos.y, pos.z],
+        normal: [normal.x, normal.y, normal.z],
+        tangent: [dir.x, dir.y, dir.z],
+        boreCount: 2,
+        withSleeve: true,
+        label,
+      })
+    );
+  };
 
   // ===========================================================================
   // 1. STANDALONE OPEN PERIMETER TRELLIS FRAME (`m09_frame`)
@@ -118,6 +153,54 @@ export function buildVergeTS(ctx: BuildContext): void {
     lowerBrg.position.set(0.605, 0.655, 0).addScaledVector(htAxis, 0.026);
     lowerBrg.quaternion.copy(htQuat);
     frameG.add(lowerBrg);
+
+    // CNC-machined headtube internal bearing bore sleeves & Viton headset dust-seal O-rings
+    const htTop = new THREE.Vector3(0.515, 0.855, 0);
+    const htBot = new THREE.Vector3(0.605, 0.655, 0);
+    const htUpperSleevePos = htTop.clone().addScaledVector(htAxis, -0.01);
+    frameG.add(
+      createTubeInternalSleeveCollar({
+        pos: [htUpperSleevePos.x, htUpperSleevePos.y, htUpperSleevePos.z],
+        axis: [htAxis.x, htAxis.y, htAxis.z],
+        outerR: 0.0332,
+        innerR: 0.02,
+        length: 0.018,
+        withOring: false,
+        name: 'm09_headtube_upper_sleeve',
+      })
+    );
+    const htLowerSleevePos = htBot.clone().addScaledVector(htAxis, 0.041);
+    frameG.add(
+      createTubeInternalSleeveCollar({
+        pos: [htLowerSleevePos.x, htLowerSleevePos.y, htLowerSleevePos.z],
+        axis: [htAxis.x, htAxis.y, htAxis.z],
+        outerR: 0.0332,
+        innerR: 0.02,
+        length: 0.018,
+        withOring: false,
+        name: 'm09_headtube_lower_sleeve',
+      })
+    );
+    const htUpperOringPos = htTop.clone().addScaledVector(htAxis, 0.0108);
+    frameG.add(
+      createOringSealRing({
+        radius: 0.0342,
+        tubeR: 0.0014,
+        pos: [htUpperOringPos.x, htUpperOringPos.y, htUpperOringPos.z],
+        axis: [htAxis.x, htAxis.y, htAxis.z],
+        name: 'm09_headset_upper_oring',
+      })
+    );
+    const htLowerOringPos = htBot.clone().addScaledVector(htAxis, 0.0205);
+    frameG.add(
+      createOringSealRing({
+        radius: 0.0345,
+        tubeR: 0.0014,
+        pos: [htLowerOringPos.x, htLowerOringPos.y, htLowerOringPos.z],
+        axis: [htAxis.x, htAxis.y, htAxis.z],
+        name: 'm09_headset_lower_oring',
+      })
+    );
   }
 
   // Open Left & Right Perimeter Trellis Spars framing the hollow center cargo bay (z = ±0.132)
@@ -162,6 +245,48 @@ export function buildVergeTS(ctx: BuildContext): void {
     pvGrease.position.set(-0.26, 0.34, z - side * 0.022);
     frameG.add(pvGrease);
 
+    // CNC swingarm pivot bore sleeve collar & Viton moisture seal (M8 pivot bolt provided by hublessModules)
+    frameG.add(
+      createTubeInternalSleeveCollar({
+        pos: [-0.26, 0.34, z],
+        axis: [0, 0, side],
+        outerR: 0.0368,
+        innerR: 0.0245,
+        length: 0.02,
+        withOring: false,
+        name: `m09_swingarm_sleeve_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+    frameG.add(
+      createOringSealRing({
+        radius: 0.0342,
+        tubeR: 0.0014,
+        pos: [-0.26, 0.34, z + side * 0.0125],
+        axis: [0, 0, side],
+        name: `m09_swingarm_pivot_oring_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+
+    // Front dual-disc brake hose entry/exit routing grommets on upper spar & forward downtube
+    addTubeGrommet(
+      frameG,
+      [0.535, 0.81, side * 0.03],
+      [0.3, 0.8, side * 0.132],
+      0.3,
+      0.021,
+      [0.42, 0, side * 0.91],
+      `m09_front_brake_entry_grommet_${side > 0 ? 'r' : 'l'}`
+    );
+    addTubeGrommet(
+      frameG,
+      [0.58, 0.69, side * 0.03],
+      [0.43, 0.56, side * 0.132],
+      0.32,
+      0.021,
+      [0.6, -0.1, side * 0.8],
+      `m09_front_brake_exit_grommet_${side > 0 ? 'r' : 'l'}`
+    );
+
     // Cantilevered open-lattice rear tail subframe spars
     frameG.add(createTubeBetween([-0.18, 0.74, z * 0.78], [-0.74, 0.88, side * 0.072], 0.016, darkAlumMat, 10));
     frameG.add(createTubeBetween([-0.23, 0.6, z * 0.85], [-0.75, 0.84, side * 0.068], 0.014, darkAlumMat, 10));
@@ -171,6 +296,17 @@ export function buildVergeTS(ctx: BuildContext): void {
     const rearset = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.052, 0.016), machinedAlumMat);
     rearset.position.set(-0.21, 0.285, side * 0.145);
     frameG.add(rearset);
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [-0.21, 0.285, side * 0.153],
+        axis: [0, 0, side],
+        lengthMm: 22,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m09_rearset_mount_m8_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
 
     const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.078, 12), m.knurledGrip);
     peg.rotation.x = Math.PI / 2;
@@ -211,7 +347,27 @@ export function buildVergeTS(ctx: BuildContext): void {
     )
   );
 
-  // Upper rear shock clevis tower anchored cleanly under tail subframe
+  // Right trellis rail HV motor phase-wire entry & exit internal routing grommets (dual-bore + PTFE sleeve)
+  addTubeGrommet(
+    frameG,
+    [0.38, 0.385, 0.132],
+    [-0.27, 0.385, 0.132],
+    0.22,
+    0.015,
+    [0, 0, 1],
+    'm09_hv_phase_entry_grommet'
+  );
+  addTubeGrommet(
+    frameG,
+    [0.38, 0.385, 0.132],
+    [-0.27, 0.385, 0.132],
+    0.88,
+    0.015,
+    [0, 0, 1],
+    'm09_hv_phase_exit_grommet'
+  );
+
+  // Upper rear shock clevis tower anchored cleanly under tail subframe (M8 thru-bolt provided by hublessModules)
   frameG.add(createTubeBetween([-0.26, 0.62, -0.095], [-0.39, 0.56, 0], 0.014, darkAlumMat, 8));
   frameG.add(createTubeBetween([-0.26, 0.62, 0.095], [-0.39, 0.56, 0], 0.014, darkAlumMat, 8));
   const shockUpperClevis = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.048, 0.072), darkAlumMat);
@@ -326,7 +482,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     bevelEnabled: true,
     bevelThickness: 0.008,
     bevelSize: 0.006,
-    bevelSegments: 2,
+    bevelSegments: 1,
   });
   coreRingGeo.translate(0, 0, -0.122);
   scaleGeometryUvs(coreRingGeo, 5.0, 5.0);
@@ -373,7 +529,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     bevelEnabled: true,
     bevelThickness: 0.005,
     bevelSize: 0.005,
-    bevelSegments: 2,
+    bevelSegments: 1,
   });
   scaleGeometryUvs(doorFrameGeo, 5.5, 5.5);
 
@@ -408,6 +564,21 @@ export function buildVergeTS(ctx: BuildContext): void {
     latch.position.set(0.0, -0.27, side * 0.01);
     doorPivot.add(latch);
 
+    // ISO 4762 M5 stainless hinge cap screws + washers securing gullwing door frames
+    const doorOuterZ = side > 0 ? 0.013 : -0.0133;
+    [-0.12, 0.12].forEach((hx, hi) => {
+      doorPivot.add(
+        createStandardFastenerBolt({
+          size: 'M5',
+          pos: [hx, -0.014, doorOuterZ],
+          axis: [0, 0, side],
+          lengthMm: 14,
+          withWasher: true,
+          name: `m09_cargo_door_${side > 0 ? 'r' : 'l'}_m5_${hi}`,
+        })
+      );
+    });
+
     registerCompartmentSubgroup(ctx, {
       id: side > 0 ? 'm09_panel_right' : 'm09_panel_left',
       partId: 'm09_cargo_core',
@@ -432,6 +603,22 @@ export function buildVergeTS(ctx: BuildContext): void {
   topLidTrim.position.set(-0.16, 0.014, 0);
   topLidTrim.rotation.z = 0.07;
   topLidPivot.add(topLidTrim);
+  [-0.075, 0.075].forEach((lz, li) => {
+    topLidPivot.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [
+          -0.16 + 0.13 * Math.cos(0.07),
+          0.004 + 0.13 * Math.sin(0.07) + 0.008 * Math.cos(0.07),
+          lz,
+        ],
+        axis: [-Math.sin(0.07), Math.cos(0.07), 0],
+        lengthMm: 14,
+        withWasher: true,
+        name: `m09_cargo_lid_m5_${li}`,
+      })
+    );
+  });
 
   registerCompartmentSubgroup(ctx, {
     id: 'm09_cargo_lid',
@@ -486,8 +673,8 @@ export function buildVergeTS(ctx: BuildContext): void {
     bevelEnabled: true,
     bevelThickness: 0.018,
     bevelSize: 0.014,
-    bevelSegments: 3,
-    curveSegments: 24,
+    bevelSegments: 2,
+    curveSegments: 14,
   });
   spineCowlGeo.translate(0, 0, -0.128);
   const cowlMesh = new THREE.Mesh(spineCowlGeo, hm.glossBodyMat);
@@ -512,8 +699,8 @@ export function buildVergeTS(ctx: BuildContext): void {
       bevelEnabled: true,
       bevelThickness: 0.01,
       bevelSize: 0.008,
-      bevelSegments: 3,
-      curveSegments: 16,
+      bevelSegments: 2,
+      curveSegments: 12,
     });
     const cheek = new THREE.Mesh(cheekGeo, hm.glossBodyMat);
     cheek.position.z = side > 0 ? 0.138 : -0.156;
@@ -558,8 +745,8 @@ export function buildVergeTS(ctx: BuildContext): void {
     bevelEnabled: true,
     bevelThickness: 0.018,
     bevelSize: 0.016,
-    bevelSegments: 3,
-    curveSegments: 18,
+    bevelSegments: 2,
+    curveSegments: 12,
   });
   tailCowlGeo.translate(0, 0, -0.088);
   const tailCowl = new THREE.Mesh(tailCowlGeo, hm.glossBodyMat);
@@ -589,6 +776,15 @@ export function buildVergeTS(ctx: BuildContext): void {
   chargeAccent.rotation.y = -0.124;
   chargeAccent.position.set(-0.033, 0.007, 0);
   chargeHatchPivot.add(chargeAccent);
+  chargeHatchPivot.add(
+    createOringSealRing({
+      radius: 0.0315,
+      tubeR: 0.0014,
+      pos: [-0.034, -0.0062, 0],
+      axis: [-Math.sin(0.124), Math.cos(0.124), 0],
+      name: 'm09_ccs_hatch_oring',
+    })
+  );
 
   registerCompartmentSubgroup(ctx, {
     id: 'm09_charge_hatch',
@@ -766,6 +962,15 @@ export function buildVergeTS(ctx: BuildContext): void {
     );
     wiperSeal.position.set(0, -0.295, zPos);
     forkPivot.add(wiperSeal);
+    forkPivot.add(
+      createOringSealRing({
+        radius: 0.0215,
+        tubeR: 0.0015,
+        pos: [0, -0.307, zPos],
+        axis: [0, 1, 0],
+        name: `m09_fork_wiper_oring_${zPos > 0 ? 'r' : 'l'}`,
+      })
+    );
 
     // Chrome slider terminates strictly at axle center (-forkSpan) inside forged CNC radial axle foot
     const lowerSlider = new THREE.Mesh(
@@ -817,6 +1022,19 @@ export function buildVergeTS(ctx: BuildContext): void {
     calBridge.position.set(0.01875, 0, side * 0.00475);
     calBridge.castShadow = true;
     fCalG.add(calBridge);
+    // ISO 4762 M5 radial caliper housing bolts + washers
+    [-0.022, 0.022].forEach((by, bi) => {
+      fCalG.add(
+        createStandardFastenerBolt({
+          size: 'M5',
+          pos: [0.014, by, side * 0.017],
+          axis: [0, 0, side],
+          lengthMm: 22,
+          withWasher: true,
+          name: `m09_front_caliper_${side > 0 ? 'r' : 'l'}_m5_${bi}`,
+        })
+      );
+    });
 
     const fPistonOutGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.0035, 10);
     fPistonOutGeo.rotateX(Math.PI / 2);
@@ -889,20 +1107,26 @@ export function buildVergeTS(ctx: BuildContext): void {
   lowerClamp.position.set(0, -0.14, 0);
   forkPivot.add(lowerClamp);
 
-  forkPivot.add(
-    createHardwareFasteners(
-      [
-        { pos: [0.028, 0.06, -0.125], dir: [0, 0, -1] },
-        { pos: [0.028, 0.06, 0.125], dir: [0, 0, 1] },
-        { pos: [0.028, -0.14, -0.125], dir: [0, 0, -1] },
-        { pos: [0.028, -0.14, 0.125], dir: [0, 0, 1] },
-        { pos: [0, 0.072, 0], dir: [0, 1, 0] },
-      ],
-      0.005,
-      0.0045,
-      machinedAlumMat
-    )
-  );
+  (
+    [
+      { pos: [0.028, 0.06, -0.125], axis: [0, 0, -1], lengthMm: 22, name: 'm09_upper_clamp_m6_l' },
+      { pos: [0.028, 0.06, 0.125], axis: [0, 0, 1], lengthMm: 22, name: 'm09_upper_clamp_m6_r' },
+      { pos: [0.028, -0.14, -0.125], axis: [0, 0, -1], lengthMm: 22, name: 'm09_lower_clamp_m6_l' },
+      { pos: [0.028, -0.14, 0.125], axis: [0, 0, 1], lengthMm: 22, name: 'm09_lower_clamp_m6_r' },
+      { pos: [0, 0.0725, 0], axis: [0, 1, 0], lengthMm: 24, name: 'm09_stem_cap_m6' },
+    ] as Array<{ pos: Vec3Tuple; axis: Vec3Tuple; lengthMm: number; name: string }>
+  ).forEach((spec) => {
+    forkPivot.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: spec.pos,
+        axis: spec.axis,
+        lengthMm: spec.lengthMm,
+        withWasher: true,
+        name: spec.name,
+      })
+    );
+  });
 
   // Short sculpted carbon front fender hugging 17" front sport tire
   forkG.add(
@@ -985,7 +1209,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     new THREE.Vector2(0.228, 0.068),
     new THREE.Vector2(0.194, 0.056),
   ];
-  const fTireGeo = new THREE.LatheGeometry(fTirePts, 32);
+  const fTireGeo = new THREE.LatheGeometry(fTirePts, 24);
   fTireGeo.rotateX(Math.PI / 2);
   const fTire = new THREE.Mesh(fTireGeo, m.tireRubber);
   fTire.castShadow = true;
@@ -1015,14 +1239,14 @@ export function buildVergeTS(ctx: BuildContext): void {
     new THREE.Vector2(0.2, -0.044),
     new THREE.Vector2(0.2, -0.054),
   ];
-  const fRimGeo = new THREE.LatheGeometry(fRimPts, 28);
+  const fRimGeo = new THREE.LatheGeometry(fRimPts, 22);
   fRimGeo.rotateX(Math.PI / 2);
   const fRim = new THREE.Mesh(fRimGeo, m.matteBlack);
   fRim.castShadow = true;
   fwRimG.add(fRim);
 
   [-0.05, 0.05].forEach((rz) => {
-    const rPin = new THREE.Mesh(new THREE.TorusGeometry(0.194, 0.0028, 6, 28), hm.rimHaloMat);
+    const rPin = new THREE.Mesh(new THREE.TorusGeometry(0.194, 0.0028, 6, 20), hm.rimHaloMat);
     rPin.position.z = rz;
     fwRimG.add(rPin);
   });
@@ -1043,6 +1267,16 @@ export function buildVergeTS(ctx: BuildContext): void {
     });
     fHubBrg.position.z = hz;
     fwHubG.add(fHubBrg);
+    const side = hz > 0 ? 1 : -1;
+    fwHubG.add(
+      createOringSealRing({
+        radius: 0.0355,
+        tubeR: 0.0014,
+        pos: [0, 0, side * 0.083],
+        axis: [0, 0, side],
+        name: `m09_front_hub_endcap_oring_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
 
   // Tapered filleted split-5 Y-spokes seated cleanly from hub flange into inner rim bed
@@ -1189,7 +1423,7 @@ export function buildVergeTS(ctx: BuildContext): void {
     barPivot.add(lever);
 
     // CNC handlebar control switch pods flanking grips
-    const pod = createChamferedEnclosure(0.032, 0.036, 0.028, 0.005, m.matteBlack, { bevel: 0.002 });
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.036, 0.028), m.matteBlack);
     pod.position.set(-0.085, 0.165, zPos * 0.72);
     barPivot.add(pod);
     const btn = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.009, 0.01), zPos > 0 ? m.orangeAccent : m.cncBillet);
@@ -1274,8 +1508,8 @@ export function buildVergeTS(ctx: BuildContext): void {
     bevelEnabled: true,
     bevelThickness: 0.014,
     bevelSize: 0.012,
-    bevelSegments: 3,
-    curveSegments: 16,
+    bevelSegments: 2,
+    curveSegments: 12,
   });
   cowlGeo.translate(0, 0, -0.066);
   scaleGeometryUvs(cowlGeo, 5.5, 5.5);
@@ -1410,7 +1644,7 @@ export function buildVergeTS(ctx: BuildContext): void {
   const standExpG = new THREE.Group();
   accG.add(standExpG);
   registerSubgroupExplode(ctx, standExpG, [-0.08, -0.06, -0.24], 'macro');
-  const standClevis = createChamferedEnclosure(0.048, 0.038, 0.032, 0.005, darkAlumMat, { bevel: 0.003 });
+  const standClevis = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.038, 0.032), darkAlumMat);
   standClevis.position.set(-0.22, 0.205, -0.135);
   standExpG.add(standClevis);
   const standPin = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.044, 10), machinedAlumMat);
@@ -1436,6 +1670,25 @@ export function buildVergeTS(ctx: BuildContext): void {
   });
   slewInspect.position.set(rearCenter[0], rearCenter[1], rearCenter[2] + 0.0865);
   accG.add(slewInspect);
+  // 6 ISO 4762 M8 flange bolts + washers + Nyloc nuts securing slew-ring inspection bearing band
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    accG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [
+          rearCenter[0] + Math.cos(a) * 0.223,
+          rearCenter[1] + Math.sin(a) * 0.223,
+          rearCenter[2] + 0.09,
+        ],
+        axis: [0, 0, 1],
+        lengthMm: 16,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m09_slew_mount_m8_${i}`,
+      })
+    );
+  }
 
   ctx.registerPart(
     'm09_fenders',

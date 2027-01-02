@@ -24,6 +24,12 @@ import {
   createPrecisionBallBearing,
   createSweptRotorBurnishOverlay,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from '../modules/tubeRoutingAndHardware';
 
 /**
  * Model 11 — Long-John Cargo (Pure Non-Electric Classic Front-Loader Pedal Bike)
@@ -96,6 +102,56 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     brg.quaternion.copy(zToRearHt);
     frameG.add(brg);
   });
+  // Internal rear headtube bearing sleeve collar (with Viton O-ring) + lower cup Viton seal
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [
+        rearHeadTop[0] - rHtDirNorm.x * 0.015,
+        rearHeadTop[1] - rHtDirNorm.y * 0.015,
+        0,
+      ],
+      axis: rearSteerAxis,
+      outerR: 0.0224,
+      innerR: 0.0156,
+      length: 0.022,
+      withOring: true,
+      name: 'c11_rear_headtube_sleeve_collar',
+    })
+  );
+  frameG.add(
+    createOringSealRing({
+      radius: 0.0242,
+      tubeR: 0.0012,
+      pos: [
+        rearHeadBot[0] + rHtDirNorm.x * 0.012,
+        rearHeadBot[1] + rHtDirNorm.y * 0.012,
+        0,
+      ],
+      axis: rearSteerAxis,
+      name: 'c11_rear_headset_lower_oring',
+    })
+  );
+  // Dual-bore rear headtube entry grommet + lower hose exit grommet
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.1885, 0.699, -0.022],
+      normal: [0, 0, -1],
+      tangent: [rHtDirNorm.x, rHtDirNorm.y, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'c11_grommet_rht_entry',
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.1688, 0.6345, -0.022],
+      normal: [-0.25, 0, -0.97],
+      tangent: [rHtDirNorm.x, rHtDirNorm.y, 0],
+      boreCount: 1,
+      withSleeve: true,
+      label: 'c11_grommet_rht_exit',
+    })
+  );
 
   // Front cargo headtube (103 mm) + anodized violet lock-lug cups + upper/lower pivot bearings
   frameG.add(createTubeBetween(frontHeadBot, frontHeadTop, 0.021, cm.brushedAlloy, 16, true));
@@ -120,6 +176,45 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     brg.quaternion.copy(zToFrontHt);
     frameG.add(brg);
   });
+  // Internal front cargo headtube sleeve collar (with Viton O-ring) + lower cup Viton seal + exit grommet
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [
+        frontHeadTop[0] - fHtDirNorm.x * 0.015,
+        frontHeadTop[1] - fHtDirNorm.y * 0.015,
+        0,
+      ],
+      axis: frontSteerAxis,
+      outerR: 0.0214,
+      innerR: 0.015,
+      length: 0.018,
+      withOring: true,
+      name: 'c11_front_headtube_sleeve_collar',
+    })
+  );
+  frameG.add(
+    createOringSealRing({
+      radius: 0.0232,
+      tubeR: 0.0012,
+      pos: [
+        frontHeadBot[0] + fHtDirNorm.x * 0.0105,
+        frontHeadBot[1] + fHtDirNorm.y * 0.0105,
+        0,
+      ],
+      axis: frontSteerAxis,
+      name: 'c11_front_headset_lower_oring',
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [0.7012, 0.4774, -0.021],
+      normal: [-0.2, 0, -0.98],
+      tangent: [fHtDirNorm.x, fHtDirNorm.y, 0],
+      boreCount: 1,
+      withSleeve: true,
+      label: 'c11_grommet_fht_exit',
+    })
+  );
 
   // Main rear diamond: horizontal top tube (560 mm), downtube (576 mm), seat tube + mast (605 mm)
   frameG.add(createTubeBetween(seatJunc, rearHeadUpper, 0.017, cm.brushedAlloy, 14, true));
@@ -159,6 +254,36 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     bbBrg.position.set(bb[0], bb[1], z + (z > 0 ? 0.0028 : -0.0028));
     frameG.add(bbBrg);
   });
+  // Internal BB bearing sleeve collar (with drive-side Viton O-ring) + cup-seam Viton seals
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [bb[0], bb[1], 0],
+      axis: [0, 0, 1],
+      outerR: 0.0245,
+      innerR: 0.0128,
+      length: 0.064,
+      withOring: true,
+      name: 'c11_bb_sleeve_collar',
+    })
+  );
+  frameG.add(
+    createOringSealRing({
+      radius: 0.0252,
+      tubeR: 0.0012,
+      pos: [bb[0], bb[1], -0.0325],
+      axis: [0, 0, 1],
+      name: 'c11_bb_nondrive_oring',
+    })
+  );
+  frameG.add(
+    createOringSealRing({
+      radius: 0.0218,
+      tubeR: 0.0011,
+      pos: [bb[0], bb[1], 0.0415],
+      axis: [0, 0, 1],
+      name: 'c11_bb_drive_oring',
+    })
+  );
 
   // Paired Chainstays (424 mm), Paired Seatstays (475 mm) & Violet Rear Dropouts
   [-1, 1].forEach((side) => {
@@ -193,6 +318,27 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   // Rear seatstay & chainstay bridges
   frameG.add(createTubeBetween([-0.92, 0.56, -0.044], [-0.92, 0.56, 0.044], 0.007, cm.brushedAlloy, 8, true));
   frameG.add(createTubeBetween([-0.74, 0.3, -0.036], [-0.74, 0.3, 0.036], 0.008, cm.brushedAlloy, 8, true));
+  // Chainstay internal brake/shift routing entry & rear exit grommets
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.7022, 0.2912, -0.0445],
+      normal: [0, 0.35, -0.94],
+      tangent: [-1, 0.15, 0],
+      boreCount: 1,
+      withSleeve: true,
+      label: 'c11_grommet_cs_entry',
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.9206, 0.3313, -0.0618],
+      normal: [0, 0.65, -0.76],
+      tangent: [-1, 0.15, 0],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'c11_grommet_cs_exit',
+    })
+  );
 
   // Rear left hydraulic disc brake caliper aligned exact radial/axial to 156mm rotor (z = -0.0487, r = 0.0695)
   const rearRotorZ = -0.116 * 0.42;
@@ -232,6 +378,22 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   });
   rearPads.position.set(rearAxle[0], rearAxle[1], rearRotorZ);
   frameG.add(rearPads);
+  // Standardized M5 rear hydraulic caliper mount bolts
+  [
+    [rearAxle[0] + rearCalDX, rearAxle[1] + rearCalDY - 0.012, rearRotorZ - 0.012],
+    [rearAxle[0] + rearCalDX - 0.014, rearAxle[1] + rearCalDY + 0.008, rearRotorZ - 0.012],
+  ].forEach((bPos, idx) => {
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: bPos as Vec3Tuple,
+        axis: [0, 0, -1],
+        lengthMm: 14,
+        withWasher: true,
+        name: `c11_rear_caliper_bolt_${idx}`,
+      })
+    );
+  });
 
   // Rear hydraulic brake hose routed from cockpit downtube under cargo rail to rear caliper
   frameG.add(
@@ -377,6 +539,47 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   frameG.add(createTubeBetween([cargoRearX, cargoRearY, -cargoHalfW], [cargoRearX, cargoRearY, cargoHalfW], 0.013, cm.brushedAlloy, 10, true));
   frameG.add(createTubeBetween([cargoFrontX, cargoFrontY, -cargoHalfW], [cargoFrontX, cargoFrontY, cargoHalfW], 0.013, cm.brushedAlloy, 10, true));
 
+  // Cargo keel rail internal brake hose entry/exit grommets
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.04, 0.3639, -0.1851],
+      normal: [0, -0.71, 0.71],
+      tangent: [1, -0.016, 0],
+      boreCount: 1,
+      withSleeve: true,
+      label: 'c11_grommet_keel_rear',
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [0.44, 0.3562, -0.1851],
+      normal: [0, -0.71, 0.71],
+      tangent: [1, -0.016, 0],
+      boreCount: 1,
+      withSleeve: true,
+      label: 'c11_grommet_keel_front',
+    })
+  );
+
+  // Standardized M5 deck rail corner fasteners
+  [
+    [cargoRearX + 0.018, cargoRearY + 0.013, -cargoHalfW],
+    [cargoRearX + 0.018, cargoRearY + 0.013, cargoHalfW],
+    [cargoFrontX - 0.018, cargoFrontY + 0.013, -cargoHalfW],
+    [cargoFrontX - 0.018, cargoFrontY + 0.013, cargoHalfW],
+  ].forEach((bPos, idx) => {
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: bPos as Vec3Tuple,
+        axis: [0, 1, 0],
+        lengthMm: 12,
+        withWasher: true,
+        name: `c11_deck_bolt_${idx}`,
+      })
+    );
+  });
+
   // 4 Anodized Violet Tie-Down Anchor Rings interpolated cleanly to deck slope
   for (const sx of [cargoRearX + 0.06, cargoFrontX - 0.06]) {
     const tRing = (sx - cargoRearX) / (cargoFrontX - cargoRearX);
@@ -409,6 +612,19 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     standPivot.add(foot);
   });
   standPivot.add(createTubeBetween([-0.25, -0.012, -0.15], [-0.25, -0.012, 0.15], 0.0065, m.matteBlack, 8, true));
+  [-0.1, 0.1].forEach((sz, idx) => {
+    standPivot.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0, 0.011, sz],
+        axis: [0, 1, 0],
+        lengthMm: 24,
+        withWasher: true,
+        withNylocNut: true,
+        name: `c11_kickstand_pivot_bolt_${idx}`,
+      })
+    );
+  });
   frameG.add(standPivot);
 
   registerCompartmentSubgroup(ctx, {
@@ -445,6 +661,26 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   rearRodBrg.rotation.x = Math.PI / 2;
   rearRodBrg.position.set(rearArmTipLocal[0], rearArmTipLocal[1] + 0.004, rearArmTipLocal[2]);
   rearPitmanG.add(rearRodBrg);
+  rearPitmanG.add(
+    createOringSealRing({
+      radius: 0.0096,
+      tubeR: 0.001,
+      pos: [rearArmTipLocal[0], rearArmTipLocal[1] + 0.0015, rearArmTipLocal[2]],
+      axis: [0, 1, 0],
+      name: 'c11_rear_linkage_ball_oring',
+    })
+  );
+  rearPitmanG.add(
+    createStandardFastenerBolt({
+      size: 'M6',
+      pos: [rearArmTipLocal[0], rearArmTipLocal[1] + 0.009, rearArmTipLocal[2]],
+      axis: [0, 1, 0],
+      lengthMm: 22,
+      withWasher: true,
+      withNylocNut: true,
+      name: 'c11_rear_linkage_thrubolt',
+    })
+  );
   frameG.add(rearPitmanG);
 
   const frontPitmanG = new THREE.Group();
@@ -466,6 +702,26 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   frontRodBrg.rotation.x = Math.PI / 2;
   frontRodBrg.position.set(frontArmTipLocal[0], frontArmTipLocal[1] + 0.004, frontArmTipLocal[2]);
   frontPitmanG.add(frontRodBrg);
+  frontPitmanG.add(
+    createOringSealRing({
+      radius: 0.0096,
+      tubeR: 0.001,
+      pos: [frontArmTipLocal[0], frontArmTipLocal[1] + 0.0015, frontArmTipLocal[2]],
+      axis: [0, 1, 0],
+      name: 'c11_front_linkage_ball_oring',
+    })
+  );
+  frontPitmanG.add(
+    createStandardFastenerBolt({
+      size: 'M6',
+      pos: [frontArmTipLocal[0], frontArmTipLocal[1] + 0.009, frontArmTipLocal[2]],
+      axis: [0, 1, 0],
+      lengthMm: 22,
+      withWasher: true,
+      withNylocNut: true,
+      name: 'c11_front_linkage_thrubolt',
+    })
+  );
   frameG.add(frontPitmanG);
 
   const tieRodGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 1, 8);
@@ -620,6 +876,22 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   });
   frontPads.position.set(frontAxle[0], frontAxle[1], frontRotorZ);
   forkG.add(frontPads);
+  // Standardized M5 front hydraulic caliper mount bolts
+  [
+    [frontAxle[0] + fCalDX, frontAxle[1] + fCalDY + 0.012, frontRotorZ - 0.012],
+    [frontAxle[0] + fCalDX - 0.008, frontAxle[1] + fCalDY - 0.012, frontRotorZ - 0.012],
+  ].forEach((bPos, idx) => {
+    forkG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: bPos as Vec3Tuple,
+        axis: [0, 0, -1],
+        lengthMm: 14,
+        withWasher: true,
+        name: `c11_front_caliper_bolt_${idx}`,
+      })
+    );
+  });
   // Fork-side brake hose routing up left blade
   forkG.add(
     createCableHarness(
@@ -726,6 +998,17 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   });
   fHubBrg.position.z = 0.046;
   fwG.add(fHubBrg);
+  [-0.0485, 0.0485].forEach((oz, idx) => {
+    fwG.add(
+      createOringSealRing({
+        radius: 0.016,
+        tubeR: 0.0011,
+        pos: [0, 0, oz],
+        axis: [0, 0, 1],
+        name: `c11_front_hub_oring_${idx}`,
+      })
+    );
+  });
   ctx.setFrontWheelSpin(fwSpin);
   {
     const carrier = new THREE.Group();
@@ -797,6 +1080,17 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   });
   rHubBrg.position.z = -0.054;
   rwG.add(rHubBrg);
+  [-0.0575, 0.0598].forEach((oz, idx) => {
+    rwG.add(
+      createOringSealRing({
+        radius: 0.016,
+        tubeR: 0.0011,
+        pos: [0, 0, oz],
+        axis: [0, 0, 1],
+        name: `c11_rear_hub_oring_${idx}`,
+      })
+    );
+  });
   ctx.setRearWheelSpin(rwSpin);
 
   ctx.registerPart(
@@ -832,6 +1126,17 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     new THREE.Vector3(...seatAxis).normalize()
   );
   seatG.add(postGrease);
+  seatG.add(
+    createStandardFastenerBolt({
+      size: 'M6',
+      pos: [seatMastTop[0] - 0.016, seatMastTop[1] - 0.006, 0.015],
+      axis: [0, 0, 1],
+      lengthMm: 30,
+      withWasher: true,
+      withNylocNut: true,
+      name: 'c11_seatmast_clamp_bolt',
+    })
+  );
 
   // Compact minimalist rear reflector / LED safety blinkie under saddle tail
   const tailLed = new THREE.Mesh(
@@ -875,6 +1180,34 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
   stemClamp.rotation.x = Math.PI / 2;
   stemClamp.position.set(stemTop[0], stemTop[1], 0);
   barsG.add(stemClamp);
+  // Standardized M6 stem faceplate & steerer pinch bolts
+  [-0.013, 0.013].forEach((bz, idx) => {
+    barsG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [stemTop[0] + 0.015, stemTop[1], bz],
+        axis: [1, 0, 0],
+        lengthMm: 16,
+        withWasher: true,
+        name: `c11_stem_faceplate_bolt_${idx}`,
+      })
+    );
+  });
+  [
+    [-0.233, 0.847, -0.015],
+    [-0.237, 0.865, -0.015],
+  ].forEach((bPos, idx) => {
+    barsG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: bPos as Vec3Tuple,
+        axis: [0, 0, -1],
+        lengthMm: 18,
+        withWasher: true,
+        name: `c11_stem_pinch_bolt_${idx}`,
+      })
+    );
+  });
 
   // 640 mm wide swept riser bar
   barsG.add(
@@ -1027,6 +1360,16 @@ export function buildCargoFrontClassic(ctx: BuildContext): void {
     bolt.rotation.x = Math.PI / 2;
     bolt.position.set(0, 0, side * armZ);
     crankSpin.add(bolt);
+    crankSpin.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0, 0, side * (armZ + 0.008)],
+        axis: [0, 0, side],
+        lengthMm: 18,
+        withWasher: true,
+        name: `c11_crank_bolt_${side > 0 ? 'drive' : 'nondrive'}`,
+      })
+    );
 
     const pedalSpindle = new THREE.Mesh(
       new THREE.CylinderGeometry(0.005, 0.005, Math.abs(pedalZ - armZ) + 0.018, 10),

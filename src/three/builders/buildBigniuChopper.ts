@@ -29,6 +29,12 @@ import {
   createPrecisionBallBearing,
   createSweptRotorBurnishOverlay,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from '../modules/tubeRoutingAndHardware';
 
 /**
  * Generates a rounded-rectangle cross-section loop in the YZ plane centered at (cy, cz).
@@ -117,6 +123,59 @@ export function buildBigniuChopper(ctx: BuildContext): void {
       name: 'm02_headset',
     })
   );
+  // Internal machined headtube bore sleeve collar (with Viton O-ring) & dual headset cup Viton seals
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [0.385, 0.87, 0],
+      axis: [-0.09, 0.2, 0],
+      outerR: 0.024,
+      innerR: 0.0165,
+      length: 0.022,
+      withOring: true,
+      name: 'm02_headtube_sleeve',
+    })
+  );
+  frameG.add(
+    createOringSealRing({
+      radius: 0.029,
+      tubeR: 0.0013,
+      pos: [0.337, 0.977, 0],
+      axis: [-0.09, 0.2, 0],
+      name: 'm02_headset_upper_oring',
+    })
+  );
+  frameG.add(
+    createOringSealRing({
+      radius: 0.029,
+      tubeR: 0.0013,
+      pos: [0.433, 0.763, 0],
+      axis: [-0.09, 0.2, 0],
+      name: 'm02_headset_lower_oring',
+    })
+  );
+  // Dual-bore internal frame harness/brake routing grommet at headtube/downtube gusset
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [0.37, 0.72, 0.029],
+      normal: [0.24, -0.15, 0.96],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm02_downtube_entry_grommet',
+    })
+  );
+  // Standardized M6 tank backbone mounting bolts
+  [-0.088, 0.088].forEach((z) => {
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0.06, 0.752, z],
+        axis: [0, 1, 0],
+        lengthMm: 18,
+        withWasher: true,
+        name: `m02_tank_mount_m6_${z > 0 ? 'r' : 'l'}`,
+      })
+    );
+  });
   [-1, 1].forEach((side) => {
     const bbBearing = createPrecisionBallBearing({
       outerR: 0.03,
@@ -137,6 +196,15 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     });
     bbGrease.position.set(-0.01, 0.26, side * 0.067);
     frameG.add(bbGrease);
+    frameG.add(
+      createOringSealRing({
+        radius: 0.029,
+        tubeR: 0.0012,
+        pos: [-0.01, 0.26, side * 0.0685],
+        axis: [0, 0, 1],
+        name: `m02_bb_oring_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
 
   registerLabelAnchor(ctx, {
@@ -205,6 +273,18 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   piv.position.set(-0.26, 0.25, 0);
   swingG.add(piv);
 
+  // Internal machined swingarm pivot sleeve collar (with Viton O-ring)
+  swingG.add(
+    createTubeInternalSleeveCollar({
+      pos: [-0.26, 0.25, 0],
+      axis: [0, 0, 1],
+      outerR: 0.0215,
+      innerR: 0.0135,
+      length: 0.024,
+      withOring: true,
+      name: 'm02_swing_pivot_sleeve',
+    })
+  );
   [-1, 1].forEach((side) => {
     const pivBearing = createPrecisionBallBearing({
       outerR: 0.025,
@@ -225,7 +305,58 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     });
     pivGrease.position.set(-0.26, 0.25, side * 0.098);
     swingG.add(pivGrease);
+    swingG.add(
+      createOringSealRing({
+        radius: 0.0235,
+        tubeR: 0.0012,
+        pos: [-0.26, 0.25, side * 0.106],
+        axis: [0, 0, 1],
+        name: `m02_swing_pivot_oring_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
+    // Standardized M8 swingarm pivot thru-bolt with DIN 125 washer & DIN 985 Nyloc nut
+    swingG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [-0.26, 0.25, side * 0.116],
+        axis: [0, 0, side],
+        lengthMm: 28,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m02_swing_pivot_m8_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
+  // Swingarm chainstay internal brake/motor exit grommets
+  swingG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.44, 0.27, -0.128],
+      normal: [0, 0.25, -0.97],
+      boreCount: 2,
+      withSleeve: true,
+      label: 'm02_swingarm_exit_grommet_l',
+    })
+  );
+  swingG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.44, 0.27, 0.128],
+      normal: [0, 0.25, 0.97],
+      boreCount: 1,
+      withSleeve: true,
+      label: 'm02_swingarm_exit_grommet_r',
+    })
+  );
+  // Standardized M5 rear caliper mount bolt
+  swingG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [rearAxle[0] + 0.058, rearAxle[1] + 0.076, -0.088],
+      axis: [0, 0, -1],
+      lengthMm: 16,
+      withWasher: true,
+      name: 'm02_rear_caliper_m5',
+    })
+  );
 
   [-0.114, 0.114].forEach((z) => {
     swingG.add(
@@ -538,12 +669,30 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     socBar.position.set(0.042, 0.024, 0);
     packG.add(socBar);
 
-    // M16 waterproof bulkhead gland beneath front tank nose + armored HV loom clamped along curved downtube underside
+    // M16 waterproof bulkhead gland + dual-bore routing grommet beneath front tank nose + tank battery seal O-ring
     const glandWorld: Vec3Tuple = [0.27, 0.785, 0.032];
     const gland = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.01, 0.018, 8), m.anodizedGunmetal);
     gland.position.set(...glandWorld);
     gland.rotation.z = 0.25;
     tankG.add(gland);
+    tankG.add(
+      createInternalRoutingGrommet({
+        pos: [0.27, 0.778, 0.032],
+        normal: [0.24, -0.96, 0.14],
+        boreCount: 2,
+        withSleeve: true,
+        label: 'm02_tank_console_grommet',
+      })
+    );
+    tankG.add(
+      createOringSealRing({
+        radius: 0.048,
+        tubeR: 0.0014,
+        pos: [0.1, 0.835, 0],
+        axis: [0, 1, 0],
+        name: 'm02_tank_battery_seal_oring',
+      })
+    );
 
     tankG.add(
       createCableHarness(
@@ -1202,7 +1351,6 @@ export function buildBigniuChopper(ctx: BuildContext): void {
   const forkG = new THREE.Group();
   const forkAngle = Math.atan2(frontAxle[0] - 0.35, 1.0 - frontAxle[1]);
   forkG.add(createTubeBetween([0.34, 0.99, 0], [0.4325, 0.7645, 0], 0.016, m.steel, 10, false));
-  const forkBolts: Array<{ pos: Vec3Tuple; dir: Vec3Tuple }> = [];
   [-0.106, 0.106].forEach((z) => {
     const side = z > 0 ? 1 : -1;
     forkG.add(createTubeBetween([0.35, 1.0, z], [0.55, 0.67, z], 0.018, m.frameBlack, 12));
@@ -1216,9 +1364,24 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     });
     forkEnd.position.set(frontAxle[0], frontAxle[1], z);
     forkG.add(forkEnd);
-    forkBolts.push(
-      { pos: [0.37, 0.97, z + side * 0.022], dir: [0, 0, side] },
-      { pos: [0.48, 0.78, z + side * 0.022], dir: [0, 0, side] }
+    // Standardized M6 ISO 4762 triple-clamp pinch bolts with DIN 125 washers
+    forkG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0.37, 0.97, z + side * 0.021],
+        axis: [0, 0, side],
+        lengthMm: 22,
+        withWasher: true,
+        name: `m02_fork_upper_clamp_m6_${side > 0 ? 'r' : 'l'}`,
+      }),
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0.48, 0.78, z + side * 0.021],
+        axis: [0, 0, side],
+        lengthMm: 22,
+        withWasher: true,
+        name: `m02_fork_lower_clamp_m6_${side > 0 ? 'r' : 'l'}`,
+      })
     );
   });
   [0.97, 0.78].forEach((y, idx) => {
@@ -1230,7 +1393,26 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     clamp.rotation.z = forkAngle;
     forkG.add(clamp);
   });
-  forkG.add(createHardwareFasteners(forkBolts, 0.0042, 0.004, m.chrome));
+  // Left fork leg internal hose guide grommet & M5 front brake caliper mount bolt
+  forkG.add(
+    createInternalRoutingGrommet({
+      pos: [0.54, 0.67, -0.129],
+      normal: [0.3, -0.1, -0.95],
+      boreCount: 1,
+      withSleeve: true,
+      label: 'm02_fork_hose_grommet_l',
+    })
+  );
+  forkG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [frontAxle[0] - 0.056, frontAxle[1] + 0.104, -0.115],
+      axis: [0, 0, -1],
+      lengthMm: 16,
+      withWasher: true,
+      name: 'm02_front_caliper_m5',
+    })
+  );
 
   const fCalAngle = Math.PI * 0.56;
   const fCalR = 0.112;
@@ -1342,6 +1524,27 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     const zSign = z > 0 ? 1 : -1;
     shockG.add(createTubeBetween([-0.56, 0.686, zSign * 0.088], [-0.56, 0.68, z], 0.0095, m.cncBillet, 8, false));
     shockG.add(createTubeBetween([-0.6, 0.304, zSign * 0.114], [-0.6, 0.33, z], 0.0095, m.cncBillet, 8, false));
+    // Standardized M8 shock eye thru-bolts with DIN 125 washers & DIN 985 Nyloc nuts
+    shockG.add(
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [-0.56, 0.68, z + zSign * 0.012],
+        axis: [0, 0, zSign],
+        lengthMm: 34,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m02_shock_upper_m8_${zSign > 0 ? 'r' : 'l'}`,
+      }),
+      createStandardFastenerBolt({
+        size: 'M8',
+        pos: [-0.6, 0.33, z + zSign * 0.012],
+        axis: [0, 0, zSign],
+        lengthMm: 34,
+        withWasher: true,
+        withNylocNut: true,
+        name: `m02_shock_lower_m8_${zSign > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
   registerLabelAnchor(ctx, {
     id: 'm02_shocks_res',
@@ -1414,6 +1617,17 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     });
     fGrease.position.z = side * 0.082;
     fwG.add(fGrease);
+    if (side < 0) {
+      fwG.add(
+        createOringSealRing({
+          radius: 0.0185,
+          tubeR: 0.0011,
+          pos: [0, 0, -0.09],
+          axis: [0, 0, 1],
+          name: 'm02_front_hub_endcap_oring_l',
+        })
+      );
+    }
   });
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headPivot, headAxis, 1, 'wheel');
@@ -1480,6 +1694,17 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     });
     rGrease.position.z = side * 0.081;
     rwG.add(rGrease);
+    if (side < 0) {
+      rwG.add(
+        createOringSealRing({
+          radius: 0.0185,
+          tubeR: 0.0011,
+          pos: [0, 0, -0.09],
+          axis: [0, 0, 1],
+          name: 'm02_rear_hub_endcap_oring_l',
+        })
+      );
+    }
   });
   ctx.setRearWheelSpin(rwSpin);
   ctx.registerPart(
@@ -1966,6 +2191,16 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     fEyelet.rotation.x = Math.PI / 2;
     fEyelet.position.set(fLipX, fLipY, side * 0.069);
     frontFenderSteer.add(fEyelet);
+    frontFenderSteer.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [fLipX, fLipY, side * 0.073],
+        axis: [0, 0, side],
+        lengthMm: 14,
+        withWasher: true,
+        name: `m02_front_fender_m5_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
 
   const rfExpG = new THREE.Group();
@@ -2004,6 +2239,16 @@ export function buildBigniuChopper(ctx: BuildContext): void {
     rEyelet.rotation.x = Math.PI / 2;
     rEyelet.position.set(rLipX, rLipY, side * 0.07);
     rfExpG.add(rEyelet);
+    rfExpG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [rLipX, rLipY, side * 0.074],
+        axis: [0, 0, side],
+        lengthMm: 14,
+        withWasher: true,
+        name: `m02_rear_fender_m5_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
 
   const standExpG = new THREE.Group();

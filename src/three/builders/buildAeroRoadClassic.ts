@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import {
-  attachHeadlightBeam,
   buildSprocketGeometry,
   createCableHarness,
   createCurvedTube,
@@ -12,6 +11,7 @@ import {
   type BuildContext,
   type Vec3Tuple,
 } from '../geometryHelpers';
+import { buildRoadLaserAndLedDemo } from '../modules/roadLaserAndLedDemo';
 import {
   createCarbonDiscWheel,
   createClassicMaterials,
@@ -21,6 +21,12 @@ import {
   createGreaseFilmCollar,
   createPrecisionBallBearing,
 } from '../modules/bearingAndTribology';
+import {
+  createInternalRoutingGrommet,
+  createOringSealRing,
+  createStandardFastenerBolt,
+  createTubeInternalSleeveCollar,
+} from '../modules/tubeRoutingAndHardware';
 
 /**
  * Model 13 — Aero Beam Road Bike (New #1 Classic, Pure Non-Electric Pedal Superbike)
@@ -210,6 +216,89 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   hsGrease.quaternion.copy(zToSteer);
   frameG.add(hsGrease);
 
+  // Internal headtube bore holding sleeve collar + Viton/EPDM headset cup O-rings
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [headTop[0] - steerDirNorm.x * 0.012, headTop[1] - steerDirNorm.y * 0.012, 0],
+      axis: steerAxis,
+      outerR: 0.0185,
+      innerR: 0.0148,
+      length: 0.02,
+      withOring: true,
+      name: 'r13_headtube_bore_sleeve',
+    })
+  );
+  frameG.add(
+    createOringSealRing({
+      radius: 0.0238,
+      tubeR: 0.0012,
+      pos: [headTop[0] + steerDirNorm.x * 0.0065, headTop[1] + steerDirNorm.y * 0.0065, 0],
+      axis: steerAxis,
+      name: 'r13_headset_upper_oring',
+    })
+  );
+  frameG.add(
+    createOringSealRing({
+      radius: 0.0242,
+      tubeR: 0.0012,
+      pos: [headBot[0] - steerDirNorm.x * 0.0065, headBot[1] - steerDirNorm.y * 0.0065, 0],
+      axis: steerAxis,
+      name: 'r13_headset_lower_oring',
+    })
+  );
+
+  // Internal routing grommets w/ inner PTFE guide sleeves (headtube side, beam top & exit, monostays)
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [0.326, 0.752, -0.024],
+      normal: [0, 0, -1],
+      tangent: [0, 1, 0],
+      boreCount: 2,
+      label: 'r13_grommet_headtube_entry',
+      withSleeve: true,
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [0.24, 0.706, 0.018],
+      normal: [0, 1, 0],
+      tangent: [1, 0, 0],
+      boreCount: 1,
+      label: 'r13_grommet_beam_top',
+      withSleeve: true,
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.18, 0.612, 0.016],
+      normal: [0, -1, 0],
+      tangent: [1, 0, 0],
+      boreCount: 2,
+      label: 'r13_grommet_beam_rear_exit',
+      withSleeve: true,
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.452, 0.334, 0.068],
+      normal: [0, 0, 1],
+      tangent: [1, 0, 0],
+      boreCount: 1,
+      label: 'r13_grommet_monostay_rd_exit',
+      withSleeve: true,
+    })
+  );
+  frameG.add(
+    createInternalRoutingGrommet({
+      pos: [-0.155, 0.27, -0.026],
+      normal: [0, 0, -1],
+      tangent: [1, 0, 0],
+      boreCount: 1,
+      label: 'r13_grommet_bb_brake_exit',
+      withSleeve: true,
+    })
+  );
+
   // Fat vertical aero seat-tower storage fairing + 18 mm rear-wheel hugger down to BB
   // Rear tire arc centered at [-0.505, 0.345], R_hug = 0.345 + 0.018 = 0.363m
   const towerShape = new THREE.Shape();
@@ -291,6 +380,30 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   bbGrease.position.set(bb[0], bb[1], -0.029);
   frameG.add(bbGrease);
 
+  // Internal BB bore holding sleeve collar + twin Viton moisture O-rings
+  frameG.add(
+    createTubeInternalSleeveCollar({
+      pos: [bb[0], bb[1], 0],
+      axis: [0, 0, 1],
+      outerR: 0.0225,
+      innerR: 0.0165,
+      length: 0.036,
+      withOring: true,
+      name: 'r13_bb_bore_sleeve',
+    })
+  );
+  [-0.0308, 0.0308].forEach((oz) => {
+    frameG.add(
+      createOringSealRing({
+        radius: 0.0242,
+        tubeR: 0.0012,
+        pos: [bb[0], bb[1], oz],
+        axis: [0, 0, 1],
+        name: `r13_bb_cup_oring_${oz > 0 ? 'drive' : 'nondrive'}`,
+      })
+    );
+  });
+
   // Dropped aero monostay / chainstay blades splitting cleanly past x=-0.21m to 130 mm rear dropouts
   const stayYoke = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.044, 0.062), carbonBeamMat);
   stayYoke.position.set(-0.165, 0.275, 0);
@@ -338,6 +451,17 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.04, 0.007), silverBoltMat);
   hanger.position.set(rearAxle[0], rearAxle[1] - 0.022, 0.071);
   frameG.add(hanger);
+  frameG.add(
+    createStandardFastenerBolt({
+      size: 'M5',
+      pos: [rearAxle[0], rearAxle[1] - 0.026, 0.0745],
+      axis: [0, 0, 1],
+      lengthMm: 12,
+      withWasher: true,
+      withNylocNut: true,
+      name: 'r13_hanger_mount_bolt',
+    })
+  );
 
   // Hidden under-BB direct-mount aero rear brake caliper (zero exposed rotor clutter)
   const rearCaliperBody = new THREE.Mesh(
@@ -346,6 +470,18 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   );
   rearCaliperBody.position.set(-0.148, 0.256, 0);
   frameG.add(rearCaliperBody);
+  [-0.01, 0.01].forEach((bz) => {
+    frameG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [-0.148, 0.245, bz],
+        axis: [0, -1, 0],
+        lengthMm: 14,
+        withWasher: true,
+        name: `r13_rear_caliper_bolt_${bz > 0 ? 'r' : 'l'}`,
+      })
+    );
+  });
   [-0.018, 0.018].forEach((z) => {
     const pad = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.011, 0.006), evaPadMat);
     pad.position.set(-0.158, 0.256, z);
@@ -557,6 +693,29 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   );
   frontCaliper.position.set(headBot[0] + 0.042, headBot[1] - 0.012, 0);
   forkG.add(frontCaliper);
+  [-0.019, 0.019].forEach((bz) => {
+    forkG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [headBot[0] + 0.042, headBot[1] - 0.012, bz],
+        axis: [0, 0, bz > 0 ? 1 : -1],
+        lengthMm: 12,
+        withWasher: true,
+        name: `r13_front_caliper_bolt_${bz > 0 ? 'r' : 'l'}`,
+      })
+    );
+  });
+  // Fork inner blade internal brake line exit grommet
+  forkG.add(
+    createInternalRoutingGrommet({
+      pos: [0.398, 0.608, -0.041],
+      normal: [0, 0, 1],
+      tangent: [0.35, -0.94, 0],
+      boreCount: 1,
+      label: 'r13_grommet_fork_blade_exit',
+      withSleeve: true,
+    })
+  );
 
   // Twin beveled 68×24 mm airfoil carbon blades sweeping down to 45 mm forward rake
   [-1, 1].forEach((side) => {
@@ -648,6 +807,15 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     });
     fHubBrg.position.z = bz;
     fwG.add(fHubBrg);
+    fwG.add(
+      createOringSealRing({
+        radius: 0.0158,
+        tubeR: 0.001,
+        pos: [0, 0, bz > 0 ? 0.0472 : -0.0472],
+        axis: [0, 0, 1],
+        name: `r13_front_hub_oring_${bz > 0 ? 'r' : 'l'}`,
+      })
+    );
   });
   ctx.setFrontWheelSpin(fwSpin);
   wrapPartSteerPivot(ctx, fwG, frontAxle, headBot, steerAxis, 1, 'wheel');
@@ -701,6 +869,15 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     rHubBrg.position.z = bz;
     rwG.add(rHubBrg);
   });
+  rwG.add(
+    createOringSealRing({
+      radius: 0.016,
+      tubeR: 0.001,
+      pos: [0, 0, -0.059],
+      axis: [0, 0, 1],
+      name: 'r13_rear_hub_oring_nondrive',
+    })
+  );
   ctx.setRearWheelSpin(rwSpin);
 
   ctx.registerPart(
@@ -753,11 +930,44 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     postEnd.clone().sub(postStart).normalize()
   );
   seatG.add(postGrease);
+  // Viton seatpost wedge weather seal + dual M6 wedge clamp bolts w/ washers & Nyloc nuts
+  seatG.add(
+    createOringSealRing({
+      radius: 0.0168,
+      tubeR: 0.0011,
+      pos: [seatTowerTop[0], seatTowerTop[1] + 0.026, 0],
+      axis: [postEnd.x - postStart.x, postEnd.y - postStart.y, 0],
+      name: 'r13_seatpost_entry_oring',
+    })
+  );
+  [-0.016, 0.016].forEach((bz) => {
+    seatG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [seatTowerTop[0] - 0.022, seatTowerTop[1] + 0.018, bz],
+        axis: [0, 0, bz > 0 ? 1 : -1],
+        lengthMm: 22,
+        withWasher: true,
+        withNylocNut: true,
+        name: `r13_seat_wedge_bolt_${bz > 0 ? 'r' : 'l'}`,
+      })
+    );
+  });
 
-  // Machined rail cradle + twin titanium rails
+  // Machined rail cradle + twin titanium rails + standardized M6 rail clamp bolt
   const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.018, 0.038), cm.darkHub);
   cradle.position.set(seatTop[0], seatTop[1] + 0.008, 0);
   seatG.add(cradle);
+  seatG.add(
+    createStandardFastenerBolt({
+      size: 'M6',
+      pos: [seatTop[0], seatTop[1] - 0.001, 0],
+      axis: [0, -1, 0],
+      lengthMm: 18,
+      withWasher: true,
+      name: 'r13_saddle_cradle_bolt',
+    })
+  );
 
   [-0.016, 0.016].forEach((z) => {
     seatG.add(
@@ -838,6 +1048,20 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   stemShape.lineTo(barClamp[0] + 0.018, barClamp[1] - 0.024);
   stemShape.closePath();
   barsG.add(makeExtrudedCenterZ(stemShape, 0.042, 0.0035, carbonBeamMat, 14));
+  // Standardized M6 stem steerer pinch bolts w/ washers & Nyloc nuts
+  [-0.021, 0.021].forEach((bz) => {
+    barsG.add(
+      createStandardFastenerBolt({
+        size: 'M6',
+        pos: [0.324, 0.786, bz],
+        axis: [0, 0, bz > 0 ? 1 : -1],
+        lengthMm: 22,
+        withWasher: true,
+        withNylocNut: true,
+        name: `r13_stem_pinch_bolt_${bz > 0 ? 'r' : 'l'}`,
+      })
+    );
+  });
 
   // Swept curved carbon airfoil wing basebar (410 mm span)
   const wingCurve = createCurvedTube(
@@ -934,6 +1158,17 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     padCradle.position.set(padPos[0], padPos[1] - 0.002, padPos[2]);
     padCradle.castShadow = true;
     barsG.add(padCradle);
+    // Standardized M5 aero riser clamp bolt beneath armrest cradle
+    barsG.add(
+      createStandardFastenerBolt({
+        size: 'M5',
+        pos: [padPos[0], padPos[1] - 0.012, padPos[2]],
+        axis: [0, -1, 0],
+        lengthMm: 14,
+        withWasher: true,
+        name: `r13_aero_riser_bolt_${side > 0 ? 'r' : 'l'}`,
+      })
+    );
 
     const evaGeo = new THREE.ExtrudeGeometry(padProfile, {
       depth: 0.086,
@@ -1017,7 +1252,7 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
     )
   );
 
-  wrapPartSteerPivot(ctx, barsG, [0, 0, 0], headBot, steerAxis, 1, 'bars');
+  const barsSteerCarrier = wrapPartSteerPivot(ctx, barsG, [0, 0, 0], headBot, steerAxis, 1, 'bars');
 
   ctx.registerPart(
     'r13_bars',
@@ -1259,52 +1494,22 @@ export function buildAeroRoadClassic(ctx: BuildContext): void {
   );
 
   // =========================================================================
-  // 8. FLUSH AERO MICRO-HEADLAMP & KAMMBACK REAR LED TAIL BAR
+  // 8. SPK-LED-C1 FLUSH LIGHTING, SEQUENTIAL TURN SIGNALS & 3-FT LASER LANE
   // =========================================================================
-  const lightsG = new THREE.Group();
-
-  // Flush nose micro-LED nested squarely on front headtube fairing nose
-  const frontHousing = new THREE.Mesh(
-    new THREE.BoxGeometry(0.018, 0.022, 0.03),
-    m.matteBlack
-  );
-  frontHousing.position.set(0.368, 0.728, 0);
-  lightsG.add(frontHousing);
-
-  const frontLens = new THREE.Mesh(
-    new THREE.BoxGeometry(0.005, 0.016, 0.024),
-    m.ledDiffuser.clone()
-  );
-  frontLens.position.set(0.379, 0.728, 0);
-  lightsG.add(frontLens);
-  ctx.addHeadlightLens(frontLens);
-  attachHeadlightBeam(ctx, lightsG, 0.39, 0.728, 0);
-
-  // Flush Kammback vertical tail/brake LED bar seated cleanly on stationary tower top lip
-  const rearHousing = new THREE.Mesh(
-    new THREE.BoxGeometry(0.012, 0.028, 0.024),
-    m.matteBlack
-  );
-  rearHousing.position.set(-0.316, 0.792, 0);
-  lightsG.add(rearHousing);
-
-  const rearLens = new THREE.Mesh(
-    new THREE.BoxGeometry(0.005, 0.022, 0.018),
-    m.redReflector.clone()
-  );
-  rearLens.position.set(-0.323, 0.792, 0);
-  lightsG.add(rearLens);
-  ctx.addTaillightLens(rearLens);
-
-  ctx.registerPart(
-    'r13_lights',
-    'Flush Aero Micro-Headlamp & Kammback Tail LED',
-    'Lighting',
-    'Zero-drag micro-LED headlamp recessed into the nose shroud and flush Kammback rear safety brake strip above the tool bay.',
-    lightsG,
-    [0, 0.16, 0],
-    {
-      r13_frame: { maxSocketOverlap: 0.03, alignmentTolerance: 0.08 },
-    }
-  );
+  buildRoadLaserAndLedDemo(ctx, {
+    barsGroup: barsSteerCarrier,
+    barGripLeft: barGripL,
+    barGripRight: barGripR,
+    frontWheelSpin: fwSpin,
+    rearWheelSpin: rwSpin,
+    wheelOuterR: 0.345,
+    rearAxleX: rearAxle[0],
+    tailSurfaceX: -0.318,
+    mountHeightM: 0.792,
+    bezelMat: m.matteBlack,
+    darkAlloyMat: cm.darkHub,
+    silverMat: silverBoltMat,
+    ledDiffuserMat: m.ledDiffuser,
+    redReflectorMat: m.redReflector,
+  });
 }
